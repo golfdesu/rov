@@ -493,11 +493,10 @@ pub async fn consume_practice_quota(State(st): State<Arc<AppState>>, ctx: Ctx) -
     blocking(&st, move |st| {
         let user = required_user(st, &ctx)?;
         if !st.config.billing_enabled() {
-            let (_, reset_at) = rov_db::practice_weekly_window(st.db.now());
+            let (_, reset_at) = rov_db::quota_week(st.db.now());
             return Ok(PyJson::ok(json!({"used": 0, "limit": null, "reset_at": reset_at})));
         }
-        let is_admin = st.config.is_admin_username(&user.username);
-        match st.db.consume_practice_weekly_quota(user.id, is_admin) {
+        match st.db.consume_practice_weekly_quota(user.id) {
             Ok((used, limit, reset_at)) => Ok(PyJson::ok(json!({"used": used, "limit": limit, "reset_at": reset_at}))),
             Err(DbError::Value(m)) => Err(ApiError::new(403, m)),
             Err(e) => Err(e.into()),

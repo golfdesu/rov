@@ -509,7 +509,7 @@ impl UserDatabase {
         let rows: Vec<Obj> = stmt
             .query_map(params_from_iter(all_p.iter().map(json_sql)), crate::util::row_obj)?
             .collect::<Result<_, _>>()?;
-        let needs_pass = enforce_plan && !Self::is_paid_user(conn, user_id, now)?;
+        let needs_pass = enforce_plan && !self.is_paid_user(conn, user_id, now)?;
         let mut trash = Vec::new();
         for row in rows {
             let key = (row["author_id"].as_i64(), row["source_id"].as_str().map(String::from));

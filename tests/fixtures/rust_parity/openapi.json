@@ -6260,6 +6260,16 @@
        }
       ],
       "title": "Free Promo Until"
+     },
+     "plan_catalog": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanCatalog"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "title": "AuthStatusResponse",
@@ -10817,6 +10827,7 @@
        {
         "enum": [
          "group_member",
+         "duo_transition",
          "higher_tier_active",
          "paid_pass_active"
         ],
@@ -10847,6 +10858,160 @@
      "tier",
      "days",
      "claim_by"
+    ]
+   },
+   "PlanCatalog": {
+    "properties": {
+     "packages": {
+      "items": {
+       "$ref": "#/components/schemas/BillingPackage"
+      },
+      "type": "array",
+      "title": "Packages"
+     },
+     "limits": {
+      "$ref": "#/components/schemas/PlanLimits"
+     }
+    },
+    "title": "PlanCatalog",
+    "type": "object",
+    "required": [
+     "packages",
+     "limits"
+    ]
+   },
+   "PlanGroupSeats": {
+    "properties": {
+     "duo": {
+      "minimum": 1,
+      "type": "integer",
+      "title": "Duo"
+     },
+     "business": {
+      "minimum": 1,
+      "type": "integer",
+      "title": "Business"
+     }
+    },
+    "title": "PlanGroupSeats",
+    "type": "object",
+    "required": [
+     "duo",
+     "business"
+    ]
+   },
+   "PlanLimits": {
+    "properties": {
+     "free_weekly_predict": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Weekly Predict"
+     },
+     "guest_daily_predict": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Guest Daily Predict"
+     },
+     "free_weekly_practice": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Weekly Practice"
+     },
+     "free_weekly_game_plan": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Weekly Game Plan"
+     },
+     "free_history": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free History"
+     },
+     "paid_history": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Paid History"
+     },
+     "free_hero_pools": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Hero Pools"
+     },
+     "paid_hero_pools": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Paid Hero Pools"
+     },
+     "team_history": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Team History"
+     },
+     "team_hero_pools": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Team Hero Pools"
+     },
+     "group_seats": {
+      "$ref": "#/components/schemas/PlanGroupSeats"
+     },
+     "free_rooms": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Rooms"
+     },
+     "paid_rooms": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Paid Rooms"
+     },
+     "free_room_hours": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Room Hours"
+     },
+     "paid_room_hours": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Paid Room Hours"
+     },
+     "free_ranked_pool_per_lane": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Ranked Pool Per Lane"
+     },
+     "ranked_pool_per_lane": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Ranked Pool Per Lane"
+     },
+     "free_rank_hide": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Free Rank Hide"
+     }
+    },
+    "title": "PlanLimits",
+    "type": "object",
+    "required": [
+     "free_weekly_predict",
+     "guest_daily_predict",
+     "free_weekly_practice",
+     "free_weekly_game_plan",
+     "free_history",
+     "paid_history",
+     "free_hero_pools",
+     "paid_hero_pools",
+     "team_history",
+     "team_hero_pools",
+     "group_seats",
+     "free_rooms",
+     "paid_rooms",
+     "free_room_hours",
+     "paid_room_hours",
+     "free_ranked_pool_per_lane",
+     "ranked_pool_per_lane",
+     "free_rank_hide"
     ]
    },
    "PracticeHistoryEntrySchema": {

@@ -186,7 +186,7 @@ export function App() {
     notePageView(tab, authUser?.username ?? "guest");
   }, [authLoading, tab, authUser?.username]);
 
-  const canChangeTheme = Boolean(authUser && (authUser.is_paid || isAdminUser));
+  const canChangeTheme = Boolean(authUser?.is_paid);
   // Restore a saved theme only after confirming access.
   useEffect(() => {
     applyTheme(canChangeTheme ? getStoredTheme() : DEFAULT_THEME);

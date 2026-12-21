@@ -6,10 +6,10 @@ use std::sync::Arc;
 use crate::predict_usage::{GUEST_IP_LIMIT, ip_key, no_client_key};
 use axum::body::Bytes;
 use axum::extract::State;
-use rov_db::{AuthUser, PredictQuota, predict_daily_window, valid_predict_client_id};
+use rov_db::{PredictQuota, predict_daily_window, valid_predict_client_id};
 use serde_json::{Value, json};
 
-use crate::auth::{has_paid_access, optional_user};
+use crate::auth::{optional_user, paid_access};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
 use crate::model;
@@ -30,19 +30,6 @@ fn to_value<T: serde::Serialize>(v: &T) -> ApiResult<Value> {
 
 fn from_value<T: serde::de::DeserializeOwned>(v: &Value) -> ApiResult<T> {
     serde_json::from_value(v.clone()).map_err(|e| ApiError::new(500, e.to_string()))
-}
-
-/// Pro, Duo and Business, the owner, or everyone while billing is off.
-pub fn is_paid(st: &AppState, user: Option<&AuthUser>) -> ApiResult<bool> {
-    if !st.config.billing_enabled() {
-        return Ok(true);
-    }
-    let Some(user) = user else { return Ok(false) };
-    if st.config.is_admin_username(&user.username) {
-        return Ok(true);
-    }
-    let ctx = st.db.get_auth_user_context(user.id, None, true, false)?;
-    Ok(has_paid_access(st, &user.username, ctx.pass_status.is_some()))
 }
 
 /// One finished draft for the weekly Game Plan quota: both sides' picks, order-free, so switching the side or
@@ -71,7 +58,7 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
                 .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
         let mut locked = None;
         let mut quota = None;
-        if rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())? {
+        if rov_db::quotas_active(st.db.now()) && !paid_access(st, user.as_ref())? {
             match &user {
                 None => locked = Some("sign_in"),
                 Some(u) => {
@@ -138,7 +125,7 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
         let user = optional_user(st, &ctx)?;
         let payload = model::body(&REPLAY_REVIEW_REQ, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(user.as_ref(), &ctx)?;
-        if rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())? {
+        if rov_db::quotas_active(st.db.now()) && !paid_access(st, user.as_ref())? {
             return Err(ApiError::new(403, if user.is_none() { "sign_in" } else { "pro_required" }));
         }
         let list = |k: &str| -> Vec<String> { from_value(&payload[k]).unwrap_or_default() };
@@ -367,7 +354,7 @@ pub async fn predict_ranked(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
         if !st.limiters.predict.check_and_record(&format!("rank:{}", ctx.client_ip(&st.config))) {
             return Err(ApiError::new(429, "Too many prediction requests, please slow down"));
         }
-        let paid = is_paid(st, user.as_ref())?;
+        let paid = paid_access(st, user.as_ref())?;
         if !paid && let Some(pool) = payload["pool_heroes"].as_array_mut() {
             pool.truncate(FREE_RANKED_POOL_LANE_LIMIT);
         }
@@ -477,7 +464,7 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
             (None, Some(cid)) => format!("client:{cid}"),
             (None, None) => unreachable!(),
         };
-        let limited = rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())?;
+        let limited = rov_db::quotas_active(st.db.now()) && !paid_access(st, user.as_ref())?;
         let guest_ip = (limited && uid.is_none()).then_some(ip.as_str());
         let report_stats = active && !st.is_admin_activity(user.as_ref(), client_id);
         let record = active && (limited || report_stats);

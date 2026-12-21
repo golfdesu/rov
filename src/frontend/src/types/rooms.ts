@@ -159,6 +159,7 @@ export type RoomServerMessage =
       you?: RoomYou;
       global_ban_active: boolean;
       decider: boolean;
+      host_paid: boolean;
       participants: ParticipantInfo[];
       server_now_ms: number;
     }

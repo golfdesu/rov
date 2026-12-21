@@ -230,7 +230,8 @@ ROV/
 │   │   │   ├── metaExplorer.ts      # Pro Meta Explorer filtering and sorting helpers (`metaExplorer.test.ts`)
 │   │   │   ├── draftLanes.ts        # Lane keys and labels, Hero Pool lanes & the lane a recommendation fills
 │   │   │   ├── draftSync.ts         # Sync marker, unfinished-board check & three-way merge of saved games
-│   │   │   ├── gamePlanQuota.ts     # Free accounts' weekly Game Plan limit (mirrors rov-db FREE_WEEKLY_GAME_PLAN_LIMIT)
+│   │   │   ├── gamePlanQuota.ts     # Predict quota text formatting and network-quota detection reading `planCatalog.ts`
+│   │   │   ├── planCatalog.ts       # Store and fallback for `/auth/me` `plan_catalog` (prices and limits from server constants)
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── theme.ts             # 3-theme switcher (violet, onyx, navy) persisted in browserStorage & applied via data-theme

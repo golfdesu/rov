@@ -1,13 +1,9 @@
 import type { Translate } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type PredictQuota } from "../types/draft";
-
-/** Distinct finished drafts a Free account can open the full Game Plan for each week (`FREE_WEEKLY_GAME_PLAN_LIMIT` in rov-db). */
-export const FREE_WEEKLY_GAME_PLAN_LIMIT = 20;
-export const FREE_WEEKLY_PREDICT_LIMIT = 360;
-export const GUEST_DAILY_PREDICT_LIMIT = 36;
+import { getPlanLimits } from "./planCatalog";
 
 export function isNetworkPredictQuota(quota: PredictQuota): boolean {
-  return quota.scope === "day" && quota.limit > GUEST_DAILY_PREDICT_LIMIT;
+  return quota.scope === "day" && quota.limit > getPlanLimits().guest_daily_predict;
 }
 
 export function predictQuotaRemainingText(t: Translate, quota: PredictQuota): string {

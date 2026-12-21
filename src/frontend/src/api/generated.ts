@@ -1796,6 +1796,7 @@ export interface components {
              * @default false
              */
             is_admin: boolean;
+            plan_catalog?: components["schemas"]["PlanCatalog"] | null;
             /**
              * Pricing Survey Answered
              * @default false
@@ -3486,7 +3487,7 @@ export interface components {
         /** PassGift */
         PassGift: {
             /** Blocked Reason */
-            blocked_reason?: ("group_member" | "higher_tier_active" | "paid_pass_active") | null;
+            blocked_reason?: ("group_member" | "duo_transition" | "higher_tier_active" | "paid_pass_active") | null;
             /** Blocked Until */
             blocked_until?: number | null;
             /** Claim By */
@@ -3500,6 +3501,57 @@ export interface components {
              * @enum {string}
              */
             tier: "pro" | "duo" | "business";
+        };
+        /** PlanCatalog */
+        PlanCatalog: {
+            limits: components["schemas"]["PlanLimits"];
+            /** Packages */
+            packages: components["schemas"]["BillingPackage"][];
+        };
+        /** PlanGroupSeats */
+        PlanGroupSeats: {
+            /** Business */
+            business: number;
+            /** Duo */
+            duo: number;
+        };
+        /** PlanLimits */
+        PlanLimits: {
+            /** Free Hero Pools */
+            free_hero_pools: number;
+            /** Free History */
+            free_history: number;
+            /** Free Rank Hide */
+            free_rank_hide: number;
+            /** Free Ranked Pool Per Lane */
+            free_ranked_pool_per_lane: number;
+            /** Free Room Hours */
+            free_room_hours: number;
+            /** Free Rooms */
+            free_rooms: number;
+            /** Free Weekly Game Plan */
+            free_weekly_game_plan: number;
+            /** Free Weekly Practice */
+            free_weekly_practice: number;
+            /** Free Weekly Predict */
+            free_weekly_predict: number;
+            group_seats: components["schemas"]["PlanGroupSeats"];
+            /** Guest Daily Predict */
+            guest_daily_predict: number;
+            /** Paid Hero Pools */
+            paid_hero_pools: number;
+            /** Paid History */
+            paid_history: number;
+            /** Paid Room Hours */
+            paid_room_hours: number;
+            /** Paid Rooms */
+            paid_rooms: number;
+            /** Ranked Pool Per Lane */
+            ranked_pool_per_lane: number;
+            /** Team Hero Pools */
+            team_hero_pools: number;
+            /** Team History */
+            team_history: number;
         };
         /** PracticeHistoryEntrySchema */
         PracticeHistoryEntrySchema: {

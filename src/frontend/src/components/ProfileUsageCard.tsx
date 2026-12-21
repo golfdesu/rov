@@ -3,7 +3,7 @@ import { getJson } from "../api/client";
 import type { components } from "../api/generated";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
-import { FREE_WEEKLY_GAME_PLAN_LIMIT } from "../utils/gamePlanQuota";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
 type UserUsage = components["schemas"]["UserUsageResponse"];
@@ -20,6 +20,7 @@ const METRICS = Object.keys(METRIC_LABELS) as Metric[];
 /** The account's own usage: this week against its quotas, all-time totals and the last eight weeks. */
 export function ProfileUsageCard({ user }: { user: AuthUser }) {
   const { language, t } = useLanguage();
+  const { limits } = usePlanCatalog();
   const [usage, setUsage] = useState<UserUsage | null>(null);
   const [failed, setFailed] = useState(false);
   const [metric, setMetric] = useState<Metric>("predict");
@@ -41,7 +42,7 @@ export function ProfileUsageCard({ user }: { user: AuthUser }) {
   const quotas = [
     { label: "คำแนะนำ AI", used: user.predict_weekly_used ?? thisWeek?.predict ?? 0, limit: user.predict_weekly_limit ?? null },
     { label: "ฝึกดราฟต์", used: user.practice_weekly_used ?? thisWeek?.practice ?? 0, limit: user.practice_weekly_limit ?? null },
-    { label: "แผนการเล่น", used: usage?.game_plan_week_used ?? 0, limit: limited ? FREE_WEEKLY_GAME_PLAN_LIMIT : null },
+    { label: "แผนการเล่น", used: usage?.game_plan_week_used ?? 0, limit: limited ? limits.free_weekly_game_plan : null },
   ];
   const peak = Math.max(1, ...(usage?.weeks ?? []).map((week) => week[metric]));
 

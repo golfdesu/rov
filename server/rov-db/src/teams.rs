@@ -796,7 +796,7 @@ impl UserDatabase {
         self.ensure_schema()?;
         self.deferred_tx(|conn| {
             let now = self.now();
-            let is_paid = Self::is_paid_user(conn, user_id, now)?;
+            let is_paid = self.is_paid_user(conn, user_id, now)?;
             let team = Self::active_business(conn, user_id, now)?;
             let personal = all_obj(
                 conn,
@@ -861,7 +861,7 @@ impl UserDatabase {
                 "personal" => (
                     user_id,
                     String::new(),
-                    if Self::is_paid_user(conn, user_id, now)? { PAID_HERO_POOL_LIMIT } else { FREE_HERO_POOL_LIMIT },
+                    if self.is_paid_user(conn, user_id, now)? { PAID_HERO_POOL_LIMIT } else { FREE_HERO_POOL_LIMIT },
                 ),
                 "team" => {
                     let Some(team) = Self::active_business(conn, user_id, now)? else {

@@ -33,8 +33,7 @@ use sha2::{Digest, Sha256};
 
 pub use admin_reports::UsageDelta;
 pub use billing::{
-    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, practice_weekly_window, predict_daily_window,
-    predict_weekly_window, quotas_active,
+    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, predict_daily_window, quota_week, quotas_active,
 };
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;
@@ -71,11 +70,12 @@ pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
 pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 20;
 pub const FREE_WEEKLY_PREDICT_LIMIT: i64 = 360;
 pub const GUEST_DAILY_PREDICT_LIMIT: i64 = 36;
+/// Practice AI predictions allowed per started Draft vs AI game this week, plus slack.
+pub const PRACTICE_PREDICTS_PER_GAME: i64 = 20;
+pub const PRACTICE_PREDICT_SLACK: i64 = 20;
 /// Bangkok date every Free and Guest usage limit starts on: AI suggestions, Draft vs AI, Game Plan and the guest
 /// daily and IP caps. Before it nothing is charged or locked; usage statistics are still recorded.
 pub const QUOTA_START_DATE: &str = "2026-12-21";
-pub const PREDICT_QUOTA_START_DATE: &str = QUOTA_START_DATE;
-pub const PRACTICE_WEEKLY_QUOTA_START_DATE: &str = QUOTA_START_DATE;
 pub const FREE_HERO_POOL_LIMIT: i64 = 2;
 pub const PAID_HERO_POOL_LIMIT: i64 = 50;
 pub const TEAM_HERO_POOL_LIMIT: i64 = 50;

@@ -55,8 +55,8 @@ const participants = [{ id: 1, role: "blue" as const, display_name: "Coach Blue"
 const you = { participant_id: 1, is_owner: false, seat: "team_a" as const };
 const seats = { team_a: { display_name: "Coach Blue", is_owner: false, connected: true }, team_b: null };
 
-function snapshot(overrides: Partial<LiveRoomState> = {}): RoomServerMessage {
-  return { type: "snapshot", room_code: "ABCD2345", role: "blue", config, state: { ...state, ...overrides }, participants, you, seats, global_ban_active: true, decider: false, server_now_ms: now + 2000 };
+function snapshot(overrides: Partial<LiveRoomState> = {}, hostPaid = false): RoomServerMessage {
+  return { type: "snapshot", room_code: "ABCD2345", role: "blue", config, state: { ...state, ...overrides }, participants, you, seats, global_ban_active: true, decider: false, host_paid: hostPaid, server_now_ms: now + 2000 };
 }
 
 function connect() {
@@ -87,7 +87,9 @@ describe("useLiveRoom", () => {
     expect(socket.sent).toEqual([{ type: "auth", token: "tok123", display_name: "Coach Blue", client_id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) }]);
     expect(result.current.status).toBe("connecting");
     act(() => socket.message(snapshot()));
-    expect(result.current).toMatchObject({ status: "connected", role: "blue", config, state, participants, you, seats, globalBanActive: true, decider: false, remainingMs: 45_000 });
+    expect(result.current).toMatchObject({ status: "connected", role: "blue", config, state, participants, you, seats, globalBanActive: true, decider: false, hostPaid: false, remainingMs: 45_000 });
+    act(() => socket.message(snapshot({}, true)));
+    expect(result.current.hostPaid).toBe(true);
     act(() => vi.advanceTimersByTime(1000));
     expect(result.current.remainingMs).toBe(44_000);
   });

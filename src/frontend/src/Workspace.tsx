@@ -4,7 +4,7 @@ import { tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from 
 import { AppBottomNav } from "./components/AppBottomNav";
 import { AppDock } from "./components/AppDock";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { FREE_RANK_POOL_LANE_LIMIT, RANK_POOL_LANE_LIMIT } from "./components/rankPoolLimits";
+import { usePlanCatalog } from "./utils/planCatalog";
 import { useDraft } from "./hooks/useDraft";
 import { useLanguage } from "./i18n/language";
 import type { AuthUser, PricingSurveyChoice } from "./types/auth";
@@ -278,6 +278,7 @@ export function Workspace({
     personalHistoryLimit: authUser?.draft_history_limit ?? (sandboxBilling && !authUser ? 3 : undefined),
   });
 
+  const { limits: planLimits } = usePlanCatalog();
   const navTabs = visibleTabs(sandboxBilling);
   const paneRefs = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
   const otherPaneRef = useRef<HTMLDivElement | null>(null);
@@ -519,7 +520,7 @@ export function Workspace({
                 scope={scope}
                 signedIn={isAuthenticated}
                 isPaid={Boolean(authUser?.is_paid)}
-                comfortPoolLimit={!sandboxBilling || authUser?.is_paid ? RANK_POOL_LANE_LIMIT : FREE_RANK_POOL_LANE_LIMIT}
+                comfortPoolLimit={authUser?.is_paid ? planLimits.ranked_pool_per_lane : planLimits.free_ranked_pool_per_lane}
                 onOpenAuthModal={onOpenAuthModal}
                 heroes={draft.heroes}
                 heroMap={draft.heroMap}

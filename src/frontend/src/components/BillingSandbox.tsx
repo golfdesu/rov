@@ -6,6 +6,7 @@ import type { components } from "../api/generated";
 import { useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { Alert } from "./Alert";
 import { PassGiftCard } from "./PassGiftCard";
 import { PlanComparisonTable } from "./PlanComparisonTable";
@@ -141,19 +142,14 @@ export function BillingSandbox({
       ? Math.max(1, Math.ceil((activePass.expires_at * 1000 - nowMs) / 86_400_000))
       : null;
   const showPromoExpiringAlert = promoDaysLeft !== null && promoDaysLeft <= 4;
+  const catalog = usePlanCatalog();
   const packages = summary?.packages ?? [];
-  const proDisplayPackages: PrepaidPass[] = [
-    { tier: "pro", days: 7, amount: 1900 },
-    { tier: "pro", days: 30, amount: 5900 },
-    { tier: "pro", days: 90, amount: 13900 },
-  ];
-  const catalogDisplayPackages: PrepaidPass[] = [
-    ...proDisplayPackages,
-    { tier: "duo", days: 30, amount: 10900 },
-    { tier: "duo", days: 90, amount: 25900 },
-    { tier: "business", days: 30, amount: 23900 },
-    { tier: "business", days: 90, amount: 56900 },
-  ];
+  const catalogDisplayPackages: PrepaidPass[] = catalog.packages.map((pkg) => ({
+    tier: pkg.tier,
+    days: pkg.days,
+    amount: pkg.amount,
+  }));
+  const proDisplayPackages: PrepaidPass[] = catalogDisplayPackages.filter((pkg) => pkg.tier === "pro");
   const allDisplayPackages = guest || isOwnerAccount
     ? catalogDisplayPackages
     : activePass?.tier === "pro" && !packages.some((pass) => pass.tier === "pro")
@@ -326,11 +322,13 @@ export function BillingSandbox({
           ? "บัญชีนี้รับของขวัญนี้ไปแล้ว"
           : detail === "group_member"
             ? "บัญชีนี้อยู่ในกลุ่มแล้ว"
-            : detail === "higher_tier_active"
-              ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
-              : detail === "paid_pass_active"
-                ? "รับได้หลังวันที่ชำระเงินไว้หมดก่อน"
-                : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
+            : detail === "duo_transition"
+              ? "แพ็ก Duo ที่ใช้งานอยู่เปลี่ยนแพ็กไม่ได้ ต้องรอหมดอายุก่อน"
+              : detail === "higher_tier_active"
+                ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
+                : detail === "paid_pass_active"
+                  ? "รับได้หลังวันที่ชำระเงินไว้หมดก่อน"
+                  : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
       setError(message);
     } finally {
       setRefresh((value) => value + 1);

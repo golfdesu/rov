@@ -256,6 +256,7 @@ impl ActiveRoom {
             },
             "global_ban_active": global_ban_active(config, state.game_number),
             "decider": config.best_of == 7 && state.game_number == 7,
+            "host_paid": self.is_paid,
             "participants": participants,
             "server_now_ms": current_time_ms(),
         });

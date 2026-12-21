@@ -98,6 +98,52 @@ pub static USER_USAGE_RESPONSE: Model = Model {
     after: None,
 };
 
+pub static PLAN_GROUP_SEATS: Model = Model {
+    name: "PlanGroupSeats",
+    fields: &[
+        field("duo", Ty::Int(int_c(false, Some(1), None))),
+        field("business", Ty::Int(int_c(false, Some(1), None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static PLAN_LIMITS: Model = Model {
+    name: "PlanLimits",
+    fields: &[
+        field("free_weekly_predict", Ty::Int(int_c(false, Some(0), None))),
+        field("guest_daily_predict", Ty::Int(int_c(false, Some(0), None))),
+        field("free_weekly_practice", Ty::Int(int_c(false, Some(0), None))),
+        field("free_weekly_game_plan", Ty::Int(int_c(false, Some(0), None))),
+        field("free_history", Ty::Int(int_c(false, Some(0), None))),
+        field("paid_history", Ty::Int(int_c(false, Some(0), None))),
+        field("free_hero_pools", Ty::Int(int_c(false, Some(0), None))),
+        field("paid_hero_pools", Ty::Int(int_c(false, Some(0), None))),
+        field("team_history", Ty::Int(int_c(false, Some(0), None))),
+        field("team_hero_pools", Ty::Int(int_c(false, Some(0), None))),
+        field("group_seats", Ty::Model(&PLAN_GROUP_SEATS)),
+        field("free_rooms", Ty::Int(int_c(false, Some(0), None))),
+        field("paid_rooms", Ty::Int(int_c(false, Some(0), None))),
+        field("free_room_hours", Ty::Int(int_c(false, Some(0), None))),
+        field("paid_room_hours", Ty::Int(int_c(false, Some(0), None))),
+        field("free_ranked_pool_per_lane", Ty::Int(int_c(false, Some(0), None))),
+        field("ranked_pool_per_lane", Ty::Int(int_c(false, Some(0), None))),
+        field("free_rank_hide", Ty::Int(int_c(false, Some(0), None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static PLAN_CATALOG: Model = Model {
+    name: "PlanCatalog",
+    fields: &[
+        field("packages", Ty::List { item: &Ty::Model(&BILLING_PACKAGE), min: None, max: None }),
+        field("limits", Ty::Model(&PLAN_LIMITS)),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static AUTH_STATUS_RESPONSE: Model = Model {
     name: "AuthStatusResponse",
     fields: &[
@@ -115,6 +161,7 @@ pub static AUTH_STATUS_RESPONSE: Model = Model {
             Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
             null,
         ),
+        opt("plan_catalog", Ty::Opt(&Ty::Model(&PLAN_CATALOG)), null),
     ],
     extra: Extra::Ignore,
     after: None,

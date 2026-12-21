@@ -43,6 +43,7 @@ impl UserDatabase {
             let now = self.now();
             match Self::free_grant_block(conn, user_id, tier, days, now)? {
                 Some(("group_member", _)) => return value_err("recipient_group_member"),
+                Some(("duo_transition", _)) => return value_err("recipient_duo_transition"),
                 Some(("higher_tier_active", _)) => return value_err("recipient_has_higher_tier"),
                 Some(("paid_pass_active", _)) => return value_err("recipient_paid_pass_active"),
                 _ => {}

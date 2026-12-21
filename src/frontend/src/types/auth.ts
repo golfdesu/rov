@@ -1,3 +1,5 @@
+import type { components } from "../api/generated";
+
 export interface AuthUser {
   id: number;
   username: string;
@@ -36,6 +38,7 @@ export interface AuthStatusResponse {
   stripe_sandbox_enabled?: boolean;
   stripe_livemode?: boolean;
   free_promo_until?: number | null;
+  plan_catalog?: components["schemas"]["PlanCatalog"] | null;
 }
 
 export type PricingSurveyChoice = "willing" | "not_willing";

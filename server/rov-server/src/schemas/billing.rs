@@ -71,7 +71,8 @@ pub static GIFT_CLAIM_REQ: Model = Model {
     after: None,
 };
 
-static GIFT_BLOCKED_REASON: Ty = Ty::StrLit(&["group_member", "higher_tier_active", "paid_pass_active"]);
+static GIFT_BLOCKED_REASON: Ty =
+    Ty::StrLit(&["group_member", "duo_transition", "higher_tier_active", "paid_pass_active"]);
 
 pub static PASS_GIFT: Model = Model {
     name: "PassGift",

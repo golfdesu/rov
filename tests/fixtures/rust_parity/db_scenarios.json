@@ -2958,7 +2958,7 @@
         null,
         {
           "error": "ValueError",
-          "msg": "higher_tier_active"
+          "msg": "duo_transition"
         },
         [
           "duo",

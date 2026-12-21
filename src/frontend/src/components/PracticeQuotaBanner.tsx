@@ -1,5 +1,6 @@
 import { Lock } from "lucide-react";
 import { useLanguage } from "../i18n/language";
+import { proStarterBaht, usePlanCatalog } from "../utils/planCatalog";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 
@@ -17,6 +18,9 @@ export function PracticeQuotaBanner({
   onOpenPlans,
 }: PracticeQuotaBannerProps) {
   const { t } = useLanguage();
+  const catalog = usePlanCatalog();
+  const weeklyLimit = catalog.limits.free_weekly_practice;
+  const starterBaht = proStarterBaht(catalog);
 
   return (
     <section
@@ -28,13 +32,13 @@ export function PracticeQuotaBanner({
         <div className="min-w-0">
           <p className="font-display text-xs font-bold text-ink sm:text-sm">
             {isAuthenticated
-              ? t("ใช้โควต้าซ้อมครบ 35 เกมสัปดาห์นี้แล้ว")
+              ? t("ใช้โควต้าซ้อมครบ {0} เกมสัปดาห์นี้แล้ว", weeklyLimit)
               : t("ครบโควต้าทดลองซ้อม 3 เกมสัปดาห์นี้แล้ว")}
           </p>
           <p className="text-[11px] text-muted sm:text-xs">
             {isAuthenticated
-              ? t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.) · ซื้อแพ็ก Pro เริ่มต้น 19฿ / 7 วัน เพื่อซ้อมกับ AI ได้ไม่จำกัด", resetCountdown)
-              : t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.) · เข้าสู่ระบบฟรีเพื่อรับโควต้า 35 เกม/สัปดาห์ หรือซื้อแพ็ก Pro เพื่อเล่นไม่จำกัด", resetCountdown)}
+              ? t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.) · ซื้อแพ็ก Pro เริ่มต้น {1}฿ / 7 วัน เพื่อซ้อมกับ AI ได้ไม่จำกัด", resetCountdown, starterBaht)
+              : t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.) · เข้าสู่ระบบฟรีเพื่อรับโควต้า {1} เกม/สัปดาห์ หรือซื้อแพ็ก Pro เพื่อเล่นไม่จำกัด", resetCountdown, weeklyLimit)}
           </p>
         </div>
       </div>

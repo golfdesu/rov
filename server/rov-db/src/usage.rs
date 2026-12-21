@@ -5,7 +5,7 @@ use chrono::NaiveDate;
 use rusqlite::params;
 use serde::Serialize;
 
-use crate::billing::{practice_weekly_window, weekly_window};
+use crate::billing::{quota_week, weekly_window};
 use crate::util::scalar_i64;
 use crate::{DbResult, UserDatabase};
 
@@ -98,7 +98,7 @@ impl UserDatabase {
             let game_plan_week_used = scalar_i64(
                 conn,
                 "SELECT COUNT(*) FROM game_plan_quota WHERE user_id = ? AND week_start = ?",
-                params![user_id, practice_weekly_window(now).0],
+                params![user_id, quota_week(now).0],
             )?;
             Ok(UserUsage { totals, weeks, game_plan_week_used, reset_at })
         })

@@ -1,0 +1,76 @@
+import { useSyncExternalStore } from "react";
+import type { components } from "../api/generated";
+
+export type PlanCatalog = components["schemas"]["PlanCatalog"];
+export type PlanLimits = components["schemas"]["PlanLimits"];
+export type PlanPackage = components["schemas"]["BillingPackage"];
+
+/** Fallback until `/auth/me` responds; matches `server/rov-db/src/lib.rs` and `rov-server` constants. */
+export const DEFAULT_PLAN_CATALOG: PlanCatalog = {
+  packages: [
+    { tier: "pro", days: 7, amount: 1900 },
+    { tier: "pro", days: 30, amount: 5900 },
+    { tier: "pro", days: 90, amount: 13900 },
+    { tier: "duo", days: 30, amount: 10900 },
+    { tier: "duo", days: 90, amount: 25900 },
+    { tier: "business", days: 30, amount: 23900 },
+    { tier: "business", days: 90, amount: 56900 },
+  ],
+  limits: {
+    free_weekly_predict: 360,
+    guest_daily_predict: 36,
+    free_weekly_practice: 35,
+    free_weekly_game_plan: 20,
+    free_history: 7,
+    paid_history: 500,
+    free_hero_pools: 2,
+    paid_hero_pools: 50,
+    team_history: 500,
+    team_hero_pools: 50,
+    group_seats: { duo: 2, business: 5 },
+    free_rooms: 1,
+    paid_rooms: 5,
+    free_room_hours: 4,
+    paid_room_hours: 24,
+    free_ranked_pool_per_lane: 5,
+    ranked_pool_per_lane: 10,
+    free_rank_hide: 2,
+  },
+};
+
+let currentCatalog: PlanCatalog = DEFAULT_PLAN_CATALOG;
+const listeners = new Set<() => void>();
+
+export function setPlanCatalog(catalog?: PlanCatalog | null): void {
+  if (!catalog) return;
+  currentCatalog = catalog;
+  for (const listener of listeners) listener();
+}
+
+export function resetPlanCatalog(): void {
+  currentCatalog = DEFAULT_PLAN_CATALOG;
+  for (const listener of listeners) listener();
+}
+
+export function getPlanCatalog(): PlanCatalog {
+  return currentCatalog;
+}
+
+export function getPlanLimits(): PlanLimits {
+  return currentCatalog.limits;
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function usePlanCatalog(): PlanCatalog {
+  return useSyncExternalStore(subscribe, getPlanCatalog, () => DEFAULT_PLAN_CATALOG);
+}
+
+export function proStarterBaht(catalog: PlanCatalog = currentCatalog): number {
+  const starter = catalog.packages.find((pkg) => pkg.tier === "pro" && pkg.days === 7)
+    ?? catalog.packages.find((pkg) => pkg.tier === "pro");
+  return starter ? Math.round(starter.amount / 100) : 19;
+}

@@ -94,7 +94,7 @@ function TierListBuilderInner({
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
-  const syncEnabled = Boolean(authUser && (!authUser.stripe_sandbox_enabled || authUser.is_paid));
+  const syncEnabled = Boolean(authUser?.is_paid);
 
   const handleRemoteCollection = useCallback((remote: CustomTierListCollection) => {
     setCollection(remote);

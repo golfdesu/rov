@@ -18,10 +18,44 @@ use crate::schema::pick;
 use crate::state::{AppState, blocking};
 use crate::validate::{Fields, Int, Str, read_body};
 
+/// Plan prices and limits derived directly from the server constants.
+pub fn plan_catalog() -> Value {
+    let packages: Vec<Value> = rov_db::PRICE_SATANG
+        .iter()
+        .map(|&((tier, days), amount)| json!({"tier": tier, "days": days, "amount": amount}))
+        .collect();
+    let seats: serde_json::Map<String, Value> =
+        rov_db::GROUP_CAPACITY.iter().map(|&(tier, cap)| (tier.to_string(), json!(cap))).collect();
+    json!({
+        "packages": packages,
+        "limits": {
+            "free_weekly_predict": rov_db::FREE_WEEKLY_PREDICT_LIMIT,
+            "guest_daily_predict": rov_db::GUEST_DAILY_PREDICT_LIMIT,
+            "free_weekly_practice": rov_db::FREE_WEEKLY_PRACTICE_LIMIT,
+            "free_weekly_game_plan": rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT,
+            "free_history": rov_db::FREE_HISTORY_LIMIT,
+            "paid_history": rov_db::PAID_HISTORY_LIMIT,
+            "free_hero_pools": rov_db::FREE_HERO_POOL_LIMIT,
+            "paid_hero_pools": rov_db::PAID_HERO_POOL_LIMIT,
+            "team_history": rov_db::TEAM_HISTORY_LIMIT,
+            "team_hero_pools": rov_db::TEAM_HERO_POOL_LIMIT,
+            "group_seats": seats,
+            "free_rooms": crate::rooms::FREE_MAX_ROOMS,
+            "paid_rooms": crate::rooms::PAID_MAX_ROOMS,
+            "free_room_hours": crate::rooms::FREE_ROOM_TTL_SECS / 3600,
+            "paid_room_hours": crate::rooms::PAID_ROOM_TTL_SECS / 3600,
+            "free_ranked_pool_per_lane": crate::routes::predict::FREE_RANKED_POOL_LANE_LIMIT,
+            "ranked_pool_per_lane": rov_db::RANKED_POOL_LANE_LIMIT,
+            "free_rank_hide": crate::routes::predict::FREE_RANK_HIDE_ALLOWANCE,
+        },
+    })
+}
+
 /// `_auth_status_response`: who is signed in, the sign-in options and the billing flags.
 pub fn status_response(st: &AppState, user: Option<&AuthUser>) -> ApiResult<Value> {
     let cfg = &st.config;
     let promo_until = if cfg.free_promo_active(st.db.now()) { cfg.free_promo_until_ts() } else { None };
+    let catalog = plan_catalog();
     let Some(user) = user else {
         return Ok(json!({
             "authenticated": false, "user": null,
@@ -29,6 +63,7 @@ pub fn status_response(st: &AppState, user: Option<&AuthUser>) -> ApiResult<Valu
             "pricing_survey_answered": false, "pricing_survey_choice": null, "is_admin": false,
             "stripe_sandbox_enabled": cfg.billing_enabled(), "stripe_livemode": cfg.stripe_livemode(),
             "free_promo_until": promo_until,
+            "plan_catalog": catalog,
         }));
     };
     let ctx = st.db.get_auth_user_context(user.id, promo_until, cfg.billing_enabled(), true)?;
@@ -42,6 +77,7 @@ pub fn status_response(st: &AppState, user: Option<&AuthUser>) -> ApiResult<Valu
         "is_admin": cfg.is_admin_username(&user.username),
         "stripe_sandbox_enabled": cfg.billing_enabled(), "stripe_livemode": cfg.stripe_livemode(),
         "free_promo_until": show_promo,
+        "plan_catalog": catalog,
     }))
 }
 

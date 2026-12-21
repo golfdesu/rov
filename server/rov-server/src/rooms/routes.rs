@@ -15,7 +15,7 @@ use rov_db::{
 };
 use serde_json::{Value, json};
 
-use crate::auth::{has_paid_access, optional_user, session_cookie};
+use crate::auth::{optional_user, paid_access, session_cookie};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
 use crate::model;
@@ -172,18 +172,7 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
 
     let (host_user_id, host_client_id, is_paid, max_rooms) = blocking(&st, move |st| -> ApiResult<_> {
         let user = optional_user(st, &ctx)?;
-        let is_paid = match &user {
-            Some(u) => {
-                let billing = st.config.billing_enabled();
-                if billing {
-                    let has_pass = st.db.user_pass_status(u.id)?.is_some();
-                    has_paid_access(st, &u.username, has_pass)
-                } else {
-                    true
-                }
-            }
-            None => !st.config.billing_enabled(),
-        };
+        let is_paid = paid_access(st, user.as_ref())?;
         if !is_paid {
             if config.best_of > 3 {
                 return Err(ApiError::new(403, "paid_required_best_of"));

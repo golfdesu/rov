@@ -60,9 +60,17 @@ pub fn session_set_cookie(token: Option<&str>, secure: bool) -> HeaderValue {
     HeaderValue::from_str(&s).unwrap()
 }
 
-/// Pro access when billing is on: a live pass or an admin account.
-pub fn has_paid_access(st: &AppState, username: &str, has_pass: bool) -> bool {
-    has_pass || st.config.is_admin_username(username)
+/// Paid access: billing is off, the user is an admin, or the user has an active own or team pass.
+/// Guests are paid only when billing is off.
+pub fn paid_access(st: &AppState, user: Option<&AuthUser>) -> ApiResult<bool> {
+    if !st.config.billing_enabled() {
+        return Ok(true);
+    }
+    let Some(user) = user else { return Ok(false) };
+    if st.config.is_admin_username(&user.username) {
+        return Ok(true);
+    }
+    Ok(st.db.user_pass_status(user.id)?.is_some())
 }
 
 /// `_to_user_schema`: the account as the UI sees it, with pass and history limits when billing is on.
@@ -79,7 +87,8 @@ pub fn user_schema(st: &AppState, user: &AuthUser, ctx: Option<&AuthUserContext>
         (false, _) => None,
     };
     let pass = ctx.and_then(|c| c.pass_status.as_ref());
-    let is_paid = billing && has_paid_access(st, &user.username, pass.is_some());
+    // Same rule as `paid_access`, reusing `pass` from `ctx` instead of reading the database twice.
+    let is_paid = !billing || cfg.is_admin_username(&user.username) || pass.is_some();
     Ok(json!({
         "id": user.id,
         "username": user.username,

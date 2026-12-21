@@ -38,6 +38,7 @@ export interface UseLiveRoomResult {
   seats: RoomSeatsPublic;
   globalBanActive: boolean;
   decider: boolean;
+  hostPaid: boolean;
   rulesChanged: boolean;
   remainingMs: number | null;
   /** Milliseconds left in the start countdown, or null when no countdown is running. */
@@ -75,6 +76,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const [seats, setSeats] = useState<RoomSeatsPublic>({ team_a: null, team_b: null });
   const [globalBanActive, setGlobalBanActive] = useState(false);
   const [decider, setDecider] = useState(false);
+  const [hostPaid, setHostPaid] = useState(false);
   const [rulesChanged, setRulesChanged] = useState(false);
   const [sideSwapKey, setSideSwapKey] = useState(0);
   const [config, setConfig] = useState<LiveRoomConfig | null>(null);
@@ -120,6 +122,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     setSeats({ team_a: null, team_b: null });
     setGlobalBanActive(false);
     setDecider(false);
+    setHostPaid(false);
     setRulesChanged(false);
     setConfig(null);
     configRef.current = null;
@@ -197,6 +200,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           setSeats(msg.seats);
           setGlobalBanActive(msg.global_ban_active);
           setDecider(msg.decider);
+          setHostPaid(msg.host_paid);
           setConfig(msg.config);
           stateRef.current = msg.state;
           setState(msg.state);
@@ -374,6 +378,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     seats,
     globalBanActive,
     decider,
+    hostPaid,
     rulesChanged,
     remainingMs,
     countdownMs,

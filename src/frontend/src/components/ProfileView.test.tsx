@@ -56,7 +56,7 @@ it("locks custom themes for free users and offers an upgrade", () => {
 
 it.each([
   ["paid subscriber", true, false],
-  ["admin", false, true],
+  ["admin (server sends is_paid: true)", true, true],
 ] as const)("allows a %s to select and persist a custom theme", (_label, isPaid, isAdmin) => {
   const { radios } = renderProfile(isPaid, isAdmin);
 

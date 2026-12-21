@@ -6,8 +6,8 @@ use rusqlite::{Connection, params};
 
 use crate::billing::extended_pass;
 use crate::conn::Begin;
-use crate::util::{Obj, all_obj, exists, get_i64, scalar_i64};
-use crate::{DbResult, UserDatabase, value_err};
+use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
+use crate::{DbResult, UserDatabase, billing_purchase_block, value_err};
 
 /// Where a user's own pass comes from right now: `paid` while a bought part lasts, then the free grant that
 /// extended it last (`promo_free`, `gift`, `manual`); a pass without a recorded grant counts as `manual`.
@@ -46,7 +46,7 @@ impl UserDatabase {
             if Self::promo_claimed(conn, user_id, expires_at)? {
                 return value_err("promo_already_claimed");
             }
-            if Self::is_paid_user(conn, user_id, now)? {
+            if self.is_paid_user(conn, user_id, now)? {
                 return value_err("pass_active");
             }
             let grant = FreeGrant { kind: "promo", tier: "pro", days: 0, ..FreeGrant::default() };
@@ -93,6 +93,14 @@ impl UserDatabase {
             && get_i64(&team, "is_owner") == 0
         {
             return value_err("group_member");
+        }
+        let own = one_obj(
+            conn,
+            "SELECT tier FROM billing_passes WHERE user_id = ? AND expires_at > ?",
+            params![user_id, now],
+        )?;
+        if billing_purchase_block(own.as_ref().map(|r| get_str(r, "tier")), grant.tier) == Some("duo_transition") {
+            return value_err("duo_transition");
         }
         let (new_tier, expires_at) = Self::extend_pass(conn, user_id, grant.tier, grant.days, now, Some(grant.kind))?;
         if new_tier != grant.tier {
@@ -160,7 +168,8 @@ impl UserDatabase {
     }
 
     /// Why a free `tier` pass for `days` cannot be added now, and until when: a seat in someone else's team,
-    /// a higher tier, or a bought pass of another tier, whose paid days a different tier would convert.
+    /// switching a Duo owner off Duo, a higher tier, or a bought pass of another tier, whose paid days a
+    /// different tier would convert.
     pub(crate) fn free_grant_block(
         conn: &Connection,
         user_id: i64,
@@ -171,6 +180,9 @@ impl UserDatabase {
         let Some(pass) = Self::user_pass_status_in(conn, user_id, now)? else { return Ok(None) };
         if pass.source == "team_member" {
             return Ok(Some(("group_member", pass.expires_at)));
+        }
+        if billing_purchase_block(Some(&pass.tier), tier) == Some("duo_transition") {
+            return Ok(Some(("duo_transition", pass.expires_at)));
         }
         let (new_tier, _, _) = extended_pass(Some(&pass.tier), pass.expires_at, tier, days, now);
         if new_tier != tier {

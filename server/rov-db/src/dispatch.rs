@@ -247,7 +247,7 @@ pub fn call(
         "user_pass_status" => plain(pass_json(db.user_pass_status(a.i("user_id"))?)),
         "practice_history_limit" => plain(db.practice_history_limit(a.i("user_id"))?),
         "consume_practice_weekly_quota" => {
-            let (used, limit, reset_at) = db.consume_practice_weekly_quota(a.i("user_id"), a.b("is_admin"))?;
+            let (used, limit, reset_at) = db.consume_practice_weekly_quota(a.i("user_id"))?;
             plain(json!({"used": used, "limit": limit, "reset_at": reset_at}))
         }
         "get_pricing_survey_choice" => plain(db.get_pricing_survey_choice(a.i("user_id"))?),

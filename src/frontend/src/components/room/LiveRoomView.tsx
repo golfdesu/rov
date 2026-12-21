@@ -182,7 +182,7 @@ export function LiveRoomView({
     onClearSeat: room.sendClearSeat,
   } : null;
   const isOwner = room.you?.is_owner ?? Boolean(roomTokens && effectiveToken === roomTokens.hostToken);
-  const roomIsPaid = !sandboxBilling || isPaid || Boolean(room.config && (room.config.best_of > 3 || room.config.ai_mode === "private"));
+  const roomIsPaid = room.hostPaid;
 
   function handleSaveHistory() {
     if (recordedGames.length === 0) return;

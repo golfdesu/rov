@@ -2,8 +2,7 @@ import { SearchField } from "../ui/SearchField";
 import { Select } from "../ui/Select";
 import { ArrowUpDown } from "@keyline-icons/react/sharp";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
-import { FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PREDICT_LIMIT } from "../../utils/gamePlanQuota";
-import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
+import { usePlanCatalog } from "../../utils/planCatalog";
 import {
   formatPassTierLabel,
   INITIAL_VISIBLE_USERS,
@@ -56,6 +55,10 @@ export function AdminUsersTable({
   onToggleShowAll,
   loading,
 }: AdminUsersTableProps) {
+  const { limits } = usePlanCatalog();
+  const gamePlanLimit = limits.free_weekly_game_plan;
+  const practiceLimit = limits.free_weekly_practice;
+  const predictLimit = limits.free_weekly_predict;
   const sortHeaderBtn = (col: SortColumn, label: string, alignRight = true) => (
     <button
       type="button"
@@ -227,14 +230,14 @@ export function AdminUsersTable({
                         <div
                           title="Game Plan สัปดาห์นี้ (บัญชีฟรีนับเฉพาะดราฟต์ที่ไม่ซ้ำ)"
                           className={`text-xs tabular-nums ${
-                            !(u.pass_source || u.pass_tier) && (u.game_plan_weekly_used ?? 0) >= FREE_WEEKLY_GAME_PLAN_LIMIT
+                            !(u.pass_source || u.pass_tier) && (u.game_plan_weekly_used ?? 0) >= gamePlanLimit
                               ? "font-bold text-red"
                               : "text-muted"
                           }`}
                         >
                           {u.pass_source || u.pass_tier
                             ? `Plan ${u.game_plan_weekly_used}`
-                            : `Plan ${u.game_plan_weekly_used}/${FREE_WEEKLY_GAME_PLAN_LIMIT}`}
+                            : `Plan ${u.game_plan_weekly_used}/${gamePlanLimit}`}
                         </div>
                       )}
                     </td>
@@ -247,9 +250,9 @@ export function AdminUsersTable({
                         const hasPass = Boolean(u.pass_source || u.pass_tier);
                         const tone = hasPass
                           ? "text-muted"
-                          : used >= FREE_WEEKLY_PRACTICE_LIMIT
+                          : used >= practiceLimit
                             ? "font-bold text-red"
-                            : used >= FREE_WEEKLY_PRACTICE_LIMIT - 5
+                            : used >= practiceLimit - 5
                               ? "font-semibold text-gold"
                               : "text-muted";
                         return (
@@ -257,7 +260,7 @@ export function AdminUsersTable({
                             title={hasPass ? "โควต้าซ้อมสัปดาห์นี้ (ไม่จำกัด)" : "โควต้าซ้อมสัปดาห์นี้"}
                             className={`ml-1 text-xs tabular-nums ${tone}`}
                           >
-                            {hasPass ? `(${used})` : `(${used}/${FREE_WEEKLY_PRACTICE_LIMIT})`}
+                            {hasPass ? `(${used})` : `(${used}/${practiceLimit})`}
                           </span>
                         );
                       })()}
@@ -271,8 +274,8 @@ export function AdminUsersTable({
                       <span className={u.predict_calls > 0 ? "font-bold text-ink" : "text-dim"}>
                         {u.predict_calls.toLocaleString()}
                       </span>
-                      <div className={`text-xs tabular-nums ${!(u.pass_source || u.pass_tier) && (u.predict_weekly_used ?? 0) >= FREE_WEEKLY_PREDICT_LIMIT ? "font-bold text-red" : "text-muted"}`}>
-                        AI {u.predict_weekly_used ?? 0}{u.pass_source || u.pass_tier ? "" : `/${FREE_WEEKLY_PREDICT_LIMIT}`}
+                      <div className={`text-xs tabular-nums ${!(u.pass_source || u.pass_tier) && (u.predict_weekly_used ?? 0) >= predictLimit ? "font-bold text-red" : "text-muted"}`}>
+                        AI {u.predict_weekly_used ?? 0}{u.pass_source || u.pass_tier ? "" : `/${predictLimit}`}
                       </div>
                       {u.draft_save_calls > 0 && (
                         <div className="text-xs text-dim">เซฟ {u.draft_save_calls}</div>

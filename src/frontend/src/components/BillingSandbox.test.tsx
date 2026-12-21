@@ -23,6 +23,8 @@ const blockedCases = [
   ["higher_tier_active", null, `Your higher-tier pass is still active. Claim deadline is ${deadline}.`],
   ["paid_pass_active", expiresBefore, `This gift is a different plan from the one you paid for, so you can claim it after your paid days end (${dateFormat.format(expiresBefore * 1000)}), until ${deadline}.`],
   ["paid_pass_active", expiresAfter, `This gift's claim window closes on ${deadline}, before your paid days end.`],
+  ["duo_transition", expiresBefore, `This gift cannot replace an active Duo pass, so you can claim it after your Duo pass ends (${dateFormat.format(expiresBefore * 1000)}), until ${deadline}.`],
+  ["duo_transition", expiresAfter, `This gift's claim window closes on ${deadline}, before your Duo pass ends.`],
 ] as const;
 
 it.each((["profile", "plans"] as const).flatMap((view) =>

@@ -1,5 +1,6 @@
 //! `UserDatabase`: connection reuse, Python-style transactions, the injected clock and token source.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -36,6 +37,8 @@ pub struct UserDatabase {
     /// `RecordedDraftGameSchema.model_validate(game).model_dump()`: the server installs the schema; the default keeps
     /// the game as stored.
     pub game_normalizer: Option<GameNormalizer>,
+    /// Usernames that always have paid access (configured admins), stored lowercase.
+    pub(crate) paid_usernames: HashSet<String>,
     #[allow(dead_code)] // read by mixins not yet ported
     pub(crate) page_visits_pruned_on: Mutex<Option<String>>,
     /// Day number (ms / 86 400 000) of the last history-log prune.
@@ -67,9 +70,15 @@ impl UserDatabase {
             clock,
             tokens,
             game_normalizer: None,
+            paid_usernames: HashSet::new(),
             page_visits_pruned_on: Mutex::new(None),
             history_pruned_day: Mutex::new(None),
         }
+    }
+
+    /// Grant paid access to the given usernames regardless of pass state (stored lowercase).
+    pub fn set_paid_usernames(&mut self, usernames: &[String]) {
+        self.paid_usernames = usernames.iter().map(|u| u.to_lowercase()).collect();
     }
 
     /// `int(time.time())`.

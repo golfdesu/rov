@@ -769,7 +769,7 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     // The other side of the same draft is not charged again.
     assert_eq!(client.post("/draft/game-plan", finished_draft("Helen", "red")).json()["quota"]["used"], json!(1));
 
-    let (week, _) = rov_db::practice_weekly_window(quota_now());
+    let (week, _) = rov_db::quota_week(quota_now());
     let conn = sb.app.sql();
     for n in 2..=20 {
         conn.execute(
@@ -795,10 +795,10 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
 
 #[test]
 fn test_plans_page_prices_match_backend_catalog() {
-    // The fixed prices shown on /plans (guests, owner) must equal what checkout charges.
+    // The fallback prices in planCatalog.ts and /auth/me plan_catalog.packages must equal what checkout charges.
     let sb = Sandbox::new();
     let mut client = sb.client();
-    let source = std::fs::read_to_string(repo().join("src/frontend/src/components/BillingSandbox.tsx")).unwrap();
+    let source = std::fs::read_to_string(repo().join("src/frontend/src/utils/planCatalog.ts")).unwrap();
     let pattern = regex::Regex::new(r#"\{ tier: "(\w+)", days: (\d+), amount: (\d+) \}"#).unwrap();
     let shown: BTreeMap<(String, i64), i64> = pattern
         .captures_iter(&source)
@@ -812,6 +812,41 @@ fn test_plans_page_prices_match_backend_catalog() {
             ((p["tier"].as_str().unwrap().to_string(), p["days"].as_i64().unwrap()), p["amount"].as_i64().unwrap())
         })
         .collect();
+    let from_auth: BTreeMap<(String, i64), i64> = client.get("/auth/me").json()["plan_catalog"]["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            ((p["tier"].as_str().unwrap().to_string(), p["days"].as_i64().unwrap()), p["amount"].as_i64().unwrap())
+        })
+        .collect();
     assert_eq!(charged.len(), 7);
     assert_eq!(shown, charged);
+    assert_eq!(from_auth, charged);
+}
+
+#[test]
+fn test_admin_without_pass_gets_paid_access_and_billing_off_is_paid() {
+    let sb = Sandbox::with_clock(
+        |c| c.admin_usernames = vec![USERNAME.into()],
+        std::sync::Arc::new(rov_db::TestClock::new(quota_now() as f64)),
+    );
+    let mut client = sb.client();
+    let me = client.get("/auth/me").json();
+    assert_eq!(me["user"]["is_paid"], json!(true));
+    assert_eq!(me["user"]["draft_history_limit"], json!(500));
+    assert_eq!(me["user"]["practice_history_limit"], json!(1000));
+    assert!(me["user"]["practice_weekly_limit"].is_null());
+    assert!(me["user"]["predict_weekly_limit"].is_null());
+    assert_eq!(client.get("/billing/hero-pools").json()["is_paid"], json!(true));
+    assert_eq!(client.get("/billing/hero-pools").json()["personal_limit"], json!(50));
+    let pred = client.post("/predict", json!({"mode": "ban", "side": "red", "phase": 1, "enemy_bans": ["Florentino"]}));
+    assert_eq!(pred.status, 200, "{}", pred.text());
+    assert!(pred.json().get("quota").is_none());
+
+    // When billing is off, /auth/me reports is_paid: true for regular accounts too.
+    let off = TestApp::new();
+    let uid = off.register("billing_off_user")["id"].as_i64().unwrap();
+    let off_me = off.signed_in(uid).get("/auth/me").json();
+    assert_eq!(off_me["user"]["is_paid"], json!(true));
 }

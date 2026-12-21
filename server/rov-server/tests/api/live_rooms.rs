@@ -122,6 +122,11 @@ fn paid_account_can_create_private_best_of_seven_for_a_day() {
     assert!(record.is_paid);
     assert_eq!(record.host_user_id, Some(user));
     assert_eq!(record.expires_at, room["expires_at"].as_i64().unwrap());
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (_host, snap) = auth(&server, &room, "host").await;
+        assert_eq!(snap["host_paid"], true);
+    });
     for (key, digest) in TOKEN_KEYS.iter().zip([
         record.host_token_hash,
         record.blue_token_hash,
@@ -599,7 +604,8 @@ fn update_config_permissions_paid_gates_null_timer_and_reload() {
     let code = room["room_code"].as_str().unwrap();
     RT.block_on(async {
         let server = WsServer::start(&app).await;
-        let (mut host, _) = auth_client(&server, &room, "host", Some("owner-config")).await;
+        let (mut host, host_snap) = auth_client(&server, &room, "host", Some("owner-config")).await;
+        assert_eq!(host_snap["host_paid"], false);
         let (mut guest, _) = auth_client(&server, &room, "spectator", Some("guest-config")).await;
         presence(&mut host, 2).await;
         presence(&mut guest, 2).await;

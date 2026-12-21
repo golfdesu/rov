@@ -1,8 +1,11 @@
 //! PromptPay orders, pass status and history/practice limits (port of `userdb/billing.py`).
 
-use crate::{FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, PREDICT_QUOTA_START_DATE};
+use crate::{
+    FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, PRACTICE_PREDICT_SLACK, PRACTICE_PREDICTS_PER_GAME,
+    QUOTA_START_DATE,
+};
 use chrono::{Datelike, Duration, TimeZone};
-use rusqlite::{Connection, named_params, params};
+use rusqlite::{Connection, OptionalExtension, named_params, params};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -11,8 +14,8 @@ use crate::telemetry::predict_quota_actor;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
 use crate::{
     DbResult, FREE_HISTORY_LIMIT, FREE_PRACTICE_HISTORY_LIMIT, FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PRACTICE_LIMIT,
-    PAID_HISTORY_LIMIT, PAID_PRACTICE_HISTORY_LIMIT, PRACTICE_WEEKLY_QUOTA_START_DATE, UserDatabase,
-    billing_purchase_block, pass_tier_name, thailand_tz, value_err,
+    PAID_HISTORY_LIMIT, PAID_PRACTICE_HISTORY_LIMIT, UserDatabase, billing_purchase_block, pass_tier_name, thailand_tz,
+    value_err,
 };
 
 const DAY: i64 = 24 * 60 * 60;
@@ -25,18 +28,14 @@ pub struct PassStatus {
     pub expires_at: i64,
 }
 
-/// Bangkok week containing `now`: (start date, next Monday midnight as a Unix timestamp).
-pub fn practice_weekly_window(now: i64) -> (String, i64) {
-    weekly_window(now, PRACTICE_WEEKLY_QUOTA_START_DATE)
+/// Bangkok quota week containing `now`: (start date clamped to `QUOTA_START_DATE`, next Monday midnight Unix).
+pub fn quota_week(now: i64) -> (String, i64) {
+    weekly_window(now, QUOTA_START_DATE)
 }
 
 /// Whether usage limits apply at `now` (from `QUOTA_START_DATE`, Bangkok time).
 pub fn quotas_active(now: i64) -> bool {
-    bangkok_date(now).as_str() >= crate::QUOTA_START_DATE
-}
-
-pub fn predict_weekly_window(now: i64) -> (String, i64) {
-    weekly_window(now, PREDICT_QUOTA_START_DATE)
+    bangkok_date(now).as_str() >= QUOTA_START_DATE
 }
 
 pub(crate) fn weekly_window(now: i64, earliest: &str) -> (String, i64) {
@@ -164,11 +163,11 @@ impl UserDatabase {
             }
             if billing_enabled {
                 ctx.pass_status = Self::user_pass_status_in(conn, user_id, now)?;
-                let is_paid = ctx.pass_status.is_some();
+                let is_paid = self.is_paid_user(conn, user_id, now)?;
                 ctx.draft_history_limit = Some(if is_paid { PAID_HISTORY_LIMIT } else { FREE_HISTORY_LIMIT });
                 ctx.practice_history_limit =
                     Some(if is_paid { PAID_PRACTICE_HISTORY_LIMIT } else { FREE_PRACTICE_HISTORY_LIMIT });
-                let (start_date, next_monday) = practice_weekly_window(now);
+                let (start_date, next_monday) = quota_week(now);
                 ctx.practice_weekly_used = Some(Self::weekly_used(conn, user_id, &start_date)?);
                 let limited = !is_paid && quotas_active(now);
                 ctx.practice_weekly_limit = limited.then_some(FREE_WEEKLY_PRACTICE_LIMIT);
@@ -196,7 +195,7 @@ impl UserDatabase {
         now: i64,
     ) -> DbResult<PredictQuota> {
         if let Some(uid) = user_id {
-            let (start, reset_at) = predict_weekly_window(now);
+            let (start, reset_at) = quota_week(now);
             let sql = if practice {
                 "SELECT COALESCE(SUM(practice_predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?"
             } else {
@@ -210,7 +209,7 @@ impl UserDatabase {
             let used = scalar_i64(conn, sql, params![uid, start])?
                 + scalar_i64(conn, extra_sql, params![predict_quota_actor(user_id, client_id), start])?;
             let limit = if practice {
-                20 * (Self::weekly_used(conn, uid, &practice_weekly_window(now).0)? + 1) + 20
+                PRACTICE_PREDICTS_PER_GAME * (Self::weekly_used(conn, uid, &start)? + 1) + PRACTICE_PREDICT_SLACK
             } else {
                 FREE_WEEKLY_PREDICT_LIMIT
             };
@@ -533,13 +532,16 @@ impl UserDatabase {
         one_obj(
             conn,
             "
-            SELECT b.user_id AS owner_id, u.username AS owner_username, b.tier, b.expires_at, 1 AS is_owner
-            FROM billing_passes b JOIN users u ON u.id = b.user_id
-            WHERE b.user_id = ? AND b.tier IN ('duo', 'business') AND b.expires_at > ?
-            UNION ALL
-            SELECT b.user_id, u.username, b.tier, b.expires_at, 0
-            FROM team_memberships m JOIN billing_passes b ON b.user_id = m.owner_id AND b.tier = m.tier
-            JOIN users u ON u.id = b.user_id WHERE m.user_id = ? AND b.expires_at > ?
+            SELECT owner_id, owner_username, tier, expires_at, is_owner FROM (
+                SELECT b.user_id AS owner_id, u.username AS owner_username, b.tier, b.expires_at, 1 AS is_owner
+                FROM billing_passes b JOIN users u ON u.id = b.user_id
+                WHERE b.user_id = ? AND b.tier IN ('duo', 'business') AND b.expires_at > ?
+                UNION ALL
+                SELECT b.user_id, u.username, b.tier, b.expires_at, 0 AS is_owner
+                FROM team_memberships m JOIN billing_passes b ON b.user_id = m.owner_id AND b.tier = m.tier
+                JOIN users u ON u.id = b.user_id WHERE m.user_id = ? AND b.expires_at > ?
+            )
+            ORDER BY is_owner DESC
             LIMIT 1
             ",
             params![user_id, now, user_id, now],
@@ -550,13 +552,20 @@ impl UserDatabase {
         Ok(Self::active_team(conn, user_id, now)?.filter(|t| get_str(t, "tier") == "business"))
     }
 
-    pub(crate) fn is_paid_user(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<bool> {
+    pub(crate) fn is_paid_user(&self, conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<bool> {
+        if !self.paid_usernames.is_empty() {
+            let username: Option<String> =
+                conn.query_row("SELECT username FROM users WHERE id = ?", [user_id], |r| r.get(0)).optional()?;
+            if username.is_some_and(|u| self.paid_usernames.contains(&u.to_lowercase())) {
+                return Ok(true);
+            }
+        }
         Ok(exists(conn, "SELECT 1 FROM billing_passes WHERE user_id = ? AND expires_at > ?", params![user_id, now])?
             || Self::active_team(conn, user_id, now)?.is_some())
     }
 
     pub(crate) fn personal_history_limit(&self, conn: &Connection, user_id: i64) -> rusqlite::Result<i64> {
-        Ok(if Self::is_paid_user(conn, user_id, self.now())? { PAID_HISTORY_LIMIT } else { FREE_HISTORY_LIMIT })
+        Ok(if self.is_paid_user(conn, user_id, self.now())? { PAID_HISTORY_LIMIT } else { FREE_HISTORY_LIMIT })
     }
 
     fn own_pass_status(own: &Obj, now: i64) -> PassStatus {
@@ -589,7 +598,7 @@ impl UserDatabase {
     }
 
     pub(crate) fn practice_history_limit_in(&self, conn: &Connection, user_id: i64) -> rusqlite::Result<i64> {
-        Ok(if Self::is_paid_user(conn, user_id, self.now())? {
+        Ok(if self.is_paid_user(conn, user_id, self.now())? {
             PAID_PRACTICE_HISTORY_LIMIT
         } else {
             FREE_PRACTICE_HISTORY_LIMIT
@@ -603,14 +612,14 @@ impl UserDatabase {
 
     /// Atomically charge 1 weekly Draft vs AI game for Free users; Paid/Admin users are unlimited.
     /// Returns (used, limit, reset_at).
-    pub fn consume_practice_weekly_quota(&self, user_id: i64, is_admin: bool) -> DbResult<(i64, Option<i64>, i64)> {
+    pub fn consume_practice_weekly_quota(&self, user_id: i64) -> DbResult<(i64, Option<i64>, i64)> {
         self.ensure_schema()?;
         let now = self.now();
-        let (start_date, next_monday) = practice_weekly_window(now);
+        let (start_date, next_monday) = quota_week(now);
         let today = bangkok_date(now);
         let _guard = self.write_lock();
         self.tx(Begin::Immediate, |conn| {
-            let is_paid = is_admin || Self::is_paid_user(conn, user_id, now)? || !quotas_active(now);
+            let is_paid = self.is_paid_user(conn, user_id, now)? || !quotas_active(now);
             let used = Self::weekly_used(conn, user_id, &start_date)?;
             if !is_paid && used >= FREE_WEEKLY_PRACTICE_LIMIT {
                 return value_err("practice_quota_exhausted");
@@ -634,7 +643,7 @@ impl UserDatabase {
     pub fn consume_game_plan_quota(&self, user_id: i64, draft_key: &str) -> DbResult<(i64, i64, i64, bool)> {
         self.ensure_schema()?;
         let now = self.now();
-        let (week, next_monday) = practice_weekly_window(now);
+        let (week, next_monday) = quota_week(now);
         let _guard = self.write_lock();
         self.tx(Begin::Immediate, |conn| {
             conn.execute("DELETE FROM game_plan_quota WHERE user_id = ? AND week_start < ?", params![user_id, week])?;

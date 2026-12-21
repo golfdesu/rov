@@ -8,7 +8,7 @@ use rov_core::pyfloat::{py_round, py_sum};
 use rusqlite::{params, params_from_iter};
 use serde_json::{Value, json};
 
-use crate::billing::{practice_weekly_window, predict_weekly_window};
+use crate::billing::quota_week;
 use crate::conn::Begin;
 use crate::owner::exclude_owner_activity;
 use crate::util::{Obj, all_obj, get_i64, py_str, truthy};
@@ -407,14 +407,10 @@ impl UserDatabase {
     pub fn get_admin_users_report(&self) -> DbResult<Obj> {
         self.ensure_schema()?;
         let now = self.now();
-        let (week_start, _) = practice_weekly_window(now);
+        let (week_start, _) = quota_week(now);
         let now_dt = thailand_tz().timestamp_opt(now, 0).unwrap();
         let (rows, guests) = self.deferred_tx(|conn| {
-            let rows = all_obj(
-                conn,
-                USERS_REPORT_SQL,
-                params![week_start, predict_weekly_window(now).0, week_start, now, now, now],
-            )?;
+            let rows = all_obj(conn, USERS_REPORT_SQL, params![week_start, week_start, week_start, now, now, now])?;
             let guests = all_obj(
                 conn,
                 "
@@ -452,7 +448,7 @@ impl UserDatabase {
                 let team_owner = r.get("team_owner_username").filter(|v| truthy(v)).map(py_str);
                 let own_group = pass_tier.as_deref().is_some_and(|t| group_capacity(t).is_some());
                 let (source, expires_th, left, owner) = if truthy(&r["team_tier"]) && truthy(&r["team_expires_at"]) && !own_group {
-                    // Their own group pass wins over a seat in another group, as in billing::active_team.
+                    // Their own group pass wins over a seat in another group (same rule as billing::active_team, ORDER BY is_owner DESC).
                     let exp = get_i64(r, "team_expires_at");
                     pass_tier = Some(py_str(&r["team_tier"]));
                     (Some("team_member"), Some(th(exp, "%Y-%m-%d %H:%M")), Some(days_left(exp)), team_owner.clone())

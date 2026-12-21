@@ -8,7 +8,7 @@ use axum::extract::{RawQuery, State};
 use rov_db::{AuthUser, DbError, DraftSaveOptions, Obj, SaveOrigin, UsageDelta};
 use serde_json::{Map, Value, json};
 
-use crate::auth::{has_paid_access, optional_user, required_user};
+use crate::auth::{optional_user, paid_access, required_user};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
 use crate::model::{self, Model};
@@ -302,11 +302,7 @@ pub async fn save_ranked_pool(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
 
 /// Cross-device Tier List sync needs a pass when billing is on.
 fn require_tier_list_pass(st: &AppState, user: &AuthUser) -> ApiResult<()> {
-    if !st.config.billing_enabled() {
-        return Ok(());
-    }
-    let pass = st.db.user_pass_status(user.id)?;
-    if has_paid_access(st, &user.username, pass.is_some()) {
+    if paid_access(st, Some(user))? {
         return Ok(());
     }
     Err(ApiError::new(

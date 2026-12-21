@@ -79,7 +79,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const usernameQuotaRef = useRef<HTMLParagraphElement>(null);
   const returnToUsernameEditRef = useRef(false);
   const [activeTheme, setActiveTheme] = useState<AppTheme>(getStoredTheme);
-  const canChangeTheme = Boolean(user.is_paid || isAdmin);
+  const canChangeTheme = Boolean(user.is_paid);
   const displayedTheme = canChangeTheme ? activeTheme : DEFAULT_THEME;
   const accountName = accountLabel(user);
   const freeChanges = retryAt === null ? user.display_name_changes_remaining ?? 3 : 0;

@@ -18,7 +18,6 @@ import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry
 import {
   clearPracticeActiveRound,
   computePracticeQuota,
-  FREE_WEEKLY_PRACTICE_LIMIT,
   getResetCountdownParts,
   GUEST_WEEKLY_PRACTICE_LIMIT,
   incrementGuestWeeklyPracticeCount,
@@ -33,6 +32,7 @@ import {
   saveUserWeeklyPracticeCache,
 } from "../utils/practiceHistory";
 import { extractPlayerComfortHeroes, loadPracticeComfortCounts, mergeComfortHeroes, personaToLeague, recordPracticeComfortPicks } from "../utils/practicePersona";
+import { getPlanLimits } from "../utils/planCatalog";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -67,12 +67,12 @@ export function PracticeDraftView({
 }: PracticeDraftViewProps) {
   const [meta, setMeta] = useState<PracticeRoundMeta>(() => loadPracticeMeta(scope));
   const [roundId, setRoundId] = useState(0);
-  const initialQuotaUsed =
-    !billingEnabled || authUser?.is_paid
-      ? 0
-      : isAuthenticated && authUser
-        ? Math.max(authUser.practice_weekly_used ?? 0, loadUserWeeklyPracticeCache(authUser.id))
-        : loadGuestWeeklyPracticeCount();
+  const isPaidUser = authUser ? Boolean(authUser.is_paid) : !billingEnabled;
+  const initialQuotaUsed = isPaidUser
+    ? 0
+    : isAuthenticated && authUser
+      ? Math.max(authUser.practice_weekly_used ?? 0, loadUserWeeklyPracticeCache(authUser.id))
+      : loadGuestWeeklyPracticeCount();
   const [actualUsed, setActualUsed] = useState<number>(initialQuotaUsed);
   const [displayedUsed, setDisplayedUsed] = useState<number>(initialQuotaUsed);
   const actualUsedRef = useRef<number>(initialQuotaUsed);
@@ -80,15 +80,13 @@ export function PracticeDraftView({
   const userId = authUser?.id ?? null;
   const serverWeeklyUsed = authUser?.practice_weekly_used ?? 0;
   const serverWeeklyLimit = authUser?.practice_weekly_limit;
-  const isPaidUser = Boolean(authUser?.is_paid);
 
   useEffect(() => {
-    const resolved =
-      !billingEnabled || isPaidUser
-        ? 0
-        : isAuthenticated && userId !== null
-          ? Math.max(serverWeeklyUsed, loadUserWeeklyPracticeCache(userId))
-          : loadGuestWeeklyPracticeCount();
+    const resolved = isPaidUser
+      ? 0
+      : isAuthenticated && userId !== null
+        ? Math.max(serverWeeklyUsed, loadUserWeeklyPracticeCache(userId))
+        : loadGuestWeeklyPracticeCount();
     if (isAuthenticated && userId !== null && serverWeeklyUsed >= loadUserWeeklyPracticeCache(userId)) {
       saveUserWeeklyPracticeCache(userId, serverWeeklyUsed);
     }
@@ -102,7 +100,7 @@ export function PracticeDraftView({
 
   const consumeQuota = useCallback(() => {
     if (!billingEnabled || isPaidUser) return;
-    const limit = isAuthenticated ? (serverWeeklyLimit ?? FREE_WEEKLY_PRACTICE_LIMIT) : GUEST_WEEKLY_PRACTICE_LIMIT;
+    const limit = isAuthenticated ? (serverWeeklyLimit ?? getPlanLimits().free_weekly_practice) : GUEST_WEEKLY_PRACTICE_LIMIT;
     if (!isAuthenticated || userId === null) {
       const next = incrementGuestWeeklyPracticeCount();
       actualUsedRef.current = next;

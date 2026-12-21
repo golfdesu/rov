@@ -50,8 +50,12 @@ fn tier_name(tier: &str) -> &str {
 fn error_text(key: &str) -> String {
     match key {
         "group_member" => "This account uses a seat in someone else's team. It must leave that team first.",
+        "duo_transition" => "This account owns an active Duo pass. Wait until it ends before granting another tier.",
         "higher_tier_active" => "A higher pass is already active. Grant that tier instead.",
         "recipient_group_member" => "This account uses a seat in someone else's team. It must leave that team first.",
+        "recipient_duo_transition" => {
+            "This account owns an active Duo pass. Wait until it ends before gifting another tier."
+        }
         "recipient_has_higher_tier" => "A higher pass is already active. Gift that tier instead.",
         "recipient_paid_pass_active" => {
             "This account paid for another tier, whose paid days a gift would convert. Gift the tier it paid for."

@@ -111,7 +111,7 @@ fn test_practice_predict_weekly_quota() {
     let blocked = client.post("/practice/predict", prediction_board("Omen"));
     assert_eq!(blocked.status, 403);
     assert_eq!(blocked.json()["detail"], "predict_quota_exhausted");
-    sb.app.db().consume_practice_weekly_quota(sb.user, false).unwrap();
+    sb.app.db().consume_practice_weekly_quota(sb.user).unwrap();
     let next = client.post("/practice/predict", prediction_board("Omen"));
     assert_eq!(next.json()["quota"]["used"], 81);
     assert_eq!(next.json()["quota"]["limit"], 100);

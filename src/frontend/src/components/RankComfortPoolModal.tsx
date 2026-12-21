@@ -12,6 +12,7 @@ import { SearchField } from "./ui/SearchField";
 import { EmptyState } from "./ui/EmptyState";
 import { Modal } from "./Modal";
 
+import { usePlanCatalog } from "../utils/planCatalog";
 import { RANK_POOL_LANE_LIMIT } from "./rankPoolLimits";
 import { Button } from "./ui/Button";
 
@@ -38,9 +39,11 @@ export function RankComfortPoolModal({
   heroes, heroMap, initialLanes, initialLane, limit, onSave, onUpgrade, onClose,
 }: RankComfortPoolModalProps) {
   const { t } = useLanguage();
+  const { limits } = usePlanCatalog();
+  const maxLaneLimit = limits.ranked_pool_per_lane;
   const titleId = useId();
   const [lanes, setLanes] = useState<RankComfortLanes>(() => Object.fromEntries(
-    LANE_CYCLE.map((lane) => [lane, [...(initialLanes[lane] ?? [])].slice(0, RANK_POOL_LANE_LIMIT)]),
+    LANE_CYCLE.map((lane) => [lane, [...(initialLanes[lane] ?? [])].slice(0, maxLaneLimit)]),
   ));
   const [activeLane, setActiveLane] = useState<LaneKey>(initialLane);
   const [search, setSearch] = useState("");
@@ -51,7 +54,7 @@ export function RankComfortPoolModal({
   const activeLaneHeroes = lanes[activeLane] ?? NO_HEROES;
   const activeLaneHeroSet = new Set(activeLaneHeroes);
   const laneFull = activeLaneHeroes.length >= limit;
-  const proLimited = limit < RANK_POOL_LANE_LIMIT;
+  const proLimited = limit < maxLaneLimit;
 
   const filteredHeroes = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -162,7 +165,7 @@ export function RankComfortPoolModal({
 
               {laneFull && (proLimited ? (
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-transparent bg-gold/10 px-2 py-1.5" aria-live="polite">
-                  <p className="min-w-0 text-[11px] text-ink">{t("ครบ {0} ตัวแล้ว · Pro ตั้งได้เลนละ {1} ตัว", limit, RANK_POOL_LANE_LIMIT)}</p>
+                  <p className="min-w-0 text-[11px] text-ink">{t("ครบ {0} ตัวแล้ว · Pro ตั้งได้เลนละ {1} ตัว", limit, maxLaneLimit)}</p>
                   <Button type="button" onClick={() => onUpgrade(lanes)}
                     variant="primary" size="sm" className="shrink-0">
                     {t("ดูแพ็กเกจ")}

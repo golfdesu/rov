@@ -1,4 +1,5 @@
 import { browserStorage } from "./storage";
+import { getPlanLimits } from "./planCatalog";
 import type { DraftStep } from "../types/draft";
 import {
   sanitizePracticeDifficulty,
@@ -13,7 +14,6 @@ export type PracticeGameCount = 1 | 3 | 5 | 7;
 export const PRACTICE_GAME_COUNTS: readonly PracticeGameCount[] = [1, 3, 5, 7];
 export const PRACTICE_QUOTA_CONSUME_STEP = 10;
 export const GUEST_WEEKLY_PRACTICE_LIMIT = 3;
-export const FREE_WEEKLY_PRACTICE_LIMIT = 35;
 const GUEST_WEEKLY_STORAGE_KEY = "rov_practice_weekly_guest:v1";
 const USER_WEEKLY_STORAGE_PREFIX = "rov_practice_weekly_user:v1:";
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -131,7 +131,7 @@ export function computePracticeQuota({
   if (!billingEnabled || isPaid) {
     return { limit: null, used: 0, remaining: null, exhausted: false, blockedNewGame: false, showBanner: false };
   }
-  const limit = isAuthenticated ? (serverLimit ?? FREE_WEEKLY_PRACTICE_LIMIT) : GUEST_WEEKLY_PRACTICE_LIMIT;
+  const limit = isAuthenticated ? (serverLimit ?? getPlanLimits().free_weekly_practice) : GUEST_WEEKLY_PRACTICE_LIMIT;
   const remaining = Math.max(0, limit - displayedUsed);
   const exhausted = used >= limit;
   const blockedNewGame = exhausted && !hasAnyAction;

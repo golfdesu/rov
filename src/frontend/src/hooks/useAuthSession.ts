@@ -12,6 +12,7 @@ import {
   type PendingGuestDraft,
 } from "../utils/appStorage";
 import { APP_NAVIGATE_EVENT } from "../utils/navigation";
+import { setPlanCatalog } from "../utils/planCatalog";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { initialTab, type Tab } from "../appTabs";
 
@@ -146,6 +147,7 @@ export function useAuthSession({
           if (controller.signal.aborted) return;
           setSandboxBilling(Boolean(res.stripe_sandbox_enabled));
           setFreePromoUntil(res.free_promo_until ?? null);
+          setPlanCatalog(res.plan_catalog);
           setGoogleLoginEnabled(Boolean(res.google_login_enabled));
           setDiscordLoginEnabled(Boolean(res.discord_login_enabled));
           if (res.authenticated && res.user) {
@@ -216,6 +218,7 @@ export function useAuthSession({
         lastAuthCheckAtRef.current = Date.now();
         setSandboxBilling(Boolean(res.stripe_sandbox_enabled));
         setFreePromoUntil(res.free_promo_until ?? null);
+        setPlanCatalog(res.plan_catalog);
         setGoogleLoginEnabled(Boolean(res.google_login_enabled));
         setDiscordLoginEnabled(Boolean(res.discord_login_enabled));
         if (res.authenticated && res.user) {

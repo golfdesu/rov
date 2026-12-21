@@ -132,7 +132,7 @@ fn pass_gift_creation_sends_a_private_unread_bilingual_inbox_message() {
     db.grant_pass(recipient, "duo", 30).unwrap();
     assert_eq!(
         db.create_pass_gift(None, Some(recipient), None, "pro", 7, None).unwrap_err().to_string(),
-        "recipient_has_higher_tier"
+        "recipient_duo_transition"
     );
     let count: i64 = conn.query_row("SELECT COUNT(*) FROM inbox_messages", [], |r| r.get(0)).unwrap();
     assert_eq!(count, 2);
@@ -160,7 +160,7 @@ fn pass_gifts_extend_pro_without_extending_paid_time_and_respect_group_passes() 
     clock.set((now + 7 * DAY) as f64);
     assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "gift");
     for (uid, id, code, create_code) in [
-        (owner, owner_gift, "higher_tier_active", "recipient_has_higher_tier"),
+        (owner, owner_gift, "duo_transition", "recipient_duo_transition"),
         (member, member_gift, "group_member", "recipient_group_member"),
     ] {
         assert_eq!(db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap_err().to_string(), create_code);
@@ -209,11 +209,9 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
             );
         }
     }
-    for (from, to, remaining, bonus, name) in [
-        ("pro", "duo", 7, 3, "pro_to_duo"),
-        ("pro", "business", 7, 2, "pro_to_business"),
-        ("duo", "business", 30, 10, "duo_to_business"),
-    ] {
+    for (from, to, remaining, bonus, name) in
+        [("pro", "duo", 7, 3, "pro_to_duo"), ("pro", "business", 7, 2, "pro_to_business")]
+    {
         // A free pass converts like a purchase would.
         let uid = user(&db, name);
         db.grant_pass(uid, from, remaining).unwrap();
@@ -222,6 +220,42 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
         assert_eq!(claimed["source"], "gift");
         assert_eq!(claimed["expires_at"], now + (7 + bonus) * DAY);
     }
+    // Duo owners cannot switch to Business through a gift either.
+    let duo_owner = user(&db, "duo_to_business");
+    db.grant_pass(duo_owner, "duo", 30).unwrap();
+    assert_eq!(
+        db.create_pass_gift(None, Some(duo_owner), None, "business", 7, None).unwrap_err().to_string(),
+        "recipient_duo_transition"
+    );
+}
+
+#[test]
+fn duo_owner_cannot_switch_tier_through_free_grant_or_gift() {
+    let path = temp_db("duo-no-switch");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let owner = user(&db, "duo_switch_owner");
+    let member = user(&db, "duo_switch_member");
+    // Gift sent before the Duo pass became active waits with duo_transition.
+    let waiting = db.create_pass_gift(None, Some(owner), None, "business", 7, None).unwrap()["id"].as_i64().unwrap();
+    db.grant_pass(owner, "duo", 30).unwrap();
+    db.invite_team_member(owner, "duo_switch_member").unwrap();
+    db.respond_to_team_invite(member, owner, true).unwrap();
+
+    assert_eq!(db.grant_pass(owner, "business", 7).unwrap_err().to_string(), "duo_transition");
+    assert_eq!(db.grant_pass(owner, "pro", 7).unwrap_err().to_string(), "duo_transition");
+    let member_pass = db.user_pass_status(member).unwrap().unwrap();
+    assert_eq!((member_pass.tier.as_str(), member_pass.source.as_str()), ("duo", "team_member"));
+    assert_eq!(
+        db.create_pass_gift(None, Some(owner), None, "business", 7, None).unwrap_err().to_string(),
+        "recipient_duo_transition"
+    );
+    let pending = db.pending_pass_gift(owner, now).unwrap().unwrap();
+    assert_eq!(pending["id"], waiting);
+    assert_eq!(pending["blocked_reason"], "duo_transition");
+    assert_eq!(pending["blocked_until"], now + 30 * DAY);
+    assert_eq!(db.claim_pass_gift(owner, waiting).unwrap_err().to_string(), "duo_transition");
 }
 
 #[test]
@@ -793,14 +827,8 @@ fn bangkok(y: i32, m: u32, d: u32, h: u32) -> i64 {
 fn quota_week_starts_monday_2026_12_21_and_resets_on_mondays() {
     assert!(!rov_db::quotas_active(bangkok(2026, 12, 20, 23)));
     assert!(rov_db::quotas_active(bangkok(2026, 12, 21, 0)));
-    assert_eq!(
-        rov_db::practice_weekly_window(bangkok(2026, 12, 21, 10)),
-        ("2026-12-21".to_string(), bangkok(2026, 12, 28, 0))
-    );
-    assert_eq!(
-        rov_db::practice_weekly_window(bangkok(2026, 12, 29, 12)),
-        ("2026-12-28".to_string(), bangkok(2027, 1, 4, 0))
-    );
+    assert_eq!(rov_db::quota_week(bangkok(2026, 12, 21, 10)), ("2026-12-21".to_string(), bangkok(2026, 12, 28, 0)));
+    assert_eq!(rov_db::quota_week(bangkok(2026, 12, 29, 12)), ("2026-12-28".to_string(), bangkok(2027, 1, 4, 0)));
 }
 
 /// A Free account opens the full Game Plan for 20 different drafts a week; reopening one is free, the 21st is
@@ -833,24 +861,24 @@ fn practice_quota_counts_from_its_start_date_and_lifts_with_a_pass() {
     let clock = Arc::new(TestClock::new(bangkok(2026, 12, 20, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "weekly_player");
-    assert_eq!(db.consume_practice_weekly_quota(uid, false).unwrap().1, None);
+    assert_eq!(db.consume_practice_weekly_quota(uid).unwrap().1, None);
     let conn = rusqlite::Connection::open(&path).unwrap();
     conn.execute(
         "UPDATE user_usage_daily SET practice_quota_count = 40 WHERE user_id = ? AND usage_date = '2026-12-20'",
         [uid],
     )
     .unwrap();
-    assert_eq!(db.consume_practice_weekly_quota(uid, false).unwrap().1, None);
+    assert_eq!(db.consume_practice_weekly_quota(uid).unwrap().1, None);
 
     clock.set(bangkok(2026, 12, 21, 12) as f64);
     for used in 1..=rov_db::FREE_WEEKLY_PRACTICE_LIMIT {
-        let (n, limit, reset) = db.consume_practice_weekly_quota(uid, false).unwrap();
+        let (n, limit, reset) = db.consume_practice_weekly_quota(uid).unwrap();
         assert_eq!((n, limit, reset), (used, Some(35), bangkok(2026, 12, 28, 0)));
     }
-    let blocked = db.consume_practice_weekly_quota(uid, false).unwrap_err();
+    let blocked = db.consume_practice_weekly_quota(uid).unwrap_err();
     assert!(blocked.to_string().contains("practice_quota_exhausted"), "{blocked}");
     pay(&db, uid, "pro", 7);
-    assert_eq!(db.consume_practice_weekly_quota(uid, false).unwrap().1, None);
+    assert_eq!(db.consume_practice_weekly_quota(uid).unwrap().1, None);
 }
 
 #[test]
@@ -920,7 +948,7 @@ fn pending_pass_gift_prioritizes_claimable_and_reports_blocked_reason() {
     db.grant_pass(uid, "duo", 30).unwrap();
     let blocked = db.pending_pass_gift(uid, db.now()).unwrap().unwrap();
     assert_eq!(blocked["id"], pro_gift["id"]);
-    assert_eq!(blocked["blocked_reason"], "higher_tier_active");
+    assert_eq!(blocked["blocked_reason"], "duo_transition");
     assert_eq!(blocked["blocked_until"], pro_gift["claim_by"]);
     clock.set((db.now() + DAY) as f64);
     let duo_gift = db.create_pass_gift(Some(owner), Some(uid), None, "duo", 14, None).unwrap();
@@ -944,4 +972,30 @@ fn pending_pass_gift_prioritizes_claimable_and_reports_blocked_reason() {
     assert_eq!(pending["id"], member_gift["id"]);
     assert_eq!(pending["blocked_reason"], "group_member");
     assert_eq!(pending["blocked_until"], db.now() + 30 * DAY);
+}
+
+#[test]
+fn active_team_prefers_own_duo_over_other_business_membership() {
+    let path = temp_db("active-team-order");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let duo_owner = user(&db, "own_duo_user");
+    let biz_owner = user(&db, "other_biz_owner");
+    db.grant_pass(duo_owner, "duo", 30).unwrap();
+    db.grant_pass(biz_owner, "business", 30).unwrap();
+    // Insert a stray membership row directly (the API forbids joining while owning a pass).
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute(
+        "INSERT INTO team_memberships (owner_id, tier, user_id) VALUES (?, 'business', ?)",
+        rusqlite::params![biz_owner, duo_owner],
+    )
+    .unwrap();
+    let team = db.team_overview(duo_owner).unwrap()["team"].clone();
+    assert_eq!(team["tier"], "duo");
+    assert_eq!(team["is_owner"], 1);
+    assert_eq!(team["owner_id"], duo_owner);
+    let status = db.user_pass_status(duo_owner).unwrap().unwrap();
+    assert_eq!(status.tier, "duo");
+    assert_eq!(status.source, "manual");
 }

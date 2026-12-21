@@ -16,6 +16,7 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { RankComfortPoolModal, type RankComfortLanes, RANK_POOL_LANE_LIMIT } from "./RankComfortPoolModal";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { RankedSuggestionStrip } from "./ranked/RankedSuggestionStrip";
@@ -23,8 +24,6 @@ import { Button } from "./ui/Button";
 import { LaneBar } from "./ui/LaneBar";
 
 const MAX_HIDDEN = 40;
-// Mirrors FREE_RANK_HIDE_ALLOWANCE in src/backend/api.py: free hides that still promote the next pick.
-const FREE_HIDE_ALLOWANCE = 2;
 const MAX_RANK_PREDICT_CACHE = 64;
 const rankPredictCache = new Map<string, RankedPrediction>();
 const RANK_VISIT_IDLE_MS = 30 * 60 * 1000;
@@ -159,6 +158,8 @@ interface RankAssistantViewProps {
 
 export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPoolLimit = RANK_POOL_LANE_LIMIT, onOpenAuthModal, heroes, heroMap }: RankAssistantViewProps) {
   const { language, t } = useLanguage();
+  const { limits: planLimits } = usePlanCatalog();
+  const freeHideAllowance = planLimits.free_rank_hide;
   const isDesktop = useSyncExternalStore(subscribeRankDesktop, getRankDesktop, () => false);
   const [preferences, setPreferences] = useState(() => loadPreferences(scope));
   const { position, mode, localPools } = preferences;
@@ -697,9 +698,9 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                 onInspect={inspectHero}
               />
               )}
-              {!isPaid && hidden.length > FREE_HIDE_ALLOWANCE && visible.some((hero) => hero.hero_name.startsWith("__PRO_LOCKED_")) && (
+              {!isPaid && hidden.length > freeHideAllowance && visible.some((hero) => hero.hero_name.startsWith("__PRO_LOCKED_")) && (
                 <p className="text-[11px] leading-snug text-muted">
-                  {t("บัญชีฟรีซ่อนแล้วเลื่อนอันดับขึ้นมาแทนได้ {0} ครั้งต่อเกม กด เลิกซ่อน เพื่อเริ่มนับใหม่", FREE_HIDE_ALLOWANCE)}
+                  {t("บัญชีฟรีซ่อนแล้วเลื่อนอันดับขึ้นมาแทนได้ {0} ครั้งต่อเกม กด เลิกซ่อน เพื่อเริ่มนับใหม่", freeHideAllowance)}
                 </p>
               )}
               {failed && visible.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={retryPrediction} className="shrink-0 self-start">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</Button>}

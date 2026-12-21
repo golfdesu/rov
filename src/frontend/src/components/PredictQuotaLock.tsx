@@ -2,8 +2,9 @@ import { LockKeyhole } from "lucide-react";
 import { useLanguage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type PredictQuota } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
-import { FREE_WEEKLY_PREDICT_LIMIT, isNetworkPredictQuota, predictQuotaRemainingText } from "../utils/gamePlanQuota";
+import { isNetworkPredictQuota, predictQuotaRemainingText } from "../utils/gamePlanQuota";
 import { navigateTo } from "../utils/navigation";
+import { proStarterBaht, usePlanCatalog } from "../utils/planCatalog";
 import { Button } from "./ui/Button";
 
 export function PredictQuotaCounter({ quota }: { quota: PredictQuota }) {
@@ -13,6 +14,7 @@ export function PredictQuotaCounter({ quota }: { quota: PredictQuota }) {
 
 export default function PredictQuotaLock({ quota, onSignIn, practice }: { quota: PredictQuota; onSignIn?: () => void; practice?: boolean }) {
   const { t } = useLanguage();
+  const catalog = usePlanCatalog();
   const guest = quota.scope === "day";
   const heading = isNetworkPredictQuota(quota)
     ? t("ใช้โควตา AI ของเครือข่ายครบ {0} ครั้งสำหรับวันนี้แล้ว", quota.limit)
@@ -20,10 +22,10 @@ export default function PredictQuotaLock({ quota, onSignIn, practice }: { quota:
   const detail = guest
     ? practice
       ? t("เข้าสู่ระบบฟรี เพื่อใช้คำแนะนำ AI ในโหมดฝึกดราฟต์")
-      : t("เข้าสู่ระบบฟรี ใช้ได้ประมาณ {0} ดราฟต์ต่อสัปดาห์", Math.floor(FREE_WEEKLY_PREDICT_LIMIT / CANONICAL_DRAFT_STEPS.length))
-    : t(practice
-      ? "คำแนะนำ AI ตามโควตาฝึกดราฟต์รายสัปดาห์ · Pro ไม่จำกัด"
-      : "รีเซ็ตวันจันทร์ · Pro ไม่จำกัด เริ่ม 19 บ./7 วัน");
+      : t("เข้าสู่ระบบฟรี ใช้ได้ประมาณ {0} ดราฟต์ต่อสัปดาห์", Math.floor(catalog.limits.free_weekly_predict / CANONICAL_DRAFT_STEPS.length))
+    : practice
+      ? t("คำแนะนำ AI ตามโควตาฝึกดราฟต์รายสัปดาห์ · Pro ไม่จำกัด")
+      : t("รีเซ็ตวันจันทร์ · Pro ไม่จำกัด เริ่ม {0} บ./7 วัน", proStarterBaht(catalog));
   const openOffer = () => {
     captureAnalyticsEvent("plans_cta_clicked", { source: "predict_quota", reason: guest ? "sign_in" : "quota", offer: guest ? "sign_in" : "plans" });
     if (guest && onSignIn) onSignIn();
