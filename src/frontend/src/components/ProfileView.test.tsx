@@ -41,9 +41,9 @@ function renderProfile(
       />
     </LanguageContext.Provider>,
   );
-  const group = within(screen.getByRole("radiogroup", { name: "ธีมสี" }));
+  const group = within(screen.getByRole("radiogroup", { name: "ธีม" }));
   const radios = themeNames.map((name) => group.getByRole<HTMLButtonElement>("radio", { name }));
-  const frameGroup = within(screen.getByRole("radiogroup", { name: "สีกรอบชื่อที่แสดง" }));
+  const frameGroup = within(screen.getByRole("radiogroup", { name: "กรอบชื่อ" }));
   return { radios, frameGroup, onOpenPlans, onSaveAppearance };
 }
 
@@ -76,8 +76,8 @@ it("locks custom themes and name frame colors for free users and offers an upgra
     expect(radio.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(radio);
   }
-  expect(screen.getByLabelText<HTMLInputElement>("เลือกสีเอง").disabled).toBe(true);
-  expect(screen.getByText("ปรับสีธีมและกรอบชื่อได้เฉพาะแพ็กเกจ Pro ขึ้นไป")).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>("สีอื่น").disabled).toBe(true);
+  expect(screen.getByText("เฉพาะแพ็กเกจ Pro ขึ้นไป")).toBeTruthy();
   expect(onSaveAppearance).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole("button", { name: "ดูแพ็กเกจ" }));
@@ -123,7 +123,7 @@ it.each([
   fireEvent.click(frameGroup.getByRole("radio", { name: "เขียว" }));
   await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: "#34d399" }));
 
-  const picker = screen.getByLabelText<HTMLInputElement>("เลือกสีเอง");
+  const picker = screen.getByLabelText<HTMLInputElement>("สีอื่น");
   fireEvent.change(picker, { target: { value: "#12ab34" } });
   fireEvent.click(screen.getByRole("button", { name: "ใช้สีนี้" }));
   await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: "#12ab34" }));

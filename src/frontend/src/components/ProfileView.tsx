@@ -42,7 +42,7 @@ function displayNameError(error: unknown): string {
 function usernameError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่";
-    if (error.status === 403) return "บัญชีผู้ดูแลระบบไม่สามารถเปลี่ยนชื่อผู้ใช้ได้";
+    if (error.status === 403) return "บัญชีแอดมินเปลี่ยนไม่ได้";
     if (error.status === 409) {
       const detail = typeof error.detail === "string" ? error.detail : error.message;
       return detail.toLowerCase().includes("already taken")
@@ -105,15 +105,15 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const usernameUnlockAt = Math.max(user.username_next_change_at ?? 0, usernameRetryAt ?? 0) * 1000;
   const usernameCoolingDown = usernameUnlockAt > now;
   const usernameQuotaMessage = isAdmin
-    ? t("บัญชีผู้ดูแลระบบไม่สามารถเปลี่ยนชื่อผู้ใช้ได้")
+    ? t("บัญชีแอดมินเปลี่ยนไม่ได้")
     : usernameCoolingDown
       ? t("เปลี่ยนได้อีกครั้ง {0}", new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(usernameUnlockAt))
-      : t("เปลี่ยนชื่อผู้ใช้ได้ (หลังบันทึกต้องรอ 30 วัน)");
+      : t("เปลี่ยนได้ทุก 30 วัน");
   const quotaMessage = coolingDown
     ? t("เปลี่ยนได้อีกครั้ง {0}", new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(unlockAt))
     : freeChanges > 0
       ? t("เปลี่ยนชื่อได้อีก {0} ครั้ง", freeChanges)
-      : t("เปลี่ยนชื่อได้ (หลังบันทึกต้องรอ 14 วัน)");
+      : t("เปลี่ยนได้ทุก 14 วัน");
 
   useEffect(() => titleRef.current?.focus(), []);
   useEffect(() => {
@@ -133,7 +133,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
       if (err instanceof ApiError && err.status === 401) {
         setAppearanceError("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
       } else {
-        setAppearanceError("บันทึกการตั้งค่าสีไม่สำเร็จ กรุณาลองใหม่");
+        setAppearanceError("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
       }
     } finally {
       setSavingAppearance(false);
@@ -365,15 +365,15 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             <p id="profile-display-name-quota" ref={quotaRef} role="status" tabIndex={-1} className="text-xs text-muted">
               {quotaMessage}
             </p>
-            {saved && <p role="status" className="text-sm text-good">{t("บันทึกชื่อที่แสดงแล้ว")}</p>}
+            {saved && <p role="status" className="text-sm text-good">{t("บันทึกแล้ว")}</p>}
           </div>
           <div className="mt-4 space-y-3 border-t border-line/60 pt-4">
-            <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ชื่อผู้ใช้ (@username)")}</h2>
+            <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ชื่อผู้ใช้")}</h2>
             {editingUsername ? (
               <form className="space-y-3" onSubmit={saveUsername} aria-busy={savingUsername} noValidate>
                 <label className="block space-y-1.5 text-sm font-semibold text-ink">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-normal text-muted">{t("ชื่อผู้ใช้ (@username)")}</span>
+                    <span className="text-xs font-normal text-muted">{t("ชื่อผู้ใช้")}</span>
                     <span className="font-mono text-xs font-normal tabular-nums text-dim">{usernameInput.trim().replace(/^@/, "").length}/32</span>
                   </span>
                   <div className="flex min-w-0 items-center clip-chamfer-sm border border-transparent bg-panel-2 focus-within:border-gold/60">
@@ -429,13 +429,13 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             <p id="profile-username-quota" ref={usernameQuotaRef} role="status" tabIndex={-1} className="text-xs text-muted">
               {usernameQuotaMessage}
             </p>
-            {savedUsername && <p role="status" className="text-sm text-good">{t("บันทึกชื่อผู้ใช้แล้ว")}</p>}
+            {savedUsername && <p role="status" className="text-sm text-good">{t("บันทึกแล้ว")}</p>}
           </div>
         </section>
         <section className="clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
           <div className="mb-3 space-y-0.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ธีมสี")}</h2>
+              <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ธีม")}</h2>
               {!canChangeTheme && (
                 <span className="inline-flex shrink-0 items-center gap-1 clip-chamfer-sm border border-gold/30 bg-gold/12 px-2 py-0.5 font-display text-[11px] font-bold text-gold">
                   <Lock className="size-3 shrink-0" aria-hidden="true" />
@@ -443,7 +443,6 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted">{t("เลือกสีพื้นหลังและการ์ดที่เหมาะกับสายตา")}</p>
           </div>
           <SegmentedControl
             options={THEME_OPTIONS.map((option) => ({
@@ -464,18 +463,18 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               if (!canChangeTheme || theme === displayedTheme) return;
               void saveAppearance({ theme });
             }}
-            ariaLabel={t("ธีมสี")}
+            ariaLabel={t("ธีม")}
             fullWidth
             optionClassName="min-h-11! px-2!"
           />
 
           <div className="mt-4 space-y-3 border-t border-line/60 pt-4">
             <div className="space-y-0.5">
-              <h3 className="font-brand text-sm font-bold tracking-wide text-ink">{t("สีกรอบชื่อที่แสดง")}</h3>
-              <p className="text-xs text-muted">{t("ปรับสีกรอบป้ายชื่อของคุณ ซิงก์ข้ามเครื่องตามบัญชี")}</p>
+              <h3 className="font-brand text-sm font-bold tracking-wide text-ink">{t("กรอบชื่อ")}</h3>
+              <p className="text-xs text-muted">{t("ซิงก์ตามบัญชี")}</p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-panel-2/60 px-3 py-2.5">
-              <span className="text-xs text-muted">{t("ตัวอย่างป้ายชื่อ")}</span>
+              <span className="text-xs text-muted">{t("ตัวอย่าง")}</span>
               <span
                 data-testid="name-frame-preview"
                 style={getNameFrameStyle(previewFrameColor)}
@@ -489,7 +488,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 <span className="max-w-[140px] truncate text-ink">{accountName}</span>
               </span>
             </div>
-            <div role="radiogroup" aria-label={t("สีกรอบชื่อที่แสดง")} className="flex flex-wrap items-center gap-2">
+            <div role="radiogroup" aria-label={t("กรอบชื่อ")} className="flex flex-wrap items-center gap-2">
               {NAME_FRAME_PRESETS.map((preset) => {
                 const selected = canChangeTheme && displayedFrameColor === preset.color;
                 return (
@@ -524,10 +523,10 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 clip-chamfer-sm border border-line-strong/80 bg-panel-2 px-2.5 text-xs font-semibold text-ink">
-                <span className="text-muted">{t("เลือกสีเอง")}</span>
+                <span className="text-muted">{t("สีอื่น")}</span>
                 <input
                   type="color"
-                  aria-label={t("เลือกสีเอง")}
+                  aria-label={t("สีอื่น")}
                   value={normalizeFrameColor(customFrameDraft) ?? "#f5c451"}
                   disabled={!canChangeTheme || savingAppearance}
                   onChange={(event) => {
@@ -568,11 +567,11 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             </div>
           )}
           {appearanceSaved && (
-            <p role="status" className="mt-3 text-sm text-good">{t("บันทึกธีมและสีกรอบแล้ว")}</p>
+            <p role="status" className="mt-3 text-sm text-good">{t("บันทึกแล้ว")}</p>
           )}
           {!canChangeTheme && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
-              <p className="text-xs text-muted">{t("ปรับสีธีมและกรอบชื่อได้เฉพาะแพ็กเกจ Pro ขึ้นไป")}</p>
+              <p className="text-xs text-muted">{t("เฉพาะแพ็กเกจ Pro ขึ้นไป")}</p>
               {onOpenPlans && (
                 <Button type="button" variant="primary" size="sm" onClick={onOpenPlans} className="shrink-0">
                   {t("ดูแพ็กเกจ")}
