@@ -85,6 +85,11 @@ it.each([
   expect(radios.every((radio) => !radio.disabled)).toBe(true);
   expect(radios[2].getAttribute("aria-checked")).toBe("true");
   expect(frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ฟ้า" }).getAttribute("aria-checked")).toBe("true");
+  const preview = screen.getByTestId("name-frame-preview");
+  expect(preview.style.borderColor).toBe("rgb(59, 158, 255)");
+  expect(preview.style.backgroundColor).toBe("rgba(59, 158, 255, 0.133)");
+  expect(preview.querySelector("svg")?.style.color).toBe("rgb(59, 158, 255)");
+  expect(within(preview).getByText("@player").className).toContain("text-ink");
 
   fireEvent.click(screen.getByRole("radio", { name: "ทับทิม" }));
   await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ theme: "crimson" }));

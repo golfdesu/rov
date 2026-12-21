@@ -5,7 +5,7 @@ import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { browserStorage } from "../utils/storage";
-import { getNameFrameStyle } from "../utils/theme";
+import { getNameFrameStyle, normalizeFrameColor } from "../utils/theme";
 import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 
@@ -117,6 +117,7 @@ export function AppDock({
   };
 
   const isAuthenticated = authUser !== null;
+  const frameHex = normalizeFrameColor(nameFrameColor);
 
   return (
     <div
@@ -290,15 +291,15 @@ export function AppDock({
                     aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
                     aria-current={activeTab === "profile" ? "page" : undefined}
                     title={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                    style={getNameFrameStyle(nameFrameColor)}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
+                    style={getNameFrameStyle(frameHex)}
+                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${frameHex ? "text-ink" : profileButtonClass}`}
                   >
                     {isAdmin ? (
-                      <Crown className="size-3.5 shrink-0" aria-hidden="true" />
+                      <Crown className="size-3.5 shrink-0" style={frameHex ? { color: frameHex } : undefined} aria-hidden="true" />
                     ) : (
-                      <User className="size-3.5 shrink-0" aria-hidden="true" />
+                      <User className="size-3.5 shrink-0" style={frameHex ? { color: frameHex } : undefined} aria-hidden="true" />
                     )}
-                    <span className="max-w-[96px] truncate">{accountName}</span>
+                    <span className={`max-w-[96px] truncate ${frameHex ? "text-ink" : ""}`}>{accountName}</span>
                   </a>
                 ) : (
                   <button

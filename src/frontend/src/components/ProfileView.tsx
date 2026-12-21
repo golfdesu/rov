@@ -5,7 +5,7 @@ import { ApiError } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
-import { type AppTheme, DEFAULT_THEME, getNameFrameStyle, isAppTheme, NAME_FRAME_PRESETS, normalizeFrameColor, THEME_OPTIONS } from "../utils/theme";
+import { type AppTheme, DEFAULT_THEME, getNameAccentStyle, getNameBannerStyle, getNameFrameStyle, isAppTheme, NAME_FRAME_PRESETS, normalizeFrameColor, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
 import { ProfileUsageCard } from "./ProfileUsageCard";
@@ -266,11 +266,14 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
       <div className={`mx-auto space-y-5 ${billingEnabled ? "max-w-5xl" : "max-w-2xl"}`}>
         {/* Command-Center Identity Banner */}
         <header
-          style={getNameFrameStyle(displayedFrameColor)}
+          style={getNameBannerStyle(displayedFrameColor)}
           className="clip-chamfer surface-card flex flex-wrap items-center justify-between gap-4 border border-line/70 bg-panel bg-linear-to-r from-gold/[0.10] via-transparent to-transparent p-4 sm:p-6"
         >
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-            <div className="clip-chamfer-sm grid size-12 shrink-0 place-items-center border border-gold/25 bg-gold/12 text-gold sm:size-14">
+            <div
+              style={getNameAccentStyle(displayedFrameColor)}
+              className="clip-chamfer-sm grid size-12 shrink-0 place-items-center border border-gold/25 bg-gold/12 text-gold sm:size-14"
+            >
               <User className="size-6 sm:size-7" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -473,8 +476,12 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 style={getNameFrameStyle(previewFrameColor)}
                 className="inline-flex h-9 items-center gap-1.5 border border-line-strong bg-panel clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold text-ink"
               >
-                <User className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="max-w-[140px] truncate">{accountName}</span>
+                <User
+                  className="size-3.5 shrink-0"
+                  style={previewFrameColor ? { color: previewFrameColor } : undefined}
+                  aria-hidden="true"
+                />
+                <span className="max-w-[140px] truncate text-ink">{accountName}</span>
               </span>
             </div>
             <div role="radiogroup" aria-label={t("สีกรอบชื่อที่แสดง")} className="flex flex-wrap items-center gap-2">

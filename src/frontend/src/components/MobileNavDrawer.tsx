@@ -24,7 +24,7 @@ import type { Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
-import { getNameFrameStyle } from "../utils/theme";
+import { getNameAccentStyle, getNameFrameStyle } from "../utils/theme";
 import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 import { acquireBodyScrollLock } from "../utils/scrollLock";
@@ -262,7 +262,8 @@ export function MobileNavDrawer<T extends string>({
               >
                 <span
                   aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center clip-chamfer-sm bg-gold font-brand text-base font-bold text-bg"
+                  style={getNameAccentStyle(nameFrameColor)}
+                  className="flex size-9 shrink-0 items-center justify-center clip-chamfer-sm border border-transparent bg-gold font-brand text-base font-bold text-bg"
                 >
                   {initial}
                 </span>

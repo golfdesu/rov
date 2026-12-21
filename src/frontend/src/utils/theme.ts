@@ -85,7 +85,28 @@ export function getNameFrameStyle(color?: string | null): CSSProperties | undefi
   if (!hex) return undefined;
   return {
     borderColor: hex,
-    boxShadow: `0 0 0 1px ${hex}40, inset 0 0 12px ${hex}22`,
+    backgroundColor: `${hex}22`,
+    boxShadow: `0 0 0 1px ${hex}40, inset 0 0 12px ${hex}24`,
+  };
+}
+
+export function getNameBannerStyle(color?: string | null): CSSProperties | undefined {
+  const hex = normalizeFrameColor(color);
+  if (!hex) return undefined;
+  return {
+    borderColor: hex,
+    backgroundImage: `linear-gradient(to right, ${hex}24, transparent 60%)`,
+    boxShadow: `0 0 0 1px ${hex}38, inset 0 0 16px ${hex}1c`,
+  };
+}
+
+export function getNameAccentStyle(color?: string | null): CSSProperties | undefined {
+  const hex = normalizeFrameColor(color);
+  if (!hex) return undefined;
+  return {
+    borderColor: `${hex}66`,
+    backgroundColor: `${hex}22`,
+    color: hex,
   };
 }
 
