@@ -34,8 +34,8 @@ const FOCUSABLE =
 const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["draft", 0],
   ["rank", 1],
-  ["analytics", 2],
-  ["practice", 3],
+  ["practice", 2],
+  ["analytics", 3],
   ["room", 4],
   ["tier", 5],
 ]);

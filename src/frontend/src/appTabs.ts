@@ -24,11 +24,11 @@ export const DRAWER_TAB_CLASS: Partial<Record<Tab, string>> = {
   tier: "min-[1680px]:hidden",
 };
 
-// Same order as the mobile menu: board, ranked, analytics, practice, live room, then Tier List.
+// Same order as the mobile menu: board, ranked, practice, analytics, live room, then Tier List.
 export function visibleTabs(billingEnabled: boolean): { key: Tab; label: string }[] {
   const [draft, practice, rank] = TABS;
   return billingEnabled
-    ? [draft, rank, ANALYTICS_TAB, practice, LIVE_ROOM_TAB, TIER_LIST_TAB]
+    ? [draft, rank, practice, ANALYTICS_TAB, LIVE_ROOM_TAB, TIER_LIST_TAB]
     : [draft, rank, practice, LIVE_ROOM_TAB, TIER_LIST_TAB];
 }
 
