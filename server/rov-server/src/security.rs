@@ -1,4 +1,4 @@
-//! Request guards (port of `api_security.py`): client address, HTTPS and origin checks, the production
+//! Request guards: client address, HTTPS and origin checks, the production
 //! lockdown, the body size limit and the security headers.
 
 use std::net::{IpAddr, SocketAddr};

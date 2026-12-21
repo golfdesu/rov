@@ -1,4 +1,4 @@
-//! Lane assignment rules for picks (moved from the old `tests/test_predictor_golden.py`) and hero name aliases and manual
+//! Lane assignment rules for picks and hero name aliases and manual
 //! lane locks (from `tests/test_model_pipeline.py`).
 
 use indexmap::IndexMap;

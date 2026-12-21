@@ -1,4 +1,4 @@
-//! Ranked Assistant (port of `src/backend/ranked_assistant.py`).
+//! Ranked Assistant.
 
 pub mod predict;
 pub mod scorer;

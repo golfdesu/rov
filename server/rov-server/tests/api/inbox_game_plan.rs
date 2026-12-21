@@ -1,4 +1,4 @@
-//! Inbox, pass reminders and the game plan (moved from the old tests/test_inbox_game_plan.py); macro scoring and the
+//! Inbox, pass reminders and the game plan; macro scoring and the
 //! knowledge file are in rov-core/tests/game_plan_rules.rs.
 
 use std::sync::LazyLock;

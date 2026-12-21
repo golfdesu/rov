@@ -1,4 +1,4 @@
-//! Server-side Scrim Analytics for the RPL 2026 sample datasets (port of `sample_analytics*.py`).
+//! Server-side Scrim Analytics for the RPL 2026 sample datasets.
 //! Raw games stay server-side; only aggregates leave.
 
 mod advanced;

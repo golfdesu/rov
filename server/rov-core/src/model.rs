@@ -1,5 +1,5 @@
-//! ONNX draft model and its post-processing (port of `OnnxDraftModel`, `run_model`,
-//! `_masked_softmax_np` and `_sigmoid_np`). Float32 math follows numpy's order so results match.
+//! ONNX draft model and its post-processing (mirrors `OnnxDraftModel`, `run_model`,
+//! `_masked_softmax_np` and `_sigmoid_np` in `src/shared/draft_mcts.py`). Float32 math follows numpy's order so results match.
 
 use crate::draft_steps::MAX_HISTORY_LEN;
 use crate::encoding::EncodedBatch;

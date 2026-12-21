@@ -1,5 +1,5 @@
 //! Read-only routes on one shared app: health, /predict scenarios, static UI and SEO files, heroes, tiers and the
-//! combat routes (moved from the old tests/test_api.py).
+//! combat routes.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::LazyLock;

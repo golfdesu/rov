@@ -19,9 +19,8 @@ import {
   clearPracticeActiveRound,
   computePracticeQuota,
   getResetCountdownParts,
-  GUEST_WEEKLY_PRACTICE_LIMIT,
-  incrementGuestWeeklyPracticeCount,
   loadGuestWeeklyPracticeCount,
+  saveGuestWeeklyPracticeCount,
   loadPracticeMeta,
   loadUserWeeklyPracticeCache,
   nextBangkokMondayTs,
@@ -100,24 +99,24 @@ export function PracticeDraftView({
 
   const consumeQuota = useCallback(() => {
     if (!billingEnabled || isPaidUser) return;
-    const limit = isAuthenticated ? (serverWeeklyLimit ?? getPlanLimits().free_weekly_practice) : GUEST_WEEKLY_PRACTICE_LIMIT;
-    if (!isAuthenticated || userId === null) {
-      const next = incrementGuestWeeklyPracticeCount();
-      actualUsedRef.current = next;
-      setActualUsed(next);
-      return;
-    }
+    const signedIn = isAuthenticated && userId !== null;
+    const limit = signedIn
+      ? (serverWeeklyLimit ?? getPlanLimits().free_weekly_practice)
+      : getPlanLimits().guest_weekly_practice;
+    // Guests are counted by the server too (per browser and per address); storage only keeps the display.
+    const saveCache = (count: number) =>
+      signedIn ? saveUserWeeklyPracticeCache(userId, count) : saveGuestWeeklyPracticeCount(count);
     const seq = ++quotaSeqRef.current;
     const optimistic = actualUsedRef.current + 1;
     actualUsedRef.current = optimistic;
     setActualUsed(optimistic);
-    saveUserWeeklyPracticeCache(userId, optimistic);
+    saveCache(optimistic);
     void consumePracticeQuota()
       .then((res) => {
         if (seq !== quotaSeqRef.current) return;
         actualUsedRef.current = res.used;
         setActualUsed(res.used);
-        saveUserWeeklyPracticeCache(userId, res.used);
+        saveCache(res.used);
       })
       .catch((error: unknown) => {
         if (seq !== quotaSeqRef.current) return;
@@ -125,7 +124,7 @@ export function PracticeDraftView({
           actualUsedRef.current = limit;
           setActualUsed(limit);
           setDisplayedUsed(limit);
-          saveUserWeeklyPracticeCache(userId, limit);
+          saveCache(limit);
         }
       });
   }, [billingEnabled, isAuthenticated, isPaidUser, serverWeeklyLimit, userId]);

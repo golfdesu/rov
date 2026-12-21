@@ -1,5 +1,5 @@
 //! Hero catalog served by `/heroes`, built once at start-up from data/heroes_130_summary.csv,
-//! data/hero_draft_stats.csv and the frontend's hero_images.json (port of `hero_catalog.py`).
+//! data/hero_draft_stats.csv and the frontend's hero_images.json.
 
 use std::collections::HashMap;
 use std::path::Path;

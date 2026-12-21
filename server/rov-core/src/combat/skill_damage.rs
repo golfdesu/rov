@@ -1,4 +1,4 @@
-//! Skill, basic attack, proc and burst damage of a build (port of `src/backend/combat_skill_damage.py`).
+//! Skill, basic attack, proc and burst damage of a build.
 //! Float expressions keep the Python operation order so results match to the last bit.
 
 use super::build::{Build, BuildStats};

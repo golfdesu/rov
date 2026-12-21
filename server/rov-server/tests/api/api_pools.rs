@@ -1,5 +1,5 @@
 //! Hero pools in /predict, the sample scrim analytics, the production body limits, the draft session delete
-//! stamp and predict telemetry (moved from the old tests/test_api.py).
+//! stamp and predict telemetry.
 
 use std::collections::BTreeSet;
 

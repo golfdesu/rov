@@ -1,4 +1,4 @@
-//! Statistical methods used by the owner analytics (port of `analytics_stats.py`): intervals, tests,
+//! Statistical methods used by the owner analytics: intervals, tests,
 //! retention, survival and forecasts. Values are rounded exactly as the Python does.
 
 // Bounds are written as Python's max(lo, min(hi, x)), which never panics on NaN; clamp would.

@@ -1,5 +1,5 @@
 //! Hero pool limits and sharing, and the Business team history: tournaments, renames, series edits, legacy games
-//! and batch copies (moved from the old tests/test_billing.py).
+//! and batch copies.
 
 use std::collections::BTreeMap;
 

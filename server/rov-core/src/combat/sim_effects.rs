@@ -1,5 +1,5 @@
 //! Duel simulator: hero skill effects and effects that follow a hit
-//! (port of `src/backend/combat_sim_effects.py`).
+//!.
 
 use super::data::{DUEL_DT, SKILL_CAST_GAP, etrue, lerp, pick_effect_val, vf};
 use super::engine::CombatEngine;

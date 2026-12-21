@@ -1,4 +1,4 @@
-//! Leave the owner's own testing out of admin figures (port of `analytics.exclude_owner_activity`).
+//! Leave the owner's own testing out of admin figures.
 
 use std::collections::HashSet;
 use std::sync::Arc;

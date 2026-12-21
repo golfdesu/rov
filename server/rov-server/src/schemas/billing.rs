@@ -1,4 +1,4 @@
-//! Billing, team and hero pool models (`billing.py`).
+//! Billing, team and hero pool models.
 
 use serde_json::{Map, Value};
 

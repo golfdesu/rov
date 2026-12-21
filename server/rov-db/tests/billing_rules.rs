@@ -1,4 +1,4 @@
-//! Pass and account rules that need a settable clock or a small user cap (from the old `test_bugfix_regressions.py`).
+//! Pass and account rules that need a settable clock or a small user cap.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

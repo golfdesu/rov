@@ -1,4 +1,4 @@
-//! Cross-device Tier Lists sync, subscriber-gated (moved from the old tests/test_tier_lists_sync.py).
+//! Cross-device Tier Lists sync, subscriber-gated.
 
 use serde_json::{Value, json};
 

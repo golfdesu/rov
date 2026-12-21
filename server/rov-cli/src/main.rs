@@ -1,10 +1,9 @@
 //! `rov-cli`: offline commands for scripts and tests.
 //!
-//! `rov-cli subscription ...`: support tool for passes and PromptPay orders (`manage_subscription.py`, see
-//! subscription.rs).
+//! `rov-cli subscription ...`: support tool for passes and PromptPay orders (see subscription.rs).
 //!
 //! `rov-cli restore-games list <username>` / `rov-cli restore-games restore <username> <row id>...`: list or
-//! restore the games an account lost in the last 30 days (`restore_games.py`). The username is the account whose
+//! restore the games an account lost in the last 30 days. The username is the account whose
 //! history it is; for team history, the team owner. The database is ROV_DB_PATH (default `data/rov_app.db`).
 //!
 //! `rov-cli backup <db_path> <dir>`: an online, consistent copy of the database (`VACUUM INTO` from a read-only

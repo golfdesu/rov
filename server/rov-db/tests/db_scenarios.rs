@@ -1,5 +1,4 @@
-//! UserDatabase scenarios against the Python backend (fixture written by
-//! `scripts/rust_parity/dump_db_scenarios.py`): every return value or error, then sqlite_master and every table.
+//! UserDatabase scenarios recorded from the old Python backend: every return value or error, then sqlite_master and every table.
 
 use std::collections::HashMap;
 use std::path::PathBuf;

@@ -671,7 +671,7 @@ pub static OPS: [Op; 87] = [
         method: "post",
         path: "/practice/start",
         func: "consume_practice_quota",
-        params: &[SESSION],
+        params: &[CLIENT_ID, SESSION],
         body: None,
         resp: Resp::Model(&PRACTICE_QUOTA_CONSUME_RESPONSE),
         status: 200,

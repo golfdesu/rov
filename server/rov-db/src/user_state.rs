@@ -1,5 +1,5 @@
 //! Per-user JSON state: draft session, combat builds, practice history and tier lists
-//! (port of `userdb/user_state.py`).
+//!.
 
 use std::collections::HashSet;
 

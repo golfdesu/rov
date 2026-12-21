@@ -1,4 +1,4 @@
-//! Match dates and hero rework cut-offs (port of `HERO_REWORKS` and `_match_date` in `src/backend/seo_data.py`).
+//! Match dates and hero rework cut-offs.
 
 use chrono::NaiveDate;
 

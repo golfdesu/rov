@@ -1,5 +1,5 @@
-//! Telemetry, pricing survey, feedback and owner dashboard routes (`routes/admin.py`), and the Cloudflare
-//! traffic numbers of `/admin/stats` (`api.py`).
+//! Telemetry, pricing survey, feedback and owner dashboard routes, and the Cloudflare
+//! traffic numbers of `/admin/stats`.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};

@@ -1,4 +1,4 @@
-//! Sliding-window rate limiter with lockout-preserving LRU eviction (port of `db.RateLimiter`).
+//! Sliding-window rate limiter with lockout-preserving LRU eviction.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;

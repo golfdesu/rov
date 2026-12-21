@@ -1,4 +1,4 @@
-//! Pricing survey, user feedback, inbox messages and pass reminders (port of `userdb/inbox.py`).
+//! Pricing survey, user feedback, inbox messages and pass reminders.
 
 use chrono::{Datelike, Duration, TimeZone, Utc};
 use rusqlite::{Connection, named_params, params};

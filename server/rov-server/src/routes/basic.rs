@@ -1,4 +1,4 @@
-//! Health, hero list, draft steps and the public text pages (the first routes of `routes/auth.py`).
+//! Health, hero list, draft steps and the public text pages.
 
 use std::sync::Arc;
 

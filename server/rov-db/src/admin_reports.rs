@@ -1,4 +1,4 @@
-//! Owner growth report, per-user usage and the users report (port of `userdb/admin_reports.py`).
+//! Owner growth report, per-user usage and the users report.
 
 use std::collections::{HashMap, HashSet};
 

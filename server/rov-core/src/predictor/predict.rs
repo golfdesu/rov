@@ -1,4 +1,4 @@
-//! `predict()` for `/predict` (port of `RoVDraftPredictor._predict_uncached`).
+//! `predict()` for `/predict`.
 
 use super::forecast::Forecasts;
 use super::lanes::{LaneSet, all_lanes};

@@ -1,4 +1,4 @@
-//! Google and Discord sign-in (`routes/auth.py`): PKCE login redirects, a signed state cookie, the token
+//! Google and Discord sign-in: PKCE login redirects, a signed state cookie, the token
 //! exchange and Google ID token verification as `google.oauth2.id_token.verify_oauth2_token` does it.
 
 use std::sync::Arc;

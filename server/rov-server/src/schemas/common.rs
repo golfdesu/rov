@@ -1,4 +1,4 @@
-//! Field types shared by the models (`schemas_common.py`).
+//! Field types shared by the models.
 
 use serde_json::Value;
 

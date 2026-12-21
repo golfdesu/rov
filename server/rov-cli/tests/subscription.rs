@@ -1,5 +1,5 @@
 //! Support CLI for passes and orders: stacking, dry runs, the action log, and settlement only on Stripe's word
-//! (moved from the old tests/test_manage_subscription.py). Runs the real `rov-cli subscription` binary against a local
+//!. Runs the real `rov-cli subscription` binary against a local
 //! Stripe stand-in.
 
 #[path = "../../rov-server/tests/api/stripe.rs"]

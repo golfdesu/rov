@@ -1,5 +1,5 @@
 //! Database regression tests for passes, orders, promos, saved state, usage counters, visits and admin reports
-//! (moved from the old tests/test_bugfix_regressions.py; the HTTP ones are in bugfix_http.rs). The retention chain is a
+//!. The retention chain is a
 //! unit test in rov-db/src/analytics_stats.rs.
 
 use serde_json::{Value, json};

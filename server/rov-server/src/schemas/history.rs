@@ -1,4 +1,4 @@
-//! Draft session, saved games, trash and Draft vs AI history models (`schemas_history.py`).
+//! Draft session, saved games, trash and Draft vs AI history models.
 
 use serde_json::{Map, Value, json};
 

@@ -119,3 +119,21 @@ def test_source_file_line_budgets():
         "Split the file, or raise its limit in this commit with a reason (never compress code to fit):\n"
         + "\n".join(failures)
     )
+
+
+PY_FILE_REF = re.compile(r"(?:[\w.-]+/)*[\w-]+\.py\b")
+
+
+def test_rust_comments_name_only_python_files_that_exist():
+    # The Python backend is gone; a comment that points at one of its files sends readers nowhere.
+    python_files = _tracked("*.py")
+    stale = []
+    for rel in _tracked("server/*.rs"):
+        for lineno, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), start=1):
+            comment = line.find("//")
+            if comment < 0:
+                continue
+            for ref in PY_FILE_REF.findall(line[comment:]):
+                if not any(f == ref or f.endswith("/" + ref) for f in python_files):
+                    stale.append(f"{rel}:{lineno}: {ref}")
+    assert not stale, "Rust comments name Python files that no longer exist:\n" + "\n".join(stale)

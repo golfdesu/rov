@@ -1,4 +1,4 @@
-//! Shared server state: settings, database, predictor, hero catalog bytes and rate limiters (`api.py` globals).
+//! Shared server state: settings, database, predictor, hero catalog bytes and rate limiters.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use crate::config::Config;
 use crate::ratelimit::RateLimiter;
 use crate::request_log::RequestLog;
 
-/// Every limiter in `api.py`, keyed by its purpose.
+/// Every rate limiter, keyed by its purpose.
 pub struct Limiters {
     pub auth: RateLimiter,
     pub login_user: RateLimiter,

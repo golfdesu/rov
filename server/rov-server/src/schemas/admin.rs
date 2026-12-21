@@ -1,4 +1,4 @@
-//! Telemetry, survey, feedback and owner dashboard models (`schemas_admin.py`).
+//! Telemetry, survey, feedback and owner dashboard models.
 
 use serde_json::{Map, Value, json};
 

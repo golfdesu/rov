@@ -11,7 +11,7 @@ import type { Message } from "../i18n/language";
 import { getPlanLimits } from "../utils/planCatalog";
 import { browserStorage } from "../utils/storage";
 import { globalBanActive } from "../utils/liveRoomPermissions";
-import { ApiError, getJson, postJson } from "./client";
+import { ApiError, deleteJson, getJson, postJson } from "./client";
 
 const ROOM_TOKENS_STORAGE_KEY = "minidraft_live_room_tokens_v1";
 const MAX_STORED_ROOMS = 10;
@@ -47,14 +47,11 @@ export function getLiveRoom(code: string, signal?: AbortSignal): Promise<LiveRoo
 }
 
 export async function deleteLiveRoom(code: string, hostToken?: string | null): Promise<void> {
-  const headers: Record<string, string> = {};
-  if (hostToken) headers["X-Room-Token"] = hostToken;
-  const res = await fetch(`/rooms/${encodeURIComponent(code)}`, {
-    method: "DELETE",
-    headers,
-  });
-  if (!res.ok && res.status !== 404) {
-    throw new ApiError(res.status, `Server returned ${res.status}`);
+  try {
+    await deleteJson<void>(`/rooms/${encodeURIComponent(code)}`, undefined, hostToken ? { "X-Room-Token": hostToken } : undefined);
+  } catch (error) {
+    // A room that is already gone counts as deleted.
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
   }
 }
 

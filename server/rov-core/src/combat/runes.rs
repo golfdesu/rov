@@ -1,4 +1,4 @@
-//! Arcana recommendation for a lane matchup (port of `src/backend/combat_runes.py`).
+//! Arcana recommendation for a lane matchup.
 
 use super::build::Build;
 use super::data::{MAX_LEVEL, TABLES, VALID_LANES};

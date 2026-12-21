@@ -1,4 +1,4 @@
-//! Discord sign-in against a local Discord stand-in (moved from the old tests/test_api.py). The Google flow needs an RS256
+//! Discord sign-in against a local Discord stand-in. The Google flow needs an RS256
 //! ID token signed at test time, so it stays in tests/test_server_smoke.py with tests/oauth_stand_in.py.
 
 use std::sync::{Arc, Mutex};

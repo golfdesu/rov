@@ -1,5 +1,5 @@
-//! Saved-game change log, 30-day copies of deleted games, the trash and the request log (moved from
-//! the old tests/test_history_log.py). Restoring through `rov-cli restore-games` stays a pytest smoke test
+//! Saved-game change log, 30-day copies of deleted games, the trash and the request log.
+//! Restoring through `rov-cli restore-games` stays a pytest smoke test
 //! (tests/test_server_smoke.py), because it drives the CLI binary.
 
 use std::sync::atomic::{AtomicI64, Ordering};

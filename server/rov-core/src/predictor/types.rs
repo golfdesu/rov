@@ -1,5 +1,5 @@
-//! `/predict` request and response (port of `DraftStateRequest`, `HeroRecommendation` and
-//! `DraftPredictionResponse` in `src/backend/schemas.py`). Field order follows the Pydantic models.
+//! `/predict` request and response. Field order follows the old Pydantic models, so the JSON keeps
+//! the same key order.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};

@@ -1,4 +1,4 @@
-//! `RankedScorer.predict` (port of `src/backend/ranked_assistant.py`): order-independent Ranked picks.
+//! `RankedScorer.predict`: order-independent Ranked picks.
 
 use super::scorer::{COUNTER_SCALE, PRO_COORD_HEROES, RankedScorer};
 use super::tips::{build_matchup_tips, lane_marginals, sort_enemy_picks};

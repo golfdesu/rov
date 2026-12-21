@@ -1,6 +1,5 @@
-//! Schema creation and migrations (port of `UserDatabase.ensure_schema`, `_ensure_billing_schema`,
-//! `_rebuild_page_visits_with_user_key` and `_ensure_history_log_schema`). The SQL is copied from the Python
-//! backend so a database written by either opens in the other.
+//! Schema creation and migrations. The layout matches what the old Python backend wrote, so production
+//! databases from before the Rust server open unchanged.
 
 use std::collections::HashSet;
 
@@ -177,6 +176,7 @@ const CREATE_SCRIPT: &str = r#"
                         usage_date TEXT NOT NULL,
                         predict_count INTEGER NOT NULL DEFAULT 0,
                         practice_predict_count INTEGER NOT NULL DEFAULT 0,
+                        practice_quota_count INTEGER NOT NULL DEFAULT 0,
                         PRIMARY KEY (actor, usage_date)
                     );
 
@@ -426,6 +426,10 @@ fn migrate(conn: &Connection) -> DbResult<()> {
         if !usage_cols.contains(column) {
             conn.execute(&format!("ALTER TABLE user_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"), [])?;
         }
+    }
+    if !columns(conn, "predict_quota_daily")?.contains("practice_quota_count") {
+        // Guest Draft vs AI games, counted per client like guest AI calls.
+        conn.execute("ALTER TABLE predict_quota_daily ADD COLUMN practice_quota_count INTEGER NOT NULL DEFAULT 0", [])?;
     }
     if !columns(conn, "page_visits_daily")?.contains("user_key") {
         // One row per account (0 = guest) so two members sharing a browser on one day both count. The rebuild

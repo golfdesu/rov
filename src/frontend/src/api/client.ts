@@ -83,7 +83,7 @@ export async function postJson<T>(url: string, payload: unknown, signal?: AbortS
   const headers = url.startsWith("/billing/team") || checkedSession
     ? buildSyncHeaders(url, { "Content-Type": "application/json" })
     : { "Content-Type": "application/json" };
-  if (url.startsWith("/predict") || url === "/practice/predict") {
+  if (url.startsWith("/predict") || url === "/practice/predict" || url === "/practice/start") {
     const cid = getStoredClientId();
     if (cid) headers["X-Client-Id"] = cid;
   }
@@ -107,8 +107,8 @@ export async function putJson<T>(url: string, payload: unknown, signal?: AbortSi
   return parseResponse<T>(res, Boolean(headers["X-Expected-User"]));
 }
 
-export async function deleteJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const headers = buildSyncHeaders(url);
+export async function deleteJson<T>(url: string, signal?: AbortSignal, extraHeaders?: Record<string, string>): Promise<T> {
+  const headers = buildSyncHeaders(url, extraHeaders);
   const res = await fetch(url, {
     method: "DELETE",
     headers,

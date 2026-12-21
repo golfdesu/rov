@@ -1,5 +1,5 @@
-//! Regression tests for request validation, stale writes, Ranked Assistant gating, telemetry and sign-in (moved
-//! from the old tests/test_bugfix_regressions.py; the database-only rules are in bugfix_db.rs). Rules that need a settable
+//! Regression tests for request validation, stale writes, Ranked Assistant gating, telemetry and sign-in (the
+//! database-only rules are in bugfix_db.rs). Rules that need a settable
 //! clock or a small user cap live in rov-db/tests/billing_rules.rs; duel stasis, matchup runes and wall edges in
 //! rov-core/tests/combat_rules.rs.
 

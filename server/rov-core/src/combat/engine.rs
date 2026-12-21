@@ -1,5 +1,5 @@
-//! Combat engine: data loading, catalog, build validation and stats (port of the first half of
-//! `src/backend/combat_calculator.py`). Stats = level base stats + items + Tier 3 arcana + enchantments.
+//! Combat engine: data loading, catalog, build validation and stats.
+//! Stats = level base stats + items + Tier 3 arcana + enchantments.
 
 use super::build::{Build, BuildStats, StatSources};
 use super::data::{

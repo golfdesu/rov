@@ -1,8 +1,8 @@
-//! PromptPay orders, pass status and history/practice limits (port of `userdb/billing.py`).
+//! PromptPay orders, pass status and history/practice limits.
 
 use crate::{
-    FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, PRACTICE_PREDICT_SLACK, PRACTICE_PREDICTS_PER_GAME,
-    QUOTA_START_DATE,
+    FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, GUEST_WEEKLY_PRACTICE_LIMIT, PRACTICE_PREDICT_SLACK,
+    PRACTICE_PREDICTS_PER_GAME, QUOTA_START_DATE,
 };
 use chrono::{Datelike, Duration, TimeZone};
 use rusqlite::{Connection, OptionalExtension, named_params, params};
@@ -607,6 +607,38 @@ impl UserDatabase {
             PAID_PRACTICE_HISTORY_LIMIT
         } else {
             FREE_PRACTICE_HISTORY_LIMIT
+        })
+    }
+
+    /// Atomically charge 1 weekly Draft vs AI game for a guest `actor` (`client:<id>` or a no-client key).
+    /// Returns (used, limit, reset_at); `practice_quota_exhausted` once the guest limit is used up.
+    pub fn consume_guest_practice_quota(&self, actor: &str) -> DbResult<(i64, Option<i64>, i64)> {
+        self.ensure_schema()?;
+        let now = self.now();
+        let (start_date, next_monday) = quota_week(now);
+        if !quotas_active(now) {
+            return Ok((0, None, next_monday));
+        }
+        let _guard = self.write_lock();
+        self.tx(Begin::Immediate, |conn| {
+            let used = scalar_i64(
+                conn,
+                "SELECT COALESCE(SUM(practice_quota_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?",
+                params![actor, start_date],
+            )?;
+            if used >= GUEST_WEEKLY_PRACTICE_LIMIT {
+                return value_err("practice_quota_exhausted");
+            }
+            conn.execute(
+                "
+                INSERT INTO predict_quota_daily (actor, usage_date, practice_quota_count)
+                VALUES (?, ?, 1)
+                ON CONFLICT(actor, usage_date) DO UPDATE SET
+                    practice_quota_count = predict_quota_daily.practice_quota_count + 1
+                ",
+                params![actor, bangkok_date(now)],
+            )?;
+            Ok((used + 1, Some(GUEST_WEEKLY_PRACTICE_LIMIT), next_monday))
         })
     }
 

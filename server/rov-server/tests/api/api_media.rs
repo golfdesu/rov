@@ -1,5 +1,4 @@
-//! The guest draft session file and the hero and item screenshot routes, with mock media folders (moved from
-//! the old tests/test_api.py).
+//! The guest draft session file and the hero and item screenshot routes, with mock media folders.
 
 use std::fs;
 use std::path::Path;

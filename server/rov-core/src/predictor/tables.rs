@@ -1,5 +1,4 @@
-//! Per-hero display tables and name resolution (port of `_build_hero_tables`, `_build_alias_lookup` and
-//! `resolve_heroes` in `src/backend/predictor.py`, plus `predictor_common.py`).
+//! Per-hero display tables and name resolution.
 
 use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;

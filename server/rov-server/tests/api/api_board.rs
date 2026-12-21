@@ -1,5 +1,5 @@
 //! /predict board scenarios on the shared read-only app: lane filtering, the step-17 matchup, open lanes,
-//! trigger reasons, series boosts, lane quotas, leagues and hero-name validation (moved from the old tests/test_api.py).
+//! trigger reasons, series boosts, lane quotas, leagues and hero-name validation.
 
 use std::collections::BTreeSet;
 

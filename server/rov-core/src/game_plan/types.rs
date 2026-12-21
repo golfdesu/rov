@@ -1,4 +1,4 @@
-//! `/draft/game-plan` request and response (port of `src/backend/schemas_game_plan.py`).
+//! `/draft/game-plan` request and response.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};

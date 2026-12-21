@@ -1,5 +1,5 @@
-//! Per-hero tables for Ranked scoring (port of `RankedScorer.__init__` and its helpers in
-//! `src/backend/ranked_assistant.py`). numpy dtypes are kept: graph tables are float32, the rest float64.
+//! Per-hero tables for Ranked scoring. The old numpy dtypes
+//! are kept: graph tables are float32, the rest float64.
 
 use super::tips::MatchupIndex;
 use crate::dates::{match_date, rework_date};

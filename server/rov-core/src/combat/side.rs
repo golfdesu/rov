@@ -1,4 +1,4 @@
-//! Duel side state and its live helpers (port of `src/backend/combat_sim_setup.py`).
+//! Duel side state and its live helpers.
 //!
 //! The Python side is a dict of ~230 keys. Here, collections and hot fields are typed; the remaining
 //! number/option/flag states live in maps keyed by the Python key name. Reading a key that was never

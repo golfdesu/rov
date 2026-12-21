@@ -1,8 +1,8 @@
-//! Combat rules on hand-made fixtures (moved from the old tests/test_combat_rework_mechanics.py): build presets and
+//! Combat rules on hand-made fixtures: build presets and
 //! stage budgets, wall traversal, Yan Ultimate recast ranks, and Skud S2 speed, refunds and misses.
-//! Simulator internals moved from the old tests/test_combat_calculator.py (item survival effects, hero passives, the effect
+//! Simulator internals (item survival effects, hero passives, the effect
 //! table) follow the December patch tests.
-//! The December patch numbers and effects (moved from tests/test_combat_december_patch.py) are at the end.
+//! The December patch numbers and effects are at the end.
 //! combat_parity.rs checks whole duels against the Python engine.
 
 use std::sync::LazyLock;
@@ -417,7 +417,7 @@ fn reversed_wall_and_edge_dash_resolve() {
     assert!(["blocked_landing", "crossed_wall", "open_move"].contains(&out.outcome));
 }
 
-// ---- December patch (from tests/test_combat_december_patch.py) ----
+// ---- December patch ----
 
 const ALL_SLOTS: [&str; 4] = ["Passive", "Skill 1", "Skill 2", "Ultimate"];
 
@@ -513,7 +513,7 @@ fn yan_armor_pierce_unlocks_at_ultimate_rank_three() {
     }
 }
 
-// ---- Simulator internals (from the old tests/test_combat_calculator.py) ----
+// ---- Simulator internals ----
 
 /// Python's `ACTIVE_SLOTS`.
 const ACTIVE_SLOTS: [&str; 10] = [

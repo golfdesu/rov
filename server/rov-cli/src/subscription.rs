@@ -1,4 +1,4 @@
-//! Look up and correct passes and PromptPay orders for support cases (port of `manage_subscription.py`).
+//! Look up and correct passes and PromptPay orders for support cases.
 //!
 //! rov-cli subscription inspect <username>
 //! rov-cli subscription orders [--username NAME] [--status pending|paid|closed] [--limit 20]

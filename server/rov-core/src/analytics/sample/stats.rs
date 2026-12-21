@@ -1,5 +1,5 @@
 //! Statistics helpers and pick/duo/lane aggregation shared by the sample scrim views
-//! (port of the helpers in `sample_analytics_core.py`).
+//!.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;

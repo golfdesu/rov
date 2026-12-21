@@ -1,4 +1,4 @@
-//! Cross-device sync routes of `routes/sync.py`: draft session, trash, practice history, ranked pool and tier
+//! Cross-device sync routes: draft session, trash, practice history, ranked pool and tier
 //! lists. (Combat builds are with the combat routes.)
 
 use std::sync::{Arc, Mutex};

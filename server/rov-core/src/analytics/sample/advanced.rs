@@ -1,5 +1,5 @@
 //! Advanced scrim metrics: lane pools, blind/counter picks, draft slots, flex heroes, trios, comp archetypes
-//! (port of `sample_analytics_advanced.py`).
+//!.
 
 use std::collections::{HashMap, HashSet};
 

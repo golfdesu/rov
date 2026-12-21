@@ -1,4 +1,4 @@
-//! Draft prediction, Ranked Helper, game plan and saved-game lane routes (`routes/predict.py`).
+//! Draft prediction, Ranked Helper, game plan and saved-game lane routes.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

@@ -1,4 +1,4 @@
-//! Probability, retention and inference metrics for the owner analytics (port of `analytics.py`).
+//! Probability, retention and inference metrics for the owner analytics.
 
 // Bounds are written as Python's max(lo, min(hi, x)), which never panics on NaN; clamp would.
 #![allow(clippy::manual_clamp)]

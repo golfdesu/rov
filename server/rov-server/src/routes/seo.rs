@@ -1,5 +1,5 @@
 //! Pages that search engines read too: `/tier`, `/counter/{slug}` and `/sitemap.xml`, plus the JSON the app
-//! reads for them (`routes/seo.py`). Pages are the same for every visitor and the files behind them only change
+//! reads for them. Pages are the same for every visitor and the files behind them only change
 //! with a deploy, so each page is rendered once per version of `index.html`.
 
 use std::collections::HashMap;

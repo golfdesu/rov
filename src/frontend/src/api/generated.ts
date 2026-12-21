@@ -3540,6 +3540,8 @@ export interface components {
             group_seats: components["schemas"]["PlanGroupSeats"];
             /** Guest Daily Predict */
             guest_daily_predict: number;
+            /** Guest Weekly Practice */
+            guest_weekly_practice: number;
             /** Paid Hero Pools */
             paid_hero_pools: number;
             /** Paid History */
@@ -6693,7 +6695,9 @@ export interface operations {
     consume_practice_quota_practice_start_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Client-Id"?: string | null;
+            };
             path?: never;
             cookie?: {
                 rov_session?: string | null;

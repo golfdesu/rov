@@ -1,4 +1,4 @@
-//! Game plan and hero facts (port of the `game_plan*` modules).
+//! Game plan and hero facts.
 
 pub mod facts;
 pub mod macro_calls;

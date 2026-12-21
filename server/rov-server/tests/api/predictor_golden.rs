@@ -1,5 +1,5 @@
 //! `/predict` pinned on 36 replayed pro-game states (`tests/fixtures/predict_golden.json`), the answer cache, next-pick
-//! forecasts and pick lanes (moved from tests/test_predictor_golden.py). After a deliberate predictor change,
+//! forecasts and pick lanes. After a deliberate predictor change,
 //! `UPDATE_SNAPSHOTS=1 cargo test --release -p rov-server --test api predictor_golden` rewrites the fixture.
 //! Lane rules called directly are in rov-core/tests/lanes.rs.
 

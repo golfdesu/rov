@@ -1,4 +1,4 @@
-//! Duo/Business team and hero pool routes (`routes/billing.py`).
+//! Duo/Business team and hero pool routes.
 
 use std::sync::Arc;
 

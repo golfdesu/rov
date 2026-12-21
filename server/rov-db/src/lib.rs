@@ -1,5 +1,5 @@
-//! SQLite-backed accounts, sessions and per-user state for minidraft.app (port of `src/backend/db.py` and the
-//! `src/backend/userdb/` mixins). The schema, migrations and the meaning of every column match the Python backend,
+//! SQLite-backed accounts, sessions and per-user state for minidraft.app.
+//! The schema, migrations and the meaning of every column match the Python backend,
 //! so the production database opens unchanged.
 
 /// A Duo/Business seat (`team_memberships tm`) joined to its owner's pass of the same tier (`billing_passes bp`).
@@ -75,6 +75,8 @@ pub const PAID_HISTORY_LIMIT: i64 = 500;
 pub const FREE_PRACTICE_HISTORY_LIMIT: i64 = 100;
 pub const PAID_PRACTICE_HISTORY_LIMIT: i64 = 1000;
 pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
+/// Draft vs AI games a guest browser (client id) may start each quota week.
+pub const GUEST_WEEKLY_PRACTICE_LIMIT: i64 = 3;
 /// Distinct finished drafts a Free account can open the full Game Plan for each Bangkok week.
 pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 20;
 pub const FREE_WEEKLY_PREDICT_LIMIT: i64 = 360;
@@ -205,7 +207,7 @@ pub const FREE_RANKED_POOL_LANE_LIMIT: usize = 5;
 /// Hides a free account keeps on the Ranked Helper.
 pub const FREE_RANK_HIDE_ALLOWANCE: usize = 2;
 
-/// PromptPay prices in satang by (tier, days) (`src/backend/billing.py`).
+/// PromptPay prices in satang by (tier, days).
 pub const PRICE_SATANG: [((&str, i64), i64); 7] = [
     (("pro", 7), 1900),
     (("pro", 30), 5900),

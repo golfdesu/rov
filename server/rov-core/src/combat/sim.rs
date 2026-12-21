@@ -1,4 +1,4 @@
-//! 1v1 duel simulator loop: per-tick timers and `simulate_duel` (port of `src/backend/combat_sim.py`).
+//! 1v1 duel simulator loop: per-tick timers and `simulate_duel`.
 
 use super::build::BuildStats;
 use super::data::{DUEL_DT, DUEL_MAX_SECONDS, SKILL_CAST_GAP, lerp, pick_effect_val, vf};

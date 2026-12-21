@@ -1,4 +1,4 @@
-//! Combat engine (port of the `combat_*` modules).
+//! Combat engine.
 
 pub mod build;
 pub mod data;

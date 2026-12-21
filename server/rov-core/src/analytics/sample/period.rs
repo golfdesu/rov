@@ -1,4 +1,4 @@
-//! Period-over-period diff for the sample scrim analytics (port of `sample_analytics_period.py`).
+//! Period-over-period diff for the sample scrim analytics.
 
 use std::collections::{BTreeMap, HashSet};
 

@@ -1,5 +1,5 @@
-//! Combat constants, stat/arcana/enchantment tables and pure helpers (port of `src/backend/combat_data.py`;
-//! tables in `data/combat_data.json`).
+//! Combat constants, stat/arcana/enchantment tables and pure helpers (tables in
+//! `data/combat_data.json`).
 //!
 //! Mitigation: effective_def = max(0, (def - flat_pierce) * (1 - pct_pierce)); damage *= 600 / (600 + effective_def).
 

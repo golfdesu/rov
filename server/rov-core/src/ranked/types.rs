@@ -1,4 +1,4 @@
-//! `/predict/ranked` request and response (port of the Ranked models in `src/backend/schemas.py`).
+//! `/predict/ranked` request and response.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};

@@ -1,4 +1,4 @@
-//! Ranked comfort pool and custom tier list models (`schemas.py`).
+//! Ranked comfort pool and custom tier list models.
 
 use serde_json::{Value, json};
 

@@ -1,5 +1,5 @@
-//! Hero build presets: loading, lane selection, composition and stage-budget items (port of
-//! `src/backend/combat_presets.py`, used by the offline matchup tools).
+//! Hero build presets: loading, lane selection, composition and stage-budget items, used by
+//! the offline matchup tools.
 //!
 //! Presets come from an owner-provided catalog such as `data/hero_meta_builds.json` (optional and gitignored).
 //! When a lane has no complete preset, lane-matched AIC runes and enchantments are combined with a complete

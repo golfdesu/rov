@@ -1,4 +1,4 @@
-//! Duo/Business teams, shared team history, hero pools and the Ranked comfort pool (port of `userdb/teams.py`).
+//! Duo/Business teams, shared team history, hero pools and the Ranked comfort pool.
 
 use indexmap::IndexMap;
 use rusqlite::{Connection, params, params_from_iter};

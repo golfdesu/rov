@@ -1,5 +1,5 @@
 //! 2D terrain, wall traversal, hit-across-wall and detour routing for combat scenarios
-//! (port of `src/backend/combat_terrain.py`). Geometric defaults are abstract units until measured in game.
+//!. Geometric defaults are abstract units until measured in game.
 
 use crate::pyfloat::py_round;
 use serde::Serialize;

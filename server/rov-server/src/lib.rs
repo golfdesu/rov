@@ -1,4 +1,4 @@
-//! MiniDraft HTTP server (port of the FastAPI app in `src/backend/api.py`).
+//! MiniDraft HTTP server.
 
 pub mod answer_cache;
 pub mod auth;
@@ -46,7 +46,7 @@ fn cors(st: &AppState) -> CorsLayer {
         )
 }
 
-/// The whole application with its middleware, in the order `api.py` stacks it (request log outermost).
+/// The whole application with its middleware (request log outermost).
 pub fn build_app(st: Arc<AppState>) -> Router {
     let mut api = Router::new()
         .route("/health", get(basic::health))

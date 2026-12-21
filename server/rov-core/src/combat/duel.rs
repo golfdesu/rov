@@ -1,5 +1,4 @@
-//! `CombatEngine.duel`: both builds, the simulation and per-side summaries (port of
-//! `combat_calculator.py` `_sim_skills_for` and `duel`).
+//! `CombatEngine.duel`: both builds, the simulation and per-side summaries.
 
 use super::build::{Build, BuildStats};
 use super::data::{

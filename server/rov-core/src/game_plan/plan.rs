@@ -1,5 +1,5 @@
 //! Rules-based draft coaching from the hero catalog and the served draft graph
-//! (port of `build_game_plan` in `src/backend/game_plan.py`).
+//!.
 
 use super::facts::{DAMAGE_TYPES, HeroFacts, lookup_lane_matchup};
 use super::macro_calls::{build_early_macro, build_mid_late_macro};

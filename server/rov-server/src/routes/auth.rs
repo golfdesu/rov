@@ -1,4 +1,4 @@
-//! Account routes of `routes/auth.py`: status, profile, password register/login, logout and the inbox.
+//! Account routes: status, profile, password register/login, logout and the inbox.
 //! The Google and Discord sign-in flows live in `routes/oauth.rs`.
 
 use std::sync::Arc;
@@ -32,6 +32,7 @@ pub fn plan_catalog() -> Value {
             "free_weekly_predict": rov_db::FREE_WEEKLY_PREDICT_LIMIT,
             "guest_daily_predict": rov_db::GUEST_DAILY_PREDICT_LIMIT,
             "free_weekly_practice": rov_db::FREE_WEEKLY_PRACTICE_LIMIT,
+            "guest_weekly_practice": rov_db::GUEST_WEEKLY_PRACTICE_LIMIT,
             "free_weekly_game_plan": rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT,
             "free_history": rov_db::FREE_HISTORY_LIMIT,
             "paid_history": rov_db::PAID_HISTORY_LIMIT,

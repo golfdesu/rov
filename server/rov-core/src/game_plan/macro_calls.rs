@@ -1,5 +1,5 @@
 //! Macro calls of the game plan: early objectives and lanes, then mid and late game
-//! (port of `src/backend/game_plan_macro.py`).
+//!.
 
 use super::facts::{HeroFacts, HeroMacroProfile, MACRO_CORE, TABLES};
 use super::text::text;

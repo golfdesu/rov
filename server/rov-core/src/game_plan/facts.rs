@@ -1,5 +1,5 @@
 //! Hero facts for the game plan and Ranked: macro knowledge, per-hero macro scores and kit traits
-//! (port of `src/backend/game_plan_facts.py`; tables in `data/game_plan_facts.json`).
+//!.
 
 use crate::combat::skill_mechanics::{Effect, extract_all, truthy};
 use crate::pyfloat::py_sum;

@@ -1,5 +1,4 @@
-//! Ban -> pick and pick -> phase-2 ban statistics from pro games (port of `_build_ban_pick_intel_tables` and
-//! `_sum_contributions` in `src/backend/predictor.py`).
+//! Ban -> pick and pick -> phase-2 ban statistics from pro games.
 
 use anyhow::Result;
 use indexmap::IndexMap;

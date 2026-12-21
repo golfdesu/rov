@@ -1,5 +1,5 @@
 //! Facts behind the public SEO pages (/tier, /counter/{slug}): pro results, 1v1 simulation and slugs
-//! (port of `seo_data.py` and the data loading in `routes/seo.py`). HTML lives in `pages.rs`.
+//!. HTML lives in `pages.rs`.
 
 pub mod pages;
 pub mod payloads;
@@ -549,7 +549,7 @@ pub fn load_pro_intel(data_dir: &Path) -> Result<ProIntel> {
     Ok(pro)
 }
 
-/// `_build_data` in routes/seo.py: catalog rows plus card art, the training matches, the mechanical matchup index
+/// The SEO data: catalog rows plus card art, the training matches, the mechanical matchup index
 /// and the pro lift sheets.
 pub fn load_seo_data(
     repo: &Path,

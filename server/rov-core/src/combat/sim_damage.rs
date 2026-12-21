@@ -1,5 +1,5 @@
 //! Duel simulator: damage dealt, damage taken and the heals and shields damage triggers
-//! (port of `src/backend/combat_sim_damage.py`).
+//!.
 
 use super::data::{DUEL_DT, lerp, pick_effect_val, vf};
 use super::side::{HeroHot, Hot, Side, add_shield, apply_heal, calc_live_damage, current_ba_raw};

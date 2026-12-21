@@ -1,5 +1,5 @@
 //! Accounts and per-user state isolation, the removed model routes, production lockdown, and profile names with
-//! their shared quota (moved from the old tests/test_api.py).
+//! their shared quota.
 
 use std::collections::BTreeSet;
 

@@ -1,4 +1,4 @@
-//! Draft predictor (port of `RoVDraftPredictor` in `src/backend/predictor.py` and its mixins).
+//! Draft predictor.
 //!
 //! Float32/float64 choices follow numpy's: arrays from the model stay float32, Python `float(...)`
 //! comparisons are float64. Keep that when editing, or the golden parity test will drift.

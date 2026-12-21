@@ -1,5 +1,5 @@
-//! JSON bodies of GET /heroes/{hero}/counters and GET /tier/stats (port of `_hero_counters_payload` and
-//! `_tier_stats_payload` in `routes/seo.py`), in the field order of their response models.
+//! JSON bodies of GET /heroes/{hero}/counters and GET /tier/stats in the field order
+//! of their response models.
 
 use std::path::Path;
 

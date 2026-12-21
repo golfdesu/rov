@@ -1,5 +1,4 @@
-//! Combat lab routes (development only), synced combat builds and sample scrim analytics (`routes/combat.py`,
-//! combat builds from `routes/sync.py`).
+//! Combat lab routes (development only), synced combat builds and sample scrim analytics.
 
 use std::cmp::Ordering;
 use std::path::{Path, PathBuf};

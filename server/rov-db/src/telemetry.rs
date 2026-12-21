@@ -1,4 +1,4 @@
-//! Admin feedback list, daily/page visits, site events and predict telemetry (port of `userdb/telemetry.py`).
+//! Admin feedback list, daily/page visits, site events and predict telemetry.
 
 use std::sync::LazyLock;
 

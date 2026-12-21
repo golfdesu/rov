@@ -1,4 +1,4 @@
-//! Log of saved-game changes and a 30-day copy of deleted games (port of `userdb/history_log.py`).
+//! Log of saved-game changes and a 30-day copy of deleted games.
 
 use std::collections::HashSet;
 use std::sync::LazyLock;

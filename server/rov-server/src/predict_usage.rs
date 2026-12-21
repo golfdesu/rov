@@ -36,6 +36,9 @@ impl Entries {
 
 const LOCK_STRIPES: usize = 256;
 pub(crate) const GUEST_IP_LIMIT: i64 = 270;
+/// Guest Draft vs AI games per IP each quota week, so clearing browser storage cannot reset the limit
+/// without end; set well above the per-browser limit because many people can share one address.
+pub(crate) const GUEST_PRACTICE_IP_LIMIT: i64 = 30;
 const IP_CAPACITY: usize = 50_000;
 
 #[derive(Default)]
@@ -44,15 +47,52 @@ struct IpCounts {
     counts: HashMap<String, i64>,
 }
 
+/// Process-local guest counters per IP for one window (`reset_at`); a new window clears them.
+#[derive(Default)]
+pub(crate) struct IpCounter(Mutex<IpCounts>);
+
+impl IpCounter {
+    fn window(&self, reset_at: i64) -> std::sync::MutexGuard<'_, IpCounts> {
+        let mut ips = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        if ips.reset_at != reset_at {
+            ips.reset_at = reset_at;
+            ips.counts.clear();
+        }
+        ips
+    }
+
+    pub(crate) fn used(&self, ip: &str, reset_at: i64) -> i64 {
+        self.window(reset_at).counts.get(ip).copied().unwrap_or_default()
+    }
+
+    pub(crate) fn count(&self, ip: &str, reset_at: i64) -> i64 {
+        let mut ips = self.window(reset_at);
+        if ips.counts.len() >= IP_CAPACITY && !ips.counts.contains_key(ip) {
+            // Keep existing counters while allowing untracked addresses through.
+            return 0;
+        }
+        let used = ips.counts.entry(ip.to_owned()).or_default();
+        *used += 1;
+        *used
+    }
+}
+
 pub(crate) struct PredictUsageCache {
     entries: Mutex<Entries>,
     actors: [Mutex<()>; LOCK_STRIPES],
-    ips: Mutex<IpCounts>,
+    ips: IpCounter,
+    /// Guest Draft vs AI games per IP for the current quota week.
+    pub(crate) practice_ips: IpCounter,
 }
 
 impl Default for PredictUsageCache {
     fn default() -> Self {
-        Self { entries: Default::default(), actors: std::array::from_fn(|_| Mutex::new(())), ips: Default::default() }
+        Self {
+            entries: Default::default(),
+            actors: std::array::from_fn(|_| Mutex::new(())),
+            ips: Default::default(),
+            practice_ips: Default::default(),
+        }
     }
 }
 
@@ -115,27 +155,11 @@ impl PredictUsageCache {
     }
 
     pub(crate) fn ip_used(&self, ip: &str, reset_at: i64) -> i64 {
-        let mut ips = self.ips.lock().unwrap_or_else(|p| p.into_inner());
-        if ips.reset_at != reset_at {
-            ips.reset_at = reset_at;
-            ips.counts.clear();
-        }
-        ips.counts.get(ip).copied().unwrap_or_default()
+        self.ips.used(ip, reset_at)
     }
 
     pub(crate) fn count_ip(&self, ip: &str, reset_at: i64) -> i64 {
-        let mut ips = self.ips.lock().unwrap_or_else(|p| p.into_inner());
-        if ips.reset_at != reset_at {
-            ips.reset_at = reset_at;
-            ips.counts.clear();
-        }
-        if ips.counts.len() >= IP_CAPACITY && !ips.counts.contains_key(ip) {
-            // Keep existing counters while allowing untracked addresses through.
-            return 0;
-        }
-        let used = ips.counts.entry(ip.to_owned()).or_default();
-        *used += 1;
-        *used
+        self.ips.count(ip, reset_at)
     }
 }
 
@@ -245,13 +269,13 @@ mod tests {
     fn ip_guard_only_tracks_charges_and_fails_open_at_capacity() {
         let cache = PredictUsageCache::default();
         assert_eq!(cache.ip_used("not-charged", 1), 0);
-        assert!(cache.ips.lock().unwrap().counts.is_empty());
+        assert!(cache.ips.0.lock().unwrap().counts.is_empty());
         for n in 0..IP_CAPACITY {
             assert_eq!(cache.count_ip(&n.to_string(), 1), 1);
         }
         assert_eq!(cache.ip_used("new", 1), 0);
         assert_eq!(cache.count_ip("new", 1), 0);
-        assert_eq!(cache.ips.lock().unwrap().counts.len(), IP_CAPACITY);
+        assert_eq!(cache.ips.0.lock().unwrap().counts.len(), IP_CAPACITY);
         assert_eq!(cache.count_ip("1", 1), 2);
         assert_eq!(cache.ip_used("1", 1), 2);
         assert_eq!(cache.ip_used("1", 2), 0);

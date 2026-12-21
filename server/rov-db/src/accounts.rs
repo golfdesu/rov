@@ -1,5 +1,5 @@
 //! Registration, display names, Google/Discord OAuth users, password login and sessions
-//! (port of `userdb/accounts.py` and `_prune_stale_if_full`).
+//!.
 
 use std::sync::LazyLock;
 

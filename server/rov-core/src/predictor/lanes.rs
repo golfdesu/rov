@@ -1,4 +1,4 @@
-//! Lane resolution, flex-lane assignment, lane filter and quotas (port of `src/backend/predictor_lanes.py`).
+//! Lane resolution, flex-lane assignment, lane filter and quotas.
 
 use super::tables::{EMERGING_FLEX_WEIGHT, FLEX_MIN_LANE_PROB, LANE_KEYS, STANDARD_FLEX_LANE_PROB, lane_index};
 use super::types::HeroRecommendation;

@@ -1,5 +1,5 @@
 //! Sandbox checkout, order ownership, webhook fulfillment, Duo and Business groups and history limits on the
-//! server, with Stripe as the local stand-in in stripe.rs (moved from the old tests/test_billing.py). Rules that need a
+//! server, with Stripe as the local stand-in in stripe.rs. Rules that need a
 //! set clock are in server/rov-db/tests/billing_rules.rs; which settings turn live billing on is a unit test in
 //! server/rov-server/src/config.rs.
 

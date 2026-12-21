@@ -1,4 +1,4 @@
-//! Session cookie, the current-user dependencies and `AuthUserSchema` (from `api.py`).
+//! Session cookie, the current-user dependencies and `AuthUserSchema`.
 
 use axum::http::{HeaderMap, HeaderValue, header};
 use rov_db::{AuthUser, AuthUserContext, SESSION_COOKIE_NAME, SESSION_TTL_SECONDS};

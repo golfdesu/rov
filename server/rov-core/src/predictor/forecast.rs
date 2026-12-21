@@ -1,4 +1,4 @@
-//! Next pick/ban forecasts for both teams and ban-unlocked heroes (port of `src/backend/predictor_forecast.py`).
+//! Next pick/ban forecasts for both teams and ban-unlocked heroes.
 
 use super::lanes::{LaneSet, next_ban_slots, next_pick_slots};
 use super::types::HeroRecommendation;

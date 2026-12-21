@@ -494,7 +494,7 @@ ROV/
 │   │   ├── src/security.rs          # Lockdown, origin checks, security headers, body size limit, client IP (api_security.py)
 │   │   ├── src/ratelimit.rs         # Sliding-window RateLimiter (db.RateLimiter)
 │   │   ├── src/answer_cache.rs      # LRU of draft/practice (512) and ranked (256) answers keyed by the validated request
-│   │   ├── src/predict_usage.rs     # 30-minute actor and request deduplication, striped actor locks and bounded guest IP quotas
+│   │   ├── src/predict_usage.rs     # 30-minute actor and request deduplication, striped actor locks and bounded guest IP quotas (AI calls per day, Draft vs AI games per week)
 │   │   ├── src/request_log.rs       # Daily request log without IPs, cookies or bodies (request_log.py)
 │   │   ├── src/ctx.rs               # Ctx extractor: headers, peer address, log slot
 │   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema
@@ -613,7 +613,7 @@ ROV/
     ├── test_ship_release.py         # scripts/ship_release.py: local build context = sparse paths, default target has production changes
     ├── test_architecture_boundaries.py # rov-core has no HTTP crates; src/shared never imports src/ml; the prod image ships the Rust server and no Python
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
-    ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
+    ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets, no Rust comments naming deleted Python files
     ├── test_seo_pages.py            # /tier and /counter pages on the Rust server: tags, aliases, 404, sitemap, counts vs match file
     ├── test_security.py             # Production checkpoint present and no secrets in tracked files (server checks: tests/api/security.rs)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)

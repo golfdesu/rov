@@ -1,4 +1,4 @@
-//! One team's scrim analytics (port of `_compute_scrim_analytics`).
+//! One team's scrim analytics.
 
 use std::collections::{HashMap, HashSet};
 

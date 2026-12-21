@@ -1,5 +1,4 @@
-//! Pro 1v1 matchup tips and lane marginals for Ranked (port of `_build_matchup_tips`, the matchup index and
-//! `_lane_marginals` in `src/backend/ranked_assistant.py`).
+//! Pro 1v1 matchup tips and lane marginals for Ranked.
 
 use super::types::{RankedCounterItem, RankedEnemyMatchup, RankedPowerCurve};
 use crate::predictor::tables::LANE_KEYS;

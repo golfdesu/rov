@@ -1,4 +1,4 @@
-//! Owner dashboard statistics (port of `userdb/admin_stats.py`, `get_admin_stats`).
+//! Owner dashboard statistics.
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;

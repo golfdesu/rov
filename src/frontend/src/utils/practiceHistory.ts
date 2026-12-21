@@ -14,7 +14,6 @@ export type PracticeGameCount = 1 | 3 | 5 | 7;
 
 export const PRACTICE_GAME_COUNTS: readonly PracticeGameCount[] = [1, 3, 5, 7];
 export const PRACTICE_QUOTA_CONSUME_STEP = 10;
-export const GUEST_WEEKLY_PRACTICE_LIMIT = 3;
 const GUEST_WEEKLY_STORAGE_KEY = "rov_practice_weekly_guest:v1";
 const USER_WEEKLY_STORAGE_PREFIX = "rov_practice_weekly_user:v1:";
 export { currentBangkokWeekKey, nextBangkokMondayTs };
@@ -46,17 +45,15 @@ export function loadGuestWeeklyPracticeCount(nowMs = Date.now()): number {
   }
 }
 
-export function incrementGuestWeeklyPracticeCount(nowMs = Date.now()): number {
+/** This browser's copy of the guest count; the server's `/practice/start` answer is the real one. */
+export function saveGuestWeeklyPracticeCount(count: number, nowMs = Date.now()): void {
+  if (typeof window === "undefined") return;
   const week = currentBangkokWeekKey(nowMs);
-  const next = loadGuestWeeklyPracticeCount(nowMs) + 1;
-  if (typeof window !== "undefined") {
-    try {
-      browserStorage.setItem(GUEST_WEEKLY_STORAGE_KEY, JSON.stringify({ week, count: next }));
-    } catch {
-      // Ignore storage write failures in private mode.
-    }
+  try {
+    browserStorage.setItem(GUEST_WEEKLY_STORAGE_KEY, JSON.stringify({ week, count: Math.max(0, Math.floor(count)) }));
+  } catch {
+    // Ignore storage write failures in private mode.
   }
-  return next;
 }
 
 export function loadUserWeeklyPracticeCache(userId: number, nowMs = Date.now()): number {
@@ -117,7 +114,7 @@ export function computePracticeQuota({
   if (!billingEnabled || isPaid) {
     return { limit: null, used: 0, remaining: null, exhausted: false, blockedNewGame: false, showBanner: false };
   }
-  const limit = isAuthenticated ? (serverLimit ?? getPlanLimits().free_weekly_practice) : GUEST_WEEKLY_PRACTICE_LIMIT;
+  const limit = isAuthenticated ? (serverLimit ?? getPlanLimits().free_weekly_practice) : getPlanLimits().guest_weekly_practice;
   const remaining = Math.max(0, limit - displayedUsed);
   const exhausted = used >= limit;
   const blockedNewGame = exhausted && !hasAnyAction;

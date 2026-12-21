@@ -1,4 +1,4 @@
-//! Caching and SPA routing (moved from the old tests/test_perf_optimizations.py). The cache-control rule per file kind is a
+//! Caching and SPA routing. The cache-control rule per file kind is a
 //! unit test in static_files.rs; the SQLite indexes are in rov-db/tests/schema.rs.
 
 use std::sync::LazyLock;
@@ -86,7 +86,6 @@ fn test_sample_analytics_is_cached_json() {
 
 #[test]
 fn test_rust_server_loads_and_serves_the_onnx_model() {
-    // Moved from the old tests/test_onnx_inference.py.
     if !repo().join("models/sota_draft_gnn_transformer.onnx").exists() {
         return;
     }
@@ -100,7 +99,7 @@ fn test_rust_server_loads_and_serves_the_onnx_model() {
 
 #[test]
 fn test_combat_duel_route_accepts_independent_builds_and_wall_scenario() {
-    // Moved from the old tests/test_combat_rework_mechanics.py; the mechanics are in rov-core/tests/combat_rules.rs.
+    // The mechanics are in rov-core/tests/combat_rules.rs.
     let resp = APP.client().with_fresh_ip().post(
         "/combat/duel",
         json!({

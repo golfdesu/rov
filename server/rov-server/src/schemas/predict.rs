@@ -1,5 +1,4 @@
-//! Draft prediction, Ranked Helper, game plan and saved-game lane request models (`schemas.py`,
-//! `schemas_game_plan.py`).
+//! Draft prediction, Ranked Helper, game plan and saved-game lane request models.
 
 use std::collections::BTreeSet;
 

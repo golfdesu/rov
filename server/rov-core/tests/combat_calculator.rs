@@ -1,5 +1,5 @@
 //! Combat engine behaviour through its public calls: stats, pierce and item rules, arcana and enchantment
-//! validation, skill damage, procs, burst, duels and rune presets (moved from tests/test_combat_calculator.py).
+//! validation, skill damage, procs, burst, duels and rune presets.
 //! Simulator internals are in combat_rules.rs; whole-duel numbers are in combat_parity.rs.
 
 use std::sync::LazyLock;

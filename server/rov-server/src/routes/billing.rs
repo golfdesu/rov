@@ -1,4 +1,4 @@
-//! Billing and Stripe Checkout routes (`routes/billing.py`, `billing.py`). Team and hero pool routes live in
+//! Billing and Stripe Checkout routes. Team and hero pool routes live in
 //! `billing_team.rs`.
 
 use std::sync::Arc;
@@ -9,10 +9,11 @@ use axum::response::Response;
 use rov_db::{AuthUser, DbError, Obj};
 use serde_json::{Value, json};
 
-use crate::auth::required_user;
+use crate::auth::{optional_user, required_user};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson, no_content};
 use crate::model;
+use crate::predict_usage::{GUEST_PRACTICE_IP_LIMIT, ip_key, no_client_key};
 use crate::routes::auth::{verify_expected, verify_expected_user};
 use crate::schemas::billing::*;
 use crate::security::extract_origin;
@@ -489,14 +490,34 @@ pub async fn billing_webhook(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
     .await
 }
 
+/// Charge one Draft vs AI game: Free accounts per account, guests per browser (`X-Client-Id`) and per IP.
 pub async fn consume_practice_quota(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let user = required_user(st, &ctx)?;
+        let user = optional_user(st, &ctx)?;
+        let (_, reset_at) = rov_db::quota_week(st.db.now());
         if !st.config.billing_enabled() {
-            let (_, reset_at) = rov_db::quota_week(st.db.now());
             return Ok(PyJson::ok(json!({"used": 0, "limit": null, "reset_at": reset_at})));
         }
-        match st.db.consume_practice_weekly_quota(user.id) {
+        let charged = match &user {
+            Some(user) => st.db.consume_practice_weekly_quota(user.id),
+            None => {
+                let ip = ip_key(&ctx.client_ip(&st.config));
+                let actor = match ctx.header("x-client-id").and_then(rov_db::valid_predict_client_id) {
+                    Some(cid) => format!("client:{cid}"),
+                    None => no_client_key(&ip),
+                };
+                let ips = &st.predict_usage.practice_ips;
+                if rov_db::quotas_active(st.db.now()) && ips.used(&ip, reset_at) >= GUEST_PRACTICE_IP_LIMIT {
+                    return Err(ApiError::new(403, "practice_quota_exhausted"));
+                }
+                let charged = st.db.consume_guest_practice_quota(&actor);
+                if matches!(charged, Ok((_, Some(_), _))) {
+                    ips.count(&ip, reset_at);
+                }
+                charged
+            }
+        };
+        match charged {
             Ok((used, limit, reset_at)) => Ok(PyJson::ok(json!({"used": used, "limit": limit, "reset_at": reset_at}))),
             Err(DbError::Value(m)) => Err(ApiError::new(403, m)),
             Err(e) => Err(e.into()),

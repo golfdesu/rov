@@ -1,5 +1,4 @@
-//! SQLite layout: the indexes the hot queries need, checked by query plan (moved from
-//! the old tests/test_perf_optimizations.py).
+//! SQLite layout: the indexes the hot queries need, checked by query plan.
 
 use std::sync::Arc;
 

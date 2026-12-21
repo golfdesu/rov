@@ -1,4 +1,4 @@
-//! One hero build and the stats it produces (port of `combat_build.Build` and the `build_stats` result).
+//! One hero build and the stats it produces.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};

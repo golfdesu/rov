@@ -1,4 +1,4 @@
-//! Server settings from the environment (port of `config.py`'s `Config`; `.env` is read by `main`).
+//! Server settings from the environment.
 
 use std::path::{Path, PathBuf};
 

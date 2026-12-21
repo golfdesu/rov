@@ -1,5 +1,5 @@
 //! Per-(hero, slot) skill mechanics from `hero_skills_full.json` plus curated rules
-//! (port of `src/backend/skill_mechanics.py`; tables in `data/skill_mechanics.json`).
+//!.
 
 use indexmap::IndexMap;
 use regex::Regex;

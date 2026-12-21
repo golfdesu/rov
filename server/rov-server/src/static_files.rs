@@ -1,5 +1,4 @@
-//! The built UI and the in-game media folders: Starlette `StaticFiles` (html mode) and the SPA page routes
-//! of `api.py`, with the same content types, ETag, Last-Modified and conditional 304s.
+//! The built UI, the in-game media folders and the SPA page routes, with content types, ETag, Last-Modified and conditional 304s.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

@@ -1,5 +1,5 @@
 //! Live billing mode, the free Pro promo, owner billing and growth reports, practice limits and quota, the 7-day
-//! Pro pass, ranked tip gating and the /plans prices (moved from the old tests/test_billing.py).
+//! Pro pass, ranked tip gating and the /plans prices.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -729,6 +729,39 @@ fn test_practice_weekly_quota_blocks_free_accounts_and_unlocks_on_paid() {
     assert!(start.json()["limit"].is_null());
 }
 
+#[test]
+fn test_practice_weekly_quota_counts_guests_per_browser_and_per_address() {
+    let sb = quota_sandbox();
+    let fresh = crate::common::fresh_ip();
+    let guest = |cid: &str| sb.app.client().header(fresh.0, &fresh.1).header("X-Client-Id", cid);
+    let mut first = guest("guest-practice-0");
+    for used in 1..=rov_db::GUEST_WEEKLY_PRACTICE_LIMIT {
+        let r = first.post("/practice/start", json!({}));
+        assert_eq!(r.status, 200);
+        assert_eq!(
+            (&r.json()["used"], &r.json()["limit"]),
+            (&json!(used), &json!(rov_db::GUEST_WEEKLY_PRACTICE_LIMIT))
+        );
+    }
+    let blocked = first.post("/practice/start", json!({}));
+    assert_eq!((blocked.status, blocked.json()["detail"].clone()), (403, json!("practice_quota_exhausted")));
+
+    // A new browser id on the same address starts over until the address's own weekly cap is used up.
+    let per_ip = 30 / rov_db::GUEST_WEEKLY_PRACTICE_LIMIT;
+    for n in 1..per_ip {
+        let mut other = guest(&format!("guest-practice-{n}"));
+        for _ in 0..rov_db::GUEST_WEEKLY_PRACTICE_LIMIT {
+            assert_eq!(other.post("/practice/start", json!({})).status, 200);
+        }
+    }
+    let capped = guest("guest-practice-new").post("/practice/start", json!({}));
+    assert_eq!((capped.status, capped.json()["detail"].clone()), (403, json!("practice_quota_exhausted")));
+    // Another address is not affected.
+    let elsewhere =
+        sb.app.client().with_fresh_ip().header("X-Client-Id", "guest-practice-new").post("/practice/start", json!({}));
+    assert_eq!(elsewhere.status, 200);
+}
+
 /// Usage limits start on `rov_db::QUOTA_START_DATE`; quota tests run on a clock at or after it.
 fn quota_now() -> i64 {
     now().max(1_797_915_600) // 2026-12-22 12:00 Bangkok
@@ -823,6 +856,17 @@ fn test_plans_page_prices_match_backend_catalog() {
     assert_eq!(charged.len(), 7);
     assert_eq!(shown, charged);
     assert_eq!(from_auth, charged);
+
+    // The fallback limits must equal the served ones too (nested group seats are compared separately).
+    let limit = regex::Regex::new(r"(?m)^    (\w+): (\d+),$").unwrap();
+    let fallback: BTreeMap<String, i64> =
+        limit.captures_iter(&source).map(|c| (c[1].to_string(), c[2].parse().unwrap())).collect();
+    let served = client.get("/auth/me").json()["plan_catalog"]["limits"].clone();
+    let served_ints: BTreeMap<String, i64> =
+        served.as_object().unwrap().iter().filter_map(|(k, v)| v.as_i64().map(|n| (k.clone(), n))).collect();
+    assert_eq!(fallback, served_ints);
+    assert_eq!(served["group_seats"], json!({"duo": 2, "business": 5}));
+    assert!(source.contains("group_seats: { duo: 2, business: 5 },"));
 }
 
 #[test]

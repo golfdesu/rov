@@ -1,4 +1,4 @@
-//! Server-rendered content of /tier and /counter/{slug}, their 404 page, and /sitemap.xml (port of `seo_pages.py`).
+//! Server-rendered content of /tier and /counter/{slug}, their 404 page, and /sitemap.xml.
 //!
 //! People and search engines get the same URL: the app's own index.html, with the page's tags in <head> and its
 //! content in #prerender. Every dynamic string goes through `esc`. The JSON-LD block is data, not a script.

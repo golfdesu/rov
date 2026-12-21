@@ -114,6 +114,7 @@ pub static PLAN_LIMITS: Model = Model {
         field("free_weekly_predict", Ty::Int(int_c(false, Some(0), None))),
         field("guest_daily_predict", Ty::Int(int_c(false, Some(0), None))),
         field("free_weekly_practice", Ty::Int(int_c(false, Some(0), None))),
+        field("guest_weekly_practice", Ty::Int(int_c(false, Some(0), None))),
         field("free_weekly_game_plan", Ty::Int(int_c(false, Some(0), None))),
         field("free_history", Ty::Int(int_c(false, Some(0), None))),
         field("paid_history", Ty::Int(int_c(false, Some(0), None))),

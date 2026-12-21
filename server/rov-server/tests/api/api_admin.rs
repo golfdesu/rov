@@ -1,5 +1,5 @@
 //! The pricing survey, feedback inbox, visit telemetry with retention figures, owner reports, and practice
-//! history sync across devices (moved from the old tests/test_api.py).
+//! history sync across devices.
 
 use std::collections::{BTreeSet, HashMap};
 

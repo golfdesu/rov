@@ -1,4 +1,4 @@
-//! Combat lab models (`schemas_combat.py`).
+//! Combat lab models.
 
 use serde_json::{Map, Value, json};
 

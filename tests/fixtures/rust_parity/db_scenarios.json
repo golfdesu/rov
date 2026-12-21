@@ -1060,7 +1060,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",
@@ -1931,7 +1931,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",
@@ -3907,7 +3907,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",
@@ -6699,7 +6699,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",
@@ -9620,7 +9620,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",
@@ -13356,7 +13356,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",
@@ -17339,7 +17339,7 @@
             "type": "table",
             "name": "predict_quota_daily",
             "tbl_name": "predict_quota_daily",
-            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+            "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
           },
           {
             "type": "table",

@@ -1,4 +1,4 @@
-//! League-wide scrim analytics when no team is selected (port of `_compute_all_teams_analytics`).
+//! League-wide scrim analytics when no team is selected.
 
 use std::collections::{HashMap, HashSet};
 
