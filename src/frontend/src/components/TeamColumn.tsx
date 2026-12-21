@@ -27,7 +27,6 @@ interface TeamColumnProps {
   usedHeroOriginGames?: Record<string, number>;
   rawUsedCount?: number;
   gameNumber?: number;
-  poolLaneStats?: { lane: LaneKey; remaining: number; total: number }[];
   heroMap: Map<string, Hero>;
   currentStep: DraftStep | null;
   predictedNextPicks?: HeroRecommendation[];
@@ -77,7 +76,6 @@ export const TeamColumn = memo(function TeamColumn({
   usedHeroOriginGames = EMPTY_RECORD,
   rawUsedCount = 0,
   gameNumber = 1,
-  poolLaneStats = EMPTY_LIST,
   heroMap,
   currentStep,
   predictedNextPicks = EMPTY_LIST,
@@ -777,8 +775,8 @@ export const TeamColumn = memo(function TeamColumn({
         })}
       </div>
 
-      {/* On-Board Global Ban & Hero Pool Summary */}
-      {(onOpenGlobalBanForTeam || gameNumber > 1 || usedHeroes.length > 0 || poolLaneStats.length > 0) && (
+      {/* On-Board Global Ban Summary */}
+      {(onOpenGlobalBanForTeam || gameNumber > 1 || usedHeroes.length > 0) && (
         <TeamGlobalBanSummary
           isBlue={isBlue}
           accent={accent}
@@ -788,7 +786,6 @@ export const TeamColumn = memo(function TeamColumn({
           usedHeroOriginGames={usedHeroOriginGames}
           rawUsedCount={rawUsedCount}
           gameNumber={gameNumber}
-          poolLaneStats={poolLaneStats}
           heroMap={heroMap}
           onOpenGlobalBanForTeam={onOpenGlobalBanForTeam}
           onRemoveUsedHero={onRemoveUsedHero}

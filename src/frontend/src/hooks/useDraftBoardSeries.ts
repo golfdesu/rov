@@ -1,7 +1,6 @@
 /** The series around the draft board: score, unlocks, saving results, shortcuts, team columns and share card. */
 import { type Message } from "../i18n/language";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { POOL_LANES } from "../api/heroPools";
 import { useDraftBoardShortcuts } from "./useDraftBoardShortcuts";
 import type { GlobalBanCategoryKey, TournamentRef } from "../types/draft";
 import {
@@ -72,8 +71,6 @@ export function useDraftBoardSeries({
   rUsed,
   bName,
   rName,
-  bluePool,
-  redPool,
   activeAllyPool,
   activeEnemyPool,
   poolContextReady,
@@ -443,28 +440,6 @@ export function useDraftBoardSeries({
     if (!isCurrentGameLocked) removeUsedHero(redCategoryKey, heroName);
   }, [isCurrentGameLocked, removeUsedHero, redCategoryKey]);
 
-  const bluePoolLaneStats = useMemo(() => {
-    if (!bluePool) return [];
-    const poolUsedSet = new Set([...bUsed, ...globalBans.universalBans, ...activeBoardHeroes]);
-    return POOL_LANES.flatMap((lane) => {
-      const list = bluePool.lanes[lane] ?? [];
-      if (list.length === 0) return [];
-      const remaining = list.filter((h) => !poolUsedSet.has(h)).length;
-      return [{ lane, remaining, total: list.length }];
-    });
-  }, [bluePool, bUsed, globalBans.universalBans, activeBoardHeroes]);
-
-  const redPoolLaneStats = useMemo(() => {
-    if (!redPool) return [];
-    const poolUsedSet = new Set([...rUsed, ...globalBans.universalBans, ...activeBoardHeroes]);
-    return POOL_LANES.flatMap((lane) => {
-      const list = redPool.lanes[lane] ?? [];
-      if (list.length === 0) return [];
-      const remaining = list.filter((h) => !poolUsedSet.has(h)).length;
-      return [{ lane, remaining, total: list.length }];
-    });
-  }, [redPool, rUsed, globalBans.universalBans, activeBoardHeroes]);
-
   const gameUnlockStatuses = useMemo(() => {
     const effectiveGb = fromTeamHistory
       ? { ...globalBans, teamAUsed: [], teamBUsed: [], universalBans: [] }
@@ -490,7 +465,6 @@ export function useDraftBoardSeries({
       usedHeroOriginGames: blueOriginGames,
       rawUsedCount: globalBans.blueSideTeam === "A" ? globalBans.teamAUsed.length : globalBans.teamBUsed.length,
       gameNumber: globalBans.gameNumber,
-      poolLaneStats: bluePoolLaneStats,
       heroMap,
       currentStep,
       predictedNextPicks: assistantEnabled ? blueNextPicks : [],
@@ -517,7 +491,6 @@ export function useDraftBoardSeries({
       globalBans.teamAUsed.length,
       globalBans.teamBUsed.length,
       globalBans.gameNumber,
-      bluePoolLaneStats,
       heroMap,
       currentStep,
       assistantEnabled,
@@ -546,7 +519,6 @@ export function useDraftBoardSeries({
       usedHeroOriginGames: redOriginGames,
       rawUsedCount: globalBans.blueSideTeam === "A" ? globalBans.teamBUsed.length : globalBans.teamAUsed.length,
       gameNumber: globalBans.gameNumber,
-      poolLaneStats: redPoolLaneStats,
       heroMap,
       currentStep,
       predictedNextPicks: assistantEnabled ? redNextPicks : [],
@@ -573,7 +545,6 @@ export function useDraftBoardSeries({
       globalBans.teamBUsed.length,
       globalBans.teamAUsed.length,
       globalBans.gameNumber,
-      redPoolLaneStats,
       heroMap,
       currentStep,
       assistantEnabled,

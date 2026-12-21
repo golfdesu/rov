@@ -401,7 +401,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ตัวที่เจอบ่อย": "Frequent Picks",
   "เทิร์นนี้ ({0}) ยังไม่มี Hero Pool": "No Hero Pool configured for {0} on this turn",
   "ดราฟต์เสร็จสิ้นแล้ว": "Draft complete",
-  "Hero Pool คงเหลือของ {0}": "Remaining Hero Pool for {0}",
   "Pool ส่วนตัว": "Personal Pools",
   "Pool ร่วมทีม": "Shared Team Pools",
   "ทีมที่บันทึกไว้": "Saved teams",

@@ -1,8 +1,7 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { ChevronRight, Layers, Plus, X } from "lucide-react";
-import type { Hero, LaneKey } from "../types/draft";
-import { LANE_SHORT } from "../utils/draft";
+import type { Hero } from "../types/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 
@@ -15,13 +14,12 @@ interface TeamGlobalBanSummaryProps {
   usedHeroOriginGames: Record<string, number>;
   rawUsedCount: number;
   gameNumber: number;
-  poolLaneStats: { lane: LaneKey; remaining: number; total: number }[];
   heroMap: Map<string, Hero>;
   onOpenGlobalBanForTeam?: () => void;
   onRemoveUsedHero?: (heroName: string) => void;
 }
 
-/** On-board Global Ban and Hero Pool summary under a team's pick slots. */
+/** Fixed-height Global Ban strip under a team's pick slots so hero count never squeezes the board. */
 export function TeamGlobalBanSummary({
   isBlue,
   accent,
@@ -31,22 +29,18 @@ export function TeamGlobalBanSummary({
   usedHeroOriginGames,
   rawUsedCount,
   gameNumber,
-  poolLaneStats,
   heroMap,
   onOpenGlobalBanForTeam,
   onRemoveUsedHero,
 }: TeamGlobalBanSummaryProps) {
   const { t } = useLanguage();
-  const showGlobalBanSection = Boolean(onOpenGlobalBanForTeam || gameNumber > 1 || usedHeroes.length > 0);
   return (
     <div
-      className={`flex min-h-0 max-h-[132px] shrink flex-col overflow-hidden border bg-panel/90 p-1.5 sm:p-2 xl:max-h-[168px] ${
+      className={`flex shrink-0 flex-col border bg-panel/90 p-1.5 sm:p-2 ${
         isBlue ? "border-blue/35" : "border-red/35"
       }`}
     >
-      {showGlobalBanSection && (
-        <>
-          {onOpenGlobalBanForTeam ? (
+      {onOpenGlobalBanForTeam ? (
             <button
               type="button"
               disabled={isReplaceLocked}
@@ -148,7 +142,7 @@ export function TeamGlobalBanSummary({
             </div>
 
             {gameNumber === 7 ? (
-              <div className="truncate border border-transparent bg-gold/10 px-1.5 py-1 text-center font-display text-[10px] font-semibold text-gold sm:text-[11px]">
+              <div className="flex h-7 items-center justify-center truncate border border-transparent bg-gold/10 px-1.5 font-display text-[10px] font-semibold text-gold sm:text-[11px]">
                 <span>{t("G7 · ใช้ฮีโร่ได้ทุกตัว")} ({rawUsedCount})</span>
               </div>
             ) : usedHeroes.length === 0 ? (
@@ -158,7 +152,7 @@ export function TeamGlobalBanSummary({
                   disabled={isReplaceLocked}
                   onClick={onOpenGlobalBanForTeam}
                   title={t("Global Ban ของ {0} ({1} ตัว)", teamName, usedHeroes.length)}
-                  className={`flex min-h-8 w-full min-w-0 items-center justify-center gap-1.5 border border-dashed px-2 py-1.5 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`flex h-7 w-full min-w-0 items-center justify-center gap-1.5 border border-dashed px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                     isBlue
                       ? "border-blue/35 text-blue/90 hover:border-blue hover:bg-blue/10"
                       : "border-red/35 text-red/90 hover:border-red hover:bg-red/10"
@@ -168,12 +162,12 @@ export function TeamGlobalBanSummary({
                   <span className="truncate"><StableButtonLabel message="เพิ่มฮีโร่ที่ใช้แล้ว" /></span>
                 </button>
               ) : (
-                <div className="flex w-full min-w-0 items-center justify-center border border-dashed border-line px-1.5 py-1.5 text-[10px] text-dim sm:text-[11px]">
+                <div className="flex h-7 w-full min-w-0 items-center justify-center border border-dashed border-line px-1.5 text-[10px] text-dim sm:text-[11px]">
                   <span className="truncate">{t("ไม่มีตัวที่เลือก")}</span>
                 </div>
               )
             ) : (
-              <div className="flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto pr-0.5">
+              <div className="flex h-7 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden pr-0.5 [scrollbar-width:none]">
                 {usedHeroes.map((name) => {
                   const hero = heroMap.get(name);
                   const originGame = usedHeroOriginGames[name];
@@ -182,7 +176,7 @@ export function TeamGlobalBanSummary({
                       <div
                         key={name}
                         title={`${displayName(name)} (${teamName}${originGame ? ` · Game ${originGame}` : ""})`}
-                        className="flex min-h-6.5 max-w-full items-center gap-1 border border-transparent bg-panel-2 py-0.5 pr-1.5 pl-0.5 text-[10px] text-muted sm:text-[11px]"
+                        className="flex h-6.5 shrink-0 items-center gap-1 border border-transparent bg-panel-2 py-0.5 pr-1.5 pl-0.5 text-[10px] text-muted sm:text-[11px]"
                       >
                         <div className="h-4.5 w-4.5 shrink-0 overflow-hidden sm:h-5 sm:w-5">
                           <HeroPortrait name={name} hero={hero} className="grayscale" />
@@ -201,7 +195,7 @@ export function TeamGlobalBanSummary({
                       disabled={isReplaceLocked}
                       onClick={() => onRemoveUsedHero(name)}
                       title={t("{0} ({1} ใช้แล้ว{2} — คลิกเพื่อนำออก)", displayName(name), teamName, originGame ? t("ใน Game {0}", originGame) : "")}
-                      className="group flex min-h-6.5 max-w-full items-center gap-1 border border-transparent bg-panel-2 py-0.5 pr-1.5 pl-0.5 text-[10px] text-muted transition-colors hover:bg-red/10 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 sm:text-[11px]"
+                      className="group flex h-6.5 shrink-0 items-center gap-1 border border-transparent bg-panel-2 py-0.5 pr-1.5 pl-0.5 text-[10px] text-muted transition-colors hover:bg-red/10 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 sm:text-[11px]"
                     >
                       <div className="h-4.5 w-4.5 shrink-0 overflow-hidden sm:h-5 sm:w-5">
                         <HeroPortrait name={name} hero={hero} className="grayscale group-hover:grayscale-0" />
@@ -217,27 +211,6 @@ export function TeamGlobalBanSummary({
               </div>
             )}
           </div>
-        </>
-      )}
-
-      {poolLaneStats.length > 0 && (
-        <div
-          title={t("Hero Pool คงเหลือของ {0}", teamName)}
-          className={`flex flex-wrap items-center gap-1 ${showGlobalBanSection ? "mt-1.5 border-t border-gold/25 pt-1.5" : ""}`}
-        >
-          <span className="font-mono text-[9px] font-bold tracking-wider text-gold">POOL</span>
-          {poolLaneStats.map(({ lane, remaining, total }) => (
-            <span
-              key={lane}
-              className={`border px-1 py-0.5 font-mono text-[9.5px] leading-none ${
-                remaining <= 1 ? "border-transparent bg-red/10 text-red" : "border-transparent bg-line text-ink"
-              }`}
-            >
-              {LANE_SHORT[lane]?.en ?? lane} {remaining}/{total}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
