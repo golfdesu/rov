@@ -35,6 +35,8 @@ const TH_SEARCH_ALIASES: Record<string, readonly string[]> = {
   Helen: ["เฮเลน", "เพย์น่า"],
 };
 
+export const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
+
 export function displayName(name: string): string {
   return TH_DISPLAY_NAMES[name] ?? name;
 }

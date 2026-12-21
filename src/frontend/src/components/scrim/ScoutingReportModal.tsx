@@ -17,10 +17,7 @@ import { LaneIcon } from "../LaneIcon";
 import { Modal } from "../Modal";
 import { ModalHeader } from "../ui/ModalHeader";
 import { Button } from "../ui/Button";
-
-function wrPct(wins: number, decided: number): string {
-  return decided > 0 ? `${((wins / decided) * 100).toFixed(1)}%` : "—";
-}
+import { wrPct } from "./scrimPresentation";
 
 export function ScoutingReportModal({
   open,

@@ -1,7 +1,7 @@
 import {
   type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState,
 } from "react";
-import { ApiError, getJson, isAbortError, putJson } from "../api/client";
+import { ApiError, getJson, isAbortError, isRetryableApiError as isRetryable, putJson } from "../api/client";
 import type { Message } from "../i18n/language";
 import type {
   DraftPredictionResponse,
@@ -37,11 +37,6 @@ const networkMessage = (err: unknown): Message => [
   "ซิงก์ข้อมูลขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ({0}) — ข้อมูลถูกเก็บไว้ในเครื่องชั่วคราวแล้ว",
   err instanceof Error ? err.message : "Network error",
 ];
-
-/** Network drops, rate limits and server errors may succeed later; a rejected request will not. */
-function isRetryable(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
-}
 
 function staleSession(error: unknown): DraftSessionPayload | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "../api/client";
+import { ApiError, isRetryableApiError as isRetryable } from "../api/client";
 import { getTierLists, saveTierLists, type TierListsPayload } from "../api/tierLists";
 import {
   countPlacedHeroes,
@@ -25,10 +25,6 @@ function staleTierLists(error: unknown): CustomTierListCollection | null {
 function sameLists(a: CustomTierListCollection, b: CustomTierListCollection): boolean {
   const [x, y] = [sanitizeTierListCollection(a), sanitizeTierListCollection(b)];
   return x !== null && y !== null && x.activeId === y.activeId && JSON.stringify(x.lists) === JSON.stringify(y.lists);
-}
-
-function isRetryable(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
 }
 
 interface UseTierListSyncOptions {

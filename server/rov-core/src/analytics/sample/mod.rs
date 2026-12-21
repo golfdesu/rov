@@ -28,7 +28,7 @@ pub const SAMPLE_DATASETS: [(&str, &str, &str); 2] = [
     ("rpl-2026-summer", "RPL 2026 Summer", "sample_scrim_rpl_2026_summer.json"),
 ];
 const DATASET_ALIASES: [(&str, &str); 1] = [("sample-league-2026", "rpl-2026-summer")];
-pub const CANONICAL_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+pub use crate::predictor::tables::LANE_KEYS as CANONICAL_LANES;
 /// Draft slot, side, phase.
 pub const SLOT_DEFS: [(&str, &str, i64); 7] = [
     ("B1", "blue", 1),

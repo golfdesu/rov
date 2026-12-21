@@ -1,5 +1,5 @@
 import { IconButton } from "../ui/IconButton";
-import { BANGKOK_TIME_ZONE } from "../../utils/bangkokTime";
+import { BANGKOK_TIME_ZONE, DAY_MS } from "../../utils/bangkokTime";
 import { Lock, Trash2, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,7 +20,6 @@ type RestoreResult = Omit<components["schemas"]["RestoreGamesResponse"], "sessio
 };
 
 const TRASH_PATH = "/draft/session/trash";
-const DAY_MS = 86_400_000;
 /** A game deleted just before opening the trash is listed once its save has reached the server. */
 const LATE_SAVE_MS = 2000;
 

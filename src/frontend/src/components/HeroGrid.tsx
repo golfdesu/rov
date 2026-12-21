@@ -2,7 +2,7 @@ import { useLanguage } from "../i18n/language";
 import { forwardRef, memo, type ReactNode, useDeferredValue, useMemo, useState } from "react";
 import type { DraftStep, Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
-import { displayName, matchesHeroQuery } from "../utils/heroNames";
+import { displayName, HERO_COLLATOR, matchesHeroQuery } from "../utils/heroNames";
 import { HeroTile } from "./ui/HeroTile";
 import { TierBadge } from "./ui/TierBadge";
 import { LaneBar } from "./ui/LaneBar";
@@ -33,8 +33,6 @@ interface HeroGridProps {
   turnSide?: "blue" | "red" | null;
   onLockHero: (name: string) => void | boolean;
 }
-
-const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 
 export const HeroGrid = memo(
   forwardRef<HTMLInputElement, HeroGridProps>(function HeroGrid(

@@ -12,7 +12,7 @@ use crate::league::encode_league_id;
 use crate::pyfloat::py_round;
 
 pub const AVAILABLE_LEAGUES: [&str; 5] = ["ALL", "RPL", "GCS", "AOG", "INTL"];
-const CANONICAL_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+use crate::predictor::tables::LANE_KEYS as CANONICAL_LANES;
 const MIN_HERO_WR_GAMES: u64 = 5;
 const MIN_PAIR_GAMES: u64 = 5;
 

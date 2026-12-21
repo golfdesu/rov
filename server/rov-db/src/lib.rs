@@ -92,7 +92,7 @@ pub const QUOTA_START_DATE: &str = "2026-12-21";
 pub const FREE_HERO_POOL_LIMIT: i64 = 2;
 pub const PAID_HERO_POOL_LIMIT: i64 = 50;
 pub const TEAM_HERO_POOL_LIMIT: i64 = 50;
-pub const HERO_POOL_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+pub use rov_core::predictor::tables::LANE_KEYS as HERO_POOL_LANES;
 pub const INBOX_LIMIT: i64 = 30;
 pub const INBOX_CATEGORIES: [&str; 4] = ["update", "direct", "billing", "promo"];
 pub const PASS_REMINDER_SECONDS: i64 = 72 * 60 * 60;

@@ -15,6 +15,7 @@ import { TextInput } from "./ui/TextInput";
 import { EmptyState } from "./ui/EmptyState";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { useScrimDashboard, type ScrimDashboardViewProps, ALL_TOURNAMENTS, resolveSampleDatasetId } from "./scrim/useScrimDashboard";
 
 const ScoutingReportModal = lazy(() =>
@@ -42,6 +43,7 @@ export function ScrimDashboardView({
   onStartPrepDraft,
   onOpenAuthModal,
 }: ScrimDashboardViewProps) {
+  const { limits: { paid_history: paidHistoryLimit } } = usePlanCatalog();
   const [prepOpen, setPrepOpen] = useState(false);
   const {
     t,
@@ -203,7 +205,7 @@ export function ScrimDashboardView({
               <p className="text-xs text-muted">
                 {personalGames.length > 0
                   ? t("คุณมีประวัติบันทึกไว้แล้ว {0} เกม — อัปเกรดเป็น Pro, Duo หรือ Business เพื่อวิเคราะห์ข้อมูลจริงของคุณทันที", personalGames.length)
-                  : t("ลองกดกรองทีม คู่แข่ง เลน และช่วงวันที่ได้เต็มที่ · อัปเกรดเพื่อวิเคราะห์ข้อมูลดราฟต์ของคุณเองสูงสุด 500 เกม")}
+                  : t("ลองกดกรองทีม คู่แข่ง เลน และช่วงวันที่ได้เต็มที่ · อัปเกรดเพื่อวิเคราะห์ข้อมูลดราฟต์ของคุณเองสูงสุด {0} เกม", paidHistoryLimit)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">

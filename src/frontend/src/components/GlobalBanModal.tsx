@@ -15,11 +15,12 @@ import {
   MAX_EFFECTIVE_MASKED_BANS,
   resolveSeriesBaseName,
   resolveSeriesKey,
+  ROLE_LABELS,
   ROLES,
   syncSeriesGlobalBans,
   TEAM_NAME_MAX_LENGTH,
 } from "../utils/draft";
-import { displayName, matchesHeroQuery } from "../utils/heroNames";
+import { displayName, HERO_COLLATOR, matchesHeroQuery } from "../utils/heroNames";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
@@ -39,19 +40,8 @@ interface GlobalBanModalProps {
   onClose: () => void;
 }
 
-const ROLE_LABELS: Record<RoleType, string> = {
-  Fighter: "ไฟต์เตอร์",
-  Assassin: "แอสซาซิน",
-  Mage: "เมจ",
-  Carry: "แครี่",
-  Tank: "แทงค์",
-  Support: "ซัพพอร์ต",
-};
-
 const MAX_TEAM_GLOBAL_BANS = 30;
 const MAX_UNIVERSAL_BANS = 20;
-
-const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 
 export function GlobalBanModal({
   heroes,

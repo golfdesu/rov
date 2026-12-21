@@ -22,7 +22,7 @@ pub static SHORT_STR: Ty = Ty::Str(str_c(None, Some(64)));
 /// `FinitePct`: a finite float from 0 to 100.
 pub static FINITE_PCT: Ty = Ty::Float(FloatC { finite: true, gt: None, ge: Some(0.0), lt: None, le: Some(100.0) });
 pub static OPT_FINITE_PCT: Ty = Ty::Opt(&FINITE_PCT);
-pub static LANE_KEY: Ty = Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]);
+pub static LANE_KEY: Ty = Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS);
 pub static EPOCH_MS: Ty = Ty::Int(int_c(false, Some(0), Some(MAX_EPOCH_MS)));
 pub static STRICT_EPOCH_MS: Ty = Ty::Int(int_c(true, Some(0), Some(MAX_EPOCH_MS)));
 pub static OPT_STRICT_EPOCH_MS: Ty = Ty::Opt(&STRICT_EPOCH_MS);

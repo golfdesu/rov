@@ -316,7 +316,7 @@ pub static DRAFT_PREDICTION_RESPONSE: Model = Model {
             "blue_pick_lanes",
             Ty::Dict {
                 key: &Ty::Str(str_c(None, None)),
-                val: &Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]),
+                val: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS),
                 max: None,
             },
             null,
@@ -326,7 +326,7 @@ pub static DRAFT_PREDICTION_RESPONSE: Model = Model {
             "red_pick_lanes",
             Ty::Dict {
                 key: &Ty::Str(str_c(None, None)),
-                val: &Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]),
+                val: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS),
                 max: None,
             },
             null,
@@ -365,7 +365,7 @@ pub static GAME_LANES_RESPONSE: Model = Model {
         Ty::List {
             item: &Ty::Dict {
                 key: &Ty::Str(str_c(None, None)),
-                val: &Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]),
+                val: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS),
                 max: None,
             },
             min: None,
@@ -401,7 +401,7 @@ pub static GAME_PLAN_COMBO: Model = Model {
 pub static GAME_PLAN_LANE: Model = Model {
     name: "GamePlanLane",
     fields: &[
-        field("lane", Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"])),
+        field("lane", Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS)),
         field("ally", Ty::Opt(&Ty::Str(str_c(None, None)))),
         field("enemy", Ty::Opt(&Ty::Str(str_c(None, None)))),
         field("edge", Ty::StrLit(&["strong", "weak", "even", "unassigned"])),
@@ -508,14 +508,11 @@ pub static HERO_COUNTERS_RESPONSE: Model = Model {
     fields: &[
         field("hero", Ty::Str(str_c(None, None))),
         field("tier", Ty::StrLit(&["S+", "S", "A", "B", "C"])),
-        field(
-            "lanes",
-            Ty::List { item: &Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]), min: None, max: None },
-        ),
+        field("lanes", Ty::List { item: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS), min: None, max: None }),
         field(
             "lane_tiers",
             Ty::Dict {
-                key: &Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]),
+                key: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS),
                 val: &Ty::StrLit(&["S+", "S", "A", "B", "C"]),
                 max: None,
             },
@@ -719,12 +716,12 @@ pub static RANKED_POWER_CURVE: Model = Model {
 pub static RANKED_PREDICT_RESPONSE: Model = Model {
     name: "RankedPredictResponse",
     fields: &[
-        field("position", Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"])),
+        field("position", Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS)),
         field("enemy_count", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
         field("ally_count", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
         field(
             "open_enemy_lanes",
-            Ty::List { item: &Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]), min: None, max: None },
+            Ty::List { item: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS), min: None, max: None },
         ),
         field("needs_magic_damage", Ty::Bool),
         opt("needs_physical_damage", Ty::Bool, f_false),

@@ -13,6 +13,15 @@ import { LANE_CYCLE } from "./draftLanes";
 
 export const MAX_EFFECTIVE_MASKED_BANS = 40;
 
+export const ROLE_LABELS: Record<RoleType, string> = {
+  Fighter: "ไฟต์เตอร์",
+  Assassin: "แอสซาซิน",
+  Mage: "เมจ",
+  Carry: "แครี่",
+  Tank: "แทงค์",
+  Support: "ซัพพอร์ต",
+};
+
 export {
   buildPoolHeroLaneMap, heroFitsLaneSet, heroLanes, heroMainLane, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
   prioritizeMissingLanes,

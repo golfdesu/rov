@@ -6,8 +6,8 @@ import { useLanguage } from "../../i18n/language";
 import { X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import type { Hero, RoleType } from "../../types/draft";
-import { ROLES } from "../../utils/draft";
-import { displayName, matchesHeroQuery } from "../../utils/heroNames";
+import { ROLE_LABELS, ROLES } from "../../utils/draft";
+import { displayName, HERO_COLLATOR, matchesHeroQuery } from "../../utils/heroNames";
 import { HeroTile } from "../ui/HeroTile";
 import { Modal } from "../Modal";
 
@@ -20,17 +20,6 @@ interface HeroPickerModalProps {
   onSelect: (name: string) => void | boolean;
   onClose: () => void;
 }
-
-const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
-
-const ROLE_LABELS: Record<RoleType, string> = {
-  Tank: "แทงค์",
-  Fighter: "ไฟต์เตอร์",
-  Assassin: "แอสซาซิน",
-  Mage: "เมจ",
-  Carry: "แครี่",
-  Support: "ซัพพอร์ต",
-};
 
 export function HeroPickerModal({
   heroes,

@@ -12,7 +12,7 @@ mod flow;
 
 pub use flow::START_COUNTDOWN_MS;
 
-pub const ROOM_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+pub use crate::predictor::tables::LANE_KEYS as ROOM_LANES;
 pub const ROOM_LEAGUES: [&str; 5] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 /// Turn timers when a room has its timer on. `RoomConfig::timer_seconds` only switches the timer on or off:
 /// any valid number turns it on, and every ban step gets `BAN_TIMER_SECONDS`, every pick step `PICK_TIMER_SECONDS`.

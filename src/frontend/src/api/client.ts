@@ -120,3 +120,8 @@ export async function deleteJson<T>(url: string, signal?: AbortSignal, extraHead
 export function isAbortError(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
 }
+
+/** Network drops, rate limits and server errors may succeed later; a rejected request will not. */
+export function isRetryableApiError(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
+}

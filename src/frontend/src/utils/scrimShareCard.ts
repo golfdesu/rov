@@ -4,7 +4,7 @@ import { LANE_SHORT } from "./draft";
 import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from "./draftShareCard";
 import { displayName } from "./heroNames";
 import { getHeroFallbackImage } from "./imageFallback";
-import { splitGraphemes } from "./shareCardBase";
+import { loadImage, splitGraphemes } from "./shareCardBase";
 
 export interface ScrimShareCardData {
   mode: "team" | "all_teams";
@@ -39,23 +39,6 @@ const BLUE = "#85bbff";
 const RED = "#ff9ba5";
 const GREEN = "#86efac";
 const FONT = '"Chakra Petch", "IBM Plex Sans Thai", "Segoe UI", sans-serif';
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const timer = window.setTimeout(() => finish(null), 2000);
-    function finish(result: HTMLImageElement | null) {
-      window.clearTimeout(timer);
-      img.onload = null;
-      img.onerror = null;
-      resolve(result);
-    }
-    img.crossOrigin = "anonymous";
-    img.onload = () => finish(img);
-    img.onerror = () => finish(null);
-    img.src = src;
-  });
-}
 
 async function resolveAvatar(name: string, heroMap: Map<string, Hero>): Promise<HTMLImageElement | null> {
   const sources = new Set([heroMap.get(name)?.image_url, getHeroFallbackImage(displayName(name))]);

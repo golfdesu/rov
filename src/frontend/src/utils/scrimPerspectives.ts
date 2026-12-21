@@ -1,15 +1,12 @@
 /** Reads one team's side of each recorded game: lanes, draft slots and comp archetype. */
 import type { Hero, LaneKey, RecordedDraftGame } from "../types/draft";
-import { laneKey } from "./draft";
+import { LANE_CYCLE, laneKey } from "./draft";
 import type { DraftPickSlotKey, CompArchetypeKey, PerspectiveRecord } from "./scrimAdvancedTypes";
+export { clamp } from "./scrimStatsMath";
 
-export const CANONICAL_LANES: readonly LaneKey[] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+export const CANONICAL_LANES: readonly LaneKey[] = LANE_CYCLE;
 
 export const VALID_LANE_SET: ReadonlySet<string> = new Set(CANONICAL_LANES);
-
-export function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 
 export function resolveHeroLane(
   hero: string,

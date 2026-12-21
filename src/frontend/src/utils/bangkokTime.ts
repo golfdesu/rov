@@ -2,7 +2,7 @@
 
 export const BANGKOK_TIME_ZONE = "Asia/Bangkok";
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Bangkok calendar date (YYYY-MM-DD) `daysAgo` days before the day of `nowMs`. */
 export function bangkokDate(daysAgo = 0, nowMs = Date.now()): string {

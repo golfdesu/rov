@@ -350,7 +350,9 @@ fn len_err(kind: &str, field_type: &str, n: usize, actual: usize, at_least: bool
 }
 
 /// Validate `v` as `ty` at `loc`; errors go to `e`; the dumped value on success.
-pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> {
+pub const MAX_COLLECTION_ERRORS: usize = 50;
+
+pub(crate) fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> {
     match ty {
         Ty::Any => Some(v.clone()),
         Ty::Str(c) => check_str(c, v, loc, e),
@@ -381,7 +383,6 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
             }
         }
         Ty::List { item, min, max } => {
-            const MAX_COLLECTION_ERRORS: usize = 50;
             let Some(items) = v.as_array() else {
                 e.push("list_type", loc, "Input should be a valid list", v, None);
                 return None;
@@ -417,7 +418,6 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
             Some(Value::Array(out))
         }
         Ty::Dict { key, val, max } => {
-            const MAX_COLLECTION_ERRORS: usize = 50;
             let Some(obj) = v.as_object() else {
                 e.push("dict_type", loc, "Input should be a valid dictionary", v, None);
                 return None;

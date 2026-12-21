@@ -5,7 +5,7 @@ import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "r
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { LANE_CYCLE, heroLanes, LANE_SHORT } from "../utils/draft";
-import { displayName, matchesHeroQuery } from "../utils/heroNames";
+import { displayName, HERO_COLLATOR, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
 import { SearchField } from "./ui/SearchField";
@@ -32,7 +32,6 @@ interface RankedHeroPickerProps {
   onToggle: (name: string) => void;
 }
 
-const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 const DRAFT_TARGETS = ["enemy", "ally"] as const;
 
 function RankedHeroPickerContent({

@@ -148,7 +148,7 @@ fn ranked_checks(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Res
 pub static RANKED_REQ: Model = Model {
     name: "RankedPredictRequest",
     fields: &[
-        field("position", Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"])),
+        field("position", Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS)),
         opt("enemy_picks", list(&HERO_STR, 5), empty_list),
         opt("enemy_pick_lanes", Ty::Dict { key: &HERO_STR, val: &LANE_KEY, max: Some(5) }, empty_obj),
         opt("ally_picks", list(&HERO_STR, 4), empty_list),

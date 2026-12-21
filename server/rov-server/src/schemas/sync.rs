@@ -19,7 +19,7 @@ fn boost() -> Value {
 pub static RANKED_POOL: Model = Model {
     name: "RankedPoolSyncSchema",
     fields: &[
-        opt("position", Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]), ds_lane),
+        opt("position", Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS), ds_lane),
         opt("mode", Ty::StrLit(&["off", "boost", "only"]), boost),
         opt("lanes", Ty::Dict { key: &LANE_KEY, val: &POOL_LANE, max: None }, empty_obj),
         opt("updated_at", Ty::Int(int_c(true, Some(0), Some(MAX_EPOCH_MS))), zero),

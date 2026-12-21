@@ -18,7 +18,7 @@ use crate::dates::{HERO_REWORKS, match_date};
 use crate::pyfloat::py_max;
 use crate::ranked::tips::MatchupIndex;
 
-pub const LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+pub use crate::predictor::tables::LANE_KEYS as LANES;
 pub const TIERS: [&str; 5] = ["S+", "S", "A", "B", "C"];
 pub const MIN_GAMES: i64 = 10;
 const MIN_OPPONENTS: usize = 5;

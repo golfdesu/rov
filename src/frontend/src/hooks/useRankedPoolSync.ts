@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "../api/client";
+import { ApiError, isRetryableApiError as isRetryable } from "../api/client";
 import { getRankedPool, type RankedPoolMode, type RankedPoolPayload, saveRankedPool } from "../api/ranked";
 import type { LaneKey } from "../types/draft";
 import { browserStorage } from "../utils/storage";
@@ -48,11 +48,6 @@ function staleRankedPool(error: unknown): RankedPoolPayload | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null;
   const detail = error.detail as { code?: string; current?: RankedPoolPayload } | null;
   return detail?.code === "stale_ranked_pool" && detail.current ? detail.current : null;
-}
-
-/** Network drops, rate limits and server errors may succeed later; a rejected request will not. */
-function isRetryable(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
 }
 
 interface RankedPoolSyncOptions {

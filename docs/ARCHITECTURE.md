@@ -423,6 +423,7 @@ ROV/
 │   │   ├── src/ranked/types.rs      # RankedPredictRequest / RankedPredictResponse
 │   │   ├── src/draft_steps.rs       # 18 tournament draft steps, find_matching_step and last_action (the step that placed the last hero)
 │   │   ├── src/draft_room.rs        # Authoritative live room draft state machine, revision, role permissions, timers, series score and the Free room rule (`paid_feature_required`)
+│   │   ├── src/meta.rs              # Pro Meta Explorer aggregations from match and pro CSV datasets
 │   │   ├── src/draft_room/flow.rs   # Ready-up, five-second start countdown, next game and owner series restart
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
@@ -438,6 +439,7 @@ ROV/
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
 │   │   ├── tests/lanes.rs           # Pick lane assignment, saved-game lanes, hero aliases and one-hero-per-lane manual locks
 │   │   ├── tests/draft_room.rs      # Live-room state transitions, roles, timeout modes, side swaps and series Global Ban rules
+│   │   ├── tests/meta_explorer.rs   # Pro Meta Explorer filtering, win-rate thresholds and hero pair aggregations
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_calculator.rs # Combat engine calls: mitigation, stat stacking, pierce, CDR cap, arcana/enchantment rules, skill damage, procs, burst, duels, rune presets
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)

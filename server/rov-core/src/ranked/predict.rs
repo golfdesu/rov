@@ -11,7 +11,7 @@ use crate::pyfloat::{np_sum_f64, py_round};
 use anyhow::{Result, anyhow, bail};
 use indexmap::IndexMap;
 
-const FLEX_MIN_LANE_PROB: f32 = 0.04;
+const FLEX_MIN_LANE_PROB: f32 = crate::predictor::tables::FLEX_MIN_LANE_PROB as f32;
 const COMFORT_BOOST: f64 = 0.15;
 
 fn pct(x: f64) -> f64 {

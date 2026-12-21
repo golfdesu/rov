@@ -17,6 +17,7 @@ import {
 } from "../api/team";
 import { MAX_SERIES_GAMES } from "./useDraft";
 import { maxImportGames, parseImportedDraftGames } from "../utils/draftImport";
+import { usePlanCatalog } from "../utils/planCatalog";
 import type {
   DraftSessionPayload,
   GameNotesEdit,
@@ -274,12 +275,14 @@ export function useDraftHistoryModal({
     confirmLabel: string;
     onConfirm: () => void;
   } | null>(null);
+  const { limits: planLimits } = usePlanCatalog();
   // Guests keep their games on this device only, so nothing can bring a deleted one back.
   const hasTrash = Boolean(teamHistoryUsername);
   const trashNote = !hasTrash ? "" : t(
     showTeamHistory || !onHistoryFullUpgrade
-      ? "กู้คืนได้ภายใน 30 วันที่เมนู จัดการ > ถังขยะ"
-      : "แพ็ก Pro, Duo หรือ Business กู้คืนได้ภายใน 30 วัน",
+      ? "กู้คืนได้ภายใน {0} วันที่เมนู จัดการ > ถังขยะ"
+      : "แพ็ก Pro, Duo หรือ Business กู้คืนได้ภายใน {0} วัน",
+    planLimits.trash_retention_days,
   );
   const confirmDelete = (state: typeof confirmState) =>
     setConfirmState(state && { ...state, message: `${state.message} ${trashNote}`.trim() });
