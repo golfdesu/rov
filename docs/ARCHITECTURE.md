@@ -310,7 +310,9 @@ ROV/
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── ranked/              # RankedSuggestionStrip (horizontal suggestion cards, card reason lines and scroll fade)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
-│   │       ├── TierListView.tsx     # /tier modes, tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
+│   │       ├── TierListView.tsx     # /tier & /meta shell (Pro Meta | Custom switcher), tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
+│   │       ├── MetaExplorerView.tsx # Unified Pro Meta view: Pro Tier (ProTierSection.tsx), hero overview, duos, counters, and flex picks
+│   │       ├── ProTierSection.tsx   # Pro Tier grid & ProTierTable view embedded as the first sub-tab of MetaExplorerView
 │   │       ├── TierListBuilder.tsx  # Custom Tier List with drag previews, tap placement, and Hero Pool filtering (hooks/useTierListDrag.ts and hooks/useTierListCardMotion.ts)
 │   │       ├── TierShareModal.tsx   # Lazy share modal exporting custom Tier Lists as PNG cards
 │   │       ├── HeroCounterPage.tsx  # /counter/{slug}: one hero's counters, partners, 1v1 duels and items; HeroLink

@@ -1,7 +1,8 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { SearchField } from "./ui/SearchField";
 import { Spinner } from "./ui/Spinner";
-import { Layers, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
+import { Tabs } from "./ui/Tabs";
+import { Grid2x2, Layers, Swords, Table, TrendingUp, Trophy, Users } from "@keyline-icons/react/sharp";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
@@ -10,7 +11,7 @@ import {
   type MetaLeagueCode,
 } from "../api/metaExplorer";
 import { useLanguage } from "../i18n/language";
-import type { Hero } from "../types/draft";
+import type { Hero, LaneKey } from "../types/draft";
 import { displayName } from "../utils/heroNames";
 import { heroSlug } from "../utils/heroPages";
 import {
@@ -23,9 +24,10 @@ import { handleSpaLinkClick } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneBar } from "./ui/LaneBar";
+import { ProTierSection } from "./ProTierSection";
 import { wrToneClass } from "./ProTierTable";
 
-type MetaTab = "heroes" | "duos" | "counters" | "flex";
+export type MetaTab = "tier" | "heroes" | "duos" | "counters" | "flex";
 
 const LEAGUES: readonly MetaLeagueCode[] = ["ALL", "RPL", "GCS", "AOG", "INTL"];
 
@@ -33,12 +35,25 @@ interface MetaExplorerViewProps {
   heroes: Hero[];
   heroMap: Map<string, Hero>;
   headerSwitcher?: ReactNode;
+  initialTab?: MetaTab;
+  canonicalPath?: "/tier" | "/meta";
+  heroesLoading?: boolean;
+  heroesUnavailable?: boolean;
 }
 
-export function MetaExplorerView({ heroes, heroMap, headerSwitcher }: MetaExplorerViewProps) {
+export function MetaExplorerView({
+  heroes,
+  heroMap,
+  headerSwitcher,
+  initialTab = "tier",
+  canonicalPath = "/meta",
+  heroesLoading = false,
+  heroesUnavailable = false,
+}: MetaExplorerViewProps) {
   const { language, t } = useLanguage();
   const [league, setLeague] = useState<MetaLeagueCode>("ALL");
-  const [activeTab, setActiveTab] = useState<MetaTab>("heroes");
+  const [activeTab, setActiveTab] = useState<MetaTab>(initialTab);
+  const [proView, setProView] = useState<"grid" | "table">("grid");
   const [lane, setLane] = useState<string>("ALL");
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<MetaHeroSort>("presence");
@@ -47,12 +62,14 @@ export function MetaExplorerView({ heroes, heroMap, headerSwitcher }: MetaExplor
   const [error, setError] = useState(false);
 
   usePageMeta(
-    language === "en"
-      ? "Pro Meta Explorer — RoV Pick/Ban, Synergy & Counter Matrix | MiniDraft"
-      : "Pro Meta Explorer — สถิติเมต้าโปรลีก คู่หู Synergy & Counter | MiniDraft",
-    "/meta",
+    canonicalPath === "/tier"
+      ? t("Tier List RoV จากเกมโปรลีก | MiniDraft")
+      : language === "en"
+        ? "Pro Meta Explorer — RoV Pick/Ban, Synergy & Counter Matrix | MiniDraft"
+        : "Pro Meta Explorer — สถิติเมต้าโปรลีก คู่หู Synergy & Counter | MiniDraft",
+    canonicalPath,
   );
-  useDropPrerender(Boolean(data) || error);
+  useDropPrerender(activeTab === "tier" ? !heroesLoading : Boolean(data) || error);
 
   useEffect(() => {
     const cached = getCachedMetaExplorer(league);
@@ -122,17 +139,31 @@ export function MetaExplorerView({ heroes, heroMap, headerSwitcher }: MetaExplor
           {headerSwitcher}
         </header>
 
-        {/* Controls: League + Search + Sub-tabs */}
+        {/* Controls: League (or Tier View) + Search + Sub-tabs */}
         <section className="clip-chamfer surface-card border border-line/60 space-y-2.5 bg-panel p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <SegmentedControl
-              options={LEAGUES.map((code) => ({ value: code, label: code === "ALL" ? t("ทุกลีก") : code }))}
-              value={league}
-              onChange={setLeague}
-              ariaLabel={t("เลือกลีก")}
-              wrap
-              className="max-w-full"
-            />
+            {activeTab === "tier" ? (
+              <Tabs
+                items={[
+                  { key: "grid", label: <><Grid2x2 className="size-3.5" aria-hidden="true" />{t("การ์ด")}</> },
+                  { key: "table", label: <><Table className="size-3.5" aria-hidden="true" />{t("ตาราง")}</> },
+                ]}
+                value={proView}
+                onChange={setProView}
+                label={t("รูปแบบการแสดงผล")}
+                size="sm"
+                className="shrink-0"
+              />
+            ) : (
+              <SegmentedControl
+                options={LEAGUES.map((code) => ({ value: code, label: code === "ALL" ? t("ทุกลีก") : code }))}
+                value={league}
+                onChange={setLeague}
+                ariaLabel={t("เลือกลีก")}
+                wrap
+                className="max-w-full"
+              />
+            )}
             <SearchField
               size="sm"
               value={query}
@@ -147,6 +178,7 @@ export function MetaExplorerView({ heroes, heroMap, headerSwitcher }: MetaExplor
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SegmentedControl
               options={([
+                { id: "tier", label: "Pro Tier", icon: Trophy },
                 { id: "heroes", label: "ภาพรวมฮีโร่", icon: TrendingUp },
                 { id: "duos", label: "คู่หู Synergy", icon: Users },
                 { id: "counters", label: "เคาน์เตอร์", icon: Swords },
@@ -163,13 +195,22 @@ export function MetaExplorerView({ heroes, heroMap, headerSwitcher }: MetaExplor
               className="max-w-full"
             />
 
-            {(activeTab === "heroes" || activeTab === "flex") && (
+            {(activeTab === "tier" || activeTab === "heroes" || activeTab === "flex") && (
               <LaneBar value={lane} onChange={setLane} includeAll allValue="ALL" allLabel={t("ทุกเลน")} size="sm" ariaLabel={t("เลน")} />
             )}
           </div>
         </section>
 
-        {loading && !activeData ? (
+        {activeTab === "tier" ? (
+          <ProTierSection
+            heroes={heroes}
+            lane={lane === "ALL" ? null : (lane as LaneKey)}
+            query={query}
+            view={proView}
+            isLoading={heroesLoading}
+            unavailable={heroesUnavailable}
+          />
+        ) : loading && !activeData ? (
           <div className="flex items-center justify-center clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-8 text-xs text-muted">
             <Spinner size="md" className="text-gold" />
             <span>{t("กำลังโหลดข้อมูล {0}…", league)}</span>

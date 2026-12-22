@@ -1,34 +1,23 @@
-import { SegmentedControl } from "./ui/SegmentedControl";
-import { Tabs } from "./ui/Tabs";
-import { Spinner } from "./ui/Spinner";
-import { Grid2x2, Table } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useTierListViewState } from "../hooks/useTierListViewState";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
-import { HERO_TIERS, type Hero } from "../types/draft";
-import { TIER_STYLE, heroLanes } from "../utils/draft";
-import { displayName, matchesHeroQuery } from "../utils/heroNames";
+import type { Hero } from "../types/draft";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
 import { handleSpaLinkClick, navigateTo, usePathname } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { decodeTierListShareParam } from "../utils/tierShareLink";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
-import { HeroCounterPage, HeroLink } from "./HeroCounterPage";
-import { HeroPortrait } from "./HeroPortrait";
-import { LaneBar } from "./ui/LaneBar";
-import { SearchField } from "./ui/SearchField";
-import { ProTierTable, wrToneClass } from "./ProTierTable";
+import { HeroCounterPage } from "./HeroCounterPage";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TierListBuilder } from "./TierListBuilder";
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { Spinner } from "./ui/Spinner";
 
 const MetaExplorerView = lazy(() =>
   import("./MetaExplorerView").then((m) => ({ default: m.MetaExplorerView })),
 );
-
-const TIERS = HERO_TIERS;
 
 interface TierListViewProps {
   heroes: Hero[];
@@ -40,13 +29,10 @@ interface TierListViewProps {
   onOpenPlans?: () => void;
 }
 
-/** The Tier List at /tier and the hero pages at /counter/{slug}. The server sends the same facts in the HTML. */
+/** The Tier List / Pro Meta view at /tier & /meta, and the hero pages at /counter/{slug}. */
 export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser = null, onOpenPlans }: TierListViewProps) {
   const { t } = useLanguage();
   const [quickAssignHost, setQuickAssignHost] = useState<HTMLDivElement | null>(null);
-  const [proSearch, setProSearch] = useState("");
-  const [proView, setProView] = useState<"grid" | "table">("grid");
-  const [tierStats, setTierStats] = useState<TierStatsResponse | null>(() => getCachedTierStats());
   const [shareQuery, setShareQuery] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("share");
@@ -56,10 +42,11 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
   const isMetaRoute = pathname.replace(/\/+$/, "") === "/meta";
   const slug = heroSlugFromPath(pathname);
   const openHero = slug === null ? undefined : heroes.find((hero) => heroSlug(hero.name) === slug);
-  const { mode, selectMode, lane, selectLane, scrollRef, recordScroll } = useTierListViewState(
+  const { mode, selectMode, scrollRef, recordScroll } = useTierListViewState(
     !isMetaRoute && slug === null && !isLoading && !unavailable,
     shareQuery ? "custom" : undefined,
   );
+  const showProMeta = isMetaRoute || (mode === "pro" && slug === null);
   const sharedBoard = useMemo(
     () => (shareQuery && heroes.length > 0 ? decodeTierListShareParam(shareQuery, heroes) : null),
     [heroes, shareQuery],
@@ -75,48 +62,27 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
     }
   };
 
-  useEffect(() => {
-    if (isMetaRoute || mode !== "pro" || openHero || getCachedTierStats()) return;
-    const controller = new AbortController();
-    void getTierStats(controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) setTierStats(res);
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [isMetaRoute, mode, openHero]);
-
   usePageMeta(
-    isMetaRoute || openHero ? null : slug !== null ? t("ไม่พบฮีโร่นี้ | MiniDraft") : t("Tier List RoV จากเกมโปรลีก | MiniDraft"),
+    showProMeta || openHero ? null : slug !== null ? t("ไม่พบฮีโร่นี้ | MiniDraft") : t("Tier List RoV จากเกมโปรลีก | MiniDraft"),
     "/tier",
   );
-  useDropPrerender(!isMetaRoute && !isLoading && !openHero);
-
-  const shown = useMemo(() => {
-    // A hero is listed in every lane pros play it in, as in the hero grid of the draft board.
-    const q = proSearch.trim().toLowerCase();
-    return heroes
-      .filter((hero) => lane === null || heroLanes(hero.lane).includes(lane))
-      .filter((hero) => !q || matchesHeroQuery(hero.name, q))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [heroes, lane, proSearch]);
+  useDropPrerender(!showProMeta && !isLoading && !openHero);
 
   const modeSwitcher = (
     <SegmentedControl
       options={[
-        { value: "pro" as const, label: <StableButtonLabel message="Pro Tier" /> },
+        { value: "pro" as const, label: <StableButtonLabel message="Pro Meta" /> },
         { value: "custom" as const, label: <StableButtonLabel message="จัดเอง" /> },
-        { value: "meta" as const, label: <StableButtonLabel message="Pro Meta" /> },
       ]}
-      value={isMetaRoute ? "meta" : mode}
+      value={showProMeta ? "pro" : "custom"}
       onChange={(next) => {
-        if (next === "meta") {
+        if (next === "pro") {
           trackTelemetryEvent("feat_meta_explorer");
-          if (!isMetaRoute) navigateTo("/meta");
+          selectMode("pro");
           return;
         }
-        if (next === "custom") trackTelemetryEvent("feat_tier_custom");
-        selectMode(next);
+        trackTelemetryEvent("feat_tier_custom");
+        selectMode("custom");
         if (isMetaRoute) navigateTo("/tier");
       }}
       ariaLabel={t("โหมด Tier List")}
@@ -124,10 +90,18 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
     />
   );
 
-  if (isMetaRoute) {
+  if (showProMeta) {
     return (
       <Suspense fallback={<div className="flex flex-1 items-center justify-center p-6 text-xs text-muted">{t("กำลังโหลด…")}</div>}>
-        <MetaExplorerView heroes={heroes} heroMap={heroMap} headerSwitcher={modeSwitcher} />
+        <MetaExplorerView
+          heroes={heroes}
+          heroMap={heroMap}
+          headerSwitcher={modeSwitcher}
+          initialTab={isMetaRoute ? "heroes" : "tier"}
+          canonicalPath={isMetaRoute ? "/meta" : "/tier"}
+          heroesLoading={isLoading}
+          heroesUnavailable={unavailable}
+        />
       </Suspense>
     );
   }
@@ -155,42 +129,18 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
             {modeSwitcher}
           </div>
         </header>
-        {mode === "custom" && <div ref={setQuickAssignHost} className="mx-auto max-w-[1920px] pt-2 empty:hidden" />}
+        <div ref={setQuickAssignHost} className="mx-auto max-w-[1920px] pt-2 empty:hidden" />
       </div>
       <main
-        key={mode}
         aria-labelledby="tier-list-title"
         ref={scrollRef}
         onScrollCapture={recordScroll}
-        className={`min-h-0 min-w-0 flex-1 overflow-y-auto px-2.5 pb-4 sm:px-4 sm:pb-5 lg:pb-24 ${
-          mode === "custom" ? "lg:flex lg:flex-col lg:overflow-hidden" : ""
-        }`}
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto px-2.5 pb-4 sm:px-4 sm:pb-5 lg:flex lg:flex-col lg:overflow-hidden lg:pb-24"
       >
-        <div
-          className={
-            mode === "custom"
-              ? "mx-auto w-full min-w-0 max-w-[1920px] space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:space-y-0"
-              : "mx-auto min-w-0 max-w-6xl space-y-3 sm:space-y-4"
-          }
-        >
+        <div className="mx-auto w-full min-w-0 max-w-[1920px] space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:space-y-0">
           <p className="shrink-0 text-xs leading-relaxed text-muted sm:text-sm">
-            {mode === "custom"
-              ? t("จัด Tier List ของคุณเองแล้วบันทึกเป็นรูปแชร์")
-              : tierStats
-                ? t(
-                    "จาก {0} เกมโปรลีก ({1}–{2}) · อัปเดต {3} · กดที่ฮีโร่เพื่อดูตัวแก้ทาง",
-                    tierStats.games.toLocaleString(),
-                    tierStats.first_year,
-                    tierStats.last_year,
-                    tierStats.last_game ?? "-",
-                  )
-                : t("Tier ดูจากเกมโปรลีก กดที่ฮีโร่เพื่อดูตัวแก้ทาง")}
+            {t("จัด Tier List ของคุณเองแล้วบันทึกเป็นรูปแชร์")}
           </p>
-          {mode !== "custom" && (
-            <p className="-mt-1 shrink-0 text-xs leading-relaxed text-dim">
-              {t("Tier จัดตามอัตราหยิบ+แบน · ตัวเลขใต้รูป: อัตราชนะ · อัตราหยิบ+แบน")}
-            </p>
-          )}
 
           {isLoading ? (
             <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted">
@@ -199,7 +149,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
             </p>
           ) : unavailable ? (
             <Alert>{t("โหลดข้อมูลไม่สำเร็จ")}</Alert>
-          ) : mode === "custom" ? (
+          ) : (
             <TierListBuilder
               heroes={heroes}
               heroMap={heroMap}
@@ -209,104 +159,6 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
               sharedBoard={sharedBoard}
               onDismissShared={dismissShared}
             />
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <LaneBar
-                  value={lane ?? "All"}
-                  onChange={(key) => selectLane(key === "All" ? null : key)}
-                  includeAll
-                  layout="grid"
-                  inactiveTone="line"
-                  ariaLabel={t("เลน")}
-                  className="w-full sm:flex sm:w-auto sm:gap-1.5"
-                  buttonClassName="min-h-9 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:hidden sm:px-3"
-                />
-
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <SearchField
-                    value={proSearch}
-                    onChange={setProSearch}
-                    placeholder={t("ค้นหาฮีโร่…")}
-                    ariaLabel={t("ค้นหาฮีโร่ใน Tier List")}
-                    className="flex-1 sm:w-52 sm:flex-none"
-                    inputClassName="font-display"
-                  />
-                  <Tabs
-                    items={[
-                      { key: "grid", label: <><Grid2x2 className="size-3.5" aria-hidden="true" />{t("การ์ด")}</> },
-                      { key: "table", label: <><Table className="size-3.5" aria-hidden="true" />{t("ตาราง")}</> },
-                    ]}
-                    value={proView}
-                    onChange={setProView}
-                    label={t("รูปแบบการแสดงผล")}
-                    size="sm"
-                    className="shrink-0"
-                  />
-                </div>
-              </div>
-
-              {proView === "table" ? (
-                <ProTierTable heroes={shown} lane={lane} stats={tierStats?.heroes ?? null} />
-              ) : (
-                <div data-tier-table className="min-w-0 space-y-1.5">
-                  {TIERS.map((tier) => {
-                    const row = shown.filter((hero) => ((lane && hero.lane_tiers?.[lane]) ?? hero.tier) === tier);
-                    if (row.length === 0) return null;
-                    return (
-                      <div key={tier} data-tier-row={tier} className="clip-chamfer surface-card flex min-w-0 border border-line/60 bg-panel">
-                        <h2 className={`flex w-10 shrink-0 flex-col items-center justify-center border-r py-2 font-brand text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
-                          <span>{tier}</span>
-                          <span className="font-mono tabular-nums text-[10px] font-normal opacity-75">{row.length}</span>
-                        </h2>
-                        <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(66px,1fr))] gap-1 p-1.5 sm:grid-cols-[repeat(auto-fill,minmax(88px,1fr))] sm:p-2">
-                          {row.map((hero) => {
-                            const stat = tierStats?.heroes[hero.name];
-                            return (
-                              <li key={hero.name} className="min-w-0">
-                                <HeroLink
-                                  hero={hero.name}
-                                  className="clip-chamfer-sm group flex w-full min-w-0 flex-col items-center gap-0.5 p-1 transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
-                                >
-                                  <span className="size-12 shrink-0 overflow-hidden border border-line clip-chamfer-sm group-hover:border-gold/60 sm:size-14">
-                                    <HeroPortrait name={hero.name} hero={hero} alt="" />
-                                  </span>
-                                  <span className="font-brand mt-0.5 w-full text-center text-[11px] font-semibold leading-tight wrap-anywhere text-ink sm:text-xs">{displayName(hero.name)}</span>
-                                  {stat && (
-                                    <span
-                                      title={
-                                        stat.win_pct != null
-                                          ? `Win Rate ${stat.win_pct.toFixed(1)}% · P+B ${stat.presence_pct.toFixed(1)}%`
-                                          : `P+B ${stat.presence_pct.toFixed(1)}%`
-                                      }
-                                      className="font-mono text-[11px] leading-tight whitespace-nowrap tabular-nums"
-                                    >
-                                      {stat.win_pct != null ? (
-                                        <>
-                                          <span className={wrToneClass(stat.win_pct)}>{stat.win_pct.toFixed(0)}%</span>
-                                          <span className="text-dim"> · {stat.presence_pct.toFixed(0)}%</span>
-                                        </>
-                                      ) : (
-                                        <span className="text-dim">P+B {stat.presence_pct.toFixed(0)}%</span>
-                                      )}
-                                    </span>
-                                  )}
-                                </HeroLink>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                  {shown.length === 0 && (
-                    <p className="clip-chamfer surface-card border border-line/60 bg-panel py-8 text-center text-xs text-muted">
-                      {t("ไม่พบฮีโร่ที่ค้นหา")}
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
           )}
         </div>
       </main>
