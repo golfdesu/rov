@@ -9,6 +9,9 @@ pub const LANE_LABELS: [&str; 5] =
     ["DS_Lane (ออฟเลน)", "Jungle (ป่า)", "Mid (เมจ)", "Dragon_Lane (แครี่)", "Roam (โรมมิ่ง)"];
 pub const LANE_KEYS: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
 pub const FLEX_MIN_LANE_PROB: f64 = 0.04;
+pub const ESTABLISHED_FLEX_LANE_PROB: f64 = 0.12;
+pub const ESTABLISHED_FLEX_MIN_WEIGHTED_PICKS: f64 = 2.0;
+pub const SITUATIONAL_FLEX_MIN_WEIGHTED_PICKS: f64 = 2.0;
 pub const STANDARD_FLEX_LANE_PROB: f64 = 0.015;
 pub const EMERGING_FLEX_LANE_PROB: f64 = 0.012;
 pub const EMERGING_FLEX_MIN_WEIGHTED_PICKS: f64 = 9.0;
@@ -76,6 +79,10 @@ pub struct HeroTables {
     pub flex_lanes: Vec<Vec<String>>,
     pub primary_role: Vec<String>,
     pub capabilities: Vec<Vec<String>>,
+    /// `[hero][lane]`: secondary lane with probability >= 12% and >= 2 weighted pro picks.
+    pub established_flex: Vec<[bool; 5]>,
+    /// `[hero][lane]`: secondary lane with probability in [4%, 12%) and >= 2 weighted pro picks.
+    pub situational_flex: Vec<[bool; 5]>,
     /// `[hero][lane]`: lane probability >= 1.2% with at least 9 weighted pro picks there.
     pub supported_emerging_flex: Vec<[bool; 5]>,
 }
@@ -89,11 +96,15 @@ impl HeroTables {
             flex_lanes: Vec::with_capacity(n),
             primary_role: Vec::with_capacity(n),
             capabilities: Vec::with_capacity(n),
+            established_flex: Vec::with_capacity(n),
+            situational_flex: Vec::with_capacity(n),
             supported_emerging_flex: Vec::with_capacity(n),
         };
         for (i, name) in hero_names.iter().enumerate() {
             let main = stats.get(name, "main_pro_lane")?.to_string();
             let primary = main.split(' ').next().unwrap_or("").to_string();
+            let mut established = [false; 5];
+            let mut situational = [false; 5];
             let mut emerging = [false; 5];
             let mut flex = if lane_index(&primary).is_some() { vec![primary.clone()] } else { vec![] };
             for (j, lane) in LANE_KEYS.iter().enumerate() {
@@ -102,9 +113,15 @@ impl HeroTables {
                 // numpy compares the float32 table against float32 thresholds.
                 emerging[j] =
                     prob >= EMERGING_FLEX_LANE_PROB as f32 && picks >= EMERGING_FLEX_MIN_WEIGHTED_PICKS as f32;
-                let established = prob >= FLEX_MIN_LANE_PROB as f32 && picks > 0.0;
-                if *lane != primary && (established || emerging[j]) {
-                    flex.push((*lane).to_string());
+                if *lane != primary {
+                    established[j] = prob >= ESTABLISHED_FLEX_LANE_PROB as f32
+                        && picks >= ESTABLISHED_FLEX_MIN_WEIGHTED_PICKS as f32;
+                    situational[j] = !established[j]
+                        && prob >= FLEX_MIN_LANE_PROB as f32
+                        && picks >= SITUATIONAL_FLEX_MIN_WEIGHTED_PICKS as f32;
+                    if established[j] || situational[j] || emerging[j] {
+                        flex.push((*lane).to_string());
+                    }
                 }
             }
             let role = heroes.get(name, "primary_role")?;
@@ -136,6 +153,8 @@ impl HeroTables {
             t.flex_lanes.push(flex);
             t.primary_role.push(role.to_string());
             t.capabilities.push(caps);
+            t.established_flex.push(established);
+            t.situational_flex.push(situational);
             t.supported_emerging_flex.push(emerging);
         }
         Ok(t)

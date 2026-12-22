@@ -116,9 +116,17 @@ fn test_next_pick_forecasts_agree_with_the_recommendations_and_each_other() {
         for team in ["blue", "red"] {
             let recs = result[format!("{team}_next_picks")].as_array().unwrap();
             heroes.extend(recs.iter().map(|r| r["hero_name"].clone()));
-            let lanes: Vec<&Value> = recs.iter().map(|r| &r["primary_lane"]).collect();
-            for (i, l) in lanes.iter().enumerate() {
-                assert!(!lanes[..i].contains(l), "{name}: both forecast picks play the same lane");
+            if recs.len() >= 2 {
+                fn lanes_of(r: &Value) -> Vec<&str> {
+                    r["flex_lanes"]
+                        .as_array()
+                        .map(|a| a.iter().filter_map(Value::as_str).collect())
+                        .filter(|v: &Vec<&str>| !v.is_empty())
+                        .unwrap_or_else(|| r["primary_lane"].as_str().into_iter().collect())
+                }
+                let (l0, l1) = (lanes_of(&recs[0]), lanes_of(&recs[1]));
+                let distinct_possible = l0.iter().any(|a| l1.iter().any(|b| a != b));
+                assert!(distinct_possible, "{name}: both forecast picks can only play the same lane");
             }
         }
         for (i, h) in heroes.iter().enumerate() {
@@ -140,16 +148,24 @@ fn test_a_pick_keeps_the_lane_its_recommendation_named() {
         "ally_pick_lanes": {"Edras": "Dragon_Lane"},
     });
     let before = predict(&board);
-    assert_eq!(lane_names(&before["missing_ally_lanes"]), ["Jungle"]);
-    let recs = before["recommendations"].as_array().unwrap();
+    // Taara is an unlocked Established Flex (DS_Lane / Jungle), so both lanes stay open until locked or resolved.
+    assert_eq!(lane_names(&before["missing_ally_lanes"]), ["DS_Lane", "Jungle"]);
+    assert_eq!(before["red_pick_flex_lanes"]["Taara"], json!(["DS_Lane", "Jungle"]));
+    // Once Taara is locked to DS_Lane, Jungle is the sole missing lane and Murad's card names Jungle.
+    let mut locked_board = board.clone();
+    locked_board["ally_pick_lanes"] = json!({"Edras": "Dragon_Lane", "Taara": "DS_Lane"});
+    let before_locked = predict(&locked_board);
+    assert_eq!(lane_names(&before_locked["missing_ally_lanes"]), ["Jungle"]);
+    let recs = before_locked["recommendations"].as_array().unwrap();
     let murad = recs.iter().find(|r| r["hero_name"] == "Murad").unwrap();
-    assert_eq!(card_lane(murad, &before["missing_ally_lanes"]).as_deref(), Some("Jungle"));
+    assert_eq!(card_lane(murad, &before_locked["missing_ally_lanes"]).as_deref(), Some("Jungle"));
     let mut after_board = board.clone();
     after_board["ally_picks"].as_array_mut().unwrap().push(json!("Murad"));
     let after = predict(&after_board);
     let want =
         json!({"Baldum": "Roam", "Edras": "Dragon_Lane", "Annette": "Mid", "Taara": "DS_Lane", "Murad": "Jungle"});
     assert_eq!(after["red_pick_lanes"], want);
+    assert!(after.get("red_pick_flex_lanes").is_none());
     let mut without_murad = after["red_pick_lanes"].as_object().unwrap().clone();
     without_murad.shift_remove("Murad");
     assert_eq!(before["red_pick_lanes"], Value::Object(without_murad));

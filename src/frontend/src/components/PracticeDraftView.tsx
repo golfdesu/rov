@@ -394,6 +394,7 @@ function PracticeRound({
   const teamShared = {
     pickLanes: draft.pickLanes,
     displayLanes: draft.displayLanes,
+    displayFlexLanes: draft.displayFlexLanes,
     gameNumber,
     heroMap: draft.heroMap,
     currentStep,

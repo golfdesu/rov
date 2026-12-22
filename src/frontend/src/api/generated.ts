@@ -2510,6 +2510,13 @@ export interface components {
              */
             blue_next_picks?: components["schemas"]["HeroRecommendation"][];
             /**
+             * Blue Pick Flex Lanes
+             * @description Up to 2 feasible lanes for each unlocked Blue flex pick while the board is open
+             */
+            blue_pick_flex_lanes?: {
+                [key: string]: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam")[];
+            };
+            /**
              * Blue Pick Lanes
              * @description Lane of each Blue pick: the one its recommendation named, or the manual override
              */
@@ -2543,6 +2550,13 @@ export interface components {
              * @description Predicted next up to 2 picks for Red side (ghost slot forecast)
              */
             red_next_picks?: components["schemas"]["HeroRecommendation"][];
+            /**
+             * Red Pick Flex Lanes
+             * @description Up to 2 feasible lanes for each unlocked Red flex pick while the board is open
+             */
+            red_pick_flex_lanes?: {
+                [key: string]: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam")[];
+            };
             /**
              * Red Pick Lanes
              * @description Lane of each Red pick: the one its recommendation named, or the manual override
@@ -3516,7 +3530,7 @@ export interface components {
              * Page
              * @enum {string}
              */
-            page: "draft" | "practice" | "rank" | "tier" | "room" | "analytics" | "plans" | "profile";
+            page: "draft" | "practice" | "rank" | "tier" | "meta" | "counter" | "room" | "analytics" | "plans" | "profile";
         };
         /** PassGift */
         PassGift: {

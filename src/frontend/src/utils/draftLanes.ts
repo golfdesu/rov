@@ -29,6 +29,22 @@ export const LANE_SHORT: Record<string, { en: string; th: string }> = {
   Roam: { en: "SUP", th: "โรมมิ่ง" },
 };
 
+/** Short lane label for a board pick slot, showing `L1 / L2` (or `L1/L2` when compact) for unlocked flex picks. */
+export function formatPickLaneLabel(
+  effectiveLane: string,
+  flexLanes?: readonly LaneKey[],
+  manualLane?: LaneKey,
+  compact = false,
+): string {
+  if (!manualLane && flexLanes && flexLanes.length >= 2) {
+    return flexLanes
+      .slice(0, 2)
+      .map((l) => LANE_SHORT[l]?.en ?? l)
+      .join(compact ? "/" : " / ");
+  }
+  return `${LANE_SHORT[effectiveLane]?.en ?? effectiveLane}${manualLane ? "*" : ""}`;
+}
+
 export const LANE_CYCLE: readonly LaneKey[] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
 
 /** Lane keys the acting team still needs, e.g. ["Dragon_Lane", "Roam"]. */

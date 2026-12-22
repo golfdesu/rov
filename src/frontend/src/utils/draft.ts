@@ -23,7 +23,7 @@ export const ROLE_LABELS: Record<RoleType, string> = {
 };
 
 export {
-  buildPoolHeroLaneMap, heroFitsLaneSet, heroLanes, heroMainLane, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
+  buildPoolHeroLaneMap, formatPickLaneLabel, heroFitsLaneSet, heroLanes, heroMainLane, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
   prioritizeMissingLanes,
 } from "./draftLanes";
 
@@ -163,6 +163,8 @@ export interface DraftMachineState extends DraftState {
   pickLanes: Record<string, LaneKey>;
   /** Lane the AI gave each other pick. Never saved: /predict returns it again for any board. */
   autoLanes: Record<string, LaneKey>;
+  /** Up to 2 feasible lanes for each unlocked flex pick on an incomplete board. Never saved. */
+  autoFlexLanes: Record<string, LaneKey[]>;
   /** Board the server worked out `autoLanes` for; another board means they are still provisional. */
   autoLanesBoard: string;
   /** Lanes saved with the game that was opened on the board. They apply until a pick or a manual lane changes. */
@@ -204,6 +206,7 @@ export type DraftAction =
       prediction: PredictionState;
       blueWinRate: number | null;
       autoLanes?: Record<string, LaneKey>;
+      autoFlexLanes?: Record<string, LaneKey[]>;
       autoLanesBoard?: string;
     };
 
@@ -228,6 +231,7 @@ export const INITIAL_DRAFT_STATE: DraftMachineState = {
   redBans: [],
   pickLanes: {},
   autoLanes: {},
+  autoFlexLanes: {},
   autoLanesBoard: "",
   loadedLanes: null,
   history: [],
@@ -442,6 +446,10 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
           state.bluePicks.join() === payload.bluePicks.join() && state.redPicks.join() === payload.redPicks.join()
             ? state.autoLanes
             : {},
+        autoFlexLanes:
+          state.bluePicks.join() === payload.bluePicks.join() && state.redPicks.join() === payload.redPicks.join()
+            ? state.autoFlexLanes
+            : {},
         future: [],
         prediction: EMPTY_PREDICTION,
       };
@@ -449,7 +457,13 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
     case "predicted": {
       // Ignore responses for a step the draft has already moved past
       if (action.stepIndex !== state.stepIndex) return state;
-      const lanes = action.autoLanes ? { autoLanes: action.autoLanes, autoLanesBoard: action.autoLanesBoard ?? "" } : {};
+      const lanes = action.autoLanes
+        ? {
+            autoLanes: action.autoLanes,
+            autoFlexLanes: action.autoFlexLanes ?? {},
+            autoLanesBoard: action.autoLanesBoard ?? "",
+          }
+        : {};
       if (action.blueWinRate === null) return { ...state, ...lanes, prediction: action.prediction };
       // An empty board is always even.
       const blueWinRate = action.stepIndex === 0 ? DEFAULT_WIN_RATE : action.blueWinRate;

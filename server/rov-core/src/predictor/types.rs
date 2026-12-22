@@ -104,6 +104,10 @@ pub struct DraftPredictionResponse {
     pub board_win_rate_pct: f64,
     pub blue_pick_lanes: IndexMap<String, String>,
     pub red_pick_lanes: IndexMap<String, String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub blue_pick_flex_lanes: IndexMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub red_pick_flex_lanes: IndexMap<String, Vec<String>>,
     pub blue_next_picks: Vec<HeroRecommendation>,
     pub red_next_picks: Vec<HeroRecommendation>,
     pub blue_next_bans: Vec<HeroRecommendation>,

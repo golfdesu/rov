@@ -12,8 +12,11 @@ Every rule below was learned from hard bugs or empirical training failures. Viol
 
 ## Tournament Draft Flex Picks
 
-- The sequence-based `POST /predict` returns `primary_lane` and `flex_lanes`. Secondary lanes require observed pro play. A lane qualifies at a checkpoint share of at least 4% with observed picks, or at least 1.2% with nine or more recency-weighted lane picks in the serving stats. This also filters out lanes produced solely by a role fallback.
-- Evidence-supported emerging Dragon Lane picks qualify from Game 1 whenever ADL remains among the required lanes. Their 1.5% recommendation-score floor applies to current pick recommendations. Other emerging candidates retain the 2.5% floor, and ban and forecast scoring retain their existing behavior. An open-ADL board with no allied Marksman should still lead with available Carries.
+- The sequence-based `POST /predict` returns `primary_lane` and `flex_lanes` using a unified 3-tier flex classification (`server/rov-core/src/predictor/tables.rs`, `lanes.rs`):
+  - **Established Flex** (`lane_prob >= 12%` and `>= 2.0` weighted pro picks, or Hero Pool): receives full `1.0` lane-filter weight, keeps both lanes open in `needed_lanes` (Feasible Lanes) when unlocked on an incomplete board, appears in `blue_pick_flex_lanes`/`red_pick_flex_lanes` (up to 2 lanes for the board badge, e.g. `JGL / DSL`), and is recognized by `choose_next_pick()` and `forecast_bans()`.
+  - **Situational Flex** (`lane_prob` in `[4%, 12%)` and `>= 2.0` weighted pro picks) and **Emerging Dragon Lane Flex** (`>= 1.2%` with `>= 9.0` weighted picks): receives `0.50` lane-filter weight and qualifies in `hero_fits_needed()` (`1.5%` recommendation floor for emerging ADL), without keeping extra lanes open on the board.
+  - **Noise / 0-pick Role Fallback** (`< 2.0` weighted pro picks, e.g. Lindis/Lauriel role fallbacks): excluded from `flex_lanes`, `hero_fits_needed()`, and `apply_lane_filter()` (`0.05` penalty).
+- Evidence-supported emerging Dragon Lane picks qualify from Game 1 whenever ADL remains among the required lanes. An open-ADL board with no allied Marksman should still lead with available Carries.
 - `matchingHeroLane`, `heroFitsLaneSet`, and `prioritizeMissingLanes` in `src/frontend/src/utils/draftLanes.ts` carry those lanes through the recommendation panel, lane tabs, and hero-grid ranks. Explicit Hero Pool lane assignments take precedence. Display the matched lane when the recommendation is filling a missing slot.
 - **One lane per pick, from one place:** `/predict` returns `blue_pick_lanes` and `red_pick_lanes` (`assign_pick_lanes` in `server/rov-core/src/predictor/lanes.rs`). A pick keeps the lane its recommendation card named. It moves only when the team's missing lanes or a later pick require it, and a lane set by hand always wins. The board, the lane picker, the practice review and the game plan request all read `displayLanes` from `useDraft`. Do not work out a lane from `main_pro_lane` in a new view, or two places will name different lanes. A saved game stores the lanes the board showed in `shownLanes`, and `/analytics` reads them. An opened game keeps those lanes on the board (`openedLanes` in `useDraft`) until a pick or a manual lane changes, even if the Hero Pool changed or belongs to a teammate. The draft session stores them in its own `shownLanes` for a team history game. Games saved before that get theirs from `POST /draft/lanes` through `useGameLanes`. These lanes are never saved as `pickLanes`, which holds only lanes set by hand. `shownLanes` must stay unset (`null`) on older games, or sync treats every old game as edited. A hero in the team's Hero Pool keeps its pool lane unless the team cannot be filled otherwise, and that lane then counts as filled. `_assign_pick_lanes` and `matchingHeroLane` must use the same order: Hero Pool lanes, then main lane, then flex lanes.
 
@@ -91,6 +94,14 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 - **Never** add legacy heroes that were merely unpicked for a while (Quillen, D'Arcy, Wukong, Allain): first appearance is not release.
 
 ## Decisions & experiments
+
+### Three-tier flex classification, feasible open lanes, and board flex badges (2026-12-22)
+
+- **Tried:** Keeping a single `4%` raw `lane_prob` flex threshold with a `0.50` lane-filter penalty for all secondary lanes, single-assignment `needed_lanes` (`open.difference(&covered)`), and primary-lane-only checks in `choose_next_pick()` / `forecast_bans()`.
+- **Result:** 0-pick role fallbacks (`Lindis`, `Lauriel`, `Dextra`) passed `fits`, true flex picks (`Zanis`, `Edras`, `Maloch`, `Eland'orr`) lost 50% weight on secondary lanes, unlocked flex picks prematurely closed their primary lane, and forecasts skipped flex picks entirely.
+- **Chosen:** Unified 3-tier flex rules (`Established >= 12% & >= 2.0w`, `Situational [4%, 12%) & >= 2.0w`, `Noise < 2.0w` dropped) with bipartite Feasible Lanes in `needed_lanes()`, shared `hero_fits_needed()` in `predict` + forecasts, and optional `blue_pick_flex_lanes`/`red_pick_flex_lanes` rendered as `L1 / L2` on unlocked board slots while preserving 1-lane `shownLanes`.
+- **Why:** Data shows a natural gap between `12.1%` (`Maloch` ADL, `Marja`/`Tamyn`/`Ryoma` JG/DS) and `8.8%`; keeping Hero Pool overrides strict preserves pool-lane invariants while letting unlocked pro flex picks breathe naturally.
+- **Sources:** `server/rov-core/src/predictor/{tables.rs,lanes.rs,predict.rs,forecast.rs}`, `src/frontend/src/components/{TeamColumn.tsx,TeamColumnSlotParts.tsx}`, `server/rov-server/tests/api/api_predict.rs`.
 
 ### Train production on games from August 2025 onward (2026-12-14)
 

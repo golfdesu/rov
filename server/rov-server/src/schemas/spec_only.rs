@@ -353,6 +353,26 @@ pub static DRAFT_PREDICTION_RESPONSE: Model = Model {
             null,
         )
         .doc("Lane of each Red pick: the one its recommendation named, or the manual override"),
+        opt(
+            "blue_pick_flex_lanes",
+            Ty::Dict {
+                key: &Ty::Str(str_c(None, None)),
+                val: &Ty::List { item: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS), min: None, max: None },
+                max: None,
+            },
+            null,
+        )
+        .doc("Up to 2 feasible lanes for each unlocked Blue flex pick while the board is open"),
+        opt(
+            "red_pick_flex_lanes",
+            Ty::Dict {
+                key: &Ty::Str(str_c(None, None)),
+                val: &Ty::List { item: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS), min: None, max: None },
+                max: None,
+            },
+            null,
+        )
+        .doc("Up to 2 feasible lanes for each unlocked Red flex pick while the board is open"),
         opt("blue_next_picks", Ty::List { item: &Ty::Model(&HERO_RECOMMENDATION), min: None, max: None }, null)
             .doc("Predicted next up to 2 picks for Blue side (ghost slot forecast)"),
         opt("red_next_picks", Ty::List { item: &Ty::Model(&HERO_RECOMMENDATION), min: None, max: None }, null)

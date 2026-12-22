@@ -1,11 +1,8 @@
 //! `predict()` for `/predict`.
 
 use super::forecast::Forecasts;
-use super::lanes::{LaneSet, all_lanes};
-use super::tables::{
-    EMERGING_FLEX_MIN_PROB, FLEX_MIN_LANE_PROB, LANE_LABELS, STANDARD_FLEX_LANE_PROB, STANDARD_FLEX_MIN_PROB,
-    lane_index,
-};
+use super::lanes::LaneSet;
+use super::tables::{LANE_LABELS, lane_index};
 use super::types::{DraftPredictionResponse, DraftStateRequest, HeroRecommendation};
 use super::{Predictor, TeamDraft, unique};
 use crate::draft_steps::{find_matching_step, last_action};
@@ -220,26 +217,15 @@ impl Predictor {
                 *p /= total;
             }
         }
-        let all = all_lanes();
         let fits = |h: usize, probs: &[f32]| -> bool {
-            if target_needed.is_empty() || target_needed.len() >= all.len() {
-                return true;
-            }
-            if is_pick && let Some(pl) = pool_lanes_by_id.get(&h) {
-                return pl.iter().any(|l| target_needed.contains(l));
-            }
-            if target_needed.contains(&self.tables.lane_key[h]) {
-                return true;
-            }
-            let flex = target_needed
-                .iter()
-                .filter_map(|l| lane_index(l))
-                .map(|l| f64::from(self.lane_prob(h, l)))
-                .fold(0.0f64, f64::max);
-            let score = f64::from(probs[h]);
-            flex >= FLEX_MIN_LANE_PROB
-                || (flex >= STANDARD_FLEX_LANE_PROB && score >= STANDARD_FLEX_MIN_PROB)
-                || (supported_pick_flex.as_ref().is_some_and(|s| s[h]) && score >= EMERGING_FLEX_MIN_PROB)
+            self.hero_fits_needed(
+                h,
+                probs[h],
+                &target_needed,
+                is_pick,
+                if is_pick { Some(&pool_lanes_by_id) } else { None },
+                supported_pick_flex.as_deref(),
+            )
         };
         probs = self.apply_lane_filter(
             &probs,
@@ -347,18 +333,17 @@ impl Predictor {
             self.settle_next_picks(&mut forecasts, &pick_rows, first_side, top_pick);
         }
 
-        let ally_lanes = self.assign_pick_lanes(
-            &ally_picks,
-            &ally_pick_lanes,
-            Some(&self.resolve_pool_hero_lanes(&req.ally_pool_lanes)?),
-        );
-        let enemy_lanes = self.assign_pick_lanes(
-            &enemy_picks,
-            &enemy_pick_lanes,
-            Some(&self.resolve_pool_hero_lanes(&req.enemy_pool_lanes)?),
-        );
+        let ally_pool_resolved = self.resolve_pool_hero_lanes(&req.ally_pool_lanes)?;
+        let enemy_pool_resolved = self.resolve_pool_hero_lanes(&req.enemy_pool_lanes)?;
+        let ally_lanes = self.assign_pick_lanes(&ally_picks, &ally_pick_lanes, Some(&ally_pool_resolved));
+        let enemy_lanes = self.assign_pick_lanes(&enemy_picks, &enemy_pick_lanes, Some(&enemy_pool_resolved));
+        let ally_flex = self.pick_flex_options(&ally_picks, &ally_pick_lanes, &ally_lanes, Some(&ally_pool_resolved));
+        let enemy_flex =
+            self.pick_flex_options(&enemy_picks, &enemy_pick_lanes, &enemy_lanes, Some(&enemy_pool_resolved));
         let (blue_pick_lanes, red_pick_lanes) =
             if is_blue { (ally_lanes, enemy_lanes) } else { (enemy_lanes, ally_lanes) };
+        let (blue_pick_flex_lanes, red_pick_flex_lanes) =
+            if is_blue { (ally_flex, enemy_flex) } else { (enemy_flex, ally_flex) };
         let Forecasts { blue_next_picks, red_next_picks, blue_next_bans, red_next_bans } = forecasts;
         Ok(DraftPredictionResponse {
             architecture: self.architecture.clone(),
@@ -370,6 +355,8 @@ impl Predictor {
             board_win_rate_pct,
             blue_pick_lanes,
             red_pick_lanes,
+            blue_pick_flex_lanes,
+            red_pick_flex_lanes,
             blue_next_picks,
             red_next_picks,
             blue_next_bans,

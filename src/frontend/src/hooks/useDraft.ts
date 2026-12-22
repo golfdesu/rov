@@ -185,7 +185,7 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const heroMap = useMemo(() => new Map(catalog.heroes.map((h) => [h.name, h])), [catalog.heroes]);
 
-  const { autoLanes } = state;
+  const { autoLanes, autoFlexLanes } = state;
   const lanesBoard = laneBoardKey({ bluePicks, redPicks, pickLanes: activePickLanes });
   // An opened game keeps the lanes it was saved with, even if the Hero Pool changed or belongs to a teammate.
   const openedLanes =
@@ -199,6 +199,15 @@ export function useDraft(options: UseDraftOptions = {}) {
     () => ({ ...(openedLanes ?? autoLanes), ...activePickLanes }),
     [openedLanes, autoLanes, activePickLanes],
   );
+  /** Up to 2 feasible lanes for unlocked flex picks while drafting (cleared on opened games or stale boards). */
+  const displayFlexLanes = useMemo<Record<string, LaneKey[]>>(() => {
+    if (openedLanes || state.autoLanesBoard !== lanesBoard) return {};
+    const out: Record<string, LaneKey[]> = {};
+    for (const [hero, lanes] of Object.entries(autoFlexLanes)) {
+      if (!activePickLanes[hero] && lanes.length >= 2) out[hero] = lanes;
+    }
+    return out;
+  }, [openedLanes, state.autoLanesBoard, lanesBoard, autoFlexLanes, activePickLanes]);
   // Saved with the game, so analytics read the lanes seen here. Left out until the server has placed the last pick.
   const shownLanes = useMemo(() => {
     if (openedLanes) return displayLanes;
@@ -304,6 +313,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       setPredictQuotaBlocked(false);
       lastPredictedKeyRef.current = payloadKey;
       const autoLanes = { ...data.blue_pick_lanes, ...data.red_pick_lanes };
+      const autoFlexLanes = { ...data.blue_pick_flex_lanes, ...data.red_pick_flex_lanes };
       if (!step) {
         // Draft is complete: only the final matchup win rate matters
         dispatch({
@@ -312,6 +322,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           prediction: EMPTY_PREDICTION,
           blueWinRate: data.board_win_rate_pct,
           autoLanes,
+          autoFlexLanes: {},
           autoLanesBoard: lanesBoard,
         });
         return;
@@ -332,7 +343,15 @@ export function useDraft(options: UseDraftOptions = {}) {
 
       // The bar shows the board as it stands (even on an empty board), not a guess at the next action
       const blueWin = stepIndex === 0 ? DEFAULT_WIN_RATE : Number(data.board_win_rate_pct.toFixed(1));
-      dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin, autoLanes, autoLanesBoard: lanesBoard });
+      dispatch({
+        type: "predicted",
+        stepIndex,
+        prediction,
+        blueWinRate: blueWin,
+        autoLanes,
+        autoFlexLanes,
+        autoLanesBoard: lanesBoard,
+      });
     }
 
     const ctrl = new AbortController();
@@ -655,6 +674,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     redBans,
     pickLanes: activePickLanes,
     displayLanes,
+    displayFlexLanes,
     shareLanes: shownLanes ?? displayLanes,
     setPickLane,
     globalBans,

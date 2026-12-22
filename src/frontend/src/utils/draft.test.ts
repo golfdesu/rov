@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { formatPickLaneLabel } from "./draftLanes";
 import type { LaneKey } from "../types/draft";
 import {
   buildPredictPayload,
@@ -112,4 +113,25 @@ test("swapping sides on a finished board mirrors the whole win history", () => {
   const swapped = draftReducer(finished, { type: "swap_board_sides" });
   expect(swapped.blueWinRate).toBe(41.6);
   expect(swapped.winHistory).toEqual([50, 47.7, 52.9]);
+});
+
+test("formatPickLaneLabel shows flex lanes only when unlocked and falls back cleanly", () => {
+  expect(formatPickLaneLabel("Jungle", ["Jungle", "DS_Lane"])).toBe("JGL / DSL");
+  expect(formatPickLaneLabel("Jungle", ["Jungle", "DS_Lane"], undefined, true)).toBe("JGL/DSL");
+  expect(formatPickLaneLabel("Jungle", ["Jungle", "DS_Lane"], "Jungle")).toBe("JGL*");
+  expect(formatPickLaneLabel("DS_Lane", ["DS_Lane"])).toBe("DSL");
+  expect(formatPickLaneLabel("DS_Lane")).toBe("DSL");
+});
+
+test("predicted action stores autoFlexLanes alongside autoLanes", () => {
+  const predicted = draftReducer(lastRedPick, {
+    type: "predicted",
+    stepIndex: 17,
+    prediction: lastRedPick.prediction,
+    blueWinRate: null,
+    autoLanes: { Zanis: "Jungle" },
+    autoFlexLanes: { Zanis: ["Jungle", "DS_Lane"] },
+    autoLanesBoard: "board-17",
+  });
+  expect(predicted.autoFlexLanes).toEqual({ Zanis: ["Jungle", "DS_Lane"] });
 });

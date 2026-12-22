@@ -376,8 +376,7 @@
     "predicted_win_rate_pct": 50.64,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -737,8 +736,7 @@
     "predicted_win_rate_pct": 48.34,
     "primary_lane": "Jungle",
     "flex_lanes": [
-     "Jungle",
-     "Roam"
+     "Jungle"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 0.0,
@@ -779,8 +777,7 @@
     "predicted_win_rate_pct": 52.34,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -861,7 +858,7 @@
    {
     "rank": 2,
     "hero_name": "Tamyn",
-    "probability_pct": 38.18,
+    "probability_pct": 37.8,
     "predicted_win_rate_pct": 52.78,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -904,7 +901,7 @@
    {
     "rank": 2,
     "hero_name": "Astrid",
-    "probability_pct": 18.37,
+    "probability_pct": 18.32,
     "predicted_win_rate_pct": 44.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -955,8 +952,7 @@
     "predicted_win_rate_pct": 51.73,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 0.0,
@@ -981,8 +977,7 @@
     "flex_lanes": [
      "DS_Lane",
      "Jungle",
-     "Dragon_Lane",
-     "Roam"
+     "Dragon_Lane"
     ],
     "primary_role": "Tank",
     "synergy_edge_pct": 0.0,
@@ -1451,8 +1446,7 @@
     "predicted_win_rate_pct": 55.76,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -1517,7 +1511,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 29.82,
+    "probability_pct": 29.51,
     "predicted_win_rate_pct": 56.65,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -1546,8 +1540,7 @@
     "predicted_win_rate_pct": 52.28,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -1566,7 +1559,7 @@
    {
     "rank": 2,
     "hero_name": "Astrid",
-    "probability_pct": 18.41,
+    "probability_pct": 18.42,
     "predicted_win_rate_pct": 58.2,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -1597,8 +1590,7 @@
     "predicted_win_rate_pct": 55.76,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -1644,8 +1636,7 @@
     "flex_lanes": [
      "DS_Lane",
      "Jungle",
-     "Dragon_Lane",
-     "Roam"
+     "Dragon_Lane"
     ],
     "primary_role": "Tank",
     "synergy_edge_pct": 0.0,
@@ -1711,6 +1702,7 @@
   "side": "red",
   "phase": 1,
   "missing_ally_lanes": [
+   "DS_Lane (ออฟเลน)",
    "Jungle (ป่า)",
    "Mid (เมจ)",
    "Dragon_Lane (แครี่)",
@@ -1720,7 +1712,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 10.35,
+    "probability_pct": 10.11,
     "predicted_win_rate_pct": 37.6,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -1739,7 +1731,7 @@
    {
     "rank": 2,
     "hero_name": "Fennik",
-    "probability_pct": 9.69,
+    "probability_pct": 9.47,
     "predicted_win_rate_pct": 43.9,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -1760,7 +1752,7 @@
    {
     "rank": 3,
     "hero_name": "Edras",
-    "probability_pct": 8.8,
+    "probability_pct": 8.61,
     "predicted_win_rate_pct": 43.66,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -1783,7 +1775,7 @@
    {
     "rank": 4,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 5.86,
+    "probability_pct": 5.73,
     "predicted_win_rate_pct": 38.37,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -1805,7 +1797,7 @@
    {
     "rank": 5,
     "hero_name": "Tachi",
-    "probability_pct": 3.97,
+    "probability_pct": 3.88,
     "predicted_win_rate_pct": 45.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -1828,7 +1820,7 @@
    {
     "rank": 6,
     "hero_name": "Thane",
-    "probability_pct": 3.66,
+    "probability_pct": 3.57,
     "predicted_win_rate_pct": 39.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -1851,7 +1843,7 @@
    {
     "rank": 7,
     "hero_name": "Lorion",
-    "probability_pct": 3.54,
+    "probability_pct": 3.46,
     "predicted_win_rate_pct": 44.92,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -1872,7 +1864,7 @@
    {
     "rank": 8,
     "hero_name": "Maloch",
-    "probability_pct": 3.37,
+    "probability_pct": 3.29,
     "predicted_win_rate_pct": 39.19,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -1898,7 +1890,7 @@
    {
     "rank": 9,
     "hero_name": "Iggy",
-    "probability_pct": 3.1,
+    "probability_pct": 3.03,
     "predicted_win_rate_pct": 44.88,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -1919,7 +1911,7 @@
    {
     "rank": 10,
     "hero_name": "Billow",
-    "probability_pct": 2.69,
+    "probability_pct": 2.63,
     "predicted_win_rate_pct": 45.09,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -1941,7 +1933,7 @@
    {
     "rank": 11,
     "hero_name": "Dolia",
-    "probability_pct": 2.65,
+    "probability_pct": 2.59,
     "predicted_win_rate_pct": 38.97,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -1962,7 +1954,7 @@
    {
     "rank": 12,
     "hero_name": "TeeMee",
-    "probability_pct": 2.04,
+    "probability_pct": 1.99,
     "predicted_win_rate_pct": 42.45,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -1983,7 +1975,7 @@
    {
     "rank": 13,
     "hero_name": "Wiro",
-    "probability_pct": 1.88,
+    "probability_pct": 1.83,
     "predicted_win_rate_pct": 38.54,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2005,7 +1997,7 @@
    {
     "rank": 14,
     "hero_name": "Astrid",
-    "probability_pct": 1.76,
+    "probability_pct": 1.72,
     "predicted_win_rate_pct": 39.59,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -2028,7 +2020,7 @@
    {
     "rank": 15,
     "hero_name": "Y'bneth",
-    "probability_pct": 1.73,
+    "probability_pct": 1.7,
     "predicted_win_rate_pct": 44.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2051,7 +2043,7 @@
    {
     "rank": 16,
     "hero_name": "Hayate",
-    "probability_pct": 1.73,
+    "probability_pct": 1.69,
     "predicted_win_rate_pct": 41.54,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2071,7 +2063,7 @@
    {
     "rank": 17,
     "hero_name": "Zata",
-    "probability_pct": 1.61,
+    "probability_pct": 1.57,
     "predicted_win_rate_pct": 43.78,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2093,12 +2085,11 @@
    {
     "rank": 18,
     "hero_name": "Preyta",
-    "probability_pct": 1.5,
+    "probability_pct": 1.47,
     "predicted_win_rate_pct": 40.86,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane"
+     "Mid"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 5.75,
@@ -2116,7 +2107,7 @@
    {
     "rank": 19,
     "hero_name": "Yue",
-    "probability_pct": 1.38,
+    "probability_pct": 1.35,
     "predicted_win_rate_pct": 41.91,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2137,7 +2128,7 @@
    {
     "rank": 20,
     "hero_name": "Baldum",
-    "probability_pct": 1.23,
+    "probability_pct": 1.21,
     "predicted_win_rate_pct": 42.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2163,11 +2154,23 @@
   "red_pick_lanes": {
    "Taara": "DS_Lane"
   },
+  "blue_pick_flex_lanes": {
+   "Mina": [
+    "DS_Lane",
+    "Roam"
+   ]
+  },
+  "red_pick_flex_lanes": {
+   "Taara": [
+    "DS_Lane",
+    "Jungle"
+   ]
+  },
   "blue_next_picks": [
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 6.21,
+    "probability_pct": 6.13,
     "predicted_win_rate_pct": 55.71,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2190,7 +2193,7 @@
    {
     "rank": 2,
     "hero_name": "Zephys",
-    "probability_pct": 6.7,
+    "probability_pct": 6.64,
     "predicted_win_rate_pct": 56.13,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -2213,7 +2216,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 10.35,
+    "probability_pct": 10.11,
     "predicted_win_rate_pct": 37.6,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2232,12 +2235,11 @@
    {
     "rank": 2,
     "hero_name": "Preyta",
-    "probability_pct": 6.54,
+    "probability_pct": 6.12,
     "predicted_win_rate_pct": 41.54,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane"
+     "Mid"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 6.12,
@@ -2257,7 +2259,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 9.66,
+    "probability_pct": 8.14,
     "predicted_win_rate_pct": 55.12,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2277,23 +2279,21 @@
    },
    {
     "rank": 2,
-    "hero_name": "Maloch",
-    "probability_pct": 5.15,
-    "predicted_win_rate_pct": 55.7,
-    "primary_lane": "Roam",
+    "hero_name": "Florentino",
+    "probability_pct": 6.99,
+    "predicted_win_rate_pct": 55.03,
+    "primary_lane": "DS_Lane",
     "flex_lanes": [
-     "Roam",
-     "DS_Lane",
-     "Mid",
-     "Dragon_Lane"
+     "DS_Lane"
     ],
     "primary_role": "Fighter",
-    "synergy_edge_pct": -4.88,
-    "counter_edge_pct": 2.09,
+    "synergy_edge_pct": -0.93,
+    "counter_edge_pct": 9.11,
     "capabilities": [
      "Hard CC",
      "Mobility",
      "True Dmg",
+     "Iron Body/Immune",
      "Sustain/Shield"
     ],
     "triggered_by": [
@@ -2306,7 +2306,7 @@
    {
     "rank": 1,
     "hero_name": "Billow",
-    "probability_pct": 15.7,
+    "probability_pct": 14.81,
     "predicted_win_rate_pct": 43.98,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -2328,7 +2328,7 @@
    {
     "rank": 2,
     "hero_name": "Eland'orr",
-    "probability_pct": 15.68,
+    "probability_pct": 14.8,
     "predicted_win_rate_pct": 40.46,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2351,12 +2351,11 @@
    {
     "rank": 1,
     "hero_name": "Alice",
-    "probability_pct": 4.12,
+    "probability_pct": 3.92,
     "predicted_win_rate_pct": 44.63,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -3.31,
@@ -2375,7 +2374,7 @@
    {
     "rank": 2,
     "hero_name": "Yue",
-    "probability_pct": 3.99,
+    "probability_pct": 3.8,
     "predicted_win_rate_pct": 41.91,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2396,7 +2395,7 @@
    {
     "rank": 3,
     "hero_name": "Edras",
-    "probability_pct": 5.73,
+    "probability_pct": 5.52,
     "predicted_win_rate_pct": 43.66,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -2419,7 +2418,7 @@
    {
     "rank": 4,
     "hero_name": "Violet",
-    "probability_pct": 3.17,
+    "probability_pct": 3.02,
     "predicted_win_rate_pct": 40.19,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2440,7 +2439,7 @@
    {
     "rank": 5,
     "hero_name": "Butterfly",
-    "probability_pct": 2.77,
+    "probability_pct": 2.63,
     "predicted_win_rate_pct": 42.96,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -2477,7 +2476,7 @@
    {
     "rank": 1,
     "hero_name": "Iggy",
-    "probability_pct": 9.04,
+    "probability_pct": 9.14,
     "predicted_win_rate_pct": 42.14,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2499,7 +2498,7 @@
    {
     "rank": 2,
     "hero_name": "Liliana",
-    "probability_pct": 8.18,
+    "probability_pct": 8.26,
     "predicted_win_rate_pct": 37.12,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2521,7 +2520,7 @@
    {
     "rank": 3,
     "hero_name": "Yue",
-    "probability_pct": 8.09,
+    "probability_pct": 8.17,
     "predicted_win_rate_pct": 39.33,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2541,7 +2540,7 @@
    {
     "rank": 4,
     "hero_name": "Hayate",
-    "probability_pct": 3.76,
+    "probability_pct": 3.8,
     "predicted_win_rate_pct": 36.67,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2561,12 +2560,11 @@
    {
     "rank": 5,
     "hero_name": "Preyta",
-    "probability_pct": 3.75,
+    "probability_pct": 3.79,
     "predicted_win_rate_pct": 39.41,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane"
+     "Mid"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 7.18,
@@ -2585,7 +2583,7 @@
    {
     "rank": 6,
     "hero_name": "Maloch",
-    "probability_pct": 3.68,
+    "probability_pct": 3.71,
     "predicted_win_rate_pct": 37.46,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2612,13 +2610,11 @@
    {
     "rank": 7,
     "hero_name": "Aya",
-    "probability_pct": 3.43,
+    "probability_pct": 3.47,
     "predicted_win_rate_pct": 37.89,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -2.19,
@@ -2636,12 +2632,11 @@
    {
     "rank": 8,
     "hero_name": "Annette",
-    "probability_pct": 3.34,
+    "probability_pct": 3.38,
     "predicted_win_rate_pct": 40.54,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -7.24,
@@ -2660,7 +2655,7 @@
    {
     "rank": 9,
     "hero_name": "Evita",
-    "probability_pct": 3.18,
+    "probability_pct": 3.21,
     "predicted_win_rate_pct": 41.1,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2683,7 +2678,7 @@
    {
     "rank": 10,
     "hero_name": "Cresht",
-    "probability_pct": 3.15,
+    "probability_pct": 3.18,
     "predicted_win_rate_pct": 37.43,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2706,7 +2701,7 @@
    {
     "rank": 11,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 2.91,
+    "probability_pct": 2.94,
     "predicted_win_rate_pct": 38.26,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2729,12 +2724,11 @@
    {
     "rank": 12,
     "hero_name": "Alice",
-    "probability_pct": 2.5,
+    "probability_pct": 2.52,
     "predicted_win_rate_pct": 43.57,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.4,
@@ -2752,7 +2746,7 @@
    {
     "rank": 13,
     "hero_name": "Lorion",
-    "probability_pct": 2.15,
+    "probability_pct": 2.17,
     "predicted_win_rate_pct": 41.93,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2773,7 +2767,7 @@
    {
     "rank": 14,
     "hero_name": "Mganga",
-    "probability_pct": 2.11,
+    "probability_pct": 2.13,
     "predicted_win_rate_pct": 36.04,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2794,7 +2788,7 @@
    {
     "rank": 15,
     "hero_name": "Baldum",
-    "probability_pct": 2.11,
+    "probability_pct": 2.13,
     "predicted_win_rate_pct": 40.01,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2815,7 +2809,7 @@
    {
     "rank": 16,
     "hero_name": "Eland'orr",
-    "probability_pct": 2.0,
+    "probability_pct": 2.02,
     "predicted_win_rate_pct": 35.13,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2836,7 +2830,7 @@
    {
     "rank": 17,
     "hero_name": "Krizzix",
-    "probability_pct": 1.94,
+    "probability_pct": 1.96,
     "predicted_win_rate_pct": 38.36,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2859,7 +2853,7 @@
    {
     "rank": 18,
     "hero_name": "Thane",
-    "probability_pct": 1.93,
+    "probability_pct": 1.95,
     "predicted_win_rate_pct": 37.52,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2883,7 +2877,7 @@
    {
     "rank": 19,
     "hero_name": "Ignis",
-    "probability_pct": 1.38,
+    "probability_pct": 1.4,
     "predicted_win_rate_pct": 35.08,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -2906,7 +2900,7 @@
    {
     "rank": 20,
     "hero_name": "Fennik",
-    "probability_pct": 1.33,
+    "probability_pct": 1.34,
     "predicted_win_rate_pct": 41.93,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2936,11 +2930,17 @@
    "Taara": "DS_Lane",
    "Billow": "Jungle"
   },
+  "blue_pick_flex_lanes": {
+   "Mina": [
+    "DS_Lane",
+    "Roam"
+   ]
+  },
   "blue_next_picks": [
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 25.66,
+    "probability_pct": 25.41,
     "predicted_win_rate_pct": 61.06,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -2961,7 +2961,7 @@
    {
     "rank": 2,
     "hero_name": "Baldum",
-    "probability_pct": 17.63,
+    "probability_pct": 17.06,
     "predicted_win_rate_pct": 54.91,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -2982,7 +2982,7 @@
    {
     "rank": 1,
     "hero_name": "Iggy",
-    "probability_pct": 9.04,
+    "probability_pct": 9.14,
     "predicted_win_rate_pct": 42.14,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -3004,7 +3004,7 @@
    {
     "rank": 2,
     "hero_name": "Cresht",
-    "probability_pct": 8.87,
+    "probability_pct": 9.38,
     "predicted_win_rate_pct": 37.3,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3029,7 +3029,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 10.8,
+    "probability_pct": 11.03,
     "predicted_win_rate_pct": 56.95,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3050,7 +3050,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 6.13,
+    "probability_pct": 6.26,
     "predicted_win_rate_pct": 57.34,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3075,7 +3075,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 28.94,
+    "probability_pct": 27.51,
     "predicted_win_rate_pct": 37.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3097,7 +3097,7 @@
    {
     "rank": 2,
     "hero_name": "Valhein",
-    "probability_pct": 10.24,
+    "probability_pct": 9.73,
     "predicted_win_rate_pct": 35.78,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3120,12 +3120,11 @@
    {
     "rank": 1,
     "hero_name": "Alice",
-    "probability_pct": 5.33,
+    "probability_pct": 5.58,
     "predicted_win_rate_pct": 43.57,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.4,
@@ -3144,7 +3143,7 @@
    {
     "rank": 2,
     "hero_name": "Yue",
-    "probability_pct": 6.75,
+    "probability_pct": 7.0,
     "predicted_win_rate_pct": 39.33,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -3165,7 +3164,7 @@
    {
     "rank": 3,
     "hero_name": "Violet",
-    "probability_pct": 3.61,
+    "probability_pct": 3.8,
     "predicted_win_rate_pct": 36.8,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3186,7 +3185,7 @@
    {
     "rank": 4,
     "hero_name": "Liliana",
-    "probability_pct": 5.63,
+    "probability_pct": 5.82,
     "predicted_win_rate_pct": 37.12,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -3209,7 +3208,7 @@
    {
     "rank": 5,
     "hero_name": "Dolia",
-    "probability_pct": 3.26,
+    "probability_pct": 3.42,
     "predicted_win_rate_pct": 35.88,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3243,7 +3242,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 27.8,
+    "probability_pct": 27.18,
     "predicted_win_rate_pct": 44.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3265,7 +3264,7 @@
    {
     "rank": 2,
     "hero_name": "Valhein",
-    "probability_pct": 10.27,
+    "probability_pct": 10.04,
     "predicted_win_rate_pct": 36.76,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3287,7 +3286,7 @@
    {
     "rank": 3,
     "hero_name": "Stuart",
-    "probability_pct": 9.78,
+    "probability_pct": 9.56,
     "predicted_win_rate_pct": 42.61,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3310,7 +3309,7 @@
    {
     "rank": 4,
     "hero_name": "Hayate",
-    "probability_pct": 8.5,
+    "probability_pct": 8.31,
     "predicted_win_rate_pct": 43.36,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3330,7 +3329,7 @@
    {
     "rank": 5,
     "hero_name": "Y'bneth",
-    "probability_pct": 5.47,
+    "probability_pct": 5.34,
     "predicted_win_rate_pct": 43.33,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3351,7 +3350,7 @@
    {
     "rank": 6,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 5.38,
+    "probability_pct": 5.26,
     "predicted_win_rate_pct": 36.87,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3373,7 +3372,7 @@
    {
     "rank": 7,
     "hero_name": "Enzo",
-    "probability_pct": 4.04,
+    "probability_pct": 3.95,
     "predicted_win_rate_pct": 37.93,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3393,7 +3392,7 @@
    {
     "rank": 8,
     "hero_name": "Dolia",
-    "probability_pct": 3.28,
+    "probability_pct": 3.21,
     "predicted_win_rate_pct": 38.15,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3415,7 +3414,7 @@
    {
     "rank": 9,
     "hero_name": "Violet",
-    "probability_pct": 3.2,
+    "probability_pct": 3.13,
     "predicted_win_rate_pct": 43.96,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3435,7 +3434,7 @@
    {
     "rank": 10,
     "hero_name": "Capheny",
-    "probability_pct": 2.73,
+    "probability_pct": 2.67,
     "predicted_win_rate_pct": 44.1,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3455,7 +3454,7 @@
    {
     "rank": 11,
     "hero_name": "TeeMee",
-    "probability_pct": 2.31,
+    "probability_pct": 2.26,
     "predicted_win_rate_pct": 45.4,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3476,7 +3475,7 @@
    {
     "rank": 12,
     "hero_name": "Maloch",
-    "probability_pct": 2.0,
+    "probability_pct": 1.95,
     "predicted_win_rate_pct": 36.91,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3503,7 +3502,7 @@
    {
     "rank": 13,
     "hero_name": "Krizzix",
-    "probability_pct": 1.83,
+    "probability_pct": 1.79,
     "predicted_win_rate_pct": 43.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3523,7 +3522,7 @@
    {
     "rank": 14,
     "hero_name": "Wisp",
-    "probability_pct": 1.22,
+    "probability_pct": 1.19,
     "predicted_win_rate_pct": 43.72,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3544,7 +3543,7 @@
    {
     "rank": 15,
     "hero_name": "Elsu",
-    "probability_pct": 1.12,
+    "probability_pct": 1.09,
     "predicted_win_rate_pct": 42.49,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3562,7 +3561,7 @@
    {
     "rank": 16,
     "hero_name": "Thane",
-    "probability_pct": 1.1,
+    "probability_pct": 1.07,
     "predicted_win_rate_pct": 36.57,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3584,8 +3583,55 @@
    },
    {
     "rank": 17,
+    "hero_name": "Marja",
+    "probability_pct": 0.91,
+    "predicted_win_rate_pct": 42.87,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane",
+     "Jungle"
+    ],
+    "primary_role": "Mage",
+    "synergy_edge_pct": 6.02,
+    "counter_edge_pct": 7.31,
+    "capabilities": [
+     "Mobility",
+     "Iron Body/Immune",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Annette"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 18,
+    "hero_name": "Florentino",
+    "probability_pct": 0.79,
+    "predicted_win_rate_pct": 42.3,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 10.84,
+    "counter_edge_pct": 10.95,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg",
+     "Iron Body/Immune",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Taara"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 19,
     "hero_name": "Fennik",
-    "probability_pct": 0.81,
+    "probability_pct": 0.79,
     "predicted_win_rate_pct": 44.35,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3602,9 +3648,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 18,
+    "rank": 20,
     "hero_name": "Cresht",
-    "probability_pct": 0.81,
+    "probability_pct": 0.79,
     "predicted_win_rate_pct": 41.24,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3623,49 +3669,6 @@
      "Taara"
     ],
     "trigger_reason": "protect"
-   },
-   {
-    "rank": 19,
-    "hero_name": "Baldum",
-    "probability_pct": 0.8,
-    "predicted_win_rate_pct": 44.82,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam"
-    ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": 1.66,
-    "counter_edge_pct": -14.24,
-    "capabilities": [
-     "Hard CC",
-     "Mobility"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
-   },
-   {
-    "rank": 20,
-    "hero_name": "Dyadia",
-    "probability_pct": 0.73,
-    "predicted_win_rate_pct": 42.18,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
-    ],
-    "primary_role": "Mage",
-    "synergy_edge_pct": 7.39,
-    "counter_edge_pct": 1.9,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Annette"
-    ],
-    "trigger_reason": "protect"
    }
   ],
   "board_win_rate_pct": 59.46,
@@ -3679,11 +3682,17 @@
    "Billow": "Jungle",
    "Annette": "Mid"
   },
+  "blue_pick_flex_lanes": {
+   "Mina": [
+    "DS_Lane",
+    "Roam"
+   ]
+  },
   "blue_next_picks": [
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 9.13,
+    "probability_pct": 8.1,
     "predicted_win_rate_pct": 60.14,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3704,7 +3713,7 @@
    {
     "rank": 2,
     "hero_name": "Dolia",
-    "probability_pct": 10.72,
+    "probability_pct": 7.73,
     "predicted_win_rate_pct": 58.37,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3728,7 +3737,7 @@
    {
     "rank": 1,
     "hero_name": "Maloch",
-    "probability_pct": 11.05,
+    "probability_pct": 11.68,
     "predicted_win_rate_pct": 39.62,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3755,7 +3764,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 10.2,
+    "probability_pct": 7.88,
     "predicted_win_rate_pct": 36.36,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3777,7 +3786,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 14.18,
+    "probability_pct": 14.93,
     "predicted_win_rate_pct": 55.9,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3798,7 +3807,7 @@
    {
     "rank": 2,
     "hero_name": "Maloch",
-    "probability_pct": 10.6,
+    "probability_pct": 11.16,
     "predicted_win_rate_pct": 56.39,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3827,7 +3836,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 26.26,
+    "probability_pct": 24.94,
     "predicted_win_rate_pct": 44.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3849,7 +3858,7 @@
    {
     "rank": 2,
     "hero_name": "Valhein",
-    "probability_pct": 10.17,
+    "probability_pct": 9.65,
     "predicted_win_rate_pct": 36.76,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3873,7 +3882,7 @@
    {
     "rank": 1,
     "hero_name": "Violet",
-    "probability_pct": 6.12,
+    "probability_pct": 6.15,
     "predicted_win_rate_pct": 43.96,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3894,7 +3903,7 @@
    {
     "rank": 2,
     "hero_name": "Dolia",
-    "probability_pct": 5.29,
+    "probability_pct": 5.31,
     "predicted_win_rate_pct": 38.15,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3916,7 +3925,7 @@
    {
     "rank": 3,
     "hero_name": "Wisp",
-    "probability_pct": 4.55,
+    "probability_pct": 4.58,
     "predicted_win_rate_pct": 43.72,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3938,7 +3947,7 @@
    {
     "rank": 4,
     "hero_name": "Tel'Annas",
-    "probability_pct": 3.75,
+    "probability_pct": 3.78,
     "predicted_win_rate_pct": 41.41,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -3961,7 +3970,7 @@
    {
     "rank": 5,
     "hero_name": "Cresht",
-    "probability_pct": 3.9,
+    "probability_pct": 3.93,
     "predicted_win_rate_pct": 41.24,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -3990,6 +3999,7 @@
   "side": "blue",
   "phase": 2,
   "missing_ally_lanes": [
+   "DS_Lane (ออฟเลน)",
    "Dragon_Lane (แครี่)",
    "Roam (โรมมิ่ง)"
   ],
@@ -3997,7 +4007,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 19.7,
+    "probability_pct": 20.14,
     "predicted_win_rate_pct": 53.86,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4018,7 +4028,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 9.17,
+    "probability_pct": 9.37,
     "predicted_win_rate_pct": 56.88,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4041,7 +4051,7 @@
    {
     "rank": 3,
     "hero_name": "Hayate",
-    "probability_pct": 8.42,
+    "probability_pct": 8.61,
     "predicted_win_rate_pct": 54.39,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4061,7 +4071,7 @@
    {
     "rank": 4,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.92,
+    "probability_pct": 7.08,
     "predicted_win_rate_pct": 54.66,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4084,7 +4094,7 @@
    {
     "rank": 5,
     "hero_name": "Stuart",
-    "probability_pct": 6.88,
+    "probability_pct": 7.04,
     "predicted_win_rate_pct": 55.26,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4106,7 +4116,7 @@
    {
     "rank": 6,
     "hero_name": "Valhein",
-    "probability_pct": 6.46,
+    "probability_pct": 6.61,
     "predicted_win_rate_pct": 54.01,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4128,7 +4138,7 @@
    {
     "rank": 7,
     "hero_name": "TeeMee",
-    "probability_pct": 4.87,
+    "probability_pct": 4.98,
     "predicted_win_rate_pct": 55.44,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4150,7 +4160,7 @@
    {
     "rank": 8,
     "hero_name": "Violet",
-    "probability_pct": 3.86,
+    "probability_pct": 3.94,
     "predicted_win_rate_pct": 53.75,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4171,7 +4181,7 @@
    {
     "rank": 9,
     "hero_name": "Enzo",
-    "probability_pct": 3.54,
+    "probability_pct": 3.62,
     "predicted_win_rate_pct": 54.31,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4193,7 +4203,7 @@
    {
     "rank": 10,
     "hero_name": "Capheny",
-    "probability_pct": 2.56,
+    "probability_pct": 2.62,
     "predicted_win_rate_pct": 54.16,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4214,7 +4224,7 @@
    {
     "rank": 11,
     "hero_name": "Thane",
-    "probability_pct": 2.38,
+    "probability_pct": 2.43,
     "predicted_win_rate_pct": 53.18,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4238,7 +4248,7 @@
    {
     "rank": 12,
     "hero_name": "Krizzix",
-    "probability_pct": 2.28,
+    "probability_pct": 2.33,
     "predicted_win_rate_pct": 56.83,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4260,7 +4270,7 @@
    {
     "rank": 13,
     "hero_name": "Baldum",
-    "probability_pct": 1.9,
+    "probability_pct": 1.94,
     "predicted_win_rate_pct": 58.5,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4281,7 +4291,7 @@
    {
     "rank": 14,
     "hero_name": "Cresht",
-    "probability_pct": 1.85,
+    "probability_pct": 1.89,
     "predicted_win_rate_pct": 54.98,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4305,7 +4315,7 @@
    {
     "rank": 15,
     "hero_name": "Murad",
-    "probability_pct": 1.52,
+    "probability_pct": 1.56,
     "predicted_win_rate_pct": 56.1,
     "primary_lane": "DS_Lane",
     "flex_lanes": [
@@ -4330,7 +4340,7 @@
    {
     "rank": 16,
     "hero_name": "Wisp",
-    "probability_pct": 1.49,
+    "probability_pct": 1.52,
     "predicted_win_rate_pct": 55.4,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4349,7 +4359,7 @@
    {
     "rank": 17,
     "hero_name": "Elsu",
-    "probability_pct": 1.24,
+    "probability_pct": 1.27,
     "predicted_win_rate_pct": 54.74,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4369,7 +4379,7 @@
    {
     "rank": 18,
     "hero_name": "Wiro",
-    "probability_pct": 1.19,
+    "probability_pct": 1.22,
     "predicted_win_rate_pct": 55.61,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4390,8 +4400,30 @@
    },
    {
     "rank": 19,
+    "hero_name": "Edras",
+    "probability_pct": 1.2,
+    "predicted_win_rate_pct": 55.43,
+    "primary_lane": "Jungle",
+    "flex_lanes": [
+     "Jungle",
+     "DS_Lane",
+     "Dragon_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -1.94,
+    "counter_edge_pct": -8.86,
+    "capabilities": [
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Astrid"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 20,
     "hero_name": "Fennik",
-    "probability_pct": 1.15,
+    "probability_pct": 1.18,
     "predicted_win_rate_pct": 55.16,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4403,28 +4435,6 @@
     "counter_edge_pct": -2.97,
     "capabilities": [
      "Iron Body/Immune"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
-   },
-   {
-    "rank": 20,
-    "hero_name": "Dyadia",
-    "probability_pct": 1.08,
-    "predicted_win_rate_pct": 55.87,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
-    ],
-    "primary_role": "Mage",
-    "synergy_edge_pct": 0.87,
-    "counter_edge_pct": -3.19,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Sustain/Shield"
     ],
     "triggered_by": [],
     "trigger_reason": null
@@ -4441,11 +4451,17 @@
    "Billow": "Jungle",
    "Annette": "Mid"
   },
+  "blue_pick_flex_lanes": {
+   "Mina": [
+    "DS_Lane",
+    "Roam"
+   ]
+  },
   "blue_next_picks": [
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 15.81,
+    "probability_pct": 14.79,
     "predicted_win_rate_pct": 58.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4466,7 +4482,7 @@
    {
     "rank": 2,
     "hero_name": "Wiro",
-    "probability_pct": 13.32,
+    "probability_pct": 9.41,
     "predicted_win_rate_pct": 56.17,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4490,7 +4506,7 @@
    {
     "rank": 1,
     "hero_name": "Cresht",
-    "probability_pct": 10.35,
+    "probability_pct": 10.92,
     "predicted_win_rate_pct": 44.71,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4513,7 +4529,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 11.16,
+    "probability_pct": 11.68,
     "predicted_win_rate_pct": 39.7,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4535,7 +4551,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 17.74,
+    "probability_pct": 18.22,
     "predicted_win_rate_pct": 53.86,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4559,7 +4575,7 @@
    {
     "rank": 1,
     "hero_name": "Cresht",
-    "probability_pct": 4.97,
+    "probability_pct": 5.95,
     "predicted_win_rate_pct": 54.98,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4583,7 +4599,7 @@
    {
     "rank": 2,
     "hero_name": "Violet",
-    "probability_pct": 5.35,
+    "probability_pct": 6.29,
     "predicted_win_rate_pct": 53.75,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4604,7 +4620,7 @@
    {
     "rank": 3,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 5.91,
+    "probability_pct": 6.8,
     "predicted_win_rate_pct": 54.66,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4627,7 +4643,7 @@
    {
     "rank": 4,
     "hero_name": "Wiro",
-    "probability_pct": 3.6,
+    "probability_pct": 4.32,
     "predicted_win_rate_pct": 55.61,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4650,7 +4666,7 @@
    {
     "rank": 5,
     "hero_name": "Fennik",
-    "probability_pct": 3.41,
+    "probability_pct": 4.09,
     "predicted_win_rate_pct": 55.16,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4677,6 +4693,7 @@
   "side": "blue",
   "phase": 2,
   "missing_ally_lanes": [
+   "DS_Lane (ออฟเลน)",
    "Dragon_Lane (แครี่)",
    "Roam (โรมมิ่ง)"
   ],
@@ -4684,7 +4701,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 17.24,
+    "probability_pct": 16.01,
     "predicted_win_rate_pct": 51.66,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4706,7 +4723,7 @@
    {
     "rank": 2,
     "hero_name": "Eland'orr",
-    "probability_pct": 16.27,
+    "probability_pct": 15.11,
     "predicted_win_rate_pct": 56.89,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4727,7 +4744,7 @@
    {
     "rank": 3,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 8.03,
+    "probability_pct": 7.46,
     "predicted_win_rate_pct": 54.29,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4750,7 +4767,7 @@
    {
     "rank": 4,
     "hero_name": "Violet",
-    "probability_pct": 7.55,
+    "probability_pct": 7.01,
     "predicted_win_rate_pct": 55.27,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4771,7 +4788,7 @@
    {
     "rank": 5,
     "hero_name": "Stuart",
-    "probability_pct": 5.93,
+    "probability_pct": 5.51,
     "predicted_win_rate_pct": 58.99,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4794,7 +4811,7 @@
    {
     "rank": 6,
     "hero_name": "Cresht",
-    "probability_pct": 3.4,
+    "probability_pct": 3.16,
     "predicted_win_rate_pct": 53.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4817,7 +4834,7 @@
    {
     "rank": 7,
     "hero_name": "Wisp",
-    "probability_pct": 3.31,
+    "probability_pct": 3.08,
     "predicted_win_rate_pct": 53.54,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4838,7 +4855,7 @@
    {
     "rank": 8,
     "hero_name": "Y'bneth",
-    "probability_pct": 3.21,
+    "probability_pct": 2.98,
     "predicted_win_rate_pct": 61.39,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4861,7 +4878,7 @@
    {
     "rank": 9,
     "hero_name": "Thane",
-    "probability_pct": 3.1,
+    "probability_pct": 2.88,
     "predicted_win_rate_pct": 55.71,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4885,7 +4902,7 @@
    {
     "rank": 10,
     "hero_name": "Wiro",
-    "probability_pct": 2.52,
+    "probability_pct": 2.34,
     "predicted_win_rate_pct": 59.51,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4907,8 +4924,31 @@
    },
    {
     "rank": 11,
+    "hero_name": "Skud",
+    "probability_pct": 2.21,
+    "predicted_win_rate_pct": 58.58,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 7.42,
+    "counter_edge_pct": 20.74,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Taara",
+     "Annette"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 12,
     "hero_name": "Valhein",
-    "probability_pct": 2.33,
+    "probability_pct": 2.16,
     "predicted_win_rate_pct": 53.04,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4927,9 +4967,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 12,
+    "rank": 13,
     "hero_name": "Krizzix",
-    "probability_pct": 2.17,
+    "probability_pct": 2.02,
     "predicted_win_rate_pct": 58.04,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -4949,9 +4989,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 13,
+    "rank": 14,
     "hero_name": "Fennik",
-    "probability_pct": 2.14,
+    "probability_pct": 1.99,
     "predicted_win_rate_pct": 52.07,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4971,9 +5011,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 14,
+    "rank": 15,
     "hero_name": "Elsu",
-    "probability_pct": 2.13,
+    "probability_pct": 1.98,
     "predicted_win_rate_pct": 54.54,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -4992,9 +5032,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 15,
+    "rank": 16,
     "hero_name": "TeeMee",
-    "probability_pct": 1.55,
+    "probability_pct": 1.44,
     "predicted_win_rate_pct": 55.03,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5013,9 +5053,81 @@
     "trigger_reason": "combo"
    },
    {
-    "rank": 16,
+    "rank": 17,
+    "hero_name": "Edras",
+    "probability_pct": 1.34,
+    "predicted_win_rate_pct": 52.42,
+    "primary_lane": "Jungle",
+    "flex_lanes": [
+     "Jungle",
+     "DS_Lane",
+     "Dragon_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -1.94,
+    "counter_edge_pct": -10.16,
+    "capabilities": [
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Astrid"
+    ],
+    "trigger_reason": "combo"
+   },
+   {
+    "rank": 18,
+    "hero_name": "Zanis",
+    "probability_pct": 1.27,
+    "predicted_win_rate_pct": 54.64,
+    "primary_lane": "Jungle",
+    "flex_lanes": [
+     "Jungle",
+     "DS_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -3.25,
+    "counter_edge_pct": 3.72,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Annette",
+     "Taara"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 19,
+    "hero_name": "Airi",
+    "probability_pct": 1.25,
+    "predicted_win_rate_pct": 50.6,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane"
+    ],
+    "primary_role": "Assassin",
+    "synergy_edge_pct": -17.44,
+    "counter_edge_pct": -9.24,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg",
+     "Iron Body/Immune",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Marja",
+     "Dolia"
+    ],
+    "trigger_reason": "ban_unlock"
+   },
+   {
+    "rank": 20,
     "hero_name": "Tel'Annas",
-    "probability_pct": 1.29,
+    "probability_pct": 1.2,
     "predicted_win_rate_pct": 56.03,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -5034,98 +5146,6 @@
      "Sinestrea"
     ],
     "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 17,
-    "hero_name": "Enzo",
-    "probability_pct": 1.1,
-    "predicted_win_rate_pct": 52.34,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "Jungle"
-    ],
-    "primary_role": "Assassin",
-    "synergy_edge_pct": -6.45,
-    "counter_edge_pct": -2.94,
-    "capabilities": [
-     "Hard CC",
-     "Mobility"
-    ],
-    "triggered_by": [
-     "Billow"
-    ],
-    "trigger_reason": "counter"
-   },
-   {
-    "rank": 18,
-    "hero_name": "Dyadia",
-    "probability_pct": 1.1,
-    "predicted_win_rate_pct": 54.65,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
-    ],
-    "primary_role": "Mage",
-    "synergy_edge_pct": 0.87,
-    "counter_edge_pct": -6.62,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Taara"
-    ],
-    "trigger_reason": "counter"
-   },
-   {
-    "rank": 19,
-    "hero_name": "Baldum",
-    "probability_pct": 0.78,
-    "predicted_win_rate_pct": 54.12,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam"
-    ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": -8.48,
-    "counter_edge_pct": -16.39,
-    "capabilities": [
-     "Hard CC",
-     "Mobility"
-    ],
-    "triggered_by": [
-     "Marja",
-     "Tamyn"
-    ],
-    "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 20,
-    "hero_name": "Arduin",
-    "probability_pct": 0.76,
-    "predicted_win_rate_pct": 54.7,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "Jungle"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": -2.8,
-    "counter_edge_pct": -1.25,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Capheny"
-    ],
-    "trigger_reason": "counter"
    }
   ],
   "board_win_rate_pct": 58.17,
@@ -5140,11 +5160,17 @@
    "Annette": "Mid",
    "Capheny": "Dragon_Lane"
   },
+  "blue_pick_flex_lanes": {
+   "Mina": [
+    "DS_Lane",
+    "Roam"
+   ]
+  },
   "blue_next_picks": [
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 17.24,
+    "probability_pct": 16.01,
     "predicted_win_rate_pct": 51.66,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -5166,7 +5192,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 14.34,
+    "probability_pct": 10.21,
     "predicted_win_rate_pct": 56.67,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5191,7 +5217,7 @@
    {
     "rank": 1,
     "hero_name": "Cresht",
-    "probability_pct": 11.75,
+    "probability_pct": 12.39,
     "predicted_win_rate_pct": 45.39,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5217,8 +5243,31 @@
   "ban_unlocked_heroes": [
    {
     "rank": 1,
+    "hero_name": "Skud",
+    "probability_pct": 4.81,
+    "predicted_win_rate_pct": 58.58,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 7.42,
+    "counter_edge_pct": 20.74,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Florentino",
+     "Marja"
+    ],
+    "trigger_reason": "ban_unlock"
+   },
+   {
+    "rank": 2,
     "hero_name": "Cresht",
-    "probability_pct": 5.23,
+    "probability_pct": 4.41,
     "predicted_win_rate_pct": 53.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5240,9 +5289,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 2,
+    "rank": 3,
     "hero_name": "Violet",
-    "probability_pct": 6.26,
+    "probability_pct": 5.38,
     "predicted_win_rate_pct": 55.27,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -5261,9 +5310,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 3,
+    "rank": 4,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.06,
+    "probability_pct": 5.24,
     "predicted_win_rate_pct": 54.29,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -5284,47 +5333,24 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 4,
-    "hero_name": "Wiro",
-    "probability_pct": 3.85,
-    "predicted_win_rate_pct": 59.51,
-    "primary_lane": "Roam",
+    "rank": 5,
+    "hero_name": "Yan",
+    "probability_pct": 2.85,
+    "predicted_win_rate_pct": 55.41,
+    "primary_lane": "DS_Lane",
     "flex_lanes": [
-     "Roam"
+     "DS_Lane"
     ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": 4.92,
-    "counter_edge_pct": 6.51,
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 3.15,
+    "counter_edge_pct": -4.29,
     "capabilities": [
-     "Hard CC",
      "Mobility",
      "Sustain/Shield"
     ],
     "triggered_by": [
-     "Tamyn",
-     "Dolia"
-    ],
-    "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 5,
-    "hero_name": "Fennik",
-    "probability_pct": 3.57,
-    "predicted_win_rate_pct": 52.07,
-    "primary_lane": "Dragon_Lane",
-    "flex_lanes": [
-     "Dragon_Lane",
-     "Jungle"
-    ],
-    "primary_role": "Carry",
-    "synergy_edge_pct": -5.28,
-    "counter_edge_pct": -4.34,
-    "capabilities": [
-     "Iron Body/Immune"
-    ],
-    "triggered_by": [
      "Marja",
-     "Rouie"
+     "Sinestrea"
     ],
     "trigger_reason": "ban_unlock"
    }
@@ -5342,7 +5368,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 16.82,
+    "probability_pct": 17.57,
     "predicted_win_rate_pct": 43.52,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5366,7 +5392,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 15.5,
+    "probability_pct": 16.19,
     "predicted_win_rate_pct": 52.92,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5390,7 +5416,7 @@
    {
     "rank": 3,
     "hero_name": "Wiro",
-    "probability_pct": 14.8,
+    "probability_pct": 15.46,
     "predicted_win_rate_pct": 48.83,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5413,7 +5439,7 @@
    {
     "rank": 4,
     "hero_name": "Baldum",
-    "probability_pct": 10.44,
+    "probability_pct": 10.91,
     "predicted_win_rate_pct": 46.53,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5434,7 +5460,7 @@
    {
     "rank": 5,
     "hero_name": "TeeMee",
-    "probability_pct": 8.29,
+    "probability_pct": 8.66,
     "predicted_win_rate_pct": 44.53,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5455,7 +5481,7 @@
    {
     "rank": 6,
     "hero_name": "Krizzix",
-    "probability_pct": 6.91,
+    "probability_pct": 7.22,
     "predicted_win_rate_pct": 46.28,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5477,13 +5503,11 @@
    {
     "rank": 7,
     "hero_name": "Dyadia",
-    "probability_pct": 3.74,
+    "probability_pct": 3.91,
     "predicted_win_rate_pct": 47.82,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 1.32,
@@ -5501,7 +5525,7 @@
    {
     "rank": 8,
     "hero_name": "Chaugnar",
-    "probability_pct": 2.43,
+    "probability_pct": 2.54,
     "predicted_win_rate_pct": 47.29,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5522,12 +5546,11 @@
    {
     "rank": 9,
     "hero_name": "Arduin",
-    "probability_pct": 2.33,
+    "probability_pct": 2.43,
     "predicted_win_rate_pct": 47.9,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": -0.84,
@@ -5547,7 +5570,7 @@
    {
     "rank": 10,
     "hero_name": "Enzo",
-    "probability_pct": 2.22,
+    "probability_pct": 2.32,
     "predicted_win_rate_pct": 42.34,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5568,8 +5591,32 @@
    },
    {
     "rank": 11,
+    "hero_name": "Veres",
+    "probability_pct": 1.29,
+    "predicted_win_rate_pct": 47.06,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane",
+     "Roam"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -4.18,
+    "counter_edge_pct": -6.27,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Zata"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 12,
     "hero_name": "Xeniel",
-    "probability_pct": 1.17,
+    "probability_pct": 1.22,
     "predicted_win_rate_pct": 46.44,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5586,9 +5633,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 12,
+    "rank": 13,
     "hero_name": "Ming",
-    "probability_pct": 1.12,
+    "probability_pct": 1.17,
     "predicted_win_rate_pct": 46.46,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5608,32 +5655,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 13,
-    "hero_name": "Omen",
-    "probability_pct": 0.96,
-    "predicted_win_rate_pct": 47.13,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Roam"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": 3.17,
-    "counter_edge_pct": -10.84,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg"
-    ],
-    "triggered_by": [
-     "Capheny"
-    ],
-    "trigger_reason": "combo"
-   },
-   {
     "rank": 14,
     "hero_name": "Roxie",
-    "probability_pct": 0.76,
+    "probability_pct": 0.79,
     "predicted_win_rate_pct": 46.17,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5657,7 +5681,7 @@
    {
     "rank": 15,
     "hero_name": "Omega",
-    "probability_pct": 0.63,
+    "probability_pct": 0.65,
     "predicted_win_rate_pct": 46.29,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5676,58 +5700,8 @@
    },
    {
     "rank": 16,
-    "hero_name": "Ata",
-    "probability_pct": 0.62,
-    "predicted_win_rate_pct": 47.01,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Jungle",
-     "Roam"
-    ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": -1.01,
-    "counter_edge_pct": -5.89,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Cresht"
-    ],
-    "trigger_reason": "counter"
-   },
-   {
-    "rank": 17,
-    "hero_name": "Veres",
-    "probability_pct": 0.62,
-    "predicted_win_rate_pct": 47.06,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Jungle",
-     "Dragon_Lane",
-     "Roam"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": -4.18,
-    "counter_edge_pct": -6.27,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Zata"
-    ],
-    "trigger_reason": "counter"
-   },
-   {
-    "rank": 18,
     "hero_name": "Ormarr",
-    "probability_pct": 0.6,
+    "probability_pct": 0.63,
     "predicted_win_rate_pct": 46.36,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5744,9 +5718,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 19,
+    "rank": 17,
     "hero_name": "Arum",
-    "probability_pct": 0.49,
+    "probability_pct": 0.51,
     "predicted_win_rate_pct": 46.42,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5763,14 +5737,13 @@
     "trigger_reason": null
    },
    {
-    "rank": 20,
+    "rank": 18,
     "hero_name": "Zip",
-    "probability_pct": 0.45,
+    "probability_pct": 0.47,
     "predicted_win_rate_pct": 46.15,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -9.06,
@@ -5780,6 +5753,45 @@
      "Mobility",
      "Iron Body/Immune",
      "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 19,
+    "hero_name": "Grakk",
+    "probability_pct": 0.41,
+    "predicted_win_rate_pct": 46.53,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Tank",
+    "synergy_edge_pct": -2.49,
+    "counter_edge_pct": 1.3,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 20,
+    "hero_name": "Mortos",
+    "probability_pct": 0.35,
+    "predicted_win_rate_pct": 46.27,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -0.56,
+    "counter_edge_pct": -0.73,
+    "capabilities": [
+     "Hard CC",
+     "Mobility"
     ],
     "triggered_by": [],
     "trigger_reason": null
@@ -5804,7 +5816,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 16.82,
+    "probability_pct": 17.57,
     "predicted_win_rate_pct": 43.52,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5832,7 +5844,7 @@
    {
     "rank": 1,
     "hero_name": "Wiro",
-    "probability_pct": 10.24,
+    "probability_pct": 13.25,
     "predicted_win_rate_pct": 48.83,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5855,7 +5867,7 @@
    {
     "rank": 2,
     "hero_name": "Chaugnar",
-    "probability_pct": 5.95,
+    "probability_pct": 8.51,
     "predicted_win_rate_pct": 47.29,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5877,7 +5889,7 @@
    {
     "rank": 3,
     "hero_name": "Baldum",
-    "probability_pct": 8.03,
+    "probability_pct": 10.55,
     "predicted_win_rate_pct": 46.53,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -5899,13 +5911,11 @@
    {
     "rank": 4,
     "hero_name": "Dyadia",
-    "probability_pct": 5.8,
+    "probability_pct": 8.13,
     "predicted_win_rate_pct": 47.82,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 1.32,
@@ -5924,7 +5934,7 @@
    {
     "rank": 5,
     "hero_name": "Y'bneth",
-    "probability_pct": 8.7,
+    "probability_pct": 10.87,
     "predicted_win_rate_pct": 52.92,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -6324,8 +6334,7 @@
     "predicted_win_rate_pct": 50.64,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -6766,8 +6775,7 @@
     "predicted_win_rate_pct": 43.59,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -6809,7 +6817,7 @@
    {
     "rank": 2,
     "hero_name": "Tamyn",
-    "probability_pct": 37.55,
+    "probability_pct": 37.56,
     "predicted_win_rate_pct": 65.95,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -6850,7 +6858,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 6.32,
+    "probability_pct": 5.33,
     "predicted_win_rate_pct": 50.75,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -7461,7 +7469,7 @@
    {
     "rank": 2,
     "hero_name": "Tamyn",
-    "probability_pct": 47.4,
+    "probability_pct": 47.43,
     "predicted_win_rate_pct": 64.72,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -7506,7 +7514,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.88,
+    "probability_pct": 7.67,
     "predicted_win_rate_pct": 46.47,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -7657,7 +7665,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 13.4,
+    "probability_pct": 13.35,
     "predicted_win_rate_pct": 55.91,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -7679,7 +7687,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 8.94,
+    "probability_pct": 8.9,
     "predicted_win_rate_pct": 55.43,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -7701,7 +7709,7 @@
    {
     "rank": 3,
     "hero_name": "Tamyn",
-    "probability_pct": 6.88,
+    "probability_pct": 6.86,
     "predicted_win_rate_pct": 62.62,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -7723,7 +7731,7 @@
    {
     "rank": 4,
     "hero_name": "Rouie",
-    "probability_pct": 6.58,
+    "probability_pct": 6.55,
     "predicted_win_rate_pct": 64.5,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -7743,7 +7751,7 @@
    {
     "rank": 5,
     "hero_name": "Tachi",
-    "probability_pct": 6.44,
+    "probability_pct": 6.41,
     "predicted_win_rate_pct": 57.7,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -7766,7 +7774,7 @@
    {
     "rank": 6,
     "hero_name": "Fennik",
-    "probability_pct": 3.87,
+    "probability_pct": 3.86,
     "predicted_win_rate_pct": 59.62,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -7787,7 +7795,7 @@
    {
     "rank": 7,
     "hero_name": "Zephys",
-    "probability_pct": 3.49,
+    "probability_pct": 3.47,
     "predicted_win_rate_pct": 56.73,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -7808,7 +7816,7 @@
    {
     "rank": 8,
     "hero_name": "Toro",
-    "probability_pct": 3.14,
+    "probability_pct": 3.13,
     "predicted_win_rate_pct": 55.41,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -7831,7 +7839,7 @@
    {
     "rank": 9,
     "hero_name": "Thane",
-    "probability_pct": 3.12,
+    "probability_pct": 3.1,
     "predicted_win_rate_pct": 58.57,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -7854,7 +7862,7 @@
    {
     "rank": 10,
     "hero_name": "Keera",
-    "probability_pct": 3.11,
+    "probability_pct": 3.1,
     "predicted_win_rate_pct": 55.6,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -7878,7 +7886,7 @@
    {
     "rank": 11,
     "hero_name": "Dolia",
-    "probability_pct": 2.67,
+    "probability_pct": 2.66,
     "predicted_win_rate_pct": 56.9,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -7899,7 +7907,7 @@
    {
     "rank": 12,
     "hero_name": "Zata",
-    "probability_pct": 2.28,
+    "probability_pct": 2.27,
     "predicted_win_rate_pct": 58.21,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -7920,7 +7928,7 @@
    {
     "rank": 13,
     "hero_name": "Wisp",
-    "probability_pct": 2.25,
+    "probability_pct": 2.24,
     "predicted_win_rate_pct": 63.09,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -7941,7 +7949,7 @@
    {
     "rank": 14,
     "hero_name": "Y'bneth",
-    "probability_pct": 2.24,
+    "probability_pct": 2.23,
     "predicted_win_rate_pct": 65.14,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -7986,7 +7994,7 @@
    {
     "rank": 16,
     "hero_name": "Capheny",
-    "probability_pct": 1.75,
+    "probability_pct": 1.74,
     "predicted_win_rate_pct": 57.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8006,7 +8014,7 @@
    {
     "rank": 17,
     "hero_name": "Enzo",
-    "probability_pct": 1.73,
+    "probability_pct": 1.72,
     "predicted_win_rate_pct": 56.77,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -8029,7 +8037,7 @@
    {
     "rank": 18,
     "hero_name": "Edras",
-    "probability_pct": 1.67,
+    "probability_pct": 1.66,
     "predicted_win_rate_pct": 58.87,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -8051,7 +8059,7 @@
    {
     "rank": 19,
     "hero_name": "Iggy",
-    "probability_pct": 1.53,
+    "probability_pct": 1.52,
     "predicted_win_rate_pct": 58.11,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8072,13 +8080,11 @@
    {
     "rank": 20,
     "hero_name": "Aya",
-    "probability_pct": 1.41,
+    "probability_pct": 1.4,
     "predicted_win_rate_pct": 58.02,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -0.11,
@@ -8103,7 +8109,7 @@
    {
     "rank": 1,
     "hero_name": "Rouie",
-    "probability_pct": 10.55,
+    "probability_pct": 10.47,
     "predicted_win_rate_pct": 43.49,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8123,7 +8129,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.68,
+    "probability_pct": 7.79,
     "predicted_win_rate_pct": 35.96,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8147,7 +8153,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 13.4,
+    "probability_pct": 13.35,
     "predicted_win_rate_pct": 55.91,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8169,7 +8175,7 @@
    {
     "rank": 2,
     "hero_name": "Tachi",
-    "probability_pct": 5.47,
+    "probability_pct": 5.43,
     "predicted_win_rate_pct": 61.63,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -8217,7 +8223,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 6.17,
+    "probability_pct": 6.18,
     "predicted_win_rate_pct": 36.77,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8241,7 +8247,7 @@
    {
     "rank": 1,
     "hero_name": "Keera",
-    "probability_pct": 8.32,
+    "probability_pct": 8.22,
     "predicted_win_rate_pct": 57.29,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -8264,7 +8270,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 5.6,
+    "probability_pct": 5.54,
     "predicted_win_rate_pct": 56.73,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8311,7 +8317,7 @@
    {
     "rank": 2,
     "hero_name": "Rouie",
-    "probability_pct": 5.93,
+    "probability_pct": 5.91,
     "predicted_win_rate_pct": 64.5,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8332,7 +8338,7 @@
    {
     "rank": 3,
     "hero_name": "Capheny",
-    "probability_pct": 4.17,
+    "probability_pct": 4.16,
     "predicted_win_rate_pct": 57.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8353,7 +8359,7 @@
    {
     "rank": 4,
     "hero_name": "Keera",
-    "probability_pct": 4.31,
+    "probability_pct": 4.3,
     "predicted_win_rate_pct": 55.6,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -8377,7 +8383,7 @@
    {
     "rank": 5,
     "hero_name": "Wisp",
-    "probability_pct": 3.78,
+    "probability_pct": 3.77,
     "predicted_win_rate_pct": 63.09,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8412,7 +8418,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 10.05,
+    "probability_pct": 10.1,
     "predicted_win_rate_pct": 53.66,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8434,7 +8440,7 @@
    {
     "rank": 2,
     "hero_name": "Liliana",
-    "probability_pct": 7.04,
+    "probability_pct": 7.08,
     "predicted_win_rate_pct": 55.6,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8456,7 +8462,7 @@
    {
     "rank": 3,
     "hero_name": "Yue",
-    "probability_pct": 5.59,
+    "probability_pct": 5.62,
     "predicted_win_rate_pct": 60.42,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8476,13 +8482,11 @@
    {
     "rank": 4,
     "hero_name": "Aya",
-    "probability_pct": 5.04,
+    "probability_pct": 5.07,
     "predicted_win_rate_pct": 56.1,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -0.66,
@@ -8500,7 +8504,7 @@
    {
     "rank": 5,
     "hero_name": "Ignis",
-    "probability_pct": 4.01,
+    "probability_pct": 4.03,
     "predicted_win_rate_pct": 55.39,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8523,7 +8527,7 @@
    {
     "rank": 6,
     "hero_name": "Iggy",
-    "probability_pct": 3.92,
+    "probability_pct": 3.94,
     "predicted_win_rate_pct": 54.87,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8544,7 +8548,7 @@
    {
     "rank": 7,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 3.22,
+    "probability_pct": 3.24,
     "predicted_win_rate_pct": 53.84,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8566,7 +8570,7 @@
    {
     "rank": 8,
     "hero_name": "Mganga",
-    "probability_pct": 3.21,
+    "probability_pct": 3.23,
     "predicted_win_rate_pct": 53.93,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8587,7 +8591,7 @@
    {
     "rank": 9,
     "hero_name": "Thane",
-    "probability_pct": 3.2,
+    "probability_pct": 3.22,
     "predicted_win_rate_pct": 54.17,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -8610,7 +8614,7 @@
    {
     "rank": 10,
     "hero_name": "Dolia",
-    "probability_pct": 2.75,
+    "probability_pct": 2.76,
     "predicted_win_rate_pct": 53.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -8631,7 +8635,7 @@
    {
     "rank": 11,
     "hero_name": "Moren",
-    "probability_pct": 2.61,
+    "probability_pct": 2.62,
     "predicted_win_rate_pct": 58.59,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8654,7 +8658,7 @@
    {
     "rank": 12,
     "hero_name": "Y'bneth",
-    "probability_pct": 2.35,
+    "probability_pct": 2.36,
     "predicted_win_rate_pct": 62.27,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -8678,7 +8682,7 @@
    {
     "rank": 13,
     "hero_name": "Stuart",
-    "probability_pct": 2.25,
+    "probability_pct": 2.26,
     "predicted_win_rate_pct": 53.46,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8700,7 +8704,7 @@
    {
     "rank": 14,
     "hero_name": "Rouie",
-    "probability_pct": 2.05,
+    "probability_pct": 2.06,
     "predicted_win_rate_pct": 61.16,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8720,12 +8724,11 @@
    {
     "rank": 15,
     "hero_name": "Annette",
-    "probability_pct": 2.02,
+    "probability_pct": 2.03,
     "predicted_win_rate_pct": 62.27,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.21,
@@ -8744,13 +8747,11 @@
    {
     "rank": 16,
     "hero_name": "Dyadia",
-    "probability_pct": 1.8,
+    "probability_pct": 1.81,
     "predicted_win_rate_pct": 56.18,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 2.8,
@@ -8768,12 +8769,11 @@
    {
     "rank": 17,
     "hero_name": "Preyta",
-    "probability_pct": 1.79,
+    "probability_pct": 1.8,
     "predicted_win_rate_pct": 56.86,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane"
+     "Mid"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 0.8,
@@ -8791,7 +8791,7 @@
    {
     "rank": 18,
     "hero_name": "Krizzix",
-    "probability_pct": 1.73,
+    "probability_pct": 1.74,
     "predicted_win_rate_pct": 57.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -8834,7 +8834,7 @@
    {
     "rank": 20,
     "hero_name": "Fennik",
-    "probability_pct": 1.69,
+    "probability_pct": 1.7,
     "predicted_win_rate_pct": 59.97,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8856,7 +8856,6 @@
   "board_win_rate_pct": 40.39,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
-   "Max": "Roam",
    "Zata": "Mid"
   },
   "red_pick_lanes": {
@@ -8867,7 +8866,7 @@
    {
     "rank": 1,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 11.56,
+    "probability_pct": 8.33,
     "predicted_win_rate_pct": 38.48,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8888,33 +8887,31 @@
    },
    {
     "rank": 2,
-    "hero_name": "Keera",
-    "probability_pct": 12.08,
-    "predicted_win_rate_pct": 39.61,
-    "primary_lane": "Jungle",
+    "hero_name": "Fennik",
+    "probability_pct": 9.44,
+    "predicted_win_rate_pct": 40.43,
+    "primary_lane": "Dragon_Lane",
     "flex_lanes": [
+     "Dragon_Lane",
      "Jungle"
     ],
-    "primary_role": "Assassin",
-    "synergy_edge_pct": 4.89,
-    "counter_edge_pct": -0.63,
+    "primary_role": "Carry",
+    "synergy_edge_pct": 0.55,
+    "counter_edge_pct": 3.66,
     "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Iron Body/Immune",
-     "Sustain/Shield"
+     "Iron Body/Immune"
     ],
     "triggered_by": [
-     "Lorion"
+     "Airi"
     ],
-    "trigger_reason": "ban_unlock"
+    "trigger_reason": "counter"
    }
   ],
   "red_next_picks": [
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 10.05,
+    "probability_pct": 10.1,
     "predicted_win_rate_pct": 53.66,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -8936,7 +8933,7 @@
    {
     "rank": 2,
     "hero_name": "Ignis",
-    "probability_pct": 7.29,
+    "probability_pct": 7.39,
     "predicted_win_rate_pct": 54.41,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -8961,7 +8958,7 @@
    {
     "rank": 1,
     "hero_name": "Toro",
-    "probability_pct": 7.99,
+    "probability_pct": 8.11,
     "predicted_win_rate_pct": 39.84,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -8984,7 +8981,7 @@
    {
     "rank": 2,
     "hero_name": "Rouie",
-    "probability_pct": 7.87,
+    "probability_pct": 7.99,
     "predicted_win_rate_pct": 44.79,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -9006,7 +9003,7 @@
    {
     "rank": 1,
     "hero_name": "Valhein",
-    "probability_pct": 13.17,
+    "probability_pct": 10.29,
     "predicted_win_rate_pct": 54.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9027,7 +9024,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 11.97,
+    "probability_pct": 9.36,
     "predicted_win_rate_pct": 54.79,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9051,7 +9048,7 @@
    {
     "rank": 1,
     "hero_name": "Tel'Annas",
-    "probability_pct": 5.58,
+    "probability_pct": 5.93,
     "predicted_win_rate_pct": 56.69,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9074,7 +9071,7 @@
    {
     "rank": 2,
     "hero_name": "Rouie",
-    "probability_pct": 5.42,
+    "probability_pct": 5.74,
     "predicted_win_rate_pct": 61.16,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -9095,7 +9092,7 @@
    {
     "rank": 3,
     "hero_name": "Capheny",
-    "probability_pct": 4.88,
+    "probability_pct": 5.17,
     "predicted_win_rate_pct": 55.73,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9116,7 +9113,7 @@
    {
     "rank": 4,
     "hero_name": "Wisp",
-    "probability_pct": 4.13,
+    "probability_pct": 4.38,
     "predicted_win_rate_pct": 61.28,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9138,7 +9135,7 @@
    {
     "rank": 5,
     "hero_name": "Raz",
-    "probability_pct": 3.53,
+    "probability_pct": 3.76,
     "predicted_win_rate_pct": 55.41,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -9173,7 +9170,7 @@
    {
     "rank": 1,
     "hero_name": "Valhein",
-    "probability_pct": 18.06,
+    "probability_pct": 14.4,
     "predicted_win_rate_pct": 59.45,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9194,7 +9191,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 11.42,
+    "probability_pct": 9.1,
     "predicted_win_rate_pct": 64.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9217,7 +9214,7 @@
    {
     "rank": 3,
     "hero_name": "Stuart",
-    "probability_pct": 10.17,
+    "probability_pct": 8.1,
     "predicted_win_rate_pct": 65.78,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9239,7 +9236,7 @@
    {
     "rank": 4,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.7,
+    "probability_pct": 6.13,
     "predicted_win_rate_pct": 59.81,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9262,7 +9259,7 @@
    {
     "rank": 5,
     "hero_name": "Zephys",
-    "probability_pct": 6.1,
+    "probability_pct": 4.86,
     "predicted_win_rate_pct": 66.34,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9280,8 +9277,49 @@
    },
    {
     "rank": 6,
+    "hero_name": "Enzo",
+    "probability_pct": 4.66,
+    "predicted_win_rate_pct": 59.92,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam",
+     "Jungle"
+    ],
+    "primary_role": "Assassin",
+    "synergy_edge_pct": 3.19,
+    "counter_edge_pct": 1.4,
+    "capabilities": [
+     "Hard CC",
+     "Mobility"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 7,
+    "hero_name": "Toro",
+    "probability_pct": 4.23,
+    "predicted_win_rate_pct": 65.43,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam",
+     "DS_Lane"
+    ],
+    "primary_role": "Tank",
+    "synergy_edge_pct": -7.81,
+    "counter_edge_pct": 4.21,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 8,
     "hero_name": "Tachi",
-    "probability_pct": 4.93,
+    "probability_pct": 3.93,
     "predicted_win_rate_pct": 65.41,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9300,9 +9338,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 7,
+    "rank": 9,
     "hero_name": "Billow",
-    "probability_pct": 4.64,
+    "probability_pct": 3.7,
     "predicted_win_rate_pct": 66.0,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9322,9 +9360,33 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 8,
+    "rank": 10,
+    "hero_name": "Y'bneth",
+    "probability_pct": 3.45,
+    "predicted_win_rate_pct": 64.38,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Tank",
+    "synergy_edge_pct": 5.28,
+    "counter_edge_pct": 9.55,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Iron Body/Immune",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Rouie",
+     "Airi"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 11,
     "hero_name": "Capheny",
-    "probability_pct": 4.29,
+    "probability_pct": 3.42,
     "predicted_win_rate_pct": 63.16,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9342,9 +9404,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 9,
+    "rank": 12,
     "hero_name": "Violet",
-    "probability_pct": 3.33,
+    "probability_pct": 2.65,
     "predicted_win_rate_pct": 65.77,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9362,9 +9424,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 10,
+    "rank": 13,
     "hero_name": "Keera",
-    "probability_pct": 3.33,
+    "probability_pct": 2.65,
     "predicted_win_rate_pct": 60.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9383,29 +9445,30 @@
     "trigger_reason": null
    },
    {
-    "rank": 11,
-    "hero_name": "Enzo",
-    "probability_pct": 2.92,
-    "predicted_win_rate_pct": 59.92,
+    "rank": 14,
+    "hero_name": "Dolia",
+    "probability_pct": 2.29,
+    "predicted_win_rate_pct": 60.92,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
-    "primary_role": "Assassin",
-    "synergy_edge_pct": 3.19,
-    "counter_edge_pct": 1.4,
+    "primary_role": "Support",
+    "synergy_edge_pct": 0.92,
+    "counter_edge_pct": -6.62,
     "capabilities": [
      "Hard CC",
      "Mobility"
     ],
-    "triggered_by": [],
-    "trigger_reason": null
+    "triggered_by": [
+     "Airi"
+    ],
+    "trigger_reason": "protect"
    },
    {
-    "rank": 12,
+    "rank": 15,
     "hero_name": "Elsu",
-    "probability_pct": 2.65,
+    "probability_pct": 2.11,
     "predicted_win_rate_pct": 64.75,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9421,9 +9484,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 13,
+    "rank": 16,
     "hero_name": "Fennik",
-    "probability_pct": 2.26,
+    "probability_pct": 1.8,
     "predicted_win_rate_pct": 65.62,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9440,9 +9503,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 14,
+    "rank": 17,
     "hero_name": "Wisp",
-    "probability_pct": 2.19,
+    "probability_pct": 1.74,
     "predicted_win_rate_pct": 65.28,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9462,9 +9525,51 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 15,
+    "rank": 18,
+    "hero_name": "TeeMee",
+    "probability_pct": 1.63,
+    "predicted_win_rate_pct": 66.23,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Support",
+    "synergy_edge_pct": -9.54,
+    "counter_edge_pct": -6.81,
+    "capabilities": [
+     "Hard CC",
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Rouie",
+     "Airi"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 19,
+    "hero_name": "Krizzix",
+    "probability_pct": 1.41,
+    "predicted_win_rate_pct": 65.1,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Support",
+    "synergy_edge_pct": -1.75,
+    "counter_edge_pct": -4.01,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 20,
     "hero_name": "Edras",
-    "probability_pct": 1.73,
+    "probability_pct": 1.38,
     "predicted_win_rate_pct": 65.15,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9482,123 +9587,11 @@
      "Airi"
     ],
     "trigger_reason": "protect"
-   },
-   {
-    "rank": 16,
-    "hero_name": "Tamyn",
-    "probability_pct": 1.55,
-    "predicted_win_rate_pct": 60.67,
-    "primary_lane": "Jungle",
-    "flex_lanes": [
-     "Jungle",
-     "DS_Lane"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": 4.71,
-    "counter_edge_pct": -1.33,
-    "capabilities": [
-     "Mobility",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
-   },
-   {
-    "rank": 17,
-    "hero_name": "Aoi",
-    "probability_pct": 1.0,
-    "predicted_win_rate_pct": 64.72,
-    "primary_lane": "Jungle",
-    "flex_lanes": [
-     "Jungle"
-    ],
-    "primary_role": "Assassin",
-    "synergy_edge_pct": 4.44,
-    "counter_edge_pct": 0.68,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Iron Body/Immune",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
-   },
-   {
-    "rank": 18,
-    "hero_name": "Nakroth",
-    "probability_pct": 0.8,
-    "predicted_win_rate_pct": 65.37,
-    "primary_lane": "Jungle",
-    "flex_lanes": [
-     "Jungle"
-    ],
-    "primary_role": "Assassin",
-    "synergy_edge_pct": 7.05,
-    "counter_edge_pct": 4.23,
-    "capabilities": [
-     "Hard CC",
-     "Iron Body/Immune"
-    ],
-    "triggered_by": [
-     "Rouie"
-    ],
-    "trigger_reason": "protect"
-   },
-   {
-    "rank": 19,
-    "hero_name": "Maloch",
-    "probability_pct": 0.76,
-    "predicted_win_rate_pct": 60.13,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "DS_Lane",
-     "Mid",
-     "Dragon_Lane"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": -5.82,
-    "counter_edge_pct": 0.06,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Airi"
-    ],
-    "trigger_reason": "protect"
-   },
-   {
-    "rank": 20,
-    "hero_name": "Astrid",
-    "probability_pct": 0.76,
-    "predicted_win_rate_pct": 65.94,
-    "primary_lane": "Jungle",
-    "flex_lanes": [
-     "Jungle"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": -3.09,
-    "counter_edge_pct": -4.23,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg",
-     "Iron Body/Immune"
-    ],
-    "triggered_by": [
-     "Airi"
-    ],
-    "trigger_reason": "protect"
    }
   ],
   "board_win_rate_pct": 38.84,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
-   "Max": "Roam",
    "Zata": "Mid"
   },
   "red_pick_lanes": {
@@ -9610,7 +9603,7 @@
    {
     "rank": 1,
     "hero_name": "Fennik",
-    "probability_pct": 7.03,
+    "probability_pct": 5.82,
     "predicted_win_rate_pct": 34.91,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9631,7 +9624,7 @@
    {
     "rank": 2,
     "hero_name": "Zephys",
-    "probability_pct": 11.2,
+    "probability_pct": 5.68,
     "predicted_win_rate_pct": 33.55,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9654,7 +9647,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 6.76,
+    "probability_pct": 6.99,
     "predicted_win_rate_pct": 64.34,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9676,7 +9669,7 @@
    {
     "rank": 2,
     "hero_name": "Thane",
-    "probability_pct": 10.39,
+    "probability_pct": 10.83,
     "predicted_win_rate_pct": 58.73,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -9699,7 +9692,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 9.47,
+    "probability_pct": 10.16,
     "predicted_win_rate_pct": 33.62,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9721,7 +9714,7 @@
    {
     "rank": 2,
     "hero_name": "Toro",
-    "probability_pct": 7.87,
+    "probability_pct": 8.44,
     "predicted_win_rate_pct": 34.87,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -9746,7 +9739,7 @@
    {
     "rank": 1,
     "hero_name": "Valhein",
-    "probability_pct": 16.87,
+    "probability_pct": 13.15,
     "predicted_win_rate_pct": 59.45,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9767,7 +9760,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 11.4,
+    "probability_pct": 8.88,
     "predicted_win_rate_pct": 64.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9792,7 +9785,7 @@
    {
     "rank": 1,
     "hero_name": "Tel'Annas",
-    "probability_pct": 7.14,
+    "probability_pct": 5.92,
     "predicted_win_rate_pct": 63.63,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9815,7 +9808,7 @@
    {
     "rank": 2,
     "hero_name": "Capheny",
-    "probability_pct": 7.12,
+    "probability_pct": 5.87,
     "predicted_win_rate_pct": 63.16,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9836,7 +9829,7 @@
    {
     "rank": 3,
     "hero_name": "Keera",
-    "probability_pct": 6.4,
+    "probability_pct": 5.28,
     "predicted_win_rate_pct": 60.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9860,7 +9853,7 @@
    {
     "rank": 4,
     "hero_name": "Wisp",
-    "probability_pct": 5.62,
+    "probability_pct": 4.65,
     "predicted_win_rate_pct": 65.28,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9882,7 +9875,7 @@
    {
     "rank": 5,
     "hero_name": "Tachi",
-    "probability_pct": 6.13,
+    "probability_pct": 5.04,
     "predicted_win_rate_pct": 65.41,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -9912,13 +9905,14 @@
   "phase": 2,
   "missing_ally_lanes": [
    "Jungle (ป่า)",
-   "Dragon_Lane (แครี่)"
+   "Dragon_Lane (แครี่)",
+   "Roam (โรมมิ่ง)"
   ],
   "recommendations": [
    {
     "rank": 1,
     "hero_name": "Toro",
-    "probability_pct": 10.52,
+    "probability_pct": 11.06,
     "predicted_win_rate_pct": 35.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -9941,7 +9935,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 7.8,
+    "probability_pct": 8.2,
     "predicted_win_rate_pct": 41.31,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -9964,7 +9958,7 @@
    {
     "rank": 3,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.84,
+    "probability_pct": 7.19,
     "predicted_win_rate_pct": 35.7,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -9986,7 +9980,7 @@
    {
     "rank": 4,
     "hero_name": "Maloch",
-    "probability_pct": 6.55,
+    "probability_pct": 6.88,
     "predicted_win_rate_pct": 34.76,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10010,7 +10004,7 @@
    {
     "rank": 5,
     "hero_name": "Valhein",
-    "probability_pct": 6.38,
+    "probability_pct": 6.71,
     "predicted_win_rate_pct": 34.13,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10031,7 +10025,7 @@
    {
     "rank": 6,
     "hero_name": "Enzo",
-    "probability_pct": 5.38,
+    "probability_pct": 5.65,
     "predicted_win_rate_pct": 35.1,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10051,7 +10045,7 @@
    {
     "rank": 7,
     "hero_name": "Stuart",
-    "probability_pct": 4.36,
+    "probability_pct": 4.58,
     "predicted_win_rate_pct": 35.52,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10072,32 +10066,8 @@
    },
    {
     "rank": 8,
-    "hero_name": "Omen",
-    "probability_pct": 3.79,
-    "predicted_win_rate_pct": 38.81,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Roam"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": 3.12,
-    "counter_edge_pct": 15.76,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg"
-    ],
-    "triggered_by": [
-     "Qi",
-     "Zata"
-    ],
-    "trigger_reason": "protect"
-   },
-   {
-    "rank": 9,
     "hero_name": "Violet",
-    "probability_pct": 3.66,
+    "probability_pct": 3.85,
     "predicted_win_rate_pct": 36.05,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10116,9 +10086,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 10,
+    "rank": 9,
     "hero_name": "TeeMee",
-    "probability_pct": 3.4,
+    "probability_pct": 3.57,
     "predicted_win_rate_pct": 35.44,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10135,9 +10105,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 11,
+    "rank": 10,
     "hero_name": "Dolia",
-    "probability_pct": 2.94,
+    "probability_pct": 3.1,
     "predicted_win_rate_pct": 34.04,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10154,9 +10124,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 12,
+    "rank": 11,
     "hero_name": "Wisp",
-    "probability_pct": 2.81,
+    "probability_pct": 2.95,
     "predicted_win_rate_pct": 34.68,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10175,9 +10145,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 13,
+    "rank": 12,
     "hero_name": "Elsu",
-    "probability_pct": 2.61,
+    "probability_pct": 2.74,
     "predicted_win_rate_pct": 35.57,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10196,9 +10166,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 14,
+    "rank": 13,
     "hero_name": "Krizzix",
-    "probability_pct": 2.51,
+    "probability_pct": 2.64,
     "predicted_win_rate_pct": 39.93,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10218,15 +10188,13 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 15,
+    "rank": 14,
     "hero_name": "Dyadia",
-    "probability_pct": 2.21,
+    "probability_pct": 2.32,
     "predicted_win_rate_pct": 36.33,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -5.01,
@@ -10240,9 +10208,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 16,
+    "rank": 15,
     "hero_name": "Baldum",
-    "probability_pct": 2.11,
+    "probability_pct": 2.22,
     "predicted_win_rate_pct": 40.75,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10259,9 +10227,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 17,
+    "rank": 16,
     "hero_name": "Capheny",
-    "probability_pct": 1.96,
+    "probability_pct": 2.06,
     "predicted_win_rate_pct": 34.45,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10279,9 +10247,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 18,
+    "rank": 17,
     "hero_name": "Murad",
-    "probability_pct": 1.93,
+    "probability_pct": 2.03,
     "predicted_win_rate_pct": 36.22,
     "primary_lane": "DS_Lane",
     "flex_lanes": [
@@ -10304,9 +10272,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 19,
+    "rank": 18,
     "hero_name": "Chaugnar",
-    "probability_pct": 1.92,
+    "probability_pct": 2.02,
     "predicted_win_rate_pct": 39.97,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10325,9 +10293,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 20,
+    "rank": 19,
     "hero_name": "Thane",
-    "probability_pct": 1.71,
+    "probability_pct": 1.8,
     "predicted_win_rate_pct": 34.02,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10347,12 +10315,32 @@
      "Qi"
     ],
     "trigger_reason": "protect"
+   },
+   {
+    "rank": 20,
+    "hero_name": "Zip",
+    "probability_pct": 1.6,
+    "predicted_win_rate_pct": 36.93,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Support",
+    "synergy_edge_pct": 3.51,
+    "counter_edge_pct": -0.3,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Iron Body/Immune",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
    }
   ],
   "board_win_rate_pct": 37.87,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
-   "Max": "Roam",
    "Zata": "Mid"
   },
   "red_pick_lanes": {
@@ -10364,7 +10352,7 @@
    {
     "rank": 1,
     "hero_name": "Billow",
-    "probability_pct": 10.46,
+    "probability_pct": 9.02,
     "predicted_win_rate_pct": 34.36,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10386,7 +10374,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 20.85,
+    "probability_pct": 14.96,
     "predicted_win_rate_pct": 33.3,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10411,12 +10399,11 @@
    {
     "rank": 1,
     "hero_name": "Arduin",
-    "probability_pct": 6.51,
+    "probability_pct": 6.75,
     "predicted_win_rate_pct": 63.91,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 6.39,
@@ -10435,7 +10422,7 @@
    {
     "rank": 2,
     "hero_name": "Capheny",
-    "probability_pct": 15.65,
+    "probability_pct": 16.28,
     "predicted_win_rate_pct": 59.54,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10458,7 +10445,7 @@
    {
     "rank": 1,
     "hero_name": "Toro",
-    "probability_pct": 9.84,
+    "probability_pct": 10.5,
     "predicted_win_rate_pct": 35.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10484,7 +10471,7 @@
    {
     "rank": 1,
     "hero_name": "Wisp",
-    "probability_pct": 5.55,
+    "probability_pct": 6.45,
     "predicted_win_rate_pct": 34.68,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10506,7 +10493,7 @@
    {
     "rank": 2,
     "hero_name": "Enzo",
-    "probability_pct": 6.22,
+    "probability_pct": 7.14,
     "predicted_win_rate_pct": 35.1,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -10529,7 +10516,7 @@
    {
     "rank": 3,
     "hero_name": "Tel'Annas",
-    "probability_pct": 4.72,
+    "probability_pct": 5.56,
     "predicted_win_rate_pct": 36.88,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10552,7 +10539,7 @@
    {
     "rank": 4,
     "hero_name": "Elsu",
-    "probability_pct": 5.17,
+    "probability_pct": 6.01,
     "predicted_win_rate_pct": 35.57,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10573,7 +10560,7 @@
    {
     "rank": 5,
     "hero_name": "Capheny",
-    "probability_pct": 4.39,
+    "probability_pct": 5.11,
     "predicted_win_rate_pct": 34.45,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10600,13 +10587,14 @@
   "phase": 2,
   "missing_ally_lanes": [
    "Jungle (ป่า)",
-   "Dragon_Lane (แครี่)"
+   "Dragon_Lane (แครี่)",
+   "Roam (โรมมิ่ง)"
   ],
   "recommendations": [
    {
     "rank": 1,
     "hero_name": "Billow",
-    "probability_pct": 13.78,
+    "probability_pct": 11.93,
     "predicted_win_rate_pct": 37.15,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10629,7 +10617,7 @@
    {
     "rank": 2,
     "hero_name": "Zephys",
-    "probability_pct": 11.57,
+    "probability_pct": 10.01,
     "predicted_win_rate_pct": 35.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10650,7 +10638,7 @@
    {
     "rank": 3,
     "hero_name": "Wisp",
-    "probability_pct": 10.46,
+    "probability_pct": 9.05,
     "predicted_win_rate_pct": 36.01,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10671,7 +10659,7 @@
    {
     "rank": 4,
     "hero_name": "Capheny",
-    "probability_pct": 8.97,
+    "probability_pct": 7.76,
     "predicted_win_rate_pct": 36.05,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10691,7 +10679,7 @@
    {
     "rank": 5,
     "hero_name": "Stuart",
-    "probability_pct": 7.44,
+    "probability_pct": 6.44,
     "predicted_win_rate_pct": 37.43,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10713,7 +10701,7 @@
    {
     "rank": 6,
     "hero_name": "Valhein",
-    "probability_pct": 4.1,
+    "probability_pct": 3.55,
     "predicted_win_rate_pct": 37.42,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10735,7 +10723,7 @@
    {
     "rank": 7,
     "hero_name": "Keera",
-    "probability_pct": 3.5,
+    "probability_pct": 3.03,
     "predicted_win_rate_pct": 37.71,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10758,7 +10746,7 @@
    {
     "rank": 8,
     "hero_name": "Zuka",
-    "probability_pct": 3.01,
+    "probability_pct": 2.61,
     "predicted_win_rate_pct": 37.73,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10780,7 +10768,7 @@
    {
     "rank": 9,
     "hero_name": "Moren",
-    "probability_pct": 2.96,
+    "probability_pct": 2.56,
     "predicted_win_rate_pct": 41.1,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10802,7 +10790,7 @@
    {
     "rank": 10,
     "hero_name": "Tamyn",
-    "probability_pct": 2.96,
+    "probability_pct": 2.56,
     "predicted_win_rate_pct": 37.27,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10824,7 +10812,7 @@
    {
     "rank": 11,
     "hero_name": "Zanis",
-    "probability_pct": 2.84,
+    "probability_pct": 2.45,
     "predicted_win_rate_pct": 39.15,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10848,7 +10836,7 @@
    {
     "rank": 12,
     "hero_name": "Nakroth",
-    "probability_pct": 2.65,
+    "probability_pct": 2.3,
     "predicted_win_rate_pct": 37.45,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10870,7 +10858,7 @@
    {
     "rank": 13,
     "hero_name": "Violet",
-    "probability_pct": 2.63,
+    "probability_pct": 2.28,
     "predicted_win_rate_pct": 37.17,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10887,8 +10875,29 @@
    },
    {
     "rank": 14,
+    "hero_name": "TeeMee",
+    "probability_pct": 2.16,
+    "predicted_win_rate_pct": 37.5,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Support",
+    "synergy_edge_pct": 0.08,
+    "counter_edge_pct": 0.69,
+    "capabilities": [
+     "Hard CC",
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Flowborn (Marksman)"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 15,
     "hero_name": "Tel'Annas",
-    "probability_pct": 2.49,
+    "probability_pct": 2.15,
     "predicted_win_rate_pct": 38.61,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -10909,9 +10918,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 15,
+    "rank": 16,
     "hero_name": "Edras",
-    "probability_pct": 2.44,
+    "probability_pct": 2.12,
     "predicted_win_rate_pct": 36.08,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10932,9 +10941,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 16,
+    "rank": 17,
     "hero_name": "Astrid",
-    "probability_pct": 1.93,
+    "probability_pct": 1.67,
     "predicted_win_rate_pct": 35.04,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -10955,47 +10964,23 @@
     "trigger_reason": "combo"
    },
    {
-    "rank": 17,
-    "hero_name": "Elsu",
-    "probability_pct": 1.47,
-    "predicted_win_rate_pct": 35.83,
-    "primary_lane": "Dragon_Lane",
+    "rank": 18,
+    "hero_name": "Dolia",
+    "probability_pct": 1.64,
+    "predicted_win_rate_pct": 39.02,
+    "primary_lane": "Roam",
     "flex_lanes": [
-     "Dragon_Lane"
+     "Roam"
     ],
-    "primary_role": "Carry",
-    "synergy_edge_pct": -5.27,
-    "counter_edge_pct": -3.22,
+    "primary_role": "Support",
+    "synergy_edge_pct": 3.6,
+    "counter_edge_pct": 12.45,
     "capabilities": [
+     "Hard CC",
      "Mobility"
     ],
     "triggered_by": [
-     "Hayate",
-     "Lorion"
-    ],
-    "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 18,
-    "hero_name": "Bolt Baron",
-    "probability_pct": 1.23,
-    "predicted_win_rate_pct": 38.01,
-    "primary_lane": "Dragon_Lane",
-    "flex_lanes": [
-     "Dragon_Lane",
-     "DS_Lane",
-     "Jungle"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": -0.5,
-    "counter_edge_pct": 1.77,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Iron Body/Immune",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
+     "Airi",
      "Flowborn (Marksman)"
     ],
     "trigger_reason": "counter"
@@ -11003,13 +10988,11 @@
    {
     "rank": 19,
     "hero_name": "Dyadia",
-    "probability_pct": 0.93,
+    "probability_pct": 1.61,
     "predicted_win_rate_pct": 37.03,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -5.01,
@@ -11027,24 +11010,24 @@
    },
    {
     "rank": 20,
-    "hero_name": "Slimz",
-    "probability_pct": 0.9,
-    "predicted_win_rate_pct": 38.82,
-    "primary_lane": "Dragon_Lane",
+    "hero_name": "Taara",
+    "probability_pct": 1.47,
+    "predicted_win_rate_pct": 35.8,
+    "primary_lane": "DS_Lane",
     "flex_lanes": [
+     "DS_Lane",
+     "Jungle",
      "Dragon_Lane"
     ],
-    "primary_role": "Carry",
-    "synergy_edge_pct": 0.61,
-    "counter_edge_pct": 0.87,
+    "primary_role": "Tank",
+    "synergy_edge_pct": 0.13,
+    "counter_edge_pct": -4.32,
     "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "True Dmg"
+     "Mobility"
     ],
     "triggered_by": [
-     "Eland'orr",
-     "Marja"
+     "Tachi",
+     "Volkath"
     ],
     "trigger_reason": "ban_unlock"
    }
@@ -11052,7 +11035,6 @@
   "board_win_rate_pct": 40.56,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
-   "Max": "Roam",
    "Zata": "Mid"
   },
   "red_pick_lanes": {
@@ -11065,7 +11047,7 @@
    {
     "rank": 1,
     "hero_name": "Billow",
-    "probability_pct": 13.78,
+    "probability_pct": 11.93,
     "predicted_win_rate_pct": 37.15,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -11088,7 +11070,7 @@
    {
     "rank": 2,
     "hero_name": "Wisp",
-    "probability_pct": 23.38,
+    "probability_pct": 17.47,
     "predicted_win_rate_pct": 35.1,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -11111,7 +11093,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 10.5,
+    "probability_pct": 10.93,
     "predicted_win_rate_pct": 57.27,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11136,7 +11118,7 @@
    {
     "rank": 1,
     "hero_name": "Keera",
-    "probability_pct": 7.35,
+    "probability_pct": 6.0,
     "predicted_win_rate_pct": 37.71,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -11159,8 +11141,31 @@
    },
    {
     "rank": 2,
+    "hero_name": "Enzo",
+    "probability_pct": 4.79,
+    "predicted_win_rate_pct": 36.88,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam",
+     "Jungle"
+    ],
+    "primary_role": "Assassin",
+    "synergy_edge_pct": 4.49,
+    "counter_edge_pct": -2.09,
+    "capabilities": [
+     "Hard CC",
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Tachi",
+     "Lorion"
+    ],
+    "trigger_reason": "ban_unlock"
+   },
+   {
+    "rank": 3,
     "hero_name": "Wisp",
-    "probability_pct": 8.17,
+    "probability_pct": 6.78,
     "predicted_win_rate_pct": 36.01,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -11180,9 +11185,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 3,
+    "rank": 4,
     "hero_name": "Zephys",
-    "probability_pct": 8.32,
+    "probability_pct": 6.92,
     "predicted_win_rate_pct": 35.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -11202,9 +11207,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 4,
+    "rank": 5,
     "hero_name": "Tel'Annas",
-    "probability_pct": 5.34,
+    "probability_pct": 4.35,
     "predicted_win_rate_pct": 38.61,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -11223,29 +11228,6 @@
      "Sinestrea"
     ],
     "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 5,
-    "hero_name": "Stuart",
-    "probability_pct": 6.15,
-    "predicted_win_rate_pct": 37.43,
-    "primary_lane": "Dragon_Lane",
-    "flex_lanes": [
-     "Dragon_Lane"
-    ],
-    "primary_role": "Carry",
-    "synergy_edge_pct": 4.56,
-    "counter_edge_pct": -0.36,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Iron Body/Immune"
-    ],
-    "triggered_by": [
-     "Hayate",
-     "Tachi"
-    ],
-    "trigger_reason": "ban_unlock"
    }
   ]
  },
@@ -11261,7 +11243,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 14.93,
+    "probability_pct": 15.37,
     "predicted_win_rate_pct": 58.77,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11284,7 +11266,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 13.89,
+    "probability_pct": 14.29,
     "predicted_win_rate_pct": 67.51,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11308,7 +11290,7 @@
    {
     "rank": 3,
     "hero_name": "Cresht",
-    "probability_pct": 9.56,
+    "probability_pct": 9.84,
     "predicted_win_rate_pct": 64.02,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11332,7 +11314,7 @@
    {
     "rank": 4,
     "hero_name": "Toro",
-    "probability_pct": 8.55,
+    "probability_pct": 8.81,
     "predicted_win_rate_pct": 63.74,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11355,7 +11337,7 @@
    {
     "rank": 5,
     "hero_name": "TeeMee",
-    "probability_pct": 6.49,
+    "probability_pct": 6.68,
     "predicted_win_rate_pct": 62.18,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11374,7 +11356,7 @@
    {
     "rank": 6,
     "hero_name": "Krizzix",
-    "probability_pct": 6.07,
+    "probability_pct": 6.25,
     "predicted_win_rate_pct": 64.16,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11396,7 +11378,7 @@
    {
     "rank": 7,
     "hero_name": "Wiro",
-    "probability_pct": 5.93,
+    "probability_pct": 6.1,
     "predicted_win_rate_pct": 66.01,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11418,12 +11400,11 @@
    {
     "rank": 8,
     "hero_name": "Arduin",
-    "probability_pct": 4.27,
+    "probability_pct": 4.4,
     "predicted_win_rate_pct": 63.36,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 5.98,
@@ -11442,7 +11423,7 @@
    {
     "rank": 9,
     "hero_name": "Enzo",
-    "probability_pct": 4.08,
+    "probability_pct": 4.2,
     "predicted_win_rate_pct": 59.56,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11464,7 +11445,7 @@
    {
     "rank": 10,
     "hero_name": "Maloch",
-    "probability_pct": 4.06,
+    "probability_pct": 4.18,
     "predicted_win_rate_pct": 56.25,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11490,13 +11471,11 @@
    {
     "rank": 11,
     "hero_name": "Dyadia",
-    "probability_pct": 3.96,
+    "probability_pct": 4.07,
     "predicted_win_rate_pct": 64.34,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 3.66,
@@ -11514,7 +11493,7 @@
    {
     "rank": 12,
     "hero_name": "Baldum",
-    "probability_pct": 3.7,
+    "probability_pct": 3.8,
     "predicted_win_rate_pct": 63.61,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11536,7 +11515,7 @@
    {
     "rank": 13,
     "hero_name": "Xeniel",
-    "probability_pct": 2.0,
+    "probability_pct": 2.06,
     "predicted_win_rate_pct": 62.34,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11555,7 +11534,7 @@
    {
     "rank": 14,
     "hero_name": "Chaugnar",
-    "probability_pct": 1.88,
+    "probability_pct": 1.93,
     "predicted_win_rate_pct": 63.69,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11576,7 +11555,7 @@
    {
     "rank": 15,
     "hero_name": "Ming",
-    "probability_pct": 1.07,
+    "probability_pct": 1.1,
     "predicted_win_rate_pct": 62.94,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11597,8 +11576,32 @@
    },
    {
     "rank": 16,
+    "hero_name": "Mina",
+    "probability_pct": 0.83,
+    "predicted_win_rate_pct": 64.8,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane",
+     "Dragon_Lane",
+     "Roam"
+    ],
+    "primary_role": "Tank",
+    "synergy_edge_pct": 7.57,
+    "counter_edge_pct": -0.93,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg"
+    ],
+    "triggered_by": [
+     "Qi"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 17,
     "hero_name": "Roxie",
-    "probability_pct": 0.78,
+    "probability_pct": 0.8,
     "predicted_win_rate_pct": 62.64,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11621,32 +11624,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 17,
-    "hero_name": "Taara",
-    "probability_pct": 0.73,
-    "predicted_win_rate_pct": 63.66,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Jungle",
-     "Dragon_Lane",
-     "Roam"
-    ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": -0.35,
-    "counter_edge_pct": -1.54,
-    "capabilities": [
-     "Mobility"
-    ],
-    "triggered_by": [
-     "Stuart"
-    ],
-    "trigger_reason": "counter"
-   },
-   {
     "rank": 18,
     "hero_name": "Ormarr",
-    "probability_pct": 0.54,
+    "probability_pct": 0.56,
     "predicted_win_rate_pct": 62.32,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11664,38 +11644,37 @@
    },
    {
     "rank": 19,
-    "hero_name": "Aya",
+    "hero_name": "Veres",
     "probability_pct": 0.48,
-    "predicted_win_rate_pct": 62.23,
-    "primary_lane": "Mid",
+    "predicted_win_rate_pct": 64.33,
+    "primary_lane": "DS_Lane",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane",
+     "DS_Lane",
      "Roam"
     ],
-    "primary_role": "Support",
-    "synergy_edge_pct": -3.88,
-    "counter_edge_pct": 6.86,
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 3.38,
+    "counter_edge_pct": 5.71,
     "capabilities": [
+     "Hard CC",
      "Mobility",
-     "Iron Body/Immune",
+     "True Dmg",
      "Sustain/Shield"
     ],
     "triggered_by": [
-     "Zata",
-     "Dolia"
+     "Stuart",
+     "Zata"
     ],
     "trigger_reason": "counter"
    },
    {
     "rank": 20,
     "hero_name": "Zip",
-    "probability_pct": 0.44,
+    "probability_pct": 0.45,
     "predicted_win_rate_pct": 62.56,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -1.1,
@@ -11713,7 +11692,6 @@
   "board_win_rate_pct": 38.08,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
-   "Max": "Jungle",
    "Zata": "Mid",
    "Stuart": "Dragon_Lane",
    "Dolia": "Roam"
@@ -11729,7 +11707,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 14.93,
+    "probability_pct": 15.37,
     "predicted_win_rate_pct": 58.77,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11756,7 +11734,7 @@
    {
     "rank": 1,
     "hero_name": "Enzo",
-    "probability_pct": 10.89,
+    "probability_pct": 13.99,
     "predicted_win_rate_pct": 59.56,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11779,7 +11757,7 @@
    {
     "rank": 2,
     "hero_name": "Toro",
-    "probability_pct": 7.46,
+    "probability_pct": 9.08,
     "predicted_win_rate_pct": 63.74,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -11803,12 +11781,11 @@
    {
     "rank": 3,
     "hero_name": "Arduin",
-    "probability_pct": 5.9,
+    "probability_pct": 7.41,
     "predicted_win_rate_pct": 63.36,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 5.98,
@@ -11828,13 +11805,11 @@
    {
     "rank": 4,
     "hero_name": "Dyadia",
-    "probability_pct": 5.58,
+    "probability_pct": 7.01,
     "predicted_win_rate_pct": 64.34,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 3.66,
@@ -11853,7 +11828,7 @@
    {
     "rank": 5,
     "hero_name": "Y'bneth",
-    "probability_pct": 8.11,
+    "probability_pct": 9.48,
     "predicted_win_rate_pct": 67.51,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -12253,8 +12228,7 @@
     "predicted_win_rate_pct": 50.64,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -12635,8 +12609,7 @@
     "predicted_win_rate_pct": 50.49,
     "primary_lane": "Jungle",
     "flex_lanes": [
-     "Jungle",
-     "Roam"
+     "Jungle"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 0.0,
@@ -12678,8 +12651,7 @@
     "predicted_win_rate_pct": 49.16,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -12738,7 +12710,7 @@
    {
     "rank": 2,
     "hero_name": "Eland'orr",
-    "probability_pct": 37.11,
+    "probability_pct": 37.15,
     "predicted_win_rate_pct": 56.86,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -12813,8 +12785,7 @@
     "predicted_win_rate_pct": 54.51,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -13265,8 +13236,7 @@
     "predicted_win_rate_pct": 54.28,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -13394,7 +13364,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 39.35,
+    "probability_pct": 38.98,
     "predicted_win_rate_pct": 55.33,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13423,8 +13393,7 @@
     "predicted_win_rate_pct": 53.78,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -13443,7 +13412,7 @@
    {
     "rank": 2,
     "hero_name": "Astrid",
-    "probability_pct": 16.96,
+    "probability_pct": 16.98,
     "predicted_win_rate_pct": 56.73,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -13474,8 +13443,7 @@
     "predicted_win_rate_pct": 54.28,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -13565,8 +13533,7 @@
     "flex_lanes": [
      "DS_Lane",
      "Jungle",
-     "Dragon_Lane",
-     "Roam"
+     "Dragon_Lane"
     ],
     "primary_role": "Tank",
     "synergy_edge_pct": 0.0,
@@ -13588,6 +13555,7 @@
   "side": "red",
   "phase": 1,
   "missing_ally_lanes": [
+   "DS_Lane (ออฟเลน)",
    "Jungle (ป่า)",
    "Mid (เมจ)",
    "Dragon_Lane (แครี่)",
@@ -13597,7 +13565,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 26.32,
+    "probability_pct": 26.2,
     "predicted_win_rate_pct": 54.33,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13620,7 +13588,7 @@
    {
     "rank": 2,
     "hero_name": "Eland'orr",
-    "probability_pct": 22.79,
+    "probability_pct": 22.68,
     "predicted_win_rate_pct": 47.26,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -13639,7 +13607,7 @@
    {
     "rank": 3,
     "hero_name": "Violet",
-    "probability_pct": 8.33,
+    "probability_pct": 8.29,
     "predicted_win_rate_pct": 49.61,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -13659,7 +13627,7 @@
    {
     "rank": 4,
     "hero_name": "Wiro",
-    "probability_pct": 7.38,
+    "probability_pct": 7.35,
     "predicted_win_rate_pct": 47.87,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13681,7 +13649,7 @@
    {
     "rank": 5,
     "hero_name": "TeeMee",
-    "probability_pct": 6.28,
+    "probability_pct": 6.25,
     "predicted_win_rate_pct": 54.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13702,7 +13670,7 @@
    {
     "rank": 6,
     "hero_name": "Thane",
-    "probability_pct": 2.5,
+    "probability_pct": 2.49,
     "predicted_win_rate_pct": 47.68,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13723,7 +13691,7 @@
    {
     "rank": 7,
     "hero_name": "Toro",
-    "probability_pct": 2.37,
+    "probability_pct": 2.36,
     "predicted_win_rate_pct": 47.24,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13746,7 +13714,7 @@
    {
     "rank": 8,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 2.26,
+    "probability_pct": 2.25,
     "predicted_win_rate_pct": 51.47,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -13768,7 +13736,7 @@
    {
     "rank": 9,
     "hero_name": "Lorion",
-    "probability_pct": 2.26,
+    "probability_pct": 2.25,
     "predicted_win_rate_pct": 51.06,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -13810,7 +13778,7 @@
    {
     "rank": 11,
     "hero_name": "Valhein",
-    "probability_pct": 1.95,
+    "probability_pct": 1.94,
     "predicted_win_rate_pct": 54.54,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -13831,7 +13799,7 @@
    {
     "rank": 12,
     "hero_name": "Astrid",
-    "probability_pct": 1.55,
+    "probability_pct": 1.54,
     "predicted_win_rate_pct": 48.41,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -13855,7 +13823,7 @@
    {
     "rank": 13,
     "hero_name": "Enzo",
-    "probability_pct": 0.98,
+    "probability_pct": 0.97,
     "predicted_win_rate_pct": 52.46,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13875,7 +13843,7 @@
    {
     "rank": 14,
     "hero_name": "Baldum",
-    "probability_pct": 0.95,
+    "probability_pct": 0.94,
     "predicted_win_rate_pct": 46.78,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -13897,12 +13865,11 @@
    {
     "rank": 15,
     "hero_name": "Alice",
-    "probability_pct": 0.89,
+    "probability_pct": 0.88,
     "predicted_win_rate_pct": 53.74,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -10.27,
@@ -13920,12 +13887,11 @@
    {
     "rank": 16,
     "hero_name": "Annette",
-    "probability_pct": 0.78,
+    "probability_pct": 0.77,
     "predicted_win_rate_pct": 48.33,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 2.78,
@@ -14034,11 +14000,23 @@
   "red_pick_lanes": {
    "Ryoma": "DS_Lane"
   },
+  "blue_pick_flex_lanes": {
+   "Marja": [
+    "DS_Lane",
+    "Jungle"
+   ]
+  },
+  "red_pick_flex_lanes": {
+   "Ryoma": [
+    "DS_Lane",
+    "Jungle"
+   ]
+  },
   "blue_next_picks": [
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 11.42,
+    "probability_pct": 11.39,
     "predicted_win_rate_pct": 45.25,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14059,7 +14037,7 @@
    {
     "rank": 2,
     "hero_name": "Evita",
-    "probability_pct": 5.53,
+    "probability_pct": 5.32,
     "predicted_win_rate_pct": 45.71,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -14083,7 +14061,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 26.32,
+    "probability_pct": 26.2,
     "predicted_win_rate_pct": 54.33,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14106,7 +14084,7 @@
    {
     "rank": 2,
     "hero_name": "Eland'orr",
-    "probability_pct": 44.86,
+    "probability_pct": 44.39,
     "predicted_win_rate_pct": 50.39,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -14129,12 +14107,11 @@
    {
     "rank": 1,
     "hero_name": "Alice",
-    "probability_pct": 18.47,
+    "probability_pct": 16.67,
     "predicted_win_rate_pct": 47.09,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 3.01,
@@ -14151,20 +14128,20 @@
    },
    {
     "rank": 2,
-    "hero_name": "Edras",
-    "probability_pct": 4.91,
-    "predicted_win_rate_pct": 47.6,
-    "primary_lane": "Jungle",
+    "hero_name": "Qi",
+    "probability_pct": 4.67,
+    "predicted_win_rate_pct": 45.81,
+    "primary_lane": "DS_Lane",
     "flex_lanes": [
-     "Jungle",
-     "DS_Lane",
-     "Dragon_Lane"
+     "DS_Lane"
     ],
     "primary_role": "Fighter",
-    "synergy_edge_pct": -7.16,
-    "counter_edge_pct": -0.83,
+    "synergy_edge_pct": 3.87,
+    "counter_edge_pct": 2.14,
     "capabilities": [
-     "Mobility"
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
     ],
     "triggered_by": [
      "Marja"
@@ -14175,8 +14152,30 @@
   "red_next_bans": [
    {
     "rank": 1,
+    "hero_name": "Omen",
+    "probability_pct": 7.4,
+    "predicted_win_rate_pct": 48.41,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 0.04,
+    "counter_edge_pct": 0.22,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg"
+    ],
+    "triggered_by": [
+     "Ryoma"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 2,
     "hero_name": "Nakroth",
-    "probability_pct": 7.11,
+    "probability_pct": 6.59,
     "predicted_win_rate_pct": 48.49,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -14193,39 +14192,17 @@
      "Ryoma"
     ],
     "trigger_reason": "protect"
-   },
-   {
-    "rank": 2,
-    "hero_name": "Lorion",
-    "probability_pct": 6.57,
-    "predicted_win_rate_pct": 52.2,
-    "primary_lane": "Mid",
-    "flex_lanes": [
-     "Mid"
-    ],
-    "primary_role": "Mage",
-    "synergy_edge_pct": -6.35,
-    "counter_edge_pct": -0.79,
-    "capabilities": [
-     "Mobility",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Ryoma"
-    ],
-    "trigger_reason": "protect"
    }
   ],
   "ban_unlocked_heroes": [
    {
     "rank": 1,
     "hero_name": "Alice",
-    "probability_pct": 4.72,
+    "probability_pct": 4.45,
     "predicted_win_rate_pct": 53.74,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -10.27,
@@ -14244,7 +14221,7 @@
    {
     "rank": 2,
     "hero_name": "Yue",
-    "probability_pct": 4.38,
+    "probability_pct": 4.11,
     "predicted_win_rate_pct": 54.29,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -14265,7 +14242,7 @@
    {
     "rank": 3,
     "hero_name": "Edras",
-    "probability_pct": 4.06,
+    "probability_pct": 3.82,
     "predicted_win_rate_pct": 48.34,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -14288,7 +14265,7 @@
    {
     "rank": 4,
     "hero_name": "Violet",
-    "probability_pct": 6.09,
+    "probability_pct": 5.86,
     "predicted_win_rate_pct": 49.61,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -14308,24 +14285,24 @@
    },
    {
     "rank": 5,
-    "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 3.96,
-    "predicted_win_rate_pct": 51.47,
-    "primary_lane": "Dragon_Lane",
+    "hero_name": "Taara",
+    "probability_pct": 3.26,
+    "predicted_win_rate_pct": 48.43,
+    "primary_lane": "DS_Lane",
     "flex_lanes": [
+     "DS_Lane",
+     "Jungle",
      "Dragon_Lane"
     ],
-    "primary_role": "Carry",
-    "synergy_edge_pct": -2.22,
-    "counter_edge_pct": 4.66,
+    "primary_role": "Tank",
+    "synergy_edge_pct": 1.43,
+    "counter_edge_pct": 5.15,
     "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Sustain/Shield"
+     "Mobility"
     ],
     "triggered_by": [
-     "Tamyn",
-     "Dolia"
+     "Rouie",
+     "Tamyn"
     ],
     "trigger_reason": "ban_unlock"
    }
@@ -14345,7 +14322,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 9.95,
+    "probability_pct": 9.94,
     "predicted_win_rate_pct": 63.92,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14389,7 +14366,7 @@
    {
     "rank": 3,
     "hero_name": "Iggy",
-    "probability_pct": 5.96,
+    "probability_pct": 5.95,
     "predicted_win_rate_pct": 58.56,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -14522,8 +14499,7 @@
     "predicted_win_rate_pct": 60.68,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -10.33,
@@ -14563,7 +14539,7 @@
    {
     "rank": 11,
     "hero_name": "Wiro",
-    "probability_pct": 3.36,
+    "probability_pct": 3.35,
     "predicted_win_rate_pct": 52.52,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14672,8 +14648,7 @@
     "predicted_win_rate_pct": 60.26,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 8.39,
@@ -14794,7 +14769,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 22.2,
+    "probability_pct": 22.26,
     "predicted_win_rate_pct": 38.26,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14815,7 +14790,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 29.77,
+    "probability_pct": 29.39,
     "predicted_win_rate_pct": 38.17,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -14839,7 +14814,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 9.95,
+    "probability_pct": 9.94,
     "predicted_win_rate_pct": 63.92,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14885,7 +14860,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 10.85,
+    "probability_pct": 10.81,
     "predicted_win_rate_pct": 38.75,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14908,7 +14883,7 @@
    {
     "rank": 2,
     "hero_name": "Eland'orr",
-    "probability_pct": 7.2,
+    "probability_pct": 7.18,
     "predicted_win_rate_pct": 40.36,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -14931,7 +14906,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 14.67,
+    "probability_pct": 15.17,
     "predicted_win_rate_pct": 53.8,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -14952,7 +14927,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 13.24,
+    "probability_pct": 13.69,
     "predicted_win_rate_pct": 56.37,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -14981,8 +14956,7 @@
     "predicted_win_rate_pct": 60.68,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -10.33,
@@ -15102,7 +15076,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 20.32,
+    "probability_pct": 20.48,
     "predicted_win_rate_pct": 66.06,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15121,7 +15095,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 15.62,
+    "probability_pct": 15.74,
     "predicted_win_rate_pct": 64.11,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15142,7 +15116,7 @@
    {
     "rank": 3,
     "hero_name": "Hayate",
-    "probability_pct": 9.06,
+    "probability_pct": 9.13,
     "predicted_win_rate_pct": 66.58,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15164,7 +15138,7 @@
    {
     "rank": 4,
     "hero_name": "Stuart",
-    "probability_pct": 6.7,
+    "probability_pct": 6.76,
     "predicted_win_rate_pct": 61.73,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15187,7 +15161,7 @@
    {
     "rank": 5,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.46,
+    "probability_pct": 6.51,
     "predicted_win_rate_pct": 60.27,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15210,7 +15184,7 @@
    {
     "rank": 6,
     "hero_name": "Valhein",
-    "probability_pct": 4.5,
+    "probability_pct": 4.54,
     "predicted_win_rate_pct": 60.47,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15232,7 +15206,7 @@
    {
     "rank": 7,
     "hero_name": "Maloch",
-    "probability_pct": 4.29,
+    "probability_pct": 4.32,
     "predicted_win_rate_pct": 61.52,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15258,7 +15232,7 @@
    {
     "rank": 8,
     "hero_name": "TeeMee",
-    "probability_pct": 3.59,
+    "probability_pct": 3.62,
     "predicted_win_rate_pct": 66.06,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15279,7 +15253,7 @@
    {
     "rank": 9,
     "hero_name": "Toro",
-    "probability_pct": 3.34,
+    "probability_pct": 3.37,
     "predicted_win_rate_pct": 66.12,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15300,7 +15274,7 @@
    {
     "rank": 10,
     "hero_name": "Violet",
-    "probability_pct": 3.04,
+    "probability_pct": 3.06,
     "predicted_win_rate_pct": 66.7,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15320,7 +15294,7 @@
    {
     "rank": 11,
     "hero_name": "Baldum",
-    "probability_pct": 2.72,
+    "probability_pct": 2.75,
     "predicted_win_rate_pct": 66.31,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15341,7 +15315,7 @@
    {
     "rank": 12,
     "hero_name": "Cresht",
-    "probability_pct": 2.31,
+    "probability_pct": 2.33,
     "predicted_win_rate_pct": 61.79,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15364,7 +15338,7 @@
    {
     "rank": 13,
     "hero_name": "Enzo",
-    "probability_pct": 2.21,
+    "probability_pct": 2.22,
     "predicted_win_rate_pct": 59.77,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15386,7 +15360,7 @@
    {
     "rank": 14,
     "hero_name": "Thane",
-    "probability_pct": 2.16,
+    "probability_pct": 2.18,
     "predicted_win_rate_pct": 60.06,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15409,7 +15383,7 @@
    {
     "rank": 15,
     "hero_name": "Capheny",
-    "probability_pct": 1.68,
+    "probability_pct": 1.69,
     "predicted_win_rate_pct": 65.87,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15427,7 +15401,7 @@
    {
     "rank": 16,
     "hero_name": "Krizzix",
-    "probability_pct": 1.24,
+    "probability_pct": 1.25,
     "predicted_win_rate_pct": 65.7,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15447,7 +15421,7 @@
    {
     "rank": 17,
     "hero_name": "Wiro",
-    "probability_pct": 1.23,
+    "probability_pct": 1.24,
     "predicted_win_rate_pct": 67.16,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15469,7 +15443,7 @@
    {
     "rank": 18,
     "hero_name": "Chaugnar",
-    "probability_pct": 0.96,
+    "probability_pct": 0.97,
     "predicted_win_rate_pct": 65.16,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15487,8 +15461,31 @@
    },
    {
     "rank": 19,
+    "hero_name": "Edras",
+    "probability_pct": 0.73,
+    "predicted_win_rate_pct": 65.53,
+    "primary_lane": "Jungle",
+    "flex_lanes": [
+     "Jungle",
+     "DS_Lane",
+     "Dragon_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 5.82,
+    "counter_edge_pct": 2.83,
+    "capabilities": [
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Ryoma",
+     "Zuka"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 20,
     "hero_name": "Elsu",
-    "probability_pct": 0.72,
+    "probability_pct": 0.73,
     "predicted_win_rate_pct": 65.25,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15498,25 +15495,6 @@
     "synergy_edge_pct": -1.54,
     "counter_edge_pct": -2.09,
     "capabilities": [
-     "Mobility"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
-   },
-   {
-    "rank": 20,
-    "hero_name": "Wisp",
-    "probability_pct": 0.65,
-    "predicted_win_rate_pct": 66.25,
-    "primary_lane": "Dragon_Lane",
-    "flex_lanes": [
-     "Dragon_Lane"
-    ],
-    "primary_role": "Carry",
-    "synergy_edge_pct": 7.43,
-    "counter_edge_pct": -3.03,
-    "capabilities": [
-     "Hard CC",
      "Mobility"
     ],
     "triggered_by": [],
@@ -15538,7 +15516,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 13.45,
+    "probability_pct": 13.75,
     "predicted_win_rate_pct": 34.95,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15560,7 +15538,7 @@
    {
     "rank": 2,
     "hero_name": "Wiro",
-    "probability_pct": 16.43,
+    "probability_pct": 17.0,
     "predicted_win_rate_pct": 33.14,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15585,7 +15563,7 @@
    {
     "rank": 1,
     "hero_name": "Baldum",
-    "probability_pct": 7.79,
+    "probability_pct": 7.87,
     "predicted_win_rate_pct": 64.51,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15606,7 +15584,7 @@
    {
     "rank": 2,
     "hero_name": "Capheny",
-    "probability_pct": 15.08,
+    "probability_pct": 15.05,
     "predicted_win_rate_pct": 61.68,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15629,7 +15607,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 18.84,
+    "probability_pct": 19.16,
     "predicted_win_rate_pct": 35.21,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15650,7 +15628,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 15.23,
+    "probability_pct": 15.49,
     "predicted_win_rate_pct": 33.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15675,7 +15653,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 18.63,
+    "probability_pct": 18.96,
     "predicted_win_rate_pct": 66.06,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15696,7 +15674,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 14.32,
+    "probability_pct": 14.57,
     "predicted_win_rate_pct": 64.11,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15721,7 +15699,7 @@
    {
     "rank": 1,
     "hero_name": "Violet",
-    "probability_pct": 8.14,
+    "probability_pct": 8.49,
     "predicted_win_rate_pct": 66.7,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15742,7 +15720,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 8.56,
+    "probability_pct": 8.88,
     "predicted_win_rate_pct": 60.27,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15765,7 +15743,7 @@
    {
     "rank": 3,
     "hero_name": "Cresht",
-    "probability_pct": 6.45,
+    "probability_pct": 6.72,
     "predicted_win_rate_pct": 61.79,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15789,7 +15767,7 @@
    {
     "rank": 4,
     "hero_name": "Wiro",
-    "probability_pct": 4.57,
+    "probability_pct": 4.77,
     "predicted_win_rate_pct": 67.16,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15812,7 +15790,7 @@
    {
     "rank": 5,
     "hero_name": "Y'bneth",
-    "probability_pct": 8.59,
+    "probability_pct": 8.81,
     "predicted_win_rate_pct": 64.11,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15848,7 +15826,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 20.0,
+    "probability_pct": 20.35,
     "predicted_win_rate_pct": 34.77,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15869,7 +15847,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 18.1,
+    "probability_pct": 18.41,
     "predicted_win_rate_pct": 33.05,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15890,7 +15868,7 @@
    {
     "rank": 3,
     "hero_name": "TeeMee",
-    "probability_pct": 7.16,
+    "probability_pct": 7.28,
     "predicted_win_rate_pct": 32.82,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15911,7 +15889,7 @@
    {
     "rank": 4,
     "hero_name": "Maloch",
-    "probability_pct": 6.18,
+    "probability_pct": 6.29,
     "predicted_win_rate_pct": 33.67,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -15937,7 +15915,7 @@
    {
     "rank": 5,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 4.97,
+    "probability_pct": 5.06,
     "predicted_win_rate_pct": 32.84,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15959,7 +15937,7 @@
    {
     "rank": 6,
     "hero_name": "Hayate",
-    "probability_pct": 4.44,
+    "probability_pct": 4.52,
     "predicted_win_rate_pct": 33.07,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -15979,7 +15957,7 @@
    {
     "rank": 7,
     "hero_name": "Valhein",
-    "probability_pct": 4.13,
+    "probability_pct": 4.2,
     "predicted_win_rate_pct": 34.33,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16001,7 +15979,7 @@
    {
     "rank": 8,
     "hero_name": "Violet",
-    "probability_pct": 3.9,
+    "probability_pct": 3.96,
     "predicted_win_rate_pct": 34.04,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16021,7 +15999,7 @@
    {
     "rank": 9,
     "hero_name": "Baldum",
-    "probability_pct": 3.39,
+    "probability_pct": 3.44,
     "predicted_win_rate_pct": 35.2,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16042,7 +16020,7 @@
    {
     "rank": 10,
     "hero_name": "Stuart",
-    "probability_pct": 2.75,
+    "probability_pct": 2.79,
     "predicted_win_rate_pct": 32.95,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16062,7 +16040,7 @@
    {
     "rank": 11,
     "hero_name": "Thane",
-    "probability_pct": 2.56,
+    "probability_pct": 2.61,
     "predicted_win_rate_pct": 34.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16086,7 +16064,7 @@
    {
     "rank": 12,
     "hero_name": "Cresht",
-    "probability_pct": 2.05,
+    "probability_pct": 2.08,
     "predicted_win_rate_pct": 34.57,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16110,7 +16088,7 @@
    {
     "rank": 13,
     "hero_name": "Toro",
-    "probability_pct": 1.79,
+    "probability_pct": 1.82,
     "predicted_win_rate_pct": 32.59,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16133,7 +16111,7 @@
    {
     "rank": 14,
     "hero_name": "Enzo",
-    "probability_pct": 1.68,
+    "probability_pct": 1.71,
     "predicted_win_rate_pct": 34.17,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16155,7 +16133,7 @@
    {
     "rank": 15,
     "hero_name": "Capheny",
-    "probability_pct": 1.53,
+    "probability_pct": 1.56,
     "predicted_win_rate_pct": 34.68,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16176,7 +16154,7 @@
    {
     "rank": 16,
     "hero_name": "Chaugnar",
-    "probability_pct": 1.49,
+    "probability_pct": 1.52,
     "predicted_win_rate_pct": 37.72,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16198,7 +16176,7 @@
    {
     "rank": 17,
     "hero_name": "Krizzix",
-    "probability_pct": 1.23,
+    "probability_pct": 1.25,
     "predicted_win_rate_pct": 36.65,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16218,7 +16196,7 @@
    {
     "rank": 18,
     "hero_name": "Wisp",
-    "probability_pct": 0.94,
+    "probability_pct": 0.95,
     "predicted_win_rate_pct": 32.93,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16239,13 +16217,11 @@
    {
     "rank": 19,
     "hero_name": "Dyadia",
-    "probability_pct": 0.89,
+    "probability_pct": 0.91,
     "predicted_win_rate_pct": 34.78,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 2.08,
@@ -16262,25 +16238,24 @@
    },
    {
     "rank": 20,
-    "hero_name": "Taara",
-    "probability_pct": 0.83,
-    "predicted_win_rate_pct": 33.89,
-    "primary_lane": "DS_Lane",
+    "hero_name": "Edras",
+    "probability_pct": 0.9,
+    "predicted_win_rate_pct": 33.94,
+    "primary_lane": "Jungle",
     "flex_lanes": [
-     "DS_Lane",
      "Jungle",
-     "Dragon_Lane",
-     "Roam"
+     "DS_Lane",
+     "Dragon_Lane"
     ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": -4.33,
-    "counter_edge_pct": 0.86,
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -0.62,
+    "counter_edge_pct": -0.93,
     "capabilities": [
      "Mobility"
     ],
     "triggered_by": [
-     "Marja",
-     "Liliana"
+     "Astrid",
+     "Marja"
     ],
     "trigger_reason": "protect"
    }
@@ -16300,7 +16275,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 9.18,
+    "probability_pct": 9.45,
     "predicted_win_rate_pct": 30.64,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16321,7 +16296,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 21.49,
+    "probability_pct": 21.54,
     "predicted_win_rate_pct": 32.89,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16345,7 +16320,7 @@
    {
     "rank": 1,
     "hero_name": "Violet",
-    "probability_pct": 11.14,
+    "probability_pct": 11.36,
     "predicted_win_rate_pct": 65.98,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16366,7 +16341,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 18.66,
+    "probability_pct": 19.41,
     "predicted_win_rate_pct": 69.73,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16392,7 +16367,7 @@
    {
     "rank": 1,
     "hero_name": "Eland'orr",
-    "probability_pct": 18.79,
+    "probability_pct": 19.17,
     "predicted_win_rate_pct": 34.77,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16416,7 +16391,7 @@
    {
     "rank": 1,
     "hero_name": "Violet",
-    "probability_pct": 7.15,
+    "probability_pct": 7.95,
     "predicted_win_rate_pct": 34.04,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16437,7 +16412,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.35,
+    "probability_pct": 8.14,
     "predicted_win_rate_pct": 32.84,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16460,7 +16435,7 @@
    {
     "rank": 3,
     "hero_name": "Y'bneth",
-    "probability_pct": 10.03,
+    "probability_pct": 10.72,
     "predicted_win_rate_pct": 33.05,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16484,7 +16459,7 @@
    {
     "rank": 4,
     "hero_name": "Baldum",
-    "probability_pct": 5.38,
+    "probability_pct": 5.96,
     "predicted_win_rate_pct": 35.2,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16506,7 +16481,7 @@
    {
     "rank": 5,
     "hero_name": "Cresht",
-    "probability_pct": 4.42,
+    "probability_pct": 4.92,
     "predicted_win_rate_pct": 34.57,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16542,7 +16517,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 11.39,
+    "probability_pct": 11.63,
     "predicted_win_rate_pct": 33.48,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16564,7 +16539,7 @@
    {
     "rank": 2,
     "hero_name": "Thane",
-    "probability_pct": 9.33,
+    "probability_pct": 9.52,
     "predicted_win_rate_pct": 31.4,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16587,7 +16562,7 @@
    {
     "rank": 3,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.56,
+    "probability_pct": 6.69,
     "predicted_win_rate_pct": 32.82,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16610,7 +16585,7 @@
    {
     "rank": 4,
     "hero_name": "Y'bneth",
-    "probability_pct": 6.36,
+    "probability_pct": 6.49,
     "predicted_win_rate_pct": 36.53,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16633,7 +16608,7 @@
    {
     "rank": 5,
     "hero_name": "Stuart",
-    "probability_pct": 6.35,
+    "probability_pct": 6.48,
     "predicted_win_rate_pct": 36.28,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16656,7 +16631,7 @@
    {
     "rank": 6,
     "hero_name": "Maloch",
-    "probability_pct": 6.03,
+    "probability_pct": 6.15,
     "predicted_win_rate_pct": 33.95,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16682,7 +16657,7 @@
    {
     "rank": 7,
     "hero_name": "Baldum",
-    "probability_pct": 5.52,
+    "probability_pct": 5.63,
     "predicted_win_rate_pct": 36.63,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16703,7 +16678,7 @@
    {
     "rank": 8,
     "hero_name": "Cresht",
-    "probability_pct": 4.11,
+    "probability_pct": 4.19,
     "predicted_win_rate_pct": 33.25,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16726,7 +16701,7 @@
    {
     "rank": 9,
     "hero_name": "Eland'orr",
-    "probability_pct": 3.65,
+    "probability_pct": 3.72,
     "predicted_win_rate_pct": 31.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16748,7 +16723,7 @@
    {
     "rank": 10,
     "hero_name": "Violet",
-    "probability_pct": 3.62,
+    "probability_pct": 3.69,
     "predicted_win_rate_pct": 33.35,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16768,7 +16743,7 @@
    {
     "rank": 11,
     "hero_name": "TeeMee",
-    "probability_pct": 3.39,
+    "probability_pct": 3.46,
     "predicted_win_rate_pct": 34.87,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16790,7 +16765,7 @@
    {
     "rank": 12,
     "hero_name": "Toro",
-    "probability_pct": 2.84,
+    "probability_pct": 2.9,
     "predicted_win_rate_pct": 36.02,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16814,7 +16789,7 @@
    {
     "rank": 13,
     "hero_name": "Krizzix",
-    "probability_pct": 2.13,
+    "probability_pct": 2.17,
     "predicted_win_rate_pct": 37.83,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16836,7 +16811,7 @@
    {
     "rank": 14,
     "hero_name": "Wisp",
-    "probability_pct": 2.05,
+    "probability_pct": 2.09,
     "predicted_win_rate_pct": 34.62,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16857,7 +16832,7 @@
    {
     "rank": 15,
     "hero_name": "Fennik",
-    "probability_pct": 1.97,
+    "probability_pct": 2.01,
     "predicted_win_rate_pct": 32.86,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16879,7 +16854,7 @@
    {
     "rank": 16,
     "hero_name": "Chaugnar",
-    "probability_pct": 1.78,
+    "probability_pct": 1.81,
     "predicted_win_rate_pct": 37.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16901,13 +16876,11 @@
    {
     "rank": 17,
     "hero_name": "Dyadia",
-    "probability_pct": 1.6,
+    "probability_pct": 1.64,
     "predicted_win_rate_pct": 34.51,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 2.08,
@@ -16926,7 +16899,7 @@
    {
     "rank": 18,
     "hero_name": "Valhein",
-    "probability_pct": 1.55,
+    "probability_pct": 1.58,
     "predicted_win_rate_pct": 33.36,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -16947,7 +16920,7 @@
    {
     "rank": 19,
     "hero_name": "Xeniel",
-    "probability_pct": 1.33,
+    "probability_pct": 1.35,
     "predicted_win_rate_pct": 35.74,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -16966,14 +16939,13 @@
    {
     "rank": 20,
     "hero_name": "Taara",
-    "probability_pct": 1.32,
+    "probability_pct": 1.35,
     "predicted_win_rate_pct": 32.29,
     "primary_lane": "DS_Lane",
     "flex_lanes": [
      "DS_Lane",
      "Jungle",
-     "Dragon_Lane",
-     "Roam"
+     "Dragon_Lane"
     ],
     "primary_role": "Tank",
     "synergy_edge_pct": -4.33,
@@ -17003,7 +16975,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 11.39,
+    "probability_pct": 11.63,
     "predicted_win_rate_pct": 33.48,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -17025,7 +16997,7 @@
    {
     "rank": 2,
     "hero_name": "Thane",
-    "probability_pct": 19.45,
+    "probability_pct": 20.35,
     "predicted_win_rate_pct": 31.09,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17050,7 +17022,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 20.43,
+    "probability_pct": 21.09,
     "predicted_win_rate_pct": 67.73,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17078,7 +17050,7 @@
    {
     "rank": 1,
     "hero_name": "Violet",
-    "probability_pct": 6.62,
+    "probability_pct": 7.48,
     "predicted_win_rate_pct": 33.35,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -17099,7 +17071,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.39,
+    "probability_pct": 8.25,
     "predicted_win_rate_pct": 32.82,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -17122,7 +17094,7 @@
    {
     "rank": 3,
     "hero_name": "Y'bneth",
-    "probability_pct": 6.16,
+    "probability_pct": 6.84,
     "predicted_win_rate_pct": 36.53,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17146,7 +17118,7 @@
    {
     "rank": 4,
     "hero_name": "Baldum",
-    "probability_pct": 5.69,
+    "probability_pct": 6.33,
     "predicted_win_rate_pct": 36.63,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17168,7 +17140,7 @@
    {
     "rank": 5,
     "hero_name": "Cresht",
-    "probability_pct": 4.75,
+    "probability_pct": 5.31,
     "predicted_win_rate_pct": 33.25,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17203,7 +17175,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 31.06,
+    "probability_pct": 31.76,
     "predicted_win_rate_pct": 69.41,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17227,7 +17199,7 @@
    {
     "rank": 2,
     "hero_name": "Baldum",
-    "probability_pct": 14.96,
+    "probability_pct": 15.3,
     "predicted_win_rate_pct": 69.41,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17248,7 +17220,7 @@
    {
     "rank": 3,
     "hero_name": "TeeMee",
-    "probability_pct": 10.02,
+    "probability_pct": 10.25,
     "predicted_win_rate_pct": 69.74,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17269,7 +17241,7 @@
    {
     "rank": 4,
     "hero_name": "Thane",
-    "probability_pct": 8.74,
+    "probability_pct": 8.94,
     "predicted_win_rate_pct": 63.06,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17292,7 +17264,7 @@
    {
     "rank": 5,
     "hero_name": "Maloch",
-    "probability_pct": 6.82,
+    "probability_pct": 6.97,
     "predicted_win_rate_pct": 63.62,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17319,7 +17291,7 @@
    {
     "rank": 6,
     "hero_name": "Toro",
-    "probability_pct": 5.62,
+    "probability_pct": 5.74,
     "predicted_win_rate_pct": 66.1,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17342,7 +17314,7 @@
    {
     "rank": 7,
     "hero_name": "Krizzix",
-    "probability_pct": 5.21,
+    "probability_pct": 5.33,
     "predicted_win_rate_pct": 68.67,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17364,7 +17336,7 @@
    {
     "rank": 8,
     "hero_name": "Cresht",
-    "probability_pct": 4.13,
+    "probability_pct": 4.23,
     "predicted_win_rate_pct": 64.84,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17387,13 +17359,11 @@
    {
     "rank": 9,
     "hero_name": "Dyadia",
-    "probability_pct": 3.0,
+    "probability_pct": 3.07,
     "predicted_win_rate_pct": 67.93,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -8.46,
@@ -17412,7 +17382,7 @@
    {
     "rank": 10,
     "hero_name": "Enzo",
-    "probability_pct": 1.27,
+    "probability_pct": 1.3,
     "predicted_win_rate_pct": 65.12,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17433,37 +17403,12 @@
    },
    {
     "rank": 11,
-    "hero_name": "Taara",
-    "probability_pct": 1.01,
-    "predicted_win_rate_pct": 69.14,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Jungle",
-     "Dragon_Lane",
-     "Roam"
-    ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": -3.21,
-    "counter_edge_pct": 6.11,
-    "capabilities": [
-     "Mobility"
-    ],
-    "triggered_by": [
-     "Marja",
-     "Astrid"
-    ],
-    "trigger_reason": "counter"
-   },
-   {
-    "rank": 12,
     "hero_name": "Arduin",
-    "probability_pct": 0.87,
+    "probability_pct": 0.89,
     "predicted_win_rate_pct": 67.28,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": -2.48,
@@ -17480,9 +17425,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 13,
+    "rank": 12,
     "hero_name": "Xeniel",
-    "probability_pct": 0.81,
+    "probability_pct": 0.83,
     "predicted_win_rate_pct": 66.43,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17499,9 +17444,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 14,
+    "rank": 13,
     "hero_name": "Ming",
-    "probability_pct": 0.69,
+    "probability_pct": 0.7,
     "predicted_win_rate_pct": 67.67,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17521,9 +17466,9 @@
     "trigger_reason": "combo"
    },
    {
-    "rank": 15,
+    "rank": 14,
     "hero_name": "Roxie",
-    "probability_pct": 0.67,
+    "probability_pct": 0.68,
     "predicted_win_rate_pct": 67.34,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17545,14 +17490,13 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 16,
+    "rank": 15,
     "hero_name": "Mortos",
-    "probability_pct": 0.37,
+    "probability_pct": 0.38,
     "predicted_win_rate_pct": 66.69,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": -3.75,
@@ -17565,9 +17509,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 17,
+    "rank": 16,
     "hero_name": "Arum",
-    "probability_pct": 0.36,
+    "probability_pct": 0.37,
     "predicted_win_rate_pct": 67.2,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17584,34 +17528,9 @@
     "trigger_reason": null
    },
    {
-    "rank": 18,
-    "hero_name": "Annette",
-    "probability_pct": 0.36,
-    "predicted_win_rate_pct": 68.49,
-    "primary_lane": "Mid",
-    "flex_lanes": [
-     "Mid",
-     "Roam"
-    ],
-    "primary_role": "Support",
-    "synergy_edge_pct": 3.15,
-    "counter_edge_pct": -12.48,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Iron Body/Immune",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [
-     "Zuka",
-     "Ryoma"
-    ],
-    "trigger_reason": "combo"
-   },
-   {
-    "rank": 19,
+    "rank": 17,
     "hero_name": "Ormarr",
-    "probability_pct": 0.32,
+    "probability_pct": 0.33,
     "predicted_win_rate_pct": 66.49,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17628,9 +17547,33 @@
     "trigger_reason": null
    },
    {
-    "rank": 20,
+    "rank": 18,
+    "hero_name": "Veres",
+    "probability_pct": 0.3,
+    "predicted_win_rate_pct": 68.69,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane",
+     "Roam"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 0.55,
+    "counter_edge_pct": 4.44,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Liliana"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 19,
     "hero_name": "Omega",
-    "probability_pct": 0.26,
+    "probability_pct": 0.27,
     "predicted_win_rate_pct": 66.62,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17639,6 +17582,26 @@
     "primary_role": "Tank",
     "synergy_edge_pct": -1.06,
     "counter_edge_pct": -2.14,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 20,
+    "hero_name": "Grakk",
+    "probability_pct": 0.26,
+    "predicted_win_rate_pct": 67.14,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Tank",
+    "synergy_edge_pct": -3.13,
+    "counter_edge_pct": -2.56,
     "capabilities": [
      "Hard CC",
      "Mobility",
@@ -17667,7 +17630,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 31.06,
+    "probability_pct": 31.76,
     "predicted_win_rate_pct": 69.41,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17695,7 +17658,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 16.38,
+    "probability_pct": 19.57,
     "predicted_win_rate_pct": 69.41,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17719,7 +17682,7 @@
    {
     "rank": 2,
     "hero_name": "Baldum",
-    "probability_pct": 11.19,
+    "probability_pct": 14.11,
     "predicted_win_rate_pct": 69.41,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17741,7 +17704,7 @@
    {
     "rank": 3,
     "hero_name": "Cresht",
-    "probability_pct": 7.09,
+    "probability_pct": 9.58,
     "predicted_win_rate_pct": 64.84,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17765,7 +17728,7 @@
    {
     "rank": 4,
     "hero_name": "Maloch",
-    "probability_pct": 6.9,
+    "probability_pct": 8.98,
     "predicted_win_rate_pct": 63.62,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -17792,7 +17755,7 @@
    {
     "rank": 5,
     "hero_name": "Krizzix",
-    "probability_pct": 5.53,
+    "probability_pct": 7.24,
     "predicted_win_rate_pct": 68.67,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -18191,8 +18154,7 @@
     "predicted_win_rate_pct": 50.64,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": 0.0,
@@ -18612,8 +18574,7 @@
     "predicted_win_rate_pct": 49.7,
     "primary_lane": "Jungle",
     "flex_lanes": [
-     "Jungle",
-     "Roam"
+     "Jungle"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 0.0,
@@ -18678,7 +18639,7 @@
    {
     "rank": 2,
     "hero_name": "Rouie",
-    "probability_pct": 32.45,
+    "probability_pct": 31.66,
     "predicted_win_rate_pct": 59.58,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -18723,7 +18684,7 @@
    {
     "rank": 2,
     "hero_name": "Marja",
-    "probability_pct": 10.24,
+    "probability_pct": 10.31,
     "predicted_win_rate_pct": 50.5,
     "primary_lane": "DS_Lane",
     "flex_lanes": [
@@ -19349,7 +19310,7 @@
    {
     "rank": 2,
     "hero_name": "Sinestrea",
-    "probability_pct": 21.21,
+    "probability_pct": 21.22,
     "predicted_win_rate_pct": 59.79,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -19396,7 +19357,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 11.08,
+    "probability_pct": 11.07,
     "predicted_win_rate_pct": 50.72,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -19551,7 +19512,7 @@
    {
     "rank": 1,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 11.78,
+    "probability_pct": 11.74,
     "predicted_win_rate_pct": 52.67,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -19574,7 +19535,7 @@
    {
     "rank": 2,
     "hero_name": "Edras",
-    "probability_pct": 10.43,
+    "probability_pct": 10.4,
     "predicted_win_rate_pct": 61.15,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -19596,7 +19557,7 @@
    {
     "rank": 3,
     "hero_name": "Sinestrea",
-    "probability_pct": 9.31,
+    "probability_pct": 9.28,
     "predicted_win_rate_pct": 60.1,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -19619,7 +19580,7 @@
    {
     "rank": 4,
     "hero_name": "Tachi",
-    "probability_pct": 8.77,
+    "probability_pct": 8.74,
     "predicted_win_rate_pct": 54.07,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -19643,7 +19604,7 @@
    {
     "rank": 5,
     "hero_name": "Hayate",
-    "probability_pct": 8.35,
+    "probability_pct": 8.33,
     "predicted_win_rate_pct": 53.79,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -19665,7 +19626,7 @@
    {
     "rank": 6,
     "hero_name": "Thane",
-    "probability_pct": 6.56,
+    "probability_pct": 6.54,
     "predicted_win_rate_pct": 53.12,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -19688,7 +19649,7 @@
    {
     "rank": 7,
     "hero_name": "Fennik",
-    "probability_pct": 5.13,
+    "probability_pct": 5.11,
     "predicted_win_rate_pct": 59.14,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -19709,7 +19670,7 @@
    {
     "rank": 8,
     "hero_name": "Dolia",
-    "probability_pct": 3.16,
+    "probability_pct": 3.15,
     "predicted_win_rate_pct": 53.59,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -19730,7 +19691,7 @@
    {
     "rank": 9,
     "hero_name": "Zephys",
-    "probability_pct": 2.86,
+    "probability_pct": 2.85,
     "predicted_win_rate_pct": 54.57,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -19751,7 +19712,7 @@
    {
     "rank": 10,
     "hero_name": "Astrid",
-    "probability_pct": 1.99,
+    "probability_pct": 1.98,
     "predicted_win_rate_pct": 52.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -19775,7 +19736,7 @@
    {
     "rank": 11,
     "hero_name": "Wisp",
-    "probability_pct": 1.89,
+    "probability_pct": 1.88,
     "predicted_win_rate_pct": 58.43,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -19839,7 +19800,7 @@
    {
     "rank": 14,
     "hero_name": "Violet",
-    "probability_pct": 1.71,
+    "probability_pct": 1.7,
     "predicted_win_rate_pct": 54.2,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -19859,7 +19820,7 @@
    {
     "rank": 15,
     "hero_name": "Zata",
-    "probability_pct": 1.57,
+    "probability_pct": 1.56,
     "predicted_win_rate_pct": 55.41,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -19999,7 +19960,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 23.72,
+    "probability_pct": 23.63,
     "predicted_win_rate_pct": 43.93,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -20022,7 +19983,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 15.1,
+    "probability_pct": 15.01,
     "predicted_win_rate_pct": 41.06,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20046,7 +20007,7 @@
    {
     "rank": 1,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 11.78,
+    "probability_pct": 11.74,
     "predicted_win_rate_pct": 52.67,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20069,7 +20030,7 @@
    {
     "rank": 2,
     "hero_name": "Sinestrea",
-    "probability_pct": 11.37,
+    "probability_pct": 11.29,
     "predicted_win_rate_pct": 58.53,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20093,7 +20054,7 @@
    {
     "rank": 1,
     "hero_name": "Astrid",
-    "probability_pct": 7.36,
+    "probability_pct": 7.29,
     "predicted_win_rate_pct": 44.67,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20116,7 +20077,7 @@
    {
     "rank": 2,
     "hero_name": "Sinestrea",
-    "probability_pct": 5.59,
+    "probability_pct": 5.54,
     "predicted_win_rate_pct": 46.51,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20140,7 +20101,7 @@
    {
     "rank": 1,
     "hero_name": "Sinestrea",
-    "probability_pct": 7.33,
+    "probability_pct": 7.22,
     "predicted_win_rate_pct": 59.16,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20162,7 +20123,7 @@
    {
     "rank": 2,
     "hero_name": "Keera",
-    "probability_pct": 6.24,
+    "probability_pct": 6.16,
     "predicted_win_rate_pct": 53.86,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20187,7 +20148,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 7.43,
+    "probability_pct": 7.22,
     "predicted_win_rate_pct": 53.79,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20210,7 +20171,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.61,
+    "probability_pct": 7.43,
     "predicted_win_rate_pct": 52.67,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20233,7 +20194,7 @@
    {
     "rank": 3,
     "hero_name": "Astrid",
-    "probability_pct": 4.04,
+    "probability_pct": 3.9,
     "predicted_win_rate_pct": 52.19,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20257,7 +20218,7 @@
    {
     "rank": 4,
     "hero_name": "Rouie",
-    "probability_pct": 3.87,
+    "probability_pct": 3.74,
     "predicted_win_rate_pct": 60.74,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -20278,7 +20239,7 @@
    {
     "rank": 5,
     "hero_name": "Sinestrea",
-    "probability_pct": 5.77,
+    "probability_pct": 5.64,
     "predicted_win_rate_pct": 60.1,
     "primary_lane": "Jungle",
     "flex_lanes": [
@@ -20495,9 +20456,7 @@
     "predicted_win_rate_pct": 46.26,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -2.74,
@@ -20585,8 +20544,7 @@
     "predicted_win_rate_pct": 45.38,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane"
+     "Mid"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 0.8,
@@ -20654,8 +20612,7 @@
     "predicted_win_rate_pct": 51.76,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -4.37,
@@ -20718,14 +20675,35 @@
    },
    {
     "rank": 19,
+    "hero_name": "Edras",
+    "probability_pct": 1.3,
+    "predicted_win_rate_pct": 50.2,
+    "primary_lane": "Jungle",
+    "flex_lanes": [
+     "Jungle",
+     "DS_Lane",
+     "Dragon_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 3.51,
+    "counter_edge_pct": -0.78,
+    "capabilities": [
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Riktor",
+     "Tachi"
+    ],
+    "trigger_reason": "counter"
+   },
+   {
+    "rank": 20,
     "hero_name": "Aya",
     "probability_pct": 1.29,
     "predicted_win_rate_pct": 44.73,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Dragon_Lane",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -1.66,
@@ -20739,27 +20717,6 @@
      "Capheny"
     ],
     "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 20,
-    "hero_name": "Gildur",
-    "probability_pct": 1.23,
-    "predicted_win_rate_pct": 46.62,
-    "primary_lane": "Mid",
-    "flex_lanes": [
-     "Mid",
-     "Roam"
-    ],
-    "primary_role": "Mage",
-    "synergy_edge_pct": -1.69,
-    "counter_edge_pct": -1.55,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
    }
   ],
   "board_win_rate_pct": 49.08,
@@ -20776,7 +20733,7 @@
    {
     "rank": 1,
     "hero_name": "Thane",
-    "probability_pct": 41.87,
+    "probability_pct": 42.43,
     "predicted_win_rate_pct": 52.55,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -20799,7 +20756,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 45.42,
+    "probability_pct": 46.27,
     "predicted_win_rate_pct": 49.96,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20847,13 +20804,11 @@
    {
     "rank": 2,
     "hero_name": "Dyadia",
-    "probability_pct": 8.29,
+    "probability_pct": 8.42,
     "predicted_win_rate_pct": 44.59,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -2.54,
@@ -20873,7 +20828,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 8.85,
+    "probability_pct": 8.96,
     "predicted_win_rate_pct": 54.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -20896,7 +20851,7 @@
    {
     "rank": 2,
     "hero_name": "Toro",
-    "probability_pct": 6.64,
+    "probability_pct": 6.72,
     "predicted_win_rate_pct": 51.24,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -20921,7 +20876,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 12.72,
+    "probability_pct": 13.35,
     "predicted_win_rate_pct": 49.35,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -20944,7 +20899,7 @@
    {
     "rank": 2,
     "hero_name": "Valhein",
-    "probability_pct": 9.53,
+    "probability_pct": 10.0,
     "predicted_win_rate_pct": 44.04,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20967,7 +20922,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 9.57,
+    "probability_pct": 9.8,
     "predicted_win_rate_pct": 46.71,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -20990,7 +20945,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 7.21,
+    "probability_pct": 7.4,
     "predicted_win_rate_pct": 42.9,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21013,12 +20968,11 @@
    {
     "rank": 3,
     "hero_name": "Alice",
-    "probability_pct": 3.3,
+    "probability_pct": 3.41,
     "predicted_win_rate_pct": 44.47,
     "primary_lane": "Mid",
     "flex_lanes": [
-     "Mid",
-     "Roam"
+     "Mid"
     ],
     "primary_role": "Support",
     "synergy_edge_pct": -8.02,
@@ -21036,7 +20990,7 @@
    {
     "rank": 4,
     "hero_name": "Maloch",
-    "probability_pct": 3.55,
+    "probability_pct": 3.65,
     "predicted_win_rate_pct": 41.97,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21063,7 +21017,7 @@
    {
     "rank": 5,
     "hero_name": "Liliana",
-    "probability_pct": 3.44,
+    "probability_pct": 3.53,
     "predicted_win_rate_pct": 41.43,
     "primary_lane": "Mid",
     "flex_lanes": [
@@ -21098,7 +21052,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 13.63,
+    "probability_pct": 13.87,
     "predicted_win_rate_pct": 49.56,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21121,7 +21075,7 @@
    {
     "rank": 2,
     "hero_name": "Valhein",
-    "probability_pct": 12.35,
+    "probability_pct": 12.56,
     "predicted_win_rate_pct": 48.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21142,7 +21096,7 @@
    {
     "rank": 3,
     "hero_name": "Violet",
-    "probability_pct": 7.67,
+    "probability_pct": 7.81,
     "predicted_win_rate_pct": 50.16,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21160,7 +21114,7 @@
    {
     "rank": 4,
     "hero_name": "Toro",
-    "probability_pct": 7.52,
+    "probability_pct": 7.65,
     "predicted_win_rate_pct": 50.77,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21183,7 +21137,7 @@
    {
     "rank": 5,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.35,
+    "probability_pct": 6.46,
     "predicted_win_rate_pct": 43.93,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21205,7 +21159,7 @@
    {
     "rank": 6,
     "hero_name": "Hayate",
-    "probability_pct": 6.04,
+    "probability_pct": 6.14,
     "predicted_win_rate_pct": 49.49,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21227,7 +21181,7 @@
    {
     "rank": 7,
     "hero_name": "Enzo",
-    "probability_pct": 4.86,
+    "probability_pct": 4.95,
     "predicted_win_rate_pct": 44.65,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21247,7 +21201,7 @@
    {
     "rank": 8,
     "hero_name": "Stuart",
-    "probability_pct": 4.41,
+    "probability_pct": 4.49,
     "predicted_win_rate_pct": 46.05,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21269,7 +21223,7 @@
    {
     "rank": 9,
     "hero_name": "Baldum",
-    "probability_pct": 3.78,
+    "probability_pct": 3.85,
     "predicted_win_rate_pct": 49.12,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21291,7 +21245,7 @@
    {
     "rank": 10,
     "hero_name": "Thane",
-    "probability_pct": 3.53,
+    "probability_pct": 3.59,
     "predicted_win_rate_pct": 47.74,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21314,7 +21268,7 @@
    {
     "rank": 11,
     "hero_name": "Maloch",
-    "probability_pct": 3.24,
+    "probability_pct": 3.29,
     "predicted_win_rate_pct": 44.54,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21341,7 +21295,7 @@
    {
     "rank": 12,
     "hero_name": "TeeMee",
-    "probability_pct": 3.21,
+    "probability_pct": 3.26,
     "predicted_win_rate_pct": 49.61,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21362,7 +21316,7 @@
    {
     "rank": 13,
     "hero_name": "Dolia",
-    "probability_pct": 2.52,
+    "probability_pct": 2.56,
     "predicted_win_rate_pct": 48.42,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21383,7 +21337,7 @@
    {
     "rank": 14,
     "hero_name": "Wiro",
-    "probability_pct": 2.36,
+    "probability_pct": 2.4,
     "predicted_win_rate_pct": 49.32,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21405,7 +21359,7 @@
    {
     "rank": 15,
     "hero_name": "Chaugnar",
-    "probability_pct": 2.24,
+    "probability_pct": 2.27,
     "predicted_win_rate_pct": 48.76,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21425,8 +21379,31 @@
    },
    {
     "rank": 16,
+    "hero_name": "Edras",
+    "probability_pct": 1.7,
+    "predicted_win_rate_pct": 49.86,
+    "primary_lane": "Jungle",
+    "flex_lanes": [
+     "Jungle",
+     "DS_Lane",
+     "Dragon_Lane"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": -7.31,
+    "counter_edge_pct": -0.78,
+    "capabilities": [
+     "Mobility"
+    ],
+    "triggered_by": [
+     "Lorion",
+     "Airi"
+    ],
+    "trigger_reason": "protect"
+   },
+   {
+    "rank": 17,
     "hero_name": "Wisp",
-    "probability_pct": 1.44,
+    "probability_pct": 1.47,
     "predicted_win_rate_pct": 49.92,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21446,9 +21423,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 17,
+    "rank": 18,
     "hero_name": "Cresht",
-    "probability_pct": 1.11,
+    "probability_pct": 1.13,
     "predicted_win_rate_pct": 49.38,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21469,9 +21446,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 18,
+    "rank": 19,
     "hero_name": "Fennik",
-    "probability_pct": 1.05,
+    "probability_pct": 1.06,
     "predicted_win_rate_pct": 50.49,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21490,9 +21467,9 @@
     "trigger_reason": "protect"
    },
    {
-    "rank": 19,
+    "rank": 20,
     "hero_name": "Krizzix",
-    "probability_pct": 1.0,
+    "probability_pct": 1.01,
     "predicted_win_rate_pct": 49.31,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21508,29 +21485,6 @@
     ],
     "triggered_by": [],
     "trigger_reason": null
-   },
-   {
-    "rank": 20,
-    "hero_name": "Edras",
-    "probability_pct": 0.83,
-    "predicted_win_rate_pct": 49.86,
-    "primary_lane": "Jungle",
-    "flex_lanes": [
-     "Jungle",
-     "DS_Lane",
-     "Dragon_Lane"
-    ],
-    "primary_role": "Fighter",
-    "synergy_edge_pct": -7.31,
-    "counter_edge_pct": -0.78,
-    "capabilities": [
-     "Mobility"
-    ],
-    "triggered_by": [
-     "Lorion",
-     "Airi"
-    ],
-    "trigger_reason": "protect"
    }
   ],
   "board_win_rate_pct": 48.13,
@@ -21548,7 +21502,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 14.09,
+    "probability_pct": 14.66,
     "predicted_win_rate_pct": 51.1,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21570,7 +21524,7 @@
    {
     "rank": 2,
     "hero_name": "Thane",
-    "probability_pct": 19.06,
+    "probability_pct": 20.03,
     "predicted_win_rate_pct": 49.29,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21596,13 +21550,11 @@
    {
     "rank": 1,
     "hero_name": "Dyadia",
-    "probability_pct": 12.69,
+    "probability_pct": 12.84,
     "predicted_win_rate_pct": 48.42,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -5.31,
@@ -21620,7 +21572,7 @@
    {
     "rank": 2,
     "hero_name": "Stuart",
-    "probability_pct": 17.68,
+    "probability_pct": 17.57,
     "predicted_win_rate_pct": 41.01,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21644,7 +21596,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 12.18,
+    "probability_pct": 12.57,
     "predicted_win_rate_pct": 50.53,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21667,7 +21619,7 @@
    {
     "rank": 2,
     "hero_name": "Maloch",
-    "probability_pct": 10.98,
+    "probability_pct": 11.33,
     "predicted_win_rate_pct": 50.19,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21695,7 +21647,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 12.62,
+    "probability_pct": 13.14,
     "predicted_win_rate_pct": 49.56,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21718,7 +21670,7 @@
    {
     "rank": 2,
     "hero_name": "Valhein",
-    "probability_pct": 11.48,
+    "probability_pct": 11.96,
     "predicted_win_rate_pct": 48.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21741,7 +21693,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 11.1,
+    "probability_pct": 12.36,
     "predicted_win_rate_pct": 49.49,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21764,7 +21716,7 @@
    {
     "rank": 2,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 9.58,
+    "probability_pct": 10.63,
     "predicted_win_rate_pct": 43.93,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21787,7 +21739,7 @@
    {
     "rank": 3,
     "hero_name": "Maloch",
-    "probability_pct": 5.12,
+    "probability_pct": 5.68,
     "predicted_win_rate_pct": 44.54,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21814,7 +21766,7 @@
    {
     "rank": 4,
     "hero_name": "Elsu",
-    "probability_pct": 3.38,
+    "probability_pct": 3.8,
     "predicted_win_rate_pct": 49.69,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21835,12 +21787,11 @@
    {
     "rank": 5,
     "hero_name": "Arduin",
-    "probability_pct": 3.19,
+    "probability_pct": 3.59,
     "predicted_win_rate_pct": 48.58,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 9.95,
@@ -21872,7 +21823,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 13.24,
+    "probability_pct": 13.43,
     "predicted_win_rate_pct": 57.69,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21895,7 +21846,7 @@
    {
     "rank": 2,
     "hero_name": "Maloch",
-    "probability_pct": 11.4,
+    "probability_pct": 11.56,
     "predicted_win_rate_pct": 51.87,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21921,7 +21872,7 @@
    {
     "rank": 3,
     "hero_name": "Hayate",
-    "probability_pct": 8.61,
+    "probability_pct": 8.74,
     "predicted_win_rate_pct": 51.35,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21944,7 +21895,7 @@
    {
     "rank": 4,
     "hero_name": "TeeMee",
-    "probability_pct": 7.66,
+    "probability_pct": 7.77,
     "predicted_win_rate_pct": 54.66,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -21965,7 +21916,7 @@
    {
     "rank": 5,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 6.79,
+    "probability_pct": 6.89,
     "predicted_win_rate_pct": 52.87,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -21988,7 +21939,7 @@
    {
     "rank": 6,
     "hero_name": "Valhein",
-    "probability_pct": 6.68,
+    "probability_pct": 6.78,
     "predicted_win_rate_pct": 49.71,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22007,7 +21958,7 @@
    {
     "rank": 7,
     "hero_name": "Stuart",
-    "probability_pct": 4.8,
+    "probability_pct": 4.86,
     "predicted_win_rate_pct": 51.78,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22027,7 +21978,7 @@
    {
     "rank": 8,
     "hero_name": "Violet",
-    "probability_pct": 4.63,
+    "probability_pct": 4.7,
     "predicted_win_rate_pct": 53.31,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22048,7 +21999,7 @@
    {
     "rank": 9,
     "hero_name": "Toro",
-    "probability_pct": 4.56,
+    "probability_pct": 4.63,
     "predicted_win_rate_pct": 52.52,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22069,7 +22020,7 @@
    {
     "rank": 10,
     "hero_name": "Dolia",
-    "probability_pct": 3.56,
+    "probability_pct": 3.61,
     "predicted_win_rate_pct": 51.72,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22090,7 +22041,7 @@
    {
     "rank": 11,
     "hero_name": "Enzo",
-    "probability_pct": 2.45,
+    "probability_pct": 2.49,
     "predicted_win_rate_pct": 52.62,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22110,7 +22061,7 @@
    {
     "rank": 12,
     "hero_name": "Wisp",
-    "probability_pct": 2.36,
+    "probability_pct": 2.4,
     "predicted_win_rate_pct": 51.06,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22132,7 +22083,7 @@
    {
     "rank": 13,
     "hero_name": "Thane",
-    "probability_pct": 2.29,
+    "probability_pct": 2.32,
     "predicted_win_rate_pct": 50.92,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22153,7 +22104,7 @@
    {
     "rank": 14,
     "hero_name": "Wiro",
-    "probability_pct": 1.58,
+    "probability_pct": 1.61,
     "predicted_win_rate_pct": 54.57,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22173,13 +22124,11 @@
    {
     "rank": 15,
     "hero_name": "Dyadia",
-    "probability_pct": 1.38,
+    "probability_pct": 1.4,
     "predicted_win_rate_pct": 53.28,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": 2.94,
@@ -22197,7 +22146,7 @@
    {
     "rank": 16,
     "hero_name": "Krizzix",
-    "probability_pct": 1.38,
+    "probability_pct": 1.4,
     "predicted_win_rate_pct": 56.55,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22219,7 +22168,7 @@
    {
     "rank": 17,
     "hero_name": "Baldum",
-    "probability_pct": 1.32,
+    "probability_pct": 1.34,
     "predicted_win_rate_pct": 56.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22240,7 +22189,7 @@
    {
     "rank": 18,
     "hero_name": "Cresht",
-    "probability_pct": 1.12,
+    "probability_pct": 1.13,
     "predicted_win_rate_pct": 51.58,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22261,7 +22210,7 @@
    {
     "rank": 19,
     "hero_name": "Elsu",
-    "probability_pct": 1.03,
+    "probability_pct": 1.04,
     "predicted_win_rate_pct": 52.65,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22279,7 +22228,7 @@
    {
     "rank": 20,
     "hero_name": "Chaugnar",
-    "probability_pct": 0.94,
+    "probability_pct": 0.95,
     "predicted_win_rate_pct": 56.48,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22313,7 +22262,7 @@
    {
     "rank": 1,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 10.16,
+    "probability_pct": 10.46,
     "predicted_win_rate_pct": 52.11,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22336,7 +22285,7 @@
    {
     "rank": 2,
     "hero_name": "Thane",
-    "probability_pct": 14.4,
+    "probability_pct": 15.41,
     "predicted_win_rate_pct": 52.35,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22362,7 +22311,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 15.53,
+    "probability_pct": 15.75,
     "predicted_win_rate_pct": 48.48,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22384,7 +22333,7 @@
    {
     "rank": 2,
     "hero_name": "TeeMee",
-    "probability_pct": 17.76,
+    "probability_pct": 18.16,
     "predicted_win_rate_pct": 45.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22407,7 +22356,7 @@
    {
     "rank": 1,
     "hero_name": "Y'bneth",
-    "probability_pct": 12.71,
+    "probability_pct": 12.93,
     "predicted_win_rate_pct": 57.69,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22433,7 +22382,7 @@
    {
     "rank": 1,
     "hero_name": "Flowborn (Marksman)",
-    "probability_pct": 8.34,
+    "probability_pct": 9.32,
     "predicted_win_rate_pct": 52.87,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22456,7 +22405,7 @@
    {
     "rank": 2,
     "hero_name": "Hayate",
-    "probability_pct": 7.55,
+    "probability_pct": 8.34,
     "predicted_win_rate_pct": 51.35,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22479,7 +22428,7 @@
    {
     "rank": 3,
     "hero_name": "Violet",
-    "probability_pct": 4.64,
+    "probability_pct": 5.15,
     "predicted_win_rate_pct": 53.31,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22500,7 +22449,7 @@
    {
     "rank": 4,
     "hero_name": "Maloch",
-    "probability_pct": 6.65,
+    "probability_pct": 7.18,
     "predicted_win_rate_pct": 51.87,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22527,7 +22476,7 @@
    {
     "rank": 5,
     "hero_name": "Wiro",
-    "probability_pct": 3.07,
+    "probability_pct": 3.47,
     "predicted_win_rate_pct": 54.57,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22562,7 +22511,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 37.37,
+    "probability_pct": 37.83,
     "predicted_win_rate_pct": 52.9,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22584,7 +22533,7 @@
    {
     "rank": 2,
     "hero_name": "Wisp",
-    "probability_pct": 7.42,
+    "probability_pct": 7.52,
     "predicted_win_rate_pct": 52.23,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22606,7 +22555,7 @@
    {
     "rank": 3,
     "hero_name": "Thane",
-    "probability_pct": 6.48,
+    "probability_pct": 6.56,
     "predicted_win_rate_pct": 53.33,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22630,7 +22579,7 @@
    {
     "rank": 4,
     "hero_name": "Stuart",
-    "probability_pct": 5.86,
+    "probability_pct": 5.93,
     "predicted_win_rate_pct": 51.27,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22653,7 +22602,7 @@
    {
     "rank": 5,
     "hero_name": "Violet",
-    "probability_pct": 5.31,
+    "probability_pct": 5.38,
     "predicted_win_rate_pct": 49.62,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22673,7 +22622,7 @@
    {
     "rank": 6,
     "hero_name": "Fennik",
-    "probability_pct": 4.53,
+    "probability_pct": 4.59,
     "predicted_win_rate_pct": 51.64,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22695,7 +22644,7 @@
    {
     "rank": 7,
     "hero_name": "Cresht",
-    "probability_pct": 2.79,
+    "probability_pct": 2.83,
     "predicted_win_rate_pct": 53.42,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22719,7 +22668,7 @@
    {
     "rank": 8,
     "hero_name": "Valhein",
-    "probability_pct": 2.49,
+    "probability_pct": 2.52,
     "predicted_win_rate_pct": 56.15,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22741,7 +22690,7 @@
    {
     "rank": 9,
     "hero_name": "Elsu",
-    "probability_pct": 2.26,
+    "probability_pct": 2.29,
     "predicted_win_rate_pct": 52.6,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22761,7 +22710,7 @@
    {
     "rank": 10,
     "hero_name": "TeeMee",
-    "probability_pct": 2.17,
+    "probability_pct": 2.2,
     "predicted_win_rate_pct": 53.2,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22782,7 +22731,7 @@
    {
     "rank": 11,
     "hero_name": "Wiro",
-    "probability_pct": 1.9,
+    "probability_pct": 1.92,
     "predicted_win_rate_pct": 56.29,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22805,7 +22754,7 @@
    {
     "rank": 12,
     "hero_name": "Toro",
-    "probability_pct": 1.89,
+    "probability_pct": 1.92,
     "predicted_win_rate_pct": 50.42,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22828,7 +22777,7 @@
    {
     "rank": 13,
     "hero_name": "Y'bneth",
-    "probability_pct": 1.62,
+    "probability_pct": 1.64,
     "predicted_win_rate_pct": 56.23,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22852,7 +22801,7 @@
    {
     "rank": 14,
     "hero_name": "Enzo",
-    "probability_pct": 1.32,
+    "probability_pct": 1.34,
     "predicted_win_rate_pct": 51.86,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22875,7 +22824,7 @@
    {
     "rank": 15,
     "hero_name": "Tel'Annas",
-    "probability_pct": 1.26,
+    "probability_pct": 1.28,
     "predicted_win_rate_pct": 53.22,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22898,12 +22847,11 @@
    {
     "rank": 16,
     "hero_name": "Arduin",
-    "probability_pct": 1.25,
+    "probability_pct": 1.26,
     "predicted_win_rate_pct": 55.41,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 1.25,
@@ -22923,7 +22871,7 @@
    {
     "rank": 17,
     "hero_name": "Maloch",
-    "probability_pct": 1.23,
+    "probability_pct": 1.24,
     "predicted_win_rate_pct": 53.43,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22950,7 +22898,7 @@
    {
     "rank": 18,
     "hero_name": "Dolia",
-    "probability_pct": 1.2,
+    "probability_pct": 1.21,
     "predicted_win_rate_pct": 51.7,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -22972,7 +22920,7 @@
    {
     "rank": 19,
     "hero_name": "Moren",
-    "probability_pct": 0.87,
+    "probability_pct": 0.88,
     "predicted_win_rate_pct": 55.67,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -22994,7 +22942,7 @@
    {
     "rank": 20,
     "hero_name": "Chaugnar",
-    "probability_pct": 0.83,
+    "probability_pct": 0.84,
     "predicted_win_rate_pct": 57.15,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23030,7 +22978,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 37.37,
+    "probability_pct": 37.83,
     "predicted_win_rate_pct": 52.9,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -23052,7 +23000,7 @@
    {
     "rank": 2,
     "hero_name": "Thane",
-    "probability_pct": 23.39,
+    "probability_pct": 24.56,
     "predicted_win_rate_pct": 51.96,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23078,7 +23026,7 @@
    {
     "rank": 1,
     "hero_name": "TeeMee",
-    "probability_pct": 18.79,
+    "probability_pct": 19.16,
     "predicted_win_rate_pct": 47.65,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23103,7 +23051,7 @@
    {
     "rank": 1,
     "hero_name": "Hayate",
-    "probability_pct": 16.38,
+    "probability_pct": 17.32,
     "predicted_win_rate_pct": 52.9,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -23126,7 +23074,7 @@
    {
     "rank": 2,
     "hero_name": "Wisp",
-    "probability_pct": 5.64,
+    "probability_pct": 6.2,
     "predicted_win_rate_pct": 52.23,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -23148,7 +23096,7 @@
    {
     "rank": 3,
     "hero_name": "Violet",
-    "probability_pct": 4.97,
+    "probability_pct": 5.52,
     "predicted_win_rate_pct": 49.62,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -23169,7 +23117,7 @@
    {
     "rank": 4,
     "hero_name": "Maloch",
-    "probability_pct": 3.72,
+    "probability_pct": 4.25,
     "predicted_win_rate_pct": 53.43,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23196,7 +23144,7 @@
    {
     "rank": 5,
     "hero_name": "Fennik",
-    "probability_pct": 4.45,
+    "probability_pct": 4.95,
     "predicted_win_rate_pct": 51.64,
     "primary_lane": "Dragon_Lane",
     "flex_lanes": [
@@ -23229,7 +23177,7 @@
    {
     "rank": 1,
     "hero_name": "TeeMee",
-    "probability_pct": 26.67,
+    "probability_pct": 27.08,
     "predicted_win_rate_pct": 49.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23250,7 +23198,7 @@
    {
     "rank": 2,
     "hero_name": "Y'bneth",
-    "probability_pct": 18.28,
+    "probability_pct": 18.57,
     "predicted_win_rate_pct": 51.18,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23274,7 +23222,7 @@
    {
     "rank": 3,
     "hero_name": "Wiro",
-    "probability_pct": 7.62,
+    "probability_pct": 7.74,
     "predicted_win_rate_pct": 51.17,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23297,7 +23245,7 @@
    {
     "rank": 4,
     "hero_name": "Baldum",
-    "probability_pct": 7.37,
+    "probability_pct": 7.49,
     "predicted_win_rate_pct": 53.05,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23319,13 +23267,11 @@
    {
     "rank": 5,
     "hero_name": "Dyadia",
-    "probability_pct": 7.34,
+    "probability_pct": 7.45,
     "predicted_win_rate_pct": 48.77,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Mid",
-     "Dragon_Lane"
+     "Roam"
     ],
     "primary_role": "Mage",
     "synergy_edge_pct": -4.46,
@@ -23343,7 +23289,7 @@
    {
     "rank": 6,
     "hero_name": "Cresht",
-    "probability_pct": 6.87,
+    "probability_pct": 6.98,
     "predicted_win_rate_pct": 48.16,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23366,7 +23312,7 @@
    {
     "rank": 7,
     "hero_name": "Toro",
-    "probability_pct": 5.74,
+    "probability_pct": 5.83,
     "predicted_win_rate_pct": 46.07,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23389,7 +23335,7 @@
    {
     "rank": 8,
     "hero_name": "Maloch",
-    "probability_pct": 4.3,
+    "probability_pct": 4.37,
     "predicted_win_rate_pct": 42.14,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23415,7 +23361,7 @@
    {
     "rank": 9,
     "hero_name": "Krizzix",
-    "probability_pct": 2.96,
+    "probability_pct": 3.01,
     "predicted_win_rate_pct": 49.69,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23437,7 +23383,7 @@
    {
     "rank": 10,
     "hero_name": "Enzo",
-    "probability_pct": 2.24,
+    "probability_pct": 2.27,
     "predicted_win_rate_pct": 43.0,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23459,7 +23405,7 @@
    {
     "rank": 11,
     "hero_name": "Xeniel",
-    "probability_pct": 1.54,
+    "probability_pct": 1.56,
     "predicted_win_rate_pct": 47.15,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23478,12 +23424,11 @@
    {
     "rank": 12,
     "hero_name": "Arduin",
-    "probability_pct": 1.39,
+    "probability_pct": 1.41,
     "predicted_win_rate_pct": 50.08,
     "primary_lane": "Roam",
     "flex_lanes": [
-     "Roam",
-     "Jungle"
+     "Roam"
     ],
     "primary_role": "Fighter",
     "synergy_edge_pct": 9.53,
@@ -23502,7 +23447,7 @@
    {
     "rank": 13,
     "hero_name": "Ming",
-    "probability_pct": 0.81,
+    "probability_pct": 0.83,
     "predicted_win_rate_pct": 48.22,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23523,32 +23468,8 @@
    },
    {
     "rank": 14,
-    "hero_name": "Taara",
-    "probability_pct": 0.68,
-    "predicted_win_rate_pct": 47.79,
-    "primary_lane": "DS_Lane",
-    "flex_lanes": [
-     "DS_Lane",
-     "Jungle",
-     "Dragon_Lane",
-     "Roam"
-    ],
-    "primary_role": "Tank",
-    "synergy_edge_pct": -3.53,
-    "counter_edge_pct": -5.91,
-    "capabilities": [
-     "Mobility"
-    ],
-    "triggered_by": [
-     "Tamyn",
-     "Capheny"
-    ],
-    "trigger_reason": "ban_unlock"
-   },
-   {
-    "rank": 15,
     "hero_name": "Chaugnar",
-    "probability_pct": 0.62,
+    "probability_pct": 0.63,
     "predicted_win_rate_pct": 48.97,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23567,9 +23488,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 16,
+    "rank": 15,
     "hero_name": "Roxie",
-    "probability_pct": 0.62,
+    "probability_pct": 0.63,
     "predicted_win_rate_pct": 47.51,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23591,9 +23512,9 @@
     "trigger_reason": "ban_unlock"
    },
    {
-    "rank": 17,
+    "rank": 16,
     "hero_name": "Dolia",
-    "probability_pct": 0.54,
+    "probability_pct": 0.55,
     "predicted_win_rate_pct": 47.06,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23612,9 +23533,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 18,
+    "rank": 17,
     "hero_name": "Omega",
-    "probability_pct": 0.51,
+    "probability_pct": 0.52,
     "predicted_win_rate_pct": 47.51,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23634,31 +23555,9 @@
     "trigger_reason": "counter"
    },
    {
-    "rank": 19,
-    "hero_name": "Zip",
-    "probability_pct": 0.35,
-    "predicted_win_rate_pct": 47.79,
-    "primary_lane": "Roam",
-    "flex_lanes": [
-     "Roam",
-     "Jungle"
-    ],
-    "primary_role": "Support",
-    "synergy_edge_pct": -1.34,
-    "counter_edge_pct": -1.12,
-    "capabilities": [
-     "Hard CC",
-     "Mobility",
-     "Iron Body/Immune",
-     "Sustain/Shield"
-    ],
-    "triggered_by": [],
-    "trigger_reason": null
-   },
-   {
-    "rank": 20,
+    "rank": 18,
     "hero_name": "Mina",
-    "probability_pct": 0.25,
+    "probability_pct": 0.51,
     "predicted_win_rate_pct": 47.72,
     "primary_lane": "DS_Lane",
     "flex_lanes": [
@@ -23678,6 +23577,52 @@
      "Rouie"
     ],
     "trigger_reason": "counter"
+   },
+   {
+    "rank": 19,
+    "hero_name": "Zip",
+    "probability_pct": 0.35,
+    "predicted_win_rate_pct": 47.79,
+    "primary_lane": "Roam",
+    "flex_lanes": [
+     "Roam"
+    ],
+    "primary_role": "Support",
+    "synergy_edge_pct": -1.34,
+    "counter_edge_pct": -1.12,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "Iron Body/Immune",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [],
+    "trigger_reason": null
+   },
+   {
+    "rank": 20,
+    "hero_name": "Veres",
+    "probability_pct": 0.24,
+    "predicted_win_rate_pct": 49.76,
+    "primary_lane": "DS_Lane",
+    "flex_lanes": [
+     "DS_Lane",
+     "Roam"
+    ],
+    "primary_role": "Fighter",
+    "synergy_edge_pct": 10.1,
+    "counter_edge_pct": -0.8,
+    "capabilities": [
+     "Hard CC",
+     "Mobility",
+     "True Dmg",
+     "Sustain/Shield"
+    ],
+    "triggered_by": [
+     "Lorion",
+     "Flowborn (Marksman)"
+    ],
+    "trigger_reason": "combo"
    }
   ],
   "board_win_rate_pct": 51.96,
@@ -23699,7 +23644,7 @@
    {
     "rank": 1,
     "hero_name": "TeeMee",
-    "probability_pct": 26.67,
+    "probability_pct": 27.08,
     "predicted_win_rate_pct": 49.21,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23724,7 +23669,7 @@
    {
     "rank": 1,
     "hero_name": "Maloch",
-    "probability_pct": 6.91,
+    "probability_pct": 8.77,
     "predicted_win_rate_pct": 42.14,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23751,7 +23696,7 @@
    {
     "rank": 2,
     "hero_name": "Baldum",
-    "probability_pct": 7.28,
+    "probability_pct": 8.97,
     "predicted_win_rate_pct": 53.05,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23773,7 +23718,7 @@
    {
     "rank": 3,
     "hero_name": "Wiro",
-    "probability_pct": 6.81,
+    "probability_pct": 8.31,
     "predicted_win_rate_pct": 51.17,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23796,7 +23741,7 @@
    {
     "rank": 4,
     "hero_name": "Dolia",
-    "probability_pct": 4.07,
+    "probability_pct": 5.35,
     "predicted_win_rate_pct": 47.06,
     "primary_lane": "Roam",
     "flex_lanes": [
@@ -23818,7 +23763,7 @@
    {
     "rank": 5,
     "hero_name": "Cresht",
-    "probability_pct": 5.92,
+    "probability_pct": 7.21,
     "predicted_win_rate_pct": 48.16,
     "primary_lane": "Roam",
     "flex_lanes": [

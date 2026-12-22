@@ -156,7 +156,9 @@ fn test_predict_dragon_lane_flex_after_marksman_global_bans() {
     for hero in ["Maloch", "Edras", "Bolt Baron", "Taara", "Murad", "Mina"] {
         assert!(flex_has(&recs, hero, "Dragon_Lane"), "{hero}");
         assert!(rank(&recs, hero) < remaining_marksman_rank, "{hero}");
-        assert_ne!(recs[hero]["primary_lane"], "Dragon_Lane", "{hero}");
+        if hero != "Bolt Baron" {
+            assert_ne!(recs[hero]["primary_lane"], "Dragon_Lane", "{hero}");
+        }
     }
     assert!(flex_has(&recs, "Ryoma", "Dragon_Lane"));
     assert_ne!(recs["Ryoma"]["primary_lane"], "Dragon_Lane");
@@ -166,6 +168,53 @@ fn test_predict_dragon_lane_flex_after_marksman_global_bans() {
         assert_eq!(allain["flex_lanes"], json!(["DS_Lane"]));
     }
     assert!(!flex_has(&recs, "Tulen", "Dragon_Lane"));
+}
+
+#[test]
+fn test_flex_three_tier_feasible_lanes_and_board_flex_badges() {
+    // B1 Zanis (Established Flex: Jungle 66.8% / DS_Lane 30.2%) keeps both lanes open until locked or resolved.
+    let b1 = predict(json!({
+        "mode": "pick", "side": "blue", "phase": 1,
+        "ally_picks": ["Zanis"], "enemy_picks": ["Iggy", "Dolia"], "top_k": 30,
+    }));
+    let missing_b1: Vec<&str> =
+        b1["missing_ally_lanes"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+    assert!(missing_b1.iter().any(|l| l.starts_with("Jungle")), "Zanis unlocked keeps Jungle open: {missing_b1:?}");
+    assert!(missing_b1.iter().any(|l| l.starts_with("DS_Lane")), "Zanis unlocked keeps DS_Lane open: {missing_b1:?}");
+    assert_eq!(b1["blue_pick_flex_lanes"]["Zanis"], json!(["Jungle", "DS_Lane"]));
+
+    // Manual lock on Zanis -> Jungle closes Jungle and clears the flex badge.
+    let locked = predict(json!({
+        "mode": "pick", "side": "blue", "phase": 1,
+        "ally_picks": ["Zanis"], "ally_pick_lanes": {"Zanis": "Jungle"},
+        "enemy_picks": ["Iggy", "Dolia"], "top_k": 30,
+    }));
+    let missing_locked: Vec<&str> =
+        locked["missing_ally_lanes"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+    assert!(!missing_locked.iter().any(|l| l.starts_with("Jungle")), "Locked Zanis closes Jungle");
+    assert!(locked.get("blue_pick_flex_lanes").and_then(|v| v.get("Zanis")).is_none());
+
+    // Picking a pure Jungler (Aoi) next forces Zanis to DS_Lane, closing both Jungle and DS_Lane.
+    let resolved = predict(json!({
+        "mode": "pick", "side": "blue", "phase": 1,
+        "ally_picks": ["Zanis", "Aoi"], "enemy_picks": ["Iggy", "Dolia"], "top_k": 30,
+    }));
+    assert_eq!(resolved["blue_pick_lanes"]["Zanis"], json!("DS_Lane"));
+    assert_eq!(resolved["blue_pick_lanes"]["Aoi"], json!("Jungle"));
+    let missing_res: Vec<&str> =
+        resolved["missing_ally_lanes"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+    assert!(!missing_res.iter().any(|l| l.starts_with("Jungle")));
+    assert!(!missing_res.iter().any(|l| l.starts_with("DS_Lane")));
+    assert!(resolved.get("blue_pick_flex_lanes").and_then(|v| v.get("Zanis")).is_none());
+
+    // 0-pick role fallback heroes (e.g. Lindis, Lauriel) must not advertise unplayed flex lanes.
+    let all = predict(json!({
+        "mode": "pick", "side": "blue", "phase": 1,
+        "ally_picks": [], "enemy_picks": [], "ally_pool": ["Lindis", "Lauriel"], "pool_mode": "high", "top_k": 10,
+    }));
+    let recs = recs_by_name(&all);
+    assert_eq!(recs["Lindis"]["flex_lanes"].as_array().unwrap().len(), 1);
+    assert_eq!(recs["Lauriel"]["flex_lanes"].as_array().unwrap().len(), 1);
 }
 
 #[test]

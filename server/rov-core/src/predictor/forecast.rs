@@ -72,7 +72,7 @@ impl Predictor {
             if filtered[c] <= 0.0 || out.len() >= slots {
                 break;
             }
-            if !needed.is_empty() && !needed.contains(&self.tables.lane_key[c]) {
+            if !self.hero_fits_needed(c, filtered[c], &needed, false, None, None) {
                 continue;
             }
             push(c, &filtered, &mut out, &mut chosen);

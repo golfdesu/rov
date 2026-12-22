@@ -2,7 +2,7 @@ import { useLanguage } from "../i18n/language";
 import { Ban, ClockAlert, Layers, Pen } from "@keyline-icons/react/sharp";
 import { type KeyboardEvent, memo, useEffect, useRef } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
-import { type DraftSlot, LANE_SHORT, laneKey } from "../utils/draft";
+import { type DraftSlot, LANE_SHORT, formatPickLaneLabel, laneKey } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
@@ -18,6 +18,7 @@ interface TeamColumnProps {
   pickLanes?: Record<string, LaneKey>;
   /** Lane to show per pick; heroes left out show their main lane. */
   displayLanes?: Record<string, LaneKey>;
+  displayFlexLanes?: Record<string, LaneKey[]>;
   timedOutHeroes?: Record<string, "late" | "autolock">;
   conflictingSlots?: readonly DraftSlot[];
   editingSlot?: DraftSlot | null;
@@ -67,6 +68,7 @@ export const TeamColumn = memo(function TeamColumn({
   bans,
   pickLanes = EMPTY_RECORD,
   displayLanes = pickLanes,
+  displayFlexLanes = EMPTY_RECORD,
   timedOutHeroes = EMPTY_RECORD,
   conflictingSlots = EMPTY_LIST,
   editingSlot = null,
@@ -312,6 +314,8 @@ export const TeamColumn = memo(function TeamColumn({
             const hero = name ? heroMap.get(name) : undefined;
             const manualLane = name ? pickLanes[name] : undefined;
             const effectiveLane = displayedPickLanes[i] ?? "";
+            const flexLanes = name ? displayFlexLanes[name] : undefined;
+            const laneTitle = formatPickLaneLabel(effectiveLane, flexLanes);
             const isActive = i === activePickSlot;
             const ghostOffset = i - picks.length;
             const ghost = !name && ghostOffset >= 0 && ghostOffset < 2 ? predictedNextPicks[ghostOffset] : undefined;
@@ -326,7 +330,7 @@ export const TeamColumn = memo(function TeamColumn({
                 {...slotControls(activate, edit)}
                 title={edit?.label ?? (
                   name
-                    ? t("{0} ({1}{2}){3}", displayName(name), LANE_SHORT[effectiveLane]?.en ?? effectiveLane, manualLane ? t(" · กำหนดเอง") : "", pickTimedOut === "autolock"
+                    ? t("{0} ({1}{2}){3}", displayName(name), laneTitle, manualLane ? t(" · กำหนดเอง") : "", pickTimedOut === "autolock"
                           ? t(" · หมดเวลา (Auto-Lock)")
                           : pickTimedOut
                             ? t(" · ดราฟไม่ทันเวลา (0:00)")
@@ -371,10 +375,7 @@ export const TeamColumn = memo(function TeamColumn({
                         }`}
                       >
                         <LaneIcon lane={effectiveLane} className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                        <span className="hidden sm:inline">
-                          {LANE_SHORT[effectiveLane]?.en ?? effectiveLane}
-                          {manualLane ? "*" : ""}
-                        </span>
+                        <span className="hidden sm:inline">{formatPickLaneLabel(effectiveLane, flexLanes, manualLane, true)}</span>
                       </span>
                     )}
                     {pickTimedOut && (
@@ -556,6 +557,8 @@ export const TeamColumn = memo(function TeamColumn({
           const hero = name ? heroMap.get(name) : undefined;
           const manualLane = name ? pickLanes[name] : undefined;
           const effectiveLane = displayedPickLanes[i] ?? "";
+          const flexLanes = name ? displayFlexLanes[name] : undefined;
+          const laneTitle = formatPickLaneLabel(effectiveLane, flexLanes);
           const isActive = i === activePickSlot;
           const ghostOffset = i - picks.length;
           const ghost = !name && ghostOffset >= 0 && ghostOffset < 2 ? predictedNextPicks[ghostOffset] : undefined;
@@ -584,7 +587,7 @@ export const TeamColumn = memo(function TeamColumn({
               {...slotControls(activate, edit)}
               title={edit?.label ?? (
                 name
-                  ? t("{0} ({1}{2}){3}", displayName(name), LANE_SHORT[effectiveLane]?.en ?? effectiveLane, manualLane ? t(" · กำหนดเอง") : "", pickTimedOut === "autolock"
+                  ? t("{0} ({1}{2}){3}", displayName(name), laneTitle, manualLane ? t(" · กำหนดเอง") : "", pickTimedOut === "autolock"
                         ? t(" · หมดเวลา (Auto-Lock)")
                         : pickTimedOut
                           ? t(" · ดราฟไม่ทันเวลา (0:00)")
@@ -674,10 +677,7 @@ export const TeamColumn = memo(function TeamColumn({
                           }`}
                         >
                           <LaneIcon lane={effectiveLane} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                          <span className="hidden sm:inline">
-                            {LANE_SHORT[effectiveLane]?.en ?? effectiveLane}
-                            {manualLane ? "*" : ""}
-                          </span>
+                          <span className="hidden sm:inline">{formatPickLaneLabel(effectiveLane, flexLanes, manualLane)}</span>
                         </span>
                         <span className="hidden text-dim sm:inline">·</span>
                         <span className="hidden truncate sm:inline">{hero.role}</span>

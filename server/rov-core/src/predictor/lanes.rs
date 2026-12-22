@@ -1,6 +1,6 @@
 //! Lane resolution, flex-lane assignment, lane filter and quotas.
 
-use super::tables::{EMERGING_FLEX_WEIGHT, FLEX_MIN_LANE_PROB, LANE_KEYS, STANDARD_FLEX_LANE_PROB, lane_index};
+use super::tables::{EMERGING_FLEX_MIN_PROB, EMERGING_FLEX_WEIGHT, LANE_KEYS, lane_index};
 use super::types::HeroRecommendation;
 use super::{Predictor, TeamDraft};
 use crate::model::np_sum;
@@ -123,6 +123,17 @@ impl Predictor {
         explicit: &IndexMap<String, String>,
         pool: Option<&IndexMap<String, LaneSet>>,
     ) -> IndexMap<String, String> {
+        self.solve_flex_lanes_with(picks, explicit, pool, None, false)
+    }
+
+    fn solve_flex_lanes_with(
+        &self,
+        picks: &[String],
+        explicit: &IndexMap<String, String>,
+        pool: Option<&IndexMap<String, LaneSet>>,
+        forbidden_lane: Option<&str>,
+        established_only: bool,
+    ) -> IndexMap<String, String> {
         let fixed: IndexMap<String, String> = picks
             .iter()
             .filter_map(|h| explicit.get(h).filter(|l| lane_index(l).is_some()).map(|l| (h.clone(), l.clone())))
@@ -139,12 +150,21 @@ impl Predictor {
             let pool_lanes = pool.and_then(|p| p.get(*h));
             let mut cands = Vec::new();
             for (li, lk) in LANE_KEYS.iter().enumerate() {
-                if covered.iter().any(|c| c.as_str() == *lk) {
+                if covered.iter().any(|c| c.as_str() == *lk) || forbidden_lane == Some(*lk) {
                     continue;
                 }
                 let prob = f64::from(self.lane_prob(id, li));
                 let in_pool = pool_lanes.is_some_and(|p| p.contains(*lk));
-                if in_pool || *lk == primary || prob >= FLEX_MIN_LANE_PROB {
+                let has_pool = pool_lanes.is_some_and(|p| !p.is_empty());
+                let flex_ok = if established_only {
+                    !has_pool && self.tables.established_flex[id][li]
+                } else {
+                    self.tables.established_flex[id][li]
+                        || self.tables.situational_flex[id][li]
+                        || self.tables.supported_emerging_flex[id][li]
+                };
+                let primary_ok = *lk == primary && !(established_only && has_pool);
+                if in_pool || primary_ok || flex_ok {
                     let eff = prob.max(if in_pool { 0.35 } else { 1e-4 });
                     let score = eff.ln() + if in_pool { 0.5 } else { 0.0 } + if *lk == primary { 1e-3 } else { 0.0 };
                     cands.push((li, score, in_pool));
@@ -153,13 +173,64 @@ impl Predictor {
             cands.sort_by(|a, b| b.1.total_cmp(&a.1));
             options.push(cands);
         }
-        let free_lanes = LANE_KEYS.len() - covered.len();
+        let blocked_count = usize::from(forbidden_lane.is_some_and(|f| !covered.iter().any(|c| c.as_str() == f)));
+        let free_lanes = LANE_KEYS.len().saturating_sub(covered.len() + blocked_count);
         let mut best = Best { key: (-1, -1, f64::NEG_INFINITY), lanes: vec![] };
         let mut used: Vec<(usize, usize)> = Vec::new(); // (lane, hero idx) in insertion order
         dfs(&options, 0, 0, 0, 0.0, &mut used, &mut best, free_lanes);
         let mut out = fixed;
         for (lane, hero_idx) in best.lanes {
             out.insert(auto[hero_idx].clone(), LANE_KEYS[lane].to_string());
+        }
+        out
+    }
+
+    /// Up to 2 feasible lanes for each unlocked flex pick on an incomplete board (assigned lane first).
+    pub fn pick_flex_options(
+        &self,
+        picks: &[String],
+        explicit: &IndexMap<String, String>,
+        assigned: &IndexMap<String, String>,
+        pool: Option<&IndexMap<String, LaneSet>>,
+    ) -> IndexMap<String, Vec<String>> {
+        let mut out = IndexMap::new();
+        if picks.is_empty() || picks.len() >= LANE_KEYS.len() {
+            return out;
+        }
+        let base_count = self.solve_flex_lanes_with(picks, explicit, pool, None, true).len();
+        for hero in picks {
+            if explicit.contains_key(hero) {
+                continue;
+            }
+            let id = self.id(hero);
+            let primary = &self.tables.lane_key[id];
+            let pool_lanes = pool.and_then(|p| p.get(hero));
+            let mut cands: Vec<(String, f64)> = Vec::new();
+            for (li, lk) in LANE_KEYS.iter().enumerate() {
+                if explicit.values().any(|l| l == lk) {
+                    continue;
+                }
+                let in_pool = pool_lanes.is_some_and(|p| p.contains(*lk));
+                if !(in_pool || *lk == primary || self.tables.established_flex[id][li]) {
+                    continue;
+                }
+                let mut trial_explicit = explicit.clone();
+                trial_explicit.insert(hero.clone(), (*lk).to_string());
+                let covered = self.solve_flex_lanes_with(picks, &trial_explicit, pool, None, true).len();
+                if covered >= base_count {
+                    cands.push(((*lk).to_string(), f64::from(self.lane_prob(id, li))));
+                }
+            }
+            if cands.len() >= 2 {
+                let current = assigned.get(hero).map(String::as_str);
+                cands.sort_by(|a, b| {
+                    let a_cur = u8::from(Some(a.0.as_str()) == current);
+                    let b_cur = u8::from(Some(b.0.as_str()) == current);
+                    b_cur.cmp(&a_cur).then(b.1.total_cmp(&a.1))
+                });
+                let lanes: Vec<String> = cands.into_iter().take(2).map(|(l, _)| l).collect();
+                out.insert(hero.clone(), lanes);
+            }
         }
         out
     }
@@ -229,58 +300,66 @@ impl Predictor {
         picks.iter().filter_map(|h| lanes.get(h).map(|l| (h.clone(), l.clone()))).collect()
     }
 
-    /// Lane keys a team still needs, given flex, Hero Pool and manual coverage.
+    /// Lane keys a team can still fill, keeping unlocked Established Flex lanes feasible.
     pub(crate) fn needed_lanes(
         &self,
         picks: &[String],
-        pick_vec_row: Option<&[f32]>,
+        _pick_vec_row: Option<&[f32]>,
         explicit: &IndexMap<String, String>,
         pool: Option<&IndexMap<String, LaneSet>>,
     ) -> LaneSet {
         if picks.is_empty() {
             return all_lanes();
         }
-        let has_pool_override = pool.is_some_and(|p| picks.iter().any(|h| p.contains_key(h)));
-        let covered: LaneSet = self.solve_flex_lanes(picks, explicit, pool).values().cloned().collect();
-        let mut cov = [0.0f32; 5];
-        match pick_vec_row {
-            Some(row) if explicit.is_empty() && !has_pool_override => {
-                for (i, &x) in row.iter().enumerate() {
-                    for (l, c) in cov.iter_mut().enumerate() {
-                        *c += x * self.lane_prob(i, l);
-                    }
-                }
+        if picks.len() >= LANE_KEYS.len() {
+            return LaneSet::new();
+        }
+        let base_count = self.solve_flex_lanes_with(picks, explicit, pool, None, true).len();
+        let mut feasible = LaneSet::new();
+        for lk in LANE_KEYS {
+            if explicit.values().any(|l| l == lk) {
+                continue;
             }
-            _ => {
-                for h in picks {
-                    if let Some(li) = explicit.get(h).and_then(|l| lane_index(l)) {
-                        cov[li] += 1.0;
-                    } else if let Some(pl) = pool.and_then(|p| p.get(h)) {
-                        let valid: Vec<usize> = pl.iter().filter_map(|l| lane_index(l)).collect();
-                        let share = if valid.is_empty() { 0.0 } else { 1.0 / valid.len() as f64 };
-                        for li in valid {
-                            cov[li] += share as f32;
-                        }
-                    } else {
-                        let id = self.id(h);
-                        for (l, c) in cov.iter_mut().enumerate() {
-                            *c += self.lane_prob(id, l);
-                        }
-                    }
-                }
+            let alt = self.solve_flex_lanes_with(picks, explicit, pool, Some(lk), true).len();
+            if alt >= base_count {
+                feasible.insert((*lk).to_string());
             }
         }
-        let open: LaneSet = (0..5).filter(|&i| cov[i] < 0.65f32).map(|i| LANE_KEYS[i].to_string()).collect();
-        let mut needed: LaneSet = open.difference(&covered).cloned().collect();
-        let remaining = LANE_KEYS.len().saturating_sub(picks.len());
-        let unfilled: LaneSet = all_lanes().difference(&covered).cloned().collect();
-        if needed.len() < remaining.min(unfilled.len()) {
-            needed = unfilled;
+        if feasible.is_empty() {
+            let covered: LaneSet = self.solve_flex_lanes(picks, explicit, pool).values().cloned().collect();
+            return all_lanes().difference(&covered).cloned().collect();
         }
-        needed
+        feasible
     }
 
-    /// Down-weight heroes outside `needed` while allowing pro flex picks; keeps the total mass.
+    /// Whether hero `h` fits `needed` under the unified 3-tier flex rules (shared by predict & forecasts).
+    pub(crate) fn hero_fits_needed(
+        &self,
+        h: usize,
+        prob: f32,
+        needed: &LaneSet,
+        is_pick: bool,
+        pool_lanes_by_id: Option<&IndexMap<usize, LaneSet>>,
+        supported_pick_flex: Option<&[bool]>,
+    ) -> bool {
+        if needed.is_empty() || needed.len() >= LANE_KEYS.len() {
+            return true;
+        }
+        if is_pick && let Some(pl) = pool_lanes_by_id.and_then(|p| p.get(&h)) {
+            return pl.iter().any(|l| needed.contains(l));
+        }
+        if needed.contains(&self.tables.lane_key[h]) {
+            return true;
+        }
+        let idx: Vec<usize> = needed.iter().filter_map(|l| lane_index(l)).collect();
+        if idx.iter().any(|&l| self.tables.established_flex[h][l] || self.tables.situational_flex[h][l]) {
+            return true;
+        }
+        let score = f64::from(prob);
+        supported_pick_flex.is_some_and(|s| s[h]) && score >= EMERGING_FLEX_MIN_PROB
+    }
+
+    /// Down-weight heroes outside `needed` while giving full weight to Established Flex; keeps total mass.
     pub(crate) fn apply_lane_filter(
         &self,
         probs: &[f32],
@@ -295,14 +374,13 @@ impl Predictor {
         let idx: Vec<usize> = needed.iter().filter_map(|l| lane_index(l)).collect();
         let mut weights: Vec<f32> = (0..self.n())
             .map(|h| {
-                let keep = needed.contains(&self.tables.lane_key[h]);
-                if keep {
+                if needed.contains(&self.tables.lane_key[h]) || idx.iter().any(|&l| self.tables.established_flex[h][l])
+                {
                     return 1.0;
                 }
-                let max_flex = idx.iter().map(|&l| self.lane_prob(h, l)).fold(f32::NEG_INFINITY, f32::max);
-                let emerging = (!idx.is_empty() && max_flex >= STANDARD_FLEX_LANE_PROB as f32)
+                let situational = idx.iter().any(|&l| self.tables.situational_flex[h][l])
                     || (!idx.is_empty() && supported_pick_flex.is_some_and(|s| s[h]));
-                if emerging { EMERGING_FLEX_WEIGHT as f32 } else { penalty }
+                if situational { EMERGING_FLEX_WEIGHT as f32 } else { penalty }
             })
             .collect();
         if let Some(pool) = pool_lanes_by_id {
@@ -420,7 +498,7 @@ impl Predictor {
             if unavail[c] || blended[c] <= 0.0 {
                 break;
             }
-            if needed.is_empty() || needed.contains(&self.tables.lane_key[c]) {
+            if self.hero_fits_needed(c, blended[c], &needed, true, None, None) {
                 chosen = c;
                 break;
             }
