@@ -6,6 +6,7 @@ use rov_core::game_plan::facts::{hero_facts, load_macro_knowledge};
 use rov_core::game_plan::plan::build_game_plan;
 use rov_core::game_plan::types::GamePlanRequest;
 use rov_core::predictor::{Paths, Predictor};
+use rov_core::ranked::tips::MatchupIndex;
 use serde_json::json;
 
 mod common;
@@ -16,6 +17,7 @@ fn game_plan_matches_snapshot() {
     let mut fx = read_fixture("game_plan_cases.json");
     let p = Predictor::load(&Paths::under(&repo()), 1).unwrap();
     let knowledge = load_macro_knowledge(&repo());
+    let matchups = MatchupIndex::load(&repo().join("data"));
     let facts =
         hero_facts(&repo().join("data/heroes_130_full.json"), &repo().join("data/hero_skills_full.json"), &knowledge)
             .unwrap();
@@ -23,7 +25,7 @@ fn game_plan_matches_snapshot() {
     let mut steps = 0;
     for (i, c) in fx["plans"].as_array_mut().unwrap().iter_mut().enumerate() {
         let req: GamePlanRequest = serde_json::from_value(c["request"].clone()).unwrap();
-        let got = match build_game_plan(&req, &p, &facts, &knowledge) {
+        let got = match build_game_plan(&req, &p, &facts, &knowledge, Some(&matchups)) {
             Ok(r) => serde_json::to_value(r).unwrap(),
             Err(_) => json!({"error": true}),
         };

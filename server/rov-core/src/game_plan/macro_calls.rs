@@ -66,7 +66,21 @@ pub fn build_early_macro(
             - ep["Mid"].waveclear_lv1
             - 0.25 * ep["Roam"].waveclear_lv1;
         let st = status(mid_margin, 0.75);
-        push(&mut calls, "mid_prio", st, headline("mid_prio"), detail("mid_prio", st), mid_heroes);
+        let (am, em) = (ally["Mid"], enemy["Mid"]);
+        let mid_detail = match st {
+            "advantage" => pick(
+                lang,
+                format!("{am} เคลียร์เวฟกลางเร็วกว่า {em} ใช้จังหวะนี้คุมแม่น้ำหรือเดินเติมเลนข้างก่อน"),
+                format!("{am} clears mid faster than {em}. Use first move to control river or roam to a side lane."),
+            ),
+            "caution" => pick(
+                lang,
+                format!("{em} มีโอกาสเคลียร์กลางเดินก่อน {am} อย่าเดินเช็กพุ่มแม่น้ำคนเดียว"),
+                format!("{em} can clear and move before {am}. Avoid face-checking river brush alone."),
+            ),
+            _ => detail("mid_prio", st),
+        };
+        push(&mut calls, "mid_prio", st, headline("mid_prio"), mid_detail, mid_heroes);
     } else {
         push(&mut calls, "mid_prio", "caution", headline("mid_prio"), check(), mid_heroes);
     }
@@ -113,26 +127,31 @@ pub fn build_early_macro(
         profiles.and_then(|p| p.get(hero)).and_then(|p| p.get("start_buff")).and_then(Value::as_str).map(String::from)
     };
     let (ally_buff, enemy_buff) = (buff(ally["Jungle"]), buff(enemy["Jungle"]));
+    let (aj, ej) = (ally["Jungle"], enemy["Jungle"]);
     let invade_detail = match (invade_status, ally_buff.as_deref(), enemy_buff.as_deref()) {
         ("advantage", _, Some("blue")) => pick(
             lang,
-            "ป่าอีกฝั่งพึ่งบัฟฟ้า หากเคลียร์กลางก่อนให้กดดันฝั่งบัฟฟ้าและเช็กตำแหน่งป่าตั้งแต่ต้นเกม".into(),
-            "Their jungler relies on Blue buff. If mid clears first, pressure their Blue side early.".into(),
+            format!("{ej} พึ่งบัฟฟ้า หากเคลียร์กลางก่อนให้กดดันฝั่งบัฟฟ้าและเช็กตำแหน่งป่าตั้งแต่ต้นเกม"),
+            format!("{ej} relies on Blue buff. If mid clears first, pressure their Blue side early."),
         ),
         ("advantage", _, Some("red")) => pick(
             lang,
-            "ป่าอีกฝั่งเปิดบัฟแดงบ่อย หากเคลียร์กลางก่อนให้เช็กฝั่งแดงหรือเวดบัฟอีกฝั่งสวน".into(),
-            "Their jungler often starts Red. If mid clears first, contest their Red side or trade buffs.".into(),
+            format!("{ej} เปิดบัฟแดงบ่อย หากเคลียร์กลางก่อนให้เช็กฝั่งแดงหรือเวดบัฟอีกฝั่งสวน"),
+            format!("{ej} often starts Red. If mid clears first, contest their Red side or trade buffs."),
         ),
         ("caution", Some("blue"), _) => pick(
             lang,
-            "ป่าเราพึ่งบัฟฟ้าและเสี่ยงโดนเวด ให้โรมกับเมจเช็กทางเข้าบัฟฟ้าก่อนเริ่มฟาร์ม".into(),
-            "Your jungler needs Blue buff and faces invade pressure. Have support and mid guard Blue entrances.".into(),
+            format!("{aj} พึ่งบัฟฟ้าและเสี่ยงโดน {ej} เวด ให้โรมกับเมจเช็กทางเข้าบัฟฟ้าก่อนเริ่มฟาร์ม"),
+            format!(
+                "{aj} needs Blue buff and faces invade pressure from {ej}. Have support and mid guard Blue entrances."
+            ),
         ),
         ("caution", Some("red"), _) => pick(
             lang,
-            "ระวังโดนเวดต้นเกม ให้โรมช่วยเช็กทางเข้าบัฟแดงและพร้อมสลับไปเอาบัฟฝั่งตรงข้าม".into(),
-            "Watch for an early invade. Have support check Red entrances and be ready to split the map.".into(),
+            format!("ระวัง {ej} เวดต้นเกม ให้โรมช่วยเช็กทางเข้าบัฟแดงของ {aj} และพร้อมสลับไปเอาบัฟฝั่งตรงข้าม"),
+            format!(
+                "Watch for an early invade from {ej}. Have support guard {aj}'s Red entrances and be ready to split the map."
+            ),
         ),
         _ => detail("jungle_invade", invade_status),
     };
@@ -293,40 +312,54 @@ pub fn build_mid_late_macro(
     if (split_status == "advantage" && ally_split.is_empty()) || (split_status == "caution" && enemy_split.is_empty()) {
         split_status = "even";
     }
-    let (split_detail, split_heroes) = match split_status {
-        "advantage" => (
-            pick(
-                lang,
-                "ดันครีปเลนข้างสุดทางแล้วดึงตัวกันมา ก่อนเดินอ้อมเข้าไฟต์ 5v4 หรือตีป้อมอีกฝั่ง".into(),
-                "Push a side wave deep to draw a defender, then flank for a 5v4 or pressure an opposite tower.".into(),
-            ),
-            first(&ally_split, 3),
-        ),
-        "caution" => (
-            pick(
-                lang,
-                "อีกฝั่งมีตัวแยกดันแรง อย่าเสียเวลาไฟต์ยืดเยื้อ คุมเวฟข้างไว้ก่อนเกิดออปเจกต์ใหญ่".into(),
-                "Their split threat is high. Keep side waves caught before objectives and avoid stalled fights.".into(),
-            ),
-            first(&enemy_split, 3),
-        ),
-        _ => {
-            let mut heroes = first(&ally_split, 2);
-            if heroes.is_empty() {
-                heroes = ally_by.get("DS_Lane").map(|h| vec![h.to_string()]).unwrap_or_default();
+    if !(split_status == "even" && ally_split.is_empty() && enemy_split.is_empty()) {
+        let (split_detail, split_heroes) = match split_status {
+            "advantage" => {
+                let h = first(&ally_split, 3);
+                let names = h.join(", ");
+                (
+                    pick(
+                        lang,
+                        format!("ให้ {names} ดันครีปเลนข้างสุดทางแล้วดึงตัวกันมา ก่อนเดินอ้อมเข้าไฟต์ 5v4 หรือตีป้อมอีกฝั่ง"),
+                        format!(
+                            "Have {names} push a side wave deep to draw a defender, then flank for a 5v4 or pressure an opposite tower."
+                        ),
+                    ),
+                    h,
+                )
             }
-            (
-                pick(
-                    lang,
-                    "ดันครีปเลนข้างให้ข้ามกลางแม่น้ำก่อนรวมทีม อย่าเปิดไฟต์ขณะที่ป้อมข้างโดนดันติดตัว".into(),
-                    "Push side waves past river before grouping; avoid fighting while enemy waves crash your side towers."
-                        .into(),
-                ),
-                heroes,
-            )
-        }
-    };
-    push(&mut calls, "split_push", split_status, headline("split_push"), split_detail, split_heroes);
+            "caution" => {
+                let h = first(&enemy_split, 3);
+                let names = h.join(", ");
+                (
+                    pick(
+                        lang,
+                        format!("ระวัง {names} แยกดันแรง อย่าเสียเวลาไฟต์ยืดเยื้อ คุมเวฟข้างไว้ก่อนเกิดออปเจกต์ใหญ่"),
+                        format!(
+                            "Watch {names}'s split threat. Keep side waves caught before objectives and avoid stalled fights."
+                        ),
+                    ),
+                    h,
+                )
+            }
+            _ => {
+                let mut heroes = first(&ally_split, 2);
+                if heroes.is_empty() {
+                    heroes = ally_by.get("DS_Lane").map(|h| vec![h.to_string()]).unwrap_or_default();
+                }
+                (
+                    pick(
+                        lang,
+                        "ดันครีปเลนข้างให้ข้ามกลางแม่น้ำก่อนรวมทีม อย่าเปิดไฟต์ขณะที่ป้อมข้างโดนดันติดตัว".into(),
+                        "Push side waves past river before grouping; avoid fighting while enemy waves crash your side towers."
+                            .into(),
+                    ),
+                    heroes,
+                )
+            }
+        };
+        push(&mut calls, "split_push", split_status, headline("split_push"), split_detail, split_heroes);
+    }
 
     let team_burn = |by: &IndexMap<&str, &str>, roster: &[String]| -> f64 {
         if ["Jungle", "Dragon_Lane", "Mid"].iter().all(|l| by.contains_key(l)) {
@@ -386,58 +419,67 @@ pub fn build_mid_late_macro(
     let ally_global = in_set(allies, &TABLES.global_pressure_heroes);
     let enemy_global = in_set(enemies, &TABLES.global_pressure_heroes);
     let global_status = status(ally_global.len() as f64 - enemy_global.len() as f64, 1.0);
-    let (global_detail, global_heroes) = match global_status {
-        "advantage" => {
-            let d = if ally_global.iter().any(|h| h == "Rouie") {
-                pick(
-                    lang,
-                    "ใช้คอมโบวาร์ปของ Rouie กดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าไฟต์ต่อได้ทันที".into(),
-                    "Use Rouie's portals to pressure two lanes, reset to base, and immediately rejoin fights at full HP."
-                        .into(),
-                )
-            } else if ally_global.iter().any(|h| TABLES.global_join_heroes.contains(h)) {
-                pick(
-                    lang,
-                    "เล่นแผน 1-4 ให้ตัวมีอัลติ Global ดันเลนไกลสุด แล้ววาร์ป/พุ่งเติมเมื่อเริ่มเปิดไฟต์อีกฝั่ง".into(),
-                    "Run a 1-4 split with your global hero on the far lane, then collapse into fights when a skirmish starts."
-                        .into(),
-                )
-            } else {
-                pick(
-                    lang,
-                    "เคลื่อนที่ข้ามเลนเร็วกว่าอีกฝั่ง กดดันเวฟข้างแล้วรีบมารวมตีไฟต์คนเยอะกว่า".into(),
-                    "Your cross-map rotation is faster. Shove side waves and collapse first to force outnumbered fights."
-                        .into(),
-                )
-            };
-            (d, first(&ally_global, 3))
-        }
-        "caution" => (
-            pick(
-                lang,
-                "อีกฝั่งเติมไฟต์ข้ามแมปได้เร็ว ระวังการดันเดี่ยวล้ำหน้าเมื่อไม่เห็นตัว Global หรือตัวเคลื่อนที่เร็วของอีกฝั่ง".into(),
-                "Enemy global and fast-roam threat is high. Avoid overextending solo in side lanes without tracking them on the map."
-                    .into(),
-            ),
-            first(&enemy_global, 3),
-        ),
-        _ => {
-            let mut heroes: Vec<String> = first(&ally_global, 2).into_iter().chain(first(&enemy_global, 2)).collect();
-            heroes.truncate(3);
-            if heroes.is_empty() {
-                heroes = ["Mid", "Roam"].iter().filter_map(|l| ally_by.get(l).map(|h| h.to_string())).collect();
+    if !(global_status == "even" && ally_global.is_empty() && enemy_global.is_empty()) {
+        let (global_detail, global_heroes) = match global_status {
+            "advantage" => {
+                let h = first(&ally_global, 3);
+                let names = h.join(", ");
+                let d = if ally_global.iter().any(|x| x == "Rouie") {
+                    pick(
+                        lang,
+                        "ใช้คอมโบวาร์ปของ Rouie กดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าไฟต์ต่อได้ทันที".into(),
+                        "Use Rouie's portals to pressure two lanes, reset to base, and immediately rejoin fights at full HP."
+                            .into(),
+                    )
+                } else if ally_global.iter().any(|x| TABLES.global_join_heroes.contains(x)) {
+                    pick(
+                        lang,
+                        format!("เล่นแผน 1-4 ให้ {names} ดันเลนไกลสุด แล้ววาร์ป/พุ่งเติมเมื่อเริ่มเปิดไฟต์อีกฝั่ง"),
+                        format!(
+                            "Run a 1-4 split with {names} on the far lane, then collapse into fights when a skirmish starts."
+                        ),
+                    )
+                } else {
+                    pick(
+                        lang,
+                        format!("{names} เคลื่อนที่ข้ามเลนเร็วกว่าอีกฝั่ง กดดันเวฟข้างแล้วรีบมารวมตีไฟต์คนเยอะกว่า"),
+                        format!(
+                            "{names} rotate faster cross-map. Shove side waves and collapse first to force outnumbered fights."
+                        ),
+                    )
+                };
+                (d, h)
             }
-            (
-                pick(
-                    lang,
-                    "เคลียร์เวฟกลางก่อนเดินเติมเลนข้างเพื่อชิงจังหวะคนเยอะกว่า ไม่ทิ้งป้อมกลางโล่งก่อนย้ายฝั่ง".into(),
-                    "Clear mid wave before rotating to side lanes so you arrive with numbers without conceding mid tower."
-                        .into(),
-                ),
-                heroes,
-            )
-        }
-    };
-    push(&mut calls, "global_pressure", global_status, headline("global_pressure"), global_detail, global_heroes);
+            "caution" => {
+                let h = first(&enemy_global, 3);
+                let names = h.join(", ");
+                (
+                    pick(
+                        lang,
+                        format!("ระวัง {names} เติมไฟต์ข้ามแมปเร็ว อย่าดันเดี่ยวล้ำหน้าเมื่อไม่เห็นตำแหน่งบนแมป"),
+                        format!(
+                            "Watch {names}'s fast cross-map join. Avoid overextending solo in side lanes without tracking them."
+                        ),
+                    ),
+                    h,
+                )
+            }
+            _ => {
+                let mut heroes: Vec<String> =
+                    first(&ally_global, 2).into_iter().chain(first(&enemy_global, 2)).collect();
+                heroes.truncate(3);
+                (
+                    pick(
+                        lang,
+                        "ทั้งสองฝั่งมีตัวเติมไฟต์ข้ามแมป เคลียร์เวฟกลางก่อนเดินเติมเลนข้างเพื่อไม่ให้เสียป้อมกลาง".into(),
+                        "Both sides have cross-map mobility. Clear mid wave before rotating so you arrive without conceding mid tower."
+                            .into(),
+                    ),
+                    heroes,
+                )
+            }
+        };
+        push(&mut calls, "global_pressure", global_status, headline("global_pressure"), global_detail, global_heroes);
+    }
     calls
 }

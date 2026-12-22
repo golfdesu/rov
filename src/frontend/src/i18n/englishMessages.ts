@@ -2082,4 +2082,8 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "Paywall: ชนลิมิตเซฟ {0} · CTA แพ็ก {1}/{2} · CTA แร้งก์ {3}/{4}": "Paywall: save limit {0} · plans CTA {1}/{2} · ranked CTA {3}/{4}",
   "Ranked ลึก: โต้ตอบ {0} · ดูรายละเอียด {1} · โหลดพลาด {2}": "Ranked depth: engaged {0} · inspect {1} · failed {2}",
   "แชร์รูป: ดราฟต์/Tier {0} · ทีม {1} · Error หน้าเว็บ: UI {2} / JS {3}": "Shares: draft/tier {0} · team {1} · Client errors: UI {2} / JS {3}",
+  "เลนไม่ตรง": "Wrong lanes",
+  "เทมโปไม่ตรง": "Wrong tempo",
+  "คำแนะนำกว้างไป": "Too generic",
+  "ติดตรงไหน?": "What felt off?",
 };

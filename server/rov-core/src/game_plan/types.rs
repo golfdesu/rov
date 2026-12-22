@@ -64,6 +64,14 @@ pub struct GamePlanMacroCall {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GamePlanItemTip {
+    pub hero: String,
+    pub opponent: String,
+    pub item: String,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GamePlanResponse {
     pub perspective: String,
     pub tempo: Vec<GamePlanTempo>,
@@ -74,6 +82,8 @@ pub struct GamePlanResponse {
     pub combos: Vec<GamePlanCombo>,
     pub lanes: Vec<GamePlanLane>,
     pub alerts: Vec<GamePlanAlert>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub item_tips: Vec<GamePlanItemTip>,
     pub early_macro: Vec<GamePlanMacroCall>,
     pub mid_late_macro: Vec<GamePlanMacroCall>,
 }

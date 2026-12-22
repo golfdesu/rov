@@ -498,6 +498,18 @@ pub static GAME_PLAN_TEMPO: Model = Model {
     after: None,
 };
 
+pub static GAME_PLAN_ITEM_TIP: Model = Model {
+    name: "GamePlanItemTip",
+    fields: &[
+        field("hero", Ty::Str(str_c(None, None))),
+        field("opponent", Ty::Str(str_c(None, None))),
+        field("item", Ty::Str(str_c(None, None))),
+        field("reason", Ty::Str(str_c(None, None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static GAME_PLAN_VIEW_RESPONSE: Model = Model {
     name: "GamePlanViewResponse",
     fields: &[
@@ -516,6 +528,8 @@ pub static GAME_PLAN_VIEW_RESPONSE: Model = Model {
         field("combos", Ty::List { item: &Ty::Model(&GAME_PLAN_COMBO), min: None, max: None }),
         field("lanes", Ty::List { item: &Ty::Model(&GAME_PLAN_LANE), min: None, max: None }),
         field("alerts", Ty::List { item: &Ty::Model(&GAME_PLAN_ALERT), min: None, max: None }),
+        opt("item_tips", Ty::List { item: &Ty::Model(&GAME_PLAN_ITEM_TIP), min: None, max: None }, null)
+            .doc("Counter-item recommendations backed by 1v1 combat flips on this board"),
         opt("early_macro", Ty::List { item: &Ty::Model(&GAME_PLAN_MACRO_CALL), min: None, max: None }, null),
         opt("mid_late_macro", Ty::List { item: &Ty::Model(&GAME_PLAN_LATE_MACRO_CALL), min: None, max: None }, null),
         opt("locked", Ty::Opt(&Ty::StrLit(&["sign_in", "quota"])), null)

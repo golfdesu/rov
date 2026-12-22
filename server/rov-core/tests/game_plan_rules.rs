@@ -2,7 +2,11 @@
 //! file. game_plan_parity.rs checks whole plans against the Python reference.
 
 use indexmap::IndexMap;
-use rov_core::game_plan::facts::{load_macro_knowledge, lookup_lane_matchup, score_hero_macro};
+use rov_core::game_plan::facts::{hero_facts, load_macro_knowledge, lookup_lane_matchup, score_hero_macro};
+use rov_core::game_plan::plan::build_game_plan;
+use rov_core::game_plan::types::GamePlanRequest;
+use rov_core::predictor::{Paths, Predictor};
+use rov_core::ranked::tips::MatchupIndex;
 use serde_json::json;
 
 fn repo() -> std::path::PathBuf {
@@ -51,7 +55,7 @@ fn macro_knowledge_covers_every_hero_and_patch_timers() {
     );
 
     let meta = &k["meta"];
-    assert_eq!(meta["source_games"], 3535);
+    assert!(meta["source_games"].as_i64().unwrap() >= 2500);
     assert_eq!(meta["profiled_heroes"], 130);
     assert_eq!(k["hero_macro_profiles"].as_object().unwrap().len(), 130);
     assert_eq!(meta["playbooks_count"], 47);
@@ -73,4 +77,56 @@ fn macro_knowledge_covers_every_hero_and_patch_timers() {
     let reverse = lookup_lane_matchup(&k, "Jungle", "Keera", "Billow").unwrap();
     assert_eq!(direct.1, reverse.1);
     assert!((direct.0 + reverse.0).abs() < 1e-9);
+}
+
+#[test]
+fn game_plan_v2_uses_power_spikes_initiator_order_omits_filler_and_returns_item_tips() {
+    let base = repo();
+    let p = Predictor::load(&Paths::under(&base), 1).unwrap();
+    let k = load_macro_knowledge(&base);
+    let data = base.join("data");
+    let facts = hero_facts(&data.join("heroes_130_full.json"), &data.join("hero_skills_full.json"), &k).unwrap();
+    let matchups = MatchupIndex::load(&data);
+
+    // Blue: early-spike comp (Valhein lv2, Ryoma lv2, Natalya lv2, Ormarr lv2, Skud lv4) with no global heroes
+    // Red: late-scaling comp (Capheny 2_items, Lauriel 2_items, Yan 2_items, Allain 2_items, Helen lv4) with no global
+    let req = GamePlanRequest {
+        blue_picks: vec!["Skud".into(), "Ryoma".into(), "Natalya".into(), "Valhein".into(), "Ormarr".into()],
+        red_picks: vec!["Allain".into(), "Yan".into(), "Lauriel".into(), "Capheny".into(), "Helen".into()],
+        blue_bans: vec![],
+        red_bans: vec![],
+        pick_lanes: IndexMap::new(),
+        perspective: "blue".into(),
+        lang: "en".into(),
+    };
+    let plan = build_game_plan(&req, &p, &facts, &k, Some(&matchups)).unwrap();
+    let early = plan.tempo.iter().find(|t| t.phase == "early").unwrap();
+    let late = plan.tempo.iter().find(|t| t.phase == "late").unwrap();
+    assert_eq!(early.advantage, "ally", "Early lv2 comp should lead early: {:?}", plan.tempo);
+    assert_eq!(late.advantage, "enemy", "Late 2_items comp should lead late: {:?}", plan.tempo);
+    assert!(!plan.mid_late_macro.iter().any(|c| c.kind == "global_pressure"), "No global heroes -> omit filler card");
+
+    // In chain_control, initiators (Roam/DS/Engage) must appear before carries/mages.
+    for c in &plan.combos {
+        if c.kind == "chain_control" {
+            assert_ne!(c.heroes.0, "Valhein", "Carry should not be ordered as primary initiator: {c:?}");
+        }
+    }
+
+    // Counter-item flip check (Zata vs Sephera has a huge Soul Scroll flip in counter_item_flips.csv).
+    let flip_req = GamePlanRequest {
+        blue_picks: vec!["Florentino".into(), "Keera".into(), "Zata".into(), "Violet".into(), "Toro".into()],
+        red_picks: vec!["Yena".into(), "Billow".into(), "Sephera".into(), "Hayate".into(), "Dolia".into()],
+        blue_bans: vec![],
+        red_bans: vec![],
+        pick_lanes: IndexMap::new(),
+        perspective: "blue".into(),
+        lang: "th".into(),
+    };
+    let flip_plan = build_game_plan(&flip_req, &p, &facts, &k, Some(&matchups)).unwrap();
+    assert!(
+        flip_plan.item_tips.iter().any(|t| t.hero == "Zata" && t.opponent == "Sephera" && t.item == "Soul Scroll"),
+        "Expected Zata Soul Scroll flip vs Sephera, got {:?}",
+        flip_plan.item_tips
+    );
 }

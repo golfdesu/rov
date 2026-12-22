@@ -55,4 +55,36 @@ describe("DraftGamePlanPanel quota and cache", () => {
     expect(screen.queryByRole("button", { name: "ดูแพ็ก" })).toBeNull();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
+
+  it("renders counter item tips and records dislike reason chips", async () => {
+    const capture = vi.spyOn(analytics, "captureAnalyticsEvent").mockImplementation(() => {});
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            tempo: [],
+            timing_advice: "plan",
+            ally_archetype: "balanced",
+            enemy_archetype: "balanced",
+            teamfight_plan: "fight",
+            combos: [],
+            lanes: [],
+            alerts: [],
+            item_tips: [{ hero: "Zata", opponent: "Sephera", item: "Soul Scroll", reason: "ตัดเลือดเวท 40%" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DraftGamePlanPanel {...props} isPaidUser />);
+    await screen.findByText("Soul Scroll");
+    expect(screen.getByText("ตัดเลือดเวท 40%")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "ยังไม่ตรง" }));
+    fireEvent.click(screen.getByRole("button", { name: "เทมโปไม่ตรง" }));
+    expect(capture).toHaveBeenCalledWith(
+      "game_plan_feedback",
+      expect.objectContaining({ rating: "down", reason: "tempo" }),
+    );
+  });
 });

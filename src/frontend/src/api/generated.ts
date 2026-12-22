@@ -2890,6 +2890,17 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** GamePlanItemTip */
+        GamePlanItemTip: {
+            /** Hero */
+            hero: string;
+            /** Item */
+            item: string;
+            /** Opponent */
+            opponent: string;
+            /** Reason */
+            reason: string;
+        };
         /** GamePlanLane */
         GamePlanLane: {
             /** Ally */
@@ -3012,6 +3023,11 @@ export interface components {
              * @enum {string}
              */
             enemy_archetype: "wombo_combo" | "dive_mobility" | "poke_siege" | "hyper_sustain" | "balanced";
+            /**
+             * Item Tips
+             * @description Counter-item recommendations backed by 1v1 combat flips on this board
+             */
+            item_tips?: components["schemas"]["GamePlanItemTip"][];
             /** Lanes */
             lanes: components["schemas"]["GamePlanLane"][];
             /**

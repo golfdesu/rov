@@ -36,6 +36,13 @@ interface MacroCall {
   heroes: string[];
 }
 
+interface GamePlanItemTip {
+  hero: string;
+  opponent: string;
+  item: string;
+  reason: string;
+}
+
 interface GamePlan {
   tempo: { phase: Phase; advantage: Advantage }[];
   timing_advice: string;
@@ -45,6 +52,7 @@ interface GamePlan {
   combos: { heroes: [string, string]; kind: ComboKind; note?: string | null }[];
   lanes: { lane: LaneKey; ally: string | null; enemy: string | null; edge: LaneEdge }[];
   alerts: { kind: AlertKind; heroes: string[] }[];
+  item_tips?: GamePlanItemTip[];
   early_macro?: MacroCall[];
   mid_late_macro?: MacroCall[];
   /** Only the free preview came back: sign in first, or the weekly Free quota is used up. */
@@ -106,6 +114,12 @@ const THREAT: Record<AlertKind, string> = {
   physical_defense: "ดาเมจกายภาพหนัก แนวหน้าควรเร่งเกราะกายภาพ",
   magic_defense: "ดาเมจเวทหนัก แนวหน้าควรเร่งต้านเวท",
 };
+
+const FEEDBACK_REASONS = [
+  { id: "lanes", label: "เลนไม่ตรง" },
+  { id: "tempo", label: "เทมโปไม่ตรง" },
+  { id: "generic", label: "คำแนะนำกว้างไป" },
+] as const;
 
 const MACRO_STATUS_LABEL: Record<MacroStatus, string> = {
   advantage: "ได้เปรียบ",
@@ -191,7 +205,7 @@ export function DraftGamePlanPanel({
   const catalog = usePlanCatalog();
   const { limits } = catalog;
   const gamePlanLimit = limits.free_weekly_game_plan;
-  const [feedback, setFeedback] = useState<{ key: string; rating: "up" | "down" } | null>(null);
+  const [feedback, setFeedback] = useState<{ key: string; rating: "up" | "down"; reason?: string } | null>(null);
   const lanes = Object.entries(pickLanes)
     .filter(([hero]) => bluePicks.includes(hero) || redPicks.includes(hero))
     .sort(([first], [second]) => first.localeCompare(second));
@@ -207,7 +221,7 @@ export function DraftGamePlanPanel({
   const requestKey = `${isPaidUser}:${request}`;
   const plan = results.get(requestKey);
   const loading = plan === undefined;
-  const activeFeedback = feedback?.key === requestKey ? feedback.rating : null;
+  const activeFeedback = feedback?.key === requestKey ? feedback : null;
   const locked = plan?.locked ?? null;
   const offer = locked === "sign_in" && onSignIn ? "sign_in" : "plans";
   const shownOffer = useRef<string | null>(null);
@@ -228,13 +242,17 @@ export function DraftGamePlanPanel({
     else navigateTo("/plans");
   };
 
-  const submitFeedback = (rating: "up" | "down") => {
+  const submitFeedback = (rating: "up" | "down", reason?: string) => {
     if (!plan) return;
-    if (feedback?.key === requestKey && feedback.rating === rating) return;
-    setFeedback({ key: requestKey, rating });
-    trackTelemetryEvent(rating === "up" ? "game_plan_vote_up" : "game_plan_vote_down");
+    if (feedback?.key === requestKey && feedback.rating === rating && feedback.reason === reason) return;
+    const isInitialVote = !(feedback?.key === requestKey && feedback.rating === rating);
+    setFeedback({ key: requestKey, rating, reason });
+    if (isInitialVote) {
+      trackTelemetryEvent(rating === "up" ? "game_plan_vote_up" : "game_plan_vote_down");
+    }
     captureAnalyticsEvent("game_plan_feedback", {
       rating,
+      reason: reason ?? null,
       perspective: side,
       ally_archetype: plan.ally_archetype,
       enemy_archetype: plan.enemy_archetype,
@@ -378,7 +396,7 @@ export function DraftGamePlanPanel({
                 ))}
               </ul>
             </div>}
-            {plan.alerts.length > 0 && (
+            {(plan.alerts.length > 0 || (plan.item_tips?.length ?? 0) > 0) && (
               <div className={SECTION}>
                 <h3 className={SECTION_TITLE}>{t("สิ่งที่ต้องระวัง")}</h3>
                 <ul className="grid gap-1.5">
@@ -392,6 +410,20 @@ export function DraftGamePlanPanel({
                       )}
                     </li>
                   ))}
+                  {plan.item_tips?.map(({ hero, opponent, item, reason }) => (
+                    <li
+                      key={`${hero}|${opponent}|${item}`}
+                      className="min-w-0 wrap-anywhere border-b border-line/50 pb-1.5 last:border-b-0 last:pb-0"
+                    >
+                      <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold">
+                        <PlanHero name={hero} hero={heroMap.get(hero)} />
+                        <span className="text-gold">{item}</span>
+                        <span className="text-muted">vs</span>
+                        <PlanHero name={opponent} hero={heroMap.get(opponent)} />
+                      </p>
+                      {language === "th" && reason && <p className="text-muted">{reason}</p>}
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}
@@ -400,14 +432,26 @@ export function DraftGamePlanPanel({
                 {t("แผนฟรีสัปดาห์นี้ {0}/{1} · Pro ไม่จำกัด", plan.quota.used, plan.quota.limit)}
               </p>
             )}
-            {!locked && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs">
-              <span className="text-muted">{t("แผนการเล่นนี้ตรงไหม?")}</span>
-              {activeFeedback ? (
-                <span role="status" className="font-semibold text-good">{t("ขอบคุณสำหรับฟีดแบ็ก")}</span>
-              ) : (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <Button size="sm" onClick={() => submitFeedback("up")}>{t("ตรง")}</Button>
-                  <Button size="sm" onClick={() => submitFeedback("down")}>{t("ยังไม่ตรง")}</Button>
+            {!locked && <div className="grid min-w-0 gap-2 border-t border-line/60 pt-3 text-xs">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <span className="text-muted">{t("แผนการเล่นนี้ตรงไหม?")}</span>
+                {activeFeedback ? (
+                  <span role="status" className="font-semibold text-good">{t("ขอบคุณสำหรับฟีดแบ็ก")}</span>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button size="sm" onClick={() => submitFeedback("up")}>{t("ตรง")}</Button>
+                    <Button size="sm" onClick={() => submitFeedback("down")}>{t("ยังไม่ตรง")}</Button>
+                  </div>
+                )}
+              </div>
+              {activeFeedback?.rating === "down" && !activeFeedback.reason && (
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="text-muted">{t("ติดตรงไหน?")}</span>
+                  {FEEDBACK_REASONS.map(({ id, label }) => (
+                    <Button key={id} size="sm" onClick={() => submitFeedback("down", id)}>
+                      {t(label)}
+                    </Button>
+                  ))}
                 </div>
               )}
             </div>}

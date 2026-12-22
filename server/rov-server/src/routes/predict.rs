@@ -50,9 +50,14 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
         }
         let tables = st.plan_tables()?;
         let req: rov_core::game_plan::types::GamePlanRequest = from_value(&payload)?;
-        let mut plan =
-            rov_core::game_plan::plan::build_game_plan(&req, &st.predictor, &tables.facts, &tables.knowledge)
-                .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
+        let mut plan = rov_core::game_plan::plan::build_game_plan(
+            &req,
+            &st.predictor,
+            &tables.facts,
+            &tables.knowledge,
+            Some(&tables.matchups),
+        )
+        .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
         let mut locked = None;
         let mut quota = None;
         if rov_db::quotas_active(st.db.now()) && !paid_access(st, user.as_ref())? {
@@ -73,6 +78,7 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
             plan.combos.clear();
             plan.lanes.clear();
             plan.alerts.clear();
+            plan.item_tips.clear();
             plan.early_macro.clear();
             plan.mid_late_macro.clear();
         }

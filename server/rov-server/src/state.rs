@@ -107,10 +107,11 @@ pub struct CfStats {
     pub refreshing: bool,
 }
 
-/// Hero facts and macro knowledge for `/draft/game-plan`.
+/// Hero facts, macro knowledge, and 1v1 combat matchups for `/draft/game-plan`.
 pub struct PlanTables {
     pub facts: indexmap::IndexMap<String, rov_core::game_plan::facts::HeroFacts>,
     pub knowledge: Value,
+    pub matchups: rov_core::ranked::tips::MatchupIndex,
 }
 
 const PUBLIC_HERO_KEYS: [&str; 8] = ["id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url"];
@@ -221,12 +222,13 @@ impl AppState {
             let base = &self.config.base_dir;
             let knowledge = rov_core::game_plan::facts::load_macro_knowledge(base);
             let data = self.config.data_dir();
+            let matchups = rov_core::ranked::tips::MatchupIndex::load(&data);
             rov_core::game_plan::facts::hero_facts(
                 &data.join("heroes_130_full.json"),
                 &data.join("hero_skills_full.json"),
                 &knowledge,
             )
-            .map(|facts| PlanTables { facts, knowledge })
+            .map(|facts| PlanTables { facts, knowledge, matchups })
             .map_err(|e| e.to_string())
         });
         loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
