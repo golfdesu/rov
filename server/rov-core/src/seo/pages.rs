@@ -164,8 +164,8 @@ fn layout(shell: &str, l: Layout) -> Vec<u8> {
             r#"<div id="prerender"><main class="wrap">"#,
             "\n{}\n",
             r#"</main><nav class="seo-dock" aria-label="เมนูหลัก">"#,
-            r#"<a href="/">แข่งขัน</a><a href="/rank">แร้งก์</a><a href="/tier">Tier</a>"#,
-            r#"<a href="/practice">บอท</a><a href="/room">ดวล</a><a href="/analytics">วิเคราะห์</a>"#,
+            r#"<a href="/">แข่งขัน</a><a href="/rank">แร้งก์</a><a href="/practice">บอท</a>"#,
+            r#"<a href="/analytics">วิเคราะห์</a><a href="/room">ดวล</a><a href="/tier" aria-current="page">Tier</a>"#,
             "</nav></div>\n"
         ),
         l.body
@@ -401,6 +401,23 @@ pub fn render_counter(shell: &str, data: &SeoData, hero: &HeroFacts, css_href: &
     )
 }
 
+/// Mode switcher tabs shared by `/tier` and `/meta` SEO prerenders and mirrored in `TierListView.tsx`.
+pub const TIER_MODE_TABS: &[(&str, &str)] = &[("pro", "Pro Meta"), ("custom", "จัดเอง")];
+
+fn tier_mode_switch(pro_href: &str) -> String {
+    let links: String = TIER_MODE_TABS
+        .iter()
+        .map(|&(id, label)| {
+            if id == "pro" {
+                format!(r#"<a href="{pro_href}" aria-current="page">{label}</a>"#)
+            } else {
+                format!(r#"<a href="/tier">{label}</a>"#)
+            }
+        })
+        .collect();
+    format!(r#"<nav class="mode-switch" aria-label="โหมด Tier List">{links}</nav>"#)
+}
+
 pub fn render_tier_list(shell: &str, data: &SeoData, css_href: &str, startup_href: &str) -> Vec<u8> {
     let mut heroes: Vec<&HeroFacts> = data.heroes.values().collect();
     heroes.sort_by(|a, b| a.name.cmp(&b.name));
@@ -427,13 +444,9 @@ pub fn render_tier_list(shell: &str, data: &SeoData, css_href: &str, startup_hre
         "Tier List ฮีโร่ RoV ครบ {} ตัว ทั้งออฟเลน ป่า กลาง แครี่ โรมมิ่ง กดที่ฮีโร่เพื่อดูตัวแก้ทาง ตัวที่ชนะทาง และคู่หูจากเกมโปรลีก",
         heroes.len()
     );
+    let switch = tier_mode_switch("/tier");
     let body = format!(
-        "<div class=\"tier-head\"><h1 id=\"tier-preview-title\">Tier List RoV</h1>\
-<nav class=\"mode-switch\" aria-label=\"โหมด Tier List\">\
-<a href=\"/tier\" aria-current=\"page\">Pro Tier</a>\
-<a href=\"/tier\">จัดเอง</a>\
-<a href=\"/meta\">Pro Meta</a>\
-</nav></div>\n\
+        "<div class=\"tier-head\"><h1 id=\"tier-preview-title\">สำรวจเมต้าโปร</h1>{switch}</div>\n\
 <div class=\"tier-resume\">\n  <progress aria-labelledby=\"tier-preview-title\"></progress>\n</div>\n\
 <div class=\"tier-pro-preview\">\n\
 <p>กดที่ฮีโร่เพื่อดูตัวแก้ทาง</p>\n\
@@ -489,8 +502,9 @@ pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str) -> Vec<
         "สำรวจเมต้าโปรลีก RoV จาก {} เกม ({}–{}): กรองตามลีก RPL, GCS, AOG, INTL ดูคู่หู Synergy วินเรตสูง ตัว Flex และ Matchup เคาน์เตอร์",
         data.games, data.years.0, data.years.1
     );
+    let switch = tier_mode_switch("/meta");
     let body = format!(
-        r#"<div class="tier-head"><h1>Pro Meta Explorer RoV</h1><nav class="mode-switch" aria-label="โหมด Tier List"><a href="/tier">Pro Tier</a><a href="/tier">จัดเอง</a><a href="/meta" aria-current="page">Pro Meta</a></nav></div><p>{}</p><table><thead><tr><th>ฮีโร่</th><th>Pick</th><th>Ban</th><th>WR</th></tr></thead><tbody>{rows}</tbody></table>"#,
+        r#"<div class="tier-head"><h1>สำรวจเมต้าโปร</h1>{switch}</div><p>{}</p><table><thead><tr><th>ฮีโร่</th><th>Pick</th><th>Ban</th><th>WR</th></tr></thead><tbody>{rows}</tbody></table>"#,
         esc(&description)
     );
     let page = json!({

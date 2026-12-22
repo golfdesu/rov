@@ -3,7 +3,7 @@ import { SearchField } from "./ui/SearchField";
 import { Spinner } from "./ui/Spinner";
 import { Tabs } from "./ui/Tabs";
 import { Grid2x2, Layers, Swords, Table, TrendingUp, Trophy, Users } from "@keyline-icons/react/sharp";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
   getCachedMetaExplorer,
@@ -34,7 +34,6 @@ const LEAGUES: readonly MetaLeagueCode[] = ["ALL", "RPL", "GCS", "AOG", "INTL"];
 interface MetaExplorerViewProps {
   heroes: Hero[];
   heroMap: Map<string, Hero>;
-  headerSwitcher?: ReactNode;
   initialTab?: MetaTab;
   canonicalPath?: "/tier" | "/meta";
   heroesLoading?: boolean;
@@ -44,7 +43,6 @@ interface MetaExplorerViewProps {
 export function MetaExplorerView({
   heroes,
   heroMap,
-  headerSwitcher,
   initialTab = "tier",
   canonicalPath = "/meta",
   heroesLoading = false,
@@ -117,30 +115,51 @@ export function MetaExplorerView({
   const catalogReady = heroes.length > 0;
 
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5 lg:pb-24">
-      <div className="mx-auto max-w-[1440px] space-y-4">
-        {/* Header + Tier List / Pro Meta Switcher */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-brand text-lg font-bold tracking-wide text-ink sm:text-xl">
-                {t("สำรวจเมต้าโปร")}
-              </h1>
-              {data && (
-                <span className="clip-chamfer-sm border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
-                  {t("{0} เกม · {1}–{2}", data.total_games, data.years[0], data.years[1])}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted">
-              {t("วิเคราะห์อัตราเลือก/แบน คู่หู Synergy ตัวเคาน์เตอร์ และตัว Flex จากการแข่งขันจริง")}
-            </p>
-          </div>
-          {headerSwitcher}
-        </header>
+    <main aria-labelledby="tier-list-title" className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pb-4 sm:px-6 sm:pb-5 lg:pb-24">
+      <div className="mx-auto max-w-[1440px] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted">
+            {t("วิเคราะห์อัตราเลือก/แบน คู่หู Synergy ตัวเคาน์เตอร์ และตัว Flex จากการแข่งขันจริง")}
+          </p>
+          {data && (
+            <span className="clip-chamfer-sm border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
+              {t("{0} เกม · {1}–{2}", data.total_games, data.years[0], data.years[1])}
+            </span>
+          )}
+        </div>
 
-        {/* Controls: League (or Tier View) + Search + Sub-tabs */}
+        {/* Controls: Sub-tabs + Search on fixed Row 1 (zero click shift), filters on Row 2 */}
         <section className="clip-chamfer surface-card border border-line/60 space-y-2.5 bg-panel p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SegmentedControl
+              options={([
+                { id: "tier", label: "Pro Tier", icon: Trophy },
+                { id: "heroes", label: "ภาพรวมฮีโร่", icon: TrendingUp },
+                { id: "duos", label: "คู่หู Synergy", icon: Users },
+                { id: "counters", label: "เคาน์เตอร์", icon: Swords },
+                { id: "flex", label: "ตัว Flex", icon: Layers },
+              ] as const).map(({ id, label, icon: Icon }) => ({
+                value: id,
+                label: t(label),
+                icon: <Icon className="size-3.5 shrink-0" aria-hidden="true" />,
+              }))}
+              value={activeTab}
+              onChange={setActiveTab}
+              ariaLabel={t("มุมมองเมต้า")}
+              wrap
+              className="max-w-full"
+            />
+            <SearchField
+              size="sm"
+              value={query}
+              onChange={setQuery}
+              placeholder={t("ค้นหาฮีโร่…")}
+              ariaLabel={t("ค้นหาฮีโร่")}
+              className="basis-full sm:flex-1 sm:max-w-xs"
+              inputClassName="font-display"
+            />
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             {activeTab === "tier" ? (
               <Tabs
@@ -164,36 +183,6 @@ export function MetaExplorerView({
                 className="max-w-full"
               />
             )}
-            <SearchField
-              size="sm"
-              value={query}
-              onChange={setQuery}
-              placeholder={t("ค้นหาฮีโร่…")}
-              ariaLabel={t("ค้นหาฮีโร่")}
-              className="basis-full sm:flex-1 sm:max-w-xs"
-              inputClassName="font-display"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <SegmentedControl
-              options={([
-                { id: "tier", label: "Pro Tier", icon: Trophy },
-                { id: "heroes", label: "ภาพรวมฮีโร่", icon: TrendingUp },
-                { id: "duos", label: "คู่หู Synergy", icon: Users },
-                { id: "counters", label: "เคาน์เตอร์", icon: Swords },
-                { id: "flex", label: "ตัว Flex", icon: Layers },
-              ] as const).map(({ id, label, icon: Icon }) => ({
-                value: id,
-                label: t(label),
-                icon: <Icon className="size-3.5 shrink-0" aria-hidden="true" />,
-              }))}
-              value={activeTab}
-              onChange={setActiveTab}
-              ariaLabel={t("มุมมองเมต้า")}
-              wrap
-              className="max-w-full"
-            />
 
             {(activeTab === "tier" || activeTab === "heroes" || activeTab === "flex") && (
               <LaneBar value={lane} onChange={setLane} includeAll allValue="ALL" allLabel={t("ทุกเลน")} size="sm" ariaLabel={t("เลน")} />

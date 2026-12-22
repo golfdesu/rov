@@ -4,6 +4,7 @@ use std::path::Path;
 
 use rov_core::catalog::HERO_OTHER_NAMES;
 use rov_core::draft_steps::DRAFT_STEPS;
+use rov_core::seo::pages::TIER_MODE_TABS;
 
 fn frontend(file: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/frontend/src").join(file);
@@ -115,4 +116,19 @@ fn frontend_input_limits_match_openapi() {
         ts_const_usize("components/RankAssistantView.tsx", "MAX_HIDDEN"),
         num(&prop("RankedPredictRequest", "excluded_heroes")["maxItems"])
     );
+}
+
+#[test]
+fn tier_mode_tabs_match_seo_prerender() {
+    let src = frontend("components/TierListView.tsx");
+    let block = ts_block(&src, "TIER_MODE_TABS", '[', ']');
+    let field = |line: &str, key: &str| -> String {
+        let rest = &line
+            [line.find(&format!("{key}: ")).unwrap_or_else(|| panic!("{key} missing in {line}")) + key.len() + 2..];
+        rest.split('"').nth(1).unwrap_or_else(|| panic!("{key} not quoted in {line}")).to_string()
+    };
+    let tabs: Vec<(String, String)> =
+        block.lines().filter(|l| l.contains("value:")).map(|l| (field(l, "value"), field(l, "label"))).collect();
+    let expected: Vec<(String, String)> = TIER_MODE_TABS.iter().map(|&(v, l)| (v.to_string(), l.to_string())).collect();
+    assert_eq!(tabs, expected);
 }

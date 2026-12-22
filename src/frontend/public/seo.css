@@ -35,16 +35,17 @@ html[data-tier-resume] #prerender .tier-resume { display: block; }
 #prerender h2 { margin: 0 0 4px; font-size: 14px; line-height: 1.35; }
 #prerender h3 { margin: 0; font-size: 12px; }
 #prerender p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
-#prerender .wrap { width: 100%; max-width: 1152px; margin: 0 auto; padding: 0 16px; }
-#prerender .tier-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
-#prerender .mode-switch { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); background: var(--panel-2); clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
-#prerender .mode-switch a { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+#prerender .wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 12px; }
+#prerender .tier-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+#prerender .mode-switch { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; padding: 2px; border: 1px solid var(--line); background: var(--panel-2); clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
+#prerender .mode-switch a { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; border: 1px solid transparent; }
 #prerender .mode-switch a:hover { color: var(--ink); }
 #prerender .mode-switch a[aria-current="page"] { background: rgba(245, 196, 81, 0.15); border: 1px solid rgba(245, 196, 81, 0.35); color: var(--gold); }
 #prerender main { padding-block: 16px 88px !important; }
-#prerender .seo-dock { position: fixed; left: 50%; bottom: 12px; z-index: 40; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px); padding: 6px 10px; overflow-x: auto; transform: translateX(-50%); border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(28, 23, 43, 0.95); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-#prerender .seo-dock a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+#prerender .seo-dock { position: fixed; left: 50%; bottom: 19px; z-index: 40; display: flex; align-items: center; gap: 2px; max-width: calc(100vw - 24px); height: 36px; padding: 2px 6px; overflow-x: auto; transform: translateX(-50%); border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(28, 23, 43, 0.95); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+#prerender .seo-dock a { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
 #prerender .seo-dock a:hover { color: var(--ink); }
+#prerender .seo-dock a[aria-current="page"] { color: var(--gold); }
 #prerender section { margin-top: 16px; min-width: 0; }
 #prerender .crumbs { margin-bottom: 12px; font-size: 14px; }
 #prerender p a { display: inline-block; min-width: 24px; padding: 2px 0; }
@@ -87,6 +88,8 @@ html[data-tier-resume] #prerender .tier-resume { display: block; }
 #prerender .grid span { max-width: 100%; overflow-wrap: anywhere; }
 #prerender .tier .grid img { clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
 @media (min-width: 640px) {
+  #prerender .wrap { padding: 0 24px; }
+  #prerender main { padding-block: 20px 88px !important; }
   #prerender .stats { grid-template-columns: repeat(4, 1fr); }
   #prerender h1 { font-size: 20px; }
 }
