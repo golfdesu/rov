@@ -45,6 +45,7 @@ python src/ml/scrape_matches.py
 python src/ml/build_draft_stats.py
 ```
 If the new screenshots belong to a new tournament/stage not yet listed in `TOURNAMENT_PAGES` inside `src/ml/scrape_matches.py`, add that Liquipedia page first before scraping.
+Liquipedia occasionally omits `|bestof=7` on Bo7 match blocks (defaulting `bestof` to `5`). `parse_match_block()` in `src/ml/scrape_matches.py` infers `bestof = 7` whenever a series has `> 5` games or either team reaches `4` wins, ensuring Game 7 gets `is_ultimate_battle = True` and empty global bans. After scraping playoff series, spot-check `bestof` and Game 7 `is_ultimate_battle` if any match reached 4 wins or played >5 games.
 
 ### 3.1 Automated Fast Ingestion (`scripts/process_draft_screenshots.py`)
 For batch processing new screenshots rapidly with Global Hungarian Bipartite Matching:
@@ -120,6 +121,9 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
 - Screenshot timestamps do not always follow game order. Always match each image by its 10-hero set (and on-screen game/team header when disambiguating), never by file order.
 - New tournament stages or team names may introduce different overlay crop dimensions (e.g., cropped bottom-bar AIC Swiss Stage screenshots) or unmapped `TEAM_CODES` (e.g., `BOOM ESPORTS VN -> boom`). Always inspect `--dry-run` output and verify `<teamA>_vs_<teamB>` stays anchored on Game 1 before moving files.
 - Broadcast overlay glitches (e.g., APL 2026 Wildcard `S281 G2` `ONE vs TIMELESS`, where the broadcast operator displayed banned/Game-1 heroes on Blue slots 2-5; or APL 2026 Swiss Stage `S258 G2` `BRU vs BMG`, where Blue B4 displayed Tel'Annas portrait but was Fennik in-game/Liquipedia, and Iggy wore a special cadet skin with cyan hair/cap), hero set mismatches, unreadable portraits, or ambiguous titles: stop and flag to the user instead of guessing. Never fill a slot by elimination unless the other 4 slots on that side are 100% certain and the set check passes.
+- **Bo7 inference & Game 7 Ultimate Battle**: Liquipedia sometimes omits `|bestof=7` on Bo7 playoff series (including 4-0/4-1/4-2/4-3 series). Rely on `parse_match_block()` in `src/ml/scrape_matches.py`, which infers `bestof = 7` when a series has `> 5` games or either team has `>= 4` wins, setting `is_ultimate_battle = True` and clearing `blue_global_bans`/`red_global_bans` on Game 7. Verify Game 7 records do not carry stale global bans after ingestion.
+- **Keep Liquipedia `stage` intact in `data/matches_draft_full.json`**: `_make_game_key()` in `src/ml/scrape_matches.py` includes `stage` in the deduplication key. Never manually rename `Playoffs` to `Quarterfinals`/`Semifinals`/`Finals` inside `matches_draft_full.json`, or the next scrape will duplicate those games. Put commercial display-only labels in `EXPORT_STAGE_OVERRIDES` inside `scripts/export_commercial_package.py`.
+- **Same-day chronological ordering**: When sorting exported games or logs, parse the full timestamp (`%B %d, %Y - %H:%M` / `%b %d, %Y - %H:%M`) before falling back to date-only; sorting by date-only + `series_id` can invert same-day match order (e.g., AIC 2026 `S1169` at 13:00 ran before `S1168` at 17:00).
 - Do not touch `data/vod_analytics/` (owner's paused WIP).
 - Retraining on true pick order is on hold until more games are collected; do not start it unless asked.
 

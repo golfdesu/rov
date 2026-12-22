@@ -357,6 +357,14 @@ def parse_match_block(match_wt: str, tournament_page: str, series_idx: int, norm
         if sub_blocks:
             map_entries.append((map_num, sub_blocks[0]))
 
+    # Liquipedia occasionally omits |bestof=7 on Bo7 match blocks (falling back to 5).
+    # Infer Bo7 when more than 5 games exist or either team reached 4 wins.
+    if bestof < 7:
+        t1_wins = sum(1 for _, mw in map_entries if re.search(r"\|\s*winner\s*=\s*1\b", mw))
+        t2_wins = sum(1 for _, mw in map_entries if re.search(r"\|\s*winner\s*=\s*2\b", mw))
+        if len(map_entries) > 5 or max(t1_wins, t2_wins) >= 4:
+            bestof = 7
+
     series_games = []
     # Track heroes already played by Team 1 and Team 2 in this series (Global Ban Pick)
     team1_used_heroes = []

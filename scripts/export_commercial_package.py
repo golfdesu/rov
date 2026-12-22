@@ -64,6 +64,12 @@ GCS_FINAL_LANES = {
     },
 }
 
+# Export-only display stage overrides (keep matches_draft_full.json matching Liquipedia page names
+# so scraper deduplication in src/ml/scrape_matches.py stays intact).
+EXPORT_STAGE_OVERRIDES = {
+    f"Arena_of_Valor_International_Championship_2026_Playoffs_S{s}": "Quarterfinals" for s in range(1160, 1170)
+}
+
 
 def normalize_league_code(league_name: str) -> str:
     s = league_name.upper()
@@ -213,14 +219,23 @@ def build_dataframes():
         d_str = m.get("date", tg.get("date", ""))
         if not isinstance(d_str, str):
             return datetime(2026, 1, 1), key[0], key[1]
-        clean_d = d_str.split(" - ")[0].strip()
+        raw_d = d_str.strip()
+        clean_d = raw_d.split(" - ")[0].strip()
         dt = datetime(2026, 1, 1)
-        for fmt in ("%B %d, %Y", "%b %d, %Y"):
-            try:
-                dt = datetime.strptime(clean_d, fmt)
+        for candidate, fmts in (
+            (raw_d, ("%B %d, %Y - %H:%M", "%b %d, %Y - %H:%M")),
+            (clean_d, ("%B %d, %Y", "%b %d, %Y")),
+        ):
+            parsed = False
+            for fmt in fmts:
+                try:
+                    dt = datetime.strptime(candidate, fmt)
+                    parsed = True
+                    break
+                except ValueError:
+                    continue
+            if parsed:
                 break
-            except ValueError:
-                continue
         return dt, key[0], key[1]
 
     true_order_games = sorted(true_order_games, key=parse_date_key)
@@ -232,7 +247,7 @@ def build_dataframes():
         league_full = m.get("league", "Unknown")
         league_code = normalize_league_code(league_full)
         year = int(m.get("year", 2026))
-        stage = m.get("stage", "")
+        stage = EXPORT_STAGE_OVERRIDES.get(tg["series_id"], m.get("stage", ""))
         date_str = m.get("date", tg.get("date", ""))
         bestof = m.get("bestof", 5)
         length = m.get("length", "") or "N/A"
