@@ -129,4 +129,21 @@ fn game_plan_v2_uses_power_spikes_initiator_order_omits_filler_and_returns_item_
         "Expected Zata Soul Scroll flip vs Sephera, got {:?}",
         flip_plan.item_tips
     );
+
+    // Duration-WR selection bias guard: Elsu (raw late_wr > early_wr) + Ryoma vs Capheny (raw early_wr > late_wr)
+    // must still keep the early-spike comp ahead early and the late-scaling comp ahead late.
+    let bias_req = GamePlanRequest {
+        blue_picks: vec!["Riktor".into(), "Ryoma".into(), "Natalya".into(), "Elsu".into(), "Zip".into()],
+        red_picks: vec!["Airi".into(), "Wukong".into(), "Lauriel".into(), "Capheny".into(), "Helen".into()],
+        blue_bans: vec![],
+        red_bans: vec![],
+        pick_lanes: IndexMap::new(),
+        perspective: "blue".into(),
+        lang: "en".into(),
+    };
+    let bias_plan = build_game_plan(&bias_req, &p, &facts, &k, Some(&matchups)).unwrap();
+    let bias_early = bias_plan.tempo.iter().find(|t| t.phase == "early").unwrap();
+    let bias_late = bias_plan.tempo.iter().find(|t| t.phase == "late").unwrap();
+    assert_eq!(bias_early.advantage, "ally", "Elsu/Ryoma early comp must lead early: {:?}", bias_plan.tempo);
+    assert_eq!(bias_late.advantage, "enemy", "Capheny/Airi late comp must lead late: {:?}", bias_plan.tempo);
 }

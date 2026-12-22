@@ -36,11 +36,18 @@ fn sorted(v: &[String]) -> Vec<String> {
     v
 }
 
+fn centered_phase_delta(entry: &Value, key: &str) -> Option<f64> {
+    let e = entry.get("early_wr")?.as_f64()?;
+    let m = entry.get("mid_wr")?.as_f64()?;
+    let l = entry.get("late_wr")?.as_f64()?;
+    let cur = entry.get(key)?.as_f64()?;
+    Some(cur - (e + m + l) / 3.0)
+}
+
 fn duo_tempo_delta(duo: Option<&Value>, picks: &[String], key: &str) -> f64 {
     let deltas: Vec<f64> = combinations(&sorted(picks))
         .iter()
-        .filter_map(|(a, b)| duo?.get(format!("{a}|{b}"))?.get(key)?.as_f64())
-        .map(|wr| wr - 0.5)
+        .filter_map(|(a, b)| centered_phase_delta(duo?.get(format!("{a}|{b}"))?, key))
         .collect();
     if deltas.is_empty() { 0.0 } else { py_sum(deltas.iter().copied()) / deltas.len() as f64 }
 }
@@ -114,7 +121,7 @@ fn combat_stage_margins(allies: &[String], enemies: &[String], matchups: Option<
     if n == 0.0 {
         return [0.0; 3];
     }
-    [(sum[0] / n / 20.0).clamp(-2.0, 2.0), (sum[1] / n / 20.0).clamp(-2.0, 2.0), (sum[2] / n / 20.0).clamp(-2.0, 2.0)]
+    [(sum[0] / n / 15.0).clamp(-2.5, 2.5), (sum[1] / n / 15.0).clamp(-2.5, 2.5), (sum[2] / n / 15.0).clamp(-2.5, 2.5)]
 }
 
 fn initiator_rank(f: &HeroFacts, lane: Option<&str>) -> (u8, u8) {
@@ -330,14 +337,16 @@ pub fn build_game_plan(
     let combat_stage = combat_stage_margins(allies, enemies, matchups);
     let mut margins = [0.0f64; 3];
     for (i, key) in ["early_wr", "mid_wr", "late_wr"].iter().enumerate() {
-        let wr = |names: &[String]| {
-            py_sum(names.iter().map(|n| {
-                curves.and_then(|c| c.get(n)).and_then(|c| c.get(*key)).and_then(Value::as_f64).unwrap_or(0.5)
-            })) / 5.0
+        let centered_wr = |names: &[String]| {
+            py_sum(
+                names
+                    .iter()
+                    .map(|n| curves.and_then(|c| c.get(n)).and_then(|e| centered_phase_delta(e, key)).unwrap_or(0.0)),
+            ) / 5.0
         };
-        let (aw, ew) = (wr(allies), wr(enemies));
+        let (aw, ew) = (centered_wr(allies), centered_wr(enemies));
         let (ad, ed) = (duo_tempo_delta(duo, allies, key), duo_tempo_delta(duo, enemies, key));
-        margins[i] = (ally_spike[i] - enemy_spike[i]) + combat_stage[i] + (aw - ew) * 28.0 + (ad - ed) * 14.0;
+        margins[i] = (ally_spike[i] - enemy_spike[i]) + combat_stage[i] + (aw - ew) * 10.0 + (ad - ed) * 5.0;
     }
     let phases = ["early", "mid", "late"];
     let tempo_rows = phases
