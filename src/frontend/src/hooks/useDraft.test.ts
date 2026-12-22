@@ -338,4 +338,30 @@ describe("useDraft finished board", () => {
     act(() => result.current.importDraft(board));
     await waitFor(() => expect(result.current.winHistory[18]).toBe(61));
   });
+
+  it("preserves winHistory when loading a recorded game so turning points do not disappear", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) =>
+      Promise.resolve(jsonResponse(String(url).startsWith("/predict") ? { ...prediction, board_win_rate_pct: 58.2 } : { heroes: [] })),
+    ));
+    const names = Array.from({ length: 18 }, (_, i) => `Hero${i}`);
+    const savedHistory = [50, 51, 49, 52, 50, 54, 53, 55, 51, 56, 52, 50, 53, 52, 58, 57, 56, 55, 58.2];
+    const recordedGame = {
+      id: "g1-turning-points",
+      gameNumber: 1,
+      timestamp: "2026-12-22 10:00",
+      seriesName: "Test Series",
+      blueTeamName: "Team A",
+      redTeamName: "Team B",
+      blueSideTeam: "A" as const,
+      blueBans: names.slice(0, 4),
+      redBans: names.slice(4, 8),
+      bluePicks: names.slice(8, 13),
+      redPicks: names.slice(13, 18),
+      blueWinRate: 58.2,
+      winHistory: savedHistory,
+    };
+    const { result } = renderHook(() => useDraft({ persistSession: false, storageKey: null }));
+    act(() => result.current.loadRecordedGame(recordedGame));
+    expect(result.current.winHistory).toEqual(savedHistory);
+  });
 });

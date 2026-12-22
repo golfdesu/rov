@@ -271,7 +271,10 @@ export function useDraftSeriesActions({
           );
           if (previous?.locked || conflictingHero || isLessComplete(draftToRecord, previous)) {
             if (!previous?.locked) parkCurrentDraft();
-          } else if (!isSameRecordedDraft(previous, draftToRecord)) {
+          } else if (
+            !isSameRecordedDraft(previous, draftToRecord) ||
+            state.winHistory.length > (previous?.winHistory?.length ?? 0)
+          ) {
             const snapshot = createRecordedGame(previous?.winner);
             const next = commitSeriesGame(snapshot, currentGroup, "auto_switch", Boolean(previous));
             if (next === activeSeriesGames) parkCurrentDraft();
@@ -297,7 +300,7 @@ export function useDraftSeriesActions({
           pickLanes: game.pickLanes ?? {},
           history: reconstructed.history,
           blueWinRate: game.blueWinRate,
-          winHistory: [],
+          winHistory: sanitizeWinHistory(game.winHistory),
           shownLanes: game.shownLanes,
         },
       });
@@ -343,7 +346,7 @@ export function useDraftSeriesActions({
       });
       setPredictError(null);
     },
-    [seriesGames, bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, parkCurrentDraft, createRecordedGame, commitSeriesGame, fromTeamHistory, setPredictError, dispatch, setFromTeamHistory, setGlobalBans],
+    [seriesGames, bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, parkCurrentDraft, createRecordedGame, commitSeriesGame, fromTeamHistory, setPredictError, dispatch, setFromTeamHistory, setGlobalBans, state.winHistory],
   );
 
   const recordGameToSeries = useCallback(
