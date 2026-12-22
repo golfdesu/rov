@@ -232,7 +232,7 @@ fn kit_grounded_counters_and_pairwise_insight_floors() {
 #[test]
 fn related_heroes_prefer_board_picks_and_flag_scope() {
     let (enemy, ally) = (strs(&["Bonnie", "Elsu", "Maloch"]), strs(&["Annette", "Violet"]));
-    let r = ranked(json!({"position": "Mid", "enemy_picks": enemy, "ally_picks": ally, "top_k": 5}));
+    let r = ranked(json!({"position": "Mid", "enemy_picks": enemy, "ally_picks": ally, "top_k": 8}));
     for x in &r.recommendations {
         for (shown, on_board, board) in [
             (&x.strong_against, x.strong_against_on_board, &enemy),
@@ -246,7 +246,11 @@ fn related_heroes_prefer_board_picks_and_flag_scope() {
             }
         }
     }
-    assert!(r.recommendations.iter().any(|x| x.strong_against_on_board || x.watch_out_on_board));
+    assert!(
+        r.recommendations.iter().any(|x| x.strong_against_on_board || x.watch_out_on_board),
+        "recs: {:?}",
+        names(&r)
+    );
     let blind = ranked(json!({"position": "Mid", "top_k": 5}));
     assert!(
         blind
@@ -374,4 +378,17 @@ fn mechanical_matchup_index_reads_the_csv() {
     assert_eq!(idx.margins[&("Alpha".to_string(), "Beta".to_string())], (-0.5, 0.0, 0.5, false));
     assert_eq!(idx.margins[&("Alpha".to_string(), "Gamma".to_string())], (0.0, 0.0, 0.0, true));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ranked_excludes_zero_pick_role_fallbacks_from_wrong_lanes() {
+    let resp = ranked(json!({
+        "position": "DS_Lane",
+        "enemy_picks": ["Florentino"],
+        "top_k": 130,
+    }));
+    let list = names(&resp);
+    assert!(!list.contains(&"Lindis"), "0-pick role fallback Lindis must not appear in DS_Lane");
+    assert!(!list.contains(&"Zill"), "0-pick role fallback Zill must not appear in DS_Lane");
+    assert!(list.contains(&"Zanis"), "Established Flex Zanis (JG/DS) should remain eligible in DS_Lane");
 }

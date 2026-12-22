@@ -11,7 +11,6 @@ use crate::pyfloat::{np_sum_f64, py_round};
 use anyhow::{Result, anyhow, bail};
 use indexmap::IndexMap;
 
-const FLEX_MIN_LANE_PROB: f32 = crate::predictor::tables::FLEX_MIN_LANE_PROB as f32;
 const COMFORT_BOOST: f64 = 0.15;
 
 fn pct(x: f64) -> f64 {
@@ -145,6 +144,15 @@ impl RankedScorer {
                     evidence[h * k + c] = edge * (g / (g + 15.0)) * prob * 0.45;
                     games[h * k + c] = g;
                 }
+                if matches!(lane, 0 | 2 | 3)
+                    && let Some(&(lv4, lv10, _, _)) =
+                        self.matchups.margins.get(&(self.names[h].clone(), self.names[e].clone()))
+                {
+                    let pg = self.pair_games[h * n + e];
+                    let low_pro = 1.0 - (pg / (pg + 25.0));
+                    let mech = (((lv4 + lv10) / 2.0) / 100.0).clamp(-0.5, 0.5) * 0.03 * prob * low_pro * low_pro;
+                    total[h * k + c] += mech;
+                }
             }
         }
         for (t, s) in total.iter_mut().zip(&evidence) {
@@ -217,7 +225,11 @@ impl RankedScorer {
         let only = req.pool_mode == "only";
         let candidates: Vec<usize> = (0..n)
             .filter(|&h| {
-                (lane_fit[h] >= FLEX_MIN_LANE_PROB || self.primary[h] == lane as i64 || (in_pool[h] && only))
+                (self.primary[h] == lane as i64
+                    || p.tables.established_flex[h][lane]
+                    || p.tables.situational_flex[h][lane]
+                    || p.tables.supported_emerging_flex[h][lane]
+                    || (in_pool[h] && only))
                     && !unavailable[h]
             })
             .collect();
