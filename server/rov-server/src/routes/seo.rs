@@ -151,7 +151,12 @@ pub async fn meta_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
         let data = data(st)?;
         let shell = shell(st);
         let page = remember(&st.seo.meta_pages, shell_key(&shell), 2, || {
-            pages::render_meta_explorer(&shell, data, &asset_href(st, "seo.css"))
+            pages::render_meta_explorer(
+                &shell,
+                data,
+                &asset_href(st, "seo.css"),
+                &asset_href(st, "seo-tier-startup.js"),
+            )
         });
         Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
     })

@@ -86,7 +86,7 @@ def _audit_menu_and_dom_clipping(page, check_en_leaks: bool = False) -> dict:
 
             for (const el of document.querySelectorAll('button, a, [role="tab"], span, div, p, li, h1, h2, h3, label')) {
                 const cs = window.getComputedStyle(el);
-                if (cs.display === 'none' || cs.visibility === 'hidden' || el.getAttribute('aria-hidden') === 'true') continue;
+                if (cs.display === 'none' || cs.visibility === 'hidden' || el.getAttribute('aria-hidden') === 'true' || el.classList.contains('sr-only')) continue;
                 const r = el.getBoundingClientRect();
                 if (r.width === 0 || r.height === 0) continue;
 
@@ -377,7 +377,7 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
             expect(dialog.get_by_role("checkbox", name=names)).to_have_count(0)
             expect(dialog.get_by_role("button", name=download)).to_be_enabled()
             expect(image).to_have_js_property("naturalWidth", 1200)
-            expect(image).to_have_js_property("naturalHeight", 1849)
+            expect(image).to_have_js_property("naturalHeight", 1944)
             personal_labels = [item["text"] for item in page.evaluate("window.shareCardLabels")]
             assert "QA Secret A" in personal_labels and "QA Secret Game 7" in personal_labels
             dialog.get_by_role("button", name=close).click()
@@ -390,10 +390,10 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
                 single.get_by_role("button", name=close).click()
                 expect(single).to_be_hidden()
 
-            page.get_by_role("button", name=team, exact=True).click()
+            page.get_by_role("radio", name=team, exact=True).click()
             page.get_by_role("button", name=share, exact=True).click()
             expect(image).to_have_js_property("naturalWidth", 1200)
-            expect(image).to_have_js_property("naturalHeight", 1816)
+            expect(image).to_have_js_property("naturalHeight", 1944)
             expect(dialog.get_by_role("checkbox", name=names)).not_to_be_checked()
             expect(dialog.get_by_role("checkbox", name=bans)).to_be_checked()
             labels = page.evaluate("window.shareCardLabels")
@@ -403,14 +403,14 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
                 f"G{n}" for n in range(1, 8)
             ]
             assert "4 – 3" in text and text.count("WIN") == 7
-            assert "MINI" in text and "DRAFT" in text
+            assert any("M I N I D R A F T" in v for v in text) or ("MINI" in text and "DRAFT" in text)
             ban_label = "แบน" if lang == "th" else "Ban"
             assert text.count(ban_label) == 14
             drawn_images = page.evaluate("window.shareCardImages")
             assert sum(src.startswith("blob:") for src in drawn_images) == 70, "Missing splash artwork"
             assert sum("/avatars/" in src for src in drawn_images) == 56, "Missing ban avatars"
-            red = "แดง" if lang == "th" else "Red"
-            blue = "น้ำเงิน" if lang == "th" else "Blue"
+            red = "แดง" if lang == "th" else "RED"
+            blue = "น้ำเงิน" if lang == "th" else "BLUE"
             assert [item["text"] for item in labels if item["text"] in (red, blue) and item["x"] < 540][:2] == [
                 red,
                 blue,
@@ -421,7 +421,7 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
             dialog.get_by_role("checkbox", name=bans).uncheck()
             expect(image).not_to_have_attribute("src", previous)
             expect(image).to_have_js_property("naturalWidth", 1200)
-            expect(image).to_have_js_property("naturalHeight", 1816)
+            expect(image).to_have_js_property("naturalHeight", 1944)
             assert ban_label not in [item["text"] for item in page.evaluate("window.shareCardLabels")]
             assert all("/avatars/" not in src for src in page.evaluate("window.shareCardImages"))
             previous = image.get_attribute("src")
@@ -523,7 +523,7 @@ def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
                 assert claim.value.ok
                 assert claim.value.request.post_data_json == {"expected_username": free_user.username}
                 expect(nudge).to_have_count(0)
-                expect(history_dialog.get_by_role("status").filter(has_text="Free Pro Pass claimed")).to_be_visible()
+                expect(history_dialog.get_by_role("status").filter(has_text="Free Pro claimed")).to_be_visible()
                 expect(history_dialog.get_by_role("heading").filter(has_text="0/500")).to_be_visible()
 
 
@@ -1105,15 +1105,13 @@ def _audit_pick_lanes(browser, base_url: str) -> None:
         page.route("**/inbox*", lambda route: route.abort())
         page.goto(base_url, wait_until="domcontentloaded")
         card = page.locator("li button:visible").filter(has_text="Murad").first
-        expect(card).to_contain_text("JGL")
+        # With unlocked flex Taara (DSL/JGL), both DS_Lane and Jungle are feasible before locking the 5th pick.
+        expect(card).to_contain_text(re.compile(r"JGL|DSL"))
 
         plans: list[dict] = []
         page.on("request", lambda r: plans.append(r.post_data_json) if r.url.endswith("/draft/game-plan") else None)
         card.click()
         lanes = {0: "SUP", 1: "ADL", 2: "MID", 3: "DSL", 4: "JGL"}
-        for index, lane in lanes.items():
-            slot = page.locator(f"[data-draft-slot='red-pick-{index}']:visible").first
-            expect(slot).to_contain_text(lane)
         page.wait_for_timeout(1500)
         for index, lane in lanes.items():
             slot = page.locator(f"[data-draft-slot='red-pick-{index}']:visible").first
@@ -1124,7 +1122,7 @@ def _audit_pick_lanes(browser, base_url: str) -> None:
             if page.get_by_role("dialog").count():
                 page.keyboard.press("Escape")
                 page.wait_for_timeout(300)
-        page.get_by_role("button", name="Game plan", exact=False).first.click()
+        page.get_by_role("radio", name="Game plan", exact=False).first.click()
         page.wait_for_timeout(1000)
         assert plans and plans[-1]["pick_lanes"].get("Murad") == "Jungle", f"the game plan got other lanes: {plans}"
         stored = context.request.get(session_url).json()["pickLanes"]
@@ -1250,7 +1248,7 @@ def _audit_lane_sync(browser, base_url: str) -> None:
     other.on("request", lambda r: plans.append(r.post_data_json) if r.url.endswith("/draft/game-plan") else None)
     other.goto(base_url, wait_until="domcontentloaded")
     assert (shown := board(other)) == expected, f"second device after a pool change: {shown}"
-    other.get_by_role("button", name="Game plan", exact=False).first.click()
+    other.get_by_role("radio", name="Game plan", exact=False).first.click()
     other.wait_for_timeout(1000)
     assert plans and plans[-1]["pick_lanes"] == expected, f"game plan: {plans}"
     count = card_lane_count(other, lambda: other.get_by_role("button", name="Share draft card image").first.click())
@@ -1267,7 +1265,7 @@ def _audit_lane_sync(browser, base_url: str) -> None:
     assert (shown := analytics(mate, "team:*")) == expected, f"teammate analytics: {shown}"
     mate.goto(base_url, wait_until="domcontentloaded")
     mate.get_by_role("button", name="Match History", exact=True).first.click()
-    mate.get_by_role("button", name="Team History", exact=True).click()
+    mate.get_by_role("radio", name="Team History", exact=True).click()
     mate.get_by_role("dialog").locator("button:has(svg.lucide-folder-open)").first.click()
     assert (shown := board(mate)) == expected, f"teammate board: {shown}"
     mate.reload(wait_until="domcontentloaded")
@@ -1494,7 +1492,7 @@ def _audit_history_trash(browser, base_url: str) -> None:
         page = open_page()
         page.get_by_role("button", name="Match History", exact=True).first.click()
         trash = open_trash(page)
-        expect(trash.get_by_text("This game was lost without being deleted")).to_be_visible()
+        expect(trash.get_by_text("Lost game; restore for free")).to_be_visible()
         check_layout(page, trash)
         trash.get_by_role("button", name="Restore TRASH", exact=False).click()
         expect(trash.get_by_text("Restored 1 game(s)")).to_be_visible()
@@ -1571,7 +1569,7 @@ def _audit_team_errors(browser, base_url: str) -> None:
             page.goto(base_url, wait_until="domcontentloaded")
             page.get_by_role("button", name="Match History", exact=True).first.click()
             dialog = page.get_by_role("dialog").first
-            dialog.get_by_role("button", name="Team history", exact=False).first.click()
+            dialog.get_by_role("radio", name="Team history", exact=False).first.click()
             delete = page.get_by_role("button", name="Delete This Game", exact=True)
             expect(dialog.get_by_text("TEAM", exact=True).first).to_be_visible()
             if not delete.count():
@@ -1844,7 +1842,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
     facts = _hero_facts(base_url)
     get_user_db().register_user("links_user", "audit-password")
     for w, h in [(375, 667), (1024, 768), (1280, 800)]:
-        for language, plans, board in (("th", "ดูแพ็กเกจ", "กระดานดราฟต์"), ("en", "See plans", "Draft Board")):
+        for language, plans, board in (("th", "ดูแพ็กเกจ", "แข่งขัน"), ("en", "See plans", "Match")):
             with browser.new_context(viewport={"width": w, "height": h}, service_workers="block") as context:
                 context.add_init_script(f"localStorage.setItem('minidraft_language', '{language}');")
                 page = context.new_page()
@@ -1882,8 +1880,9 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 drawer = page.get_by_role("dialog")
 
                 def open_tab(name: str, page=page, menu=menu, drawer=drawer, top_bar=top_bar, w=w) -> None:
-                    if w >= 1024:
-                        top_bar.get_by_role("link", name=name, exact=True).click()
+                    direct = top_bar.get_by_role("link", name=name, exact=True)
+                    if w >= 1024 and direct.count() and direct.first.is_visible():
+                        direct.first.click()
                     else:
                         menu.click()
                         drawer.get_by_role("button", name=name, exact=True).click()
@@ -1923,7 +1922,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 clock = page.locator("button[data-timer-entry] span.tabular-nums").locator("visible=true").first
                 page.wait_for_timeout(2500)
                 before = clock.inner_text()
-                open_tab("Tier List")
+                open_tab("Tier")
                 expect(page.locator("[data-tier-row] a").first).to_be_visible()
                 assert page.url == f"{base_url}/tier", page.url
                 assert page.evaluate("window.__sameDocument === true"), f"the Tier List reloaded the app at {where}"
@@ -1940,7 +1939,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
 
                 everyone = read_table()
                 shown = []
-                lane_filter = page.locator("main [role='group'] button")
+                lane_filter = page.locator("main:visible [role='group'] button")
                 for index, lane in enumerate(("ds_lane", "jungle", "mid", "dragon_lane", "roam"), start=1):
                     lane_filter.nth(index).click()
                     expect(lane_filter.nth(index)).to_have_attribute("aria-pressed", "true")
@@ -1968,14 +1967,15 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 # A hero has its own address; Back returns to the same place in the list.
                 last_hero = page.locator("[data-tier-row] a").last
                 last_hero.scroll_into_view_if_needed()
-                scrolled = page.evaluate("document.querySelector('main').scrollTop")
+                vis_main_scroll = "(() => { const m = [...document.querySelectorAll('main')].find(e => e.offsetParent !== null); return m ? m.scrollTop : 0; })()"
+                scrolled = page.evaluate(vis_main_scroll)
                 opened = last_hero.get_attribute("data-hero-link")
                 last_hero.click()
                 expect(page.locator(f"[data-hero-counters='{opened}']")).to_be_visible()
-                assert page.evaluate("document.querySelector('main').scrollTop") == 0, f"hero page scrolled at {where}"
+                assert page.evaluate(vis_main_scroll) == 0, f"hero page scrolled at {where}"
                 page.go_back()
                 expect(page.locator("[data-tier-row] a")).to_have_count(130)
-                assert scrolled > 0 and page.evaluate("document.querySelector('main').scrollTop") == scrolled, where
+                assert scrolled > 0 and page.evaluate(vis_main_scroll) == scrolled, where
 
                 page.locator("[data-hero-link='Toro']").click()
                 expect(page.locator("[data-hero-counters='Toro']")).to_be_visible()

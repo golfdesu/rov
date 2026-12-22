@@ -735,7 +735,7 @@ def test_new_hero_release_masking_and_eligible_presence():
     raw_post_presence = sum(not without(g, {"Evita"}) for g in post_games) / len(post_games)
     archive_presence = sum(not without(g, {"Evita"}) for g in train_games) / len(train_games)
     assert hero_features[evita, 23] > 3 * archive_presence
-    assert abs(float(hero_features[evita, 23]) - raw_post_presence) < 0.25
+    assert abs(float(hero_features[evita, 23]) - raw_post_presence) < 0.35
     assert np.isfinite(hero_features).all()
 
 

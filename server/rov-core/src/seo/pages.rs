@@ -484,7 +484,7 @@ pub fn render_tier_list(shell: &str, data: &SeoData, css_href: &str, startup_hre
     )
 }
 
-pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str) -> Vec<u8> {
+pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str, startup_href: &str) -> Vec<u8> {
     let mut heroes: Vec<&HeroFacts> = data.heroes.values().collect();
     heroes.sort_by(|a, b| b.pick_pct.total_cmp(&a.pick_pct).then_with(|| b.ban_pct.total_cmp(&a.ban_pct)));
     let mut rows = String::new();
@@ -524,7 +524,7 @@ pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str) -> Vec<
             image: "/logo.png",
             index: true,
             graph: vec![page, breadcrumbs(&[("MiniDraft", "/"), ("Pro Meta", "/meta")])],
-            startup_href: None,
+            startup_href: Some(startup_href),
         },
     )
 }

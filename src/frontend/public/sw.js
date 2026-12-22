@@ -203,7 +203,7 @@ async function staleWhileRevalidate(request, cacheName) {
 }
 
 // These pages carry their own content and tags, so they never become the shell that other pages start from offline.
-const PRERENDERED_PATH = /^\/(?:tier$|counter\/)/;
+const PRERENDERED_PATH = /^\/(?:tier$|meta$|counter\/)/;
 
 async function networkFirstNavigation(request) {
   const cache = await caches.open(STATIC_CACHE);

@@ -1,6 +1,8 @@
 /* Content of /tier and /counter/{slug} before the app has loaded (src/backend/seo_pages.py). Colours follow
    src/index.css. The app removes #prerender once its own view is ready; until then it stays out of sight. */
 #prerender ~ #root { display: none; }
+html[data-js] #prerender { display: none; }
+html[data-js] #prerender ~ #root { display: block; }
 #prerender .tier-resume,
 html[data-tier-resume] #prerender .tier-pro-preview { display: none; }
 html[data-tier-resume] #prerender .tier-resume { display: block; }

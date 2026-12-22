@@ -17,6 +17,7 @@ export function captureAnalyticsEvent(name, properties) {
   window.rankTestEvents.push({ name, ...properties });
 }
 export const initAnalytics = () => {};
+export const setAnalyticsOptOut = () => {};
 export const isAnalyticsEnabled = () => true;
 export const identifyAnalyticsUser = () => {};
 export const resetAnalyticsUser = () => {};

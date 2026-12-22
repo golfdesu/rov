@@ -189,9 +189,9 @@ def test_live_room_multi_client(tmp_path):
                     spectator.set_viewport_size({"width": 375, "height": 812})
 
                     # A coach who opens another page mid-draft returns through the Live tab to the same seat and turn.
-                    blue.get_by_role("link", name="Tier List", exact=True).click()
-                    expect(blue).to_have_url(re.compile(r"/tier$"))
-                    blue.get_by_role("link", name="Live Draft Room", exact=True).click()
+                    blue.get_by_role("link", name="Ranked", exact=True).click()
+                    expect(blue).to_have_url(re.compile(r"/rank$"))
+                    blue.get_by_role("link", name="Duel", exact=True).click()
                     expect(blue).to_have_url(re.compile(r"/room/[A-Z0-9]{8}#t="))
                     blue_room_url = blue.url
                     expect(blue.get_by_role("button", name="Confirm hero")).to_be_visible()
@@ -199,8 +199,8 @@ def test_live_room_multi_client(tmp_path):
                     # Leave forgets the room, so the Live tab opens the room list; the room link still rejoins.
                     blue.get_by_role("button", name="Leave", exact=True).click()
                     expect(blue).to_have_url(re.compile(r"/room$"))
-                    blue.get_by_role("link", name="Tier List", exact=True).click()
-                    blue.get_by_role("link", name="Live Draft Room", exact=True).click()
+                    blue.get_by_role("link", name="Ranked", exact=True).click()
+                    blue.get_by_role("link", name="Duel", exact=True).click()
                     expect(blue).to_have_url(re.compile(r"/room$"))
                     expect(blue.get_by_role("heading", name="Live Draft Room")).to_be_visible()
                     blue.goto(blue_room_url)
@@ -267,8 +267,8 @@ def test_live_room_multi_client(tmp_path):
                         expect(client.get_by_text("The owner closed the room", exact=True)).to_be_visible()
                         expect(client.get_by_role("heading", name="Live Draft Room")).to_be_visible()
                     # A closed room is forgotten, so the Live tab opens the room list again.
-                    blue.get_by_role("link", name="Tier List", exact=True).click()
-                    blue.get_by_role("link", name="Live Draft Room", exact=True).click()
+                    blue.get_by_role("link", name="Ranked", exact=True).click()
+                    blue.get_by_role("link", name="Duel", exact=True).click()
                     expect(blue).to_have_url(re.compile(r"/room$"))
                     expect(blue.get_by_role("heading", name="Live Draft Room")).to_be_visible()
                     assert not errors, errors

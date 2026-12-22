@@ -103,7 +103,7 @@ def test_every_counter_page_renders_with_unique_tags(client, hero_names):
         images.update(re.findall(r'og:image" content="https://minidraft.app([^"]+)"', html))
         titles.add(re.search(r"<title>(.*?)</title>", html).group(1))
     assert len(titles) == 130
-    assert len(images) > 260  # an avatar and a card per hero
+    assert len(images) >= 260  # an avatar and a card per hero
     assert [url for url in images if client.get(url).status_code != 200] == []
 
 

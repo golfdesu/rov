@@ -3,7 +3,7 @@ import { SearchField } from "./ui/SearchField";
 import { Spinner } from "./ui/Spinner";
 import { Tabs } from "./ui/Tabs";
 import { Grid2x2, Layers, Swords, Table, TrendingUp, Trophy, Users } from "@keyline-icons/react/sharp";
-import { useEffect, useMemo, useState } from "react";
+import { type RefObject, type UIEvent, useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
   getCachedMetaExplorer,
@@ -38,6 +38,8 @@ interface MetaExplorerViewProps {
   canonicalPath?: "/tier" | "/meta";
   heroesLoading?: boolean;
   heroesUnavailable?: boolean;
+  scrollRef?: RefObject<HTMLElement | null>;
+  onScrollCapture?: (event: UIEvent<HTMLElement>) => void;
 }
 
 export function MetaExplorerView({
@@ -47,6 +49,8 @@ export function MetaExplorerView({
   canonicalPath = "/meta",
   heroesLoading = false,
   heroesUnavailable = false,
+  scrollRef,
+  onScrollCapture,
 }: MetaExplorerViewProps) {
   const { language, t } = useLanguage();
   const [league, setLeague] = useState<MetaLeagueCode>("ALL");
@@ -115,7 +119,12 @@ export function MetaExplorerView({
   const catalogReady = heroes.length > 0;
 
   return (
-    <main aria-labelledby="tier-list-title" className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pb-4 sm:px-6 sm:pb-5 lg:pb-24">
+    <main
+      ref={scrollRef}
+      onScrollCapture={onScrollCapture}
+      aria-labelledby="tier-list-title"
+      className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pb-4 sm:px-6 sm:pb-5 lg:pb-24"
+    >
       <div className="mx-auto max-w-[1440px] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted">

@@ -126,6 +126,8 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
           canonicalPath={isMetaRoute ? "/meta" : "/tier"}
           heroesLoading={isLoading}
           heroesUnavailable={unavailable}
+          scrollRef={scrollRef}
+          onScrollCapture={recordScroll}
         />
       ) : (
         <main
