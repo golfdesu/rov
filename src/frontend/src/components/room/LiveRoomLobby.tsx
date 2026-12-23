@@ -13,7 +13,7 @@ import {
 } from "../../api/rooms";
 import { type Message, translateMessage, useLanguage } from "../../i18n/language";
 import { LEAGUE_CODES, type LeagueCode, type TeamId } from "../../types/draft";
-import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
+import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, DEFAULT_ROOM_TIMER_SECONDS, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
 import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
 import { forgetLastRoom } from "../../utils/lastLiveRoom";
@@ -54,7 +54,7 @@ export function LiveRoomLobby({
   const [blueSideTeam, setBlueSideTeam] = useState<TeamId>("A");
   const [bestOf, setBestOf] = useState<BestOfOption>(3);
   const [globalBan, setGlobalBan] = useState(true);
-  const [timerSeconds, setTimerSeconds] = useState<number | null>(40);
+  const [timerSeconds, setTimerSeconds] = useState<number | null>(DEFAULT_ROOM_TIMER_SECONDS);
   const [timeoutMode, setTimeoutMode] = useState<TimeoutMode>("hover_or_pause");
   const [aiMode, setAiMode] = useState<AiMode>("off");
   const [league, setLeague] = useState<LeagueCode>("GLOBAL");
@@ -277,7 +277,7 @@ export function LiveRoomLobby({
                   </span>
                   <SegmentedControl
                     value={timerSeconds !== null}
-                    onChange={(enabled) => setTimerSeconds(enabled ? 40 : null)}
+                    onChange={(enabled) => setTimerSeconds(enabled ? DEFAULT_ROOM_TIMER_SECONDS : null)}
                     options={[{ value: true, label: t("เปิดจับเวลา") }, { value: false, label: t("ปิดจับเวลา") }]}
                     ariaLabel={t("จับเวลา")}
                     fullWidth

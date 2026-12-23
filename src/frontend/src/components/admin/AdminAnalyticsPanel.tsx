@@ -184,8 +184,8 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
         </div>
       </div>
 
-      {/* Row 3: Operational AI Usage, Trust & Devices */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* Row 1: Compact AI Usage & Trust summary cards (balanced 2-column row) */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="min-w-0 border-t-2 border-line-strong pt-3 font-mono tabular-nums text-xs sm:text-sm">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-brand text-[13px] tracking-wide font-bold text-ink">
             <span className="flex items-center gap-1.5">
@@ -249,100 +249,129 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               : "กำลังรอเก็บข้อมูลการกดหยิบฮีโร่หลัง Deploy"}
           </div>
         </div>
+      </div>
 
-        <div className="min-w-0 border-t-2 border-line-strong pt-3 font-mono tabular-nums text-xs sm:text-sm">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-brand text-[13px] tracking-wide font-bold text-ink">
-            <span className="flex items-center gap-1.5">
-              การใช้งาน
-            </span>
-            <span className="font-mono tabular-nums text-xs text-dim">
-              เริ่ม/จบ 18 ตัว: ดราฟต์ {analytics.feature_usage.draft_started ?? "-"}/
-              {analytics.feature_usage.draft_completed_18} · ซ้อม {analytics.feature_usage.practice_started ?? "-"}/
-              {analytics.feature_usage.practice_completed_18}
-            </span>
+      {/* Row 2: Cumulative feature usage (full-width balanced 2-column split) */}
+      <div className="min-w-0 border-t-2 border-line-strong pt-3 font-mono tabular-nums text-xs sm:text-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-brand text-[13px] tracking-wide font-bold text-ink">
+          <span className="flex items-center gap-1.5">
+            {t("การใช้ฟีเจอร์สะสม (ครั้ง)")}
+          </span>
+          <span className="font-mono tabular-nums text-xs text-dim">
+            {t(
+              "เริ่ม/จบ 18 ตัว: ดราฟต์ {0}/{1} · ซ้อม {2}/{3}",
+              analytics.feature_usage.draft_started ?? "-",
+              analytics.feature_usage.draft_completed_18,
+              analytics.feature_usage.practice_started ?? "-",
+              analytics.feature_usage.practice_completed_18,
+            )}
+          </span>
+        </div>
+        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)] lg:items-start">
+          <div className="min-w-0 space-y-4">
+            <div className="grid min-w-0 gap-2 border-b border-line pb-3">
+              <h3 className="font-display font-semibold text-ink">{t("รูปแบบแมตช์ซ้อมกับ AI (ครั้ง)")}</h3>
+              <FeatureUsageBars items={Object.entries(analytics.feature_usage.practice_modes ?? {}).map(([mode, value]) => ({
+                label: mode.toUpperCase(), value,
+              }))} />
+            </div>
+            <div className="grid min-w-0 gap-2">
+              <h3 className="font-display font-semibold text-ink">{t("การเปิดหน้า (ครั้ง)")}</h3>
+              <FeatureUsageBars
+                items={[
+                  { label: t("แท็บซ้อมกับ AI"), value: analytics.feature_usage.tabs?.practice ?? 0 },
+                  { label: t("แท็บลงแร้งก์"), value: analytics.feature_usage.tabs?.rank ?? 0 },
+                  { label: t("แท็บดวล"), value: analytics.feature_usage.tabs?.room ?? 0 },
+                  { label: t("แท็บ Tier"), value: analytics.feature_usage.tabs?.tier ?? 0 },
+                  { label: t("แท็บวิเคราะห์"), value: analytics.feature_usage.tabs?.analytics ?? 0 },
+                  { label: t("แท็บแพ็กเกจ"), value: analytics.feature_usage.tabs?.plans ?? 0 },
+                  { label: t("แท็บโปรไฟล์"), value: analytics.feature_usage.tabs?.profile ?? 0 },
+                ]}
+              />
+            </div>
+            <div className="border-t border-line/50 pt-2.5 text-xs text-dim">
+              {(() => {
+                const tools = analytics.feature_usage.tools;
+                const up = tools.game_plan_vote_up ?? 0;
+                const down = tools.game_plan_vote_down ?? 0;
+                const total = up + down;
+                const pct = total > 0 ? Math.round((up / total) * 100) : null;
+                return (
+                  <div className="mb-1.5 flex flex-col gap-0.5 text-muted">
+                    <div>
+                      {pct !== null
+                        ? t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)", up, down, pct)
+                        : t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}", up, down)}
+                    </div>
+                    <div>
+                      {t(
+                        "Paywall: ชนลิมิตเซฟ {0} · CTA แพ็ก {1}/{2} · CTA แร้งก์ {3}/{4}",
+                        tools.draft_save_limit_blocked ?? 0,
+                        tools.plans_cta_clicked ?? 0,
+                        tools.plans_cta_shown ?? 0,
+                        tools.rank_upgrade_cta_clicked ?? 0,
+                        tools.rank_upgrade_toast_shown ?? 0,
+                      )}
+                    </div>
+                    <div>
+                      {t(
+                        "Ranked ลึก: โต้ตอบ {0} · ดูรายละเอียด {1} · โหลดพลาด {2}",
+                        tools.rank_engaged ?? 0,
+                        tools.rank_inspect_opened ?? 0,
+                        tools.rank_results_failed ?? 0,
+                      )}
+                    </div>
+                    <div>
+                      {t(
+                        "แชร์รูป: ดราฟต์/Tier {0} · ทีม {1} · Error หน้าเว็บ: UI {2} / JS {3}",
+                        tools.feat_share_card ?? 0,
+                        tools.feat_share_scrim_card ?? 0,
+                        tools.ui_error_boundary ?? 0,
+                        tools.client_runtime_error ?? 0,
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+              มือถือ {analytics.feature_usage.devices.mobile} / คอม {analytics.feature_usage.devices.desktop} · ลีก:{" "}
+              {Object.entries(analytics.feature_usage.leagues)
+                .map(([k, v]) => `${k}:${v}`)
+                .join(" · ")}
+            </div>
           </div>
-          <FeatureUsageBars
-            items={[
-              { label: t("แท็บซ้อมกับ AI"), value: analytics.feature_usage.tabs?.practice ?? 0 },
-              { label: t("แท็บดวล"), value: analytics.feature_usage.tabs?.room ?? 0 },
-              { label: t("แท็บ Tier"), value: analytics.feature_usage.tabs?.tier ?? 0 },
-              { label: t("แท็บวิเคราะห์"), value: analytics.feature_usage.tabs?.analytics ?? 0 },
-              { label: t("แท็บแพ็กเกจ"), value: analytics.feature_usage.tabs?.plans ?? 0 },
-              { label: t("แท็บโปรไฟล์"), value: analytics.feature_usage.tabs?.profile ?? 0 },
-              { label: t("สลับฮีโร่"), value: analytics.feature_usage.tools.replace_hero },
-              { label: t("เลือกเลน"), value: analytics.feature_usage.tools.pick_lane },
-              { label: "Global Ban", value: analytics.feature_usage.tools.global_ban ?? 0 },
-              { label: t("ปิดคำใบ้ตอนซ้อม"), value: analytics.feature_usage.tools.practice_hints_off ?? 0 },
-              { label: t("รีวิวซ้อมบอท"), value: analytics.feature_usage.tools.practice_review ?? 0 },
-              { label: t("จับเวลา"), value: analytics.feature_usage.tools.timer_start },
-              { label: t("ฮีโร่พูล"), value: analytics.feature_usage.tools.hero_pools ?? 0 },
-              { label: t("รายงาน PDF"), value: analytics.feature_usage.tools.scouting_pdf ?? 0 },
-              { label: t("รายงานสเก๊าต์"), value: analytics.feature_usage.tools.scouting_report ?? 0 },
-              { label: t("แผนรับมือคู่แข่ง"), value: analytics.feature_usage.tools.opponent_prep ?? 0 },
-              { label: "Game Plan", value: analytics.feature_usage.tools.game_plan ?? 0 },
-              { label: t("ดู Replay"), value: analytics.feature_usage.tools.replay_open ?? 0 },
-              { label: t("AI วิเคราะห์ Replay"), value: analytics.feature_usage.tools.replay_review_ai ?? 0 },
-              { label: t("ห้องดวล (สร้าง)"), value: analytics.feature_usage.tools.room_created ?? 0 },
-              { label: t("ห้องดวล (จบเกม)"), value: analytics.feature_usage.tools.room_game_completed ?? 0 },
-              { label: t("AI ในห้องดวล"), value: analytics.feature_usage.tools.room_ai_predict ?? 0 },
-              { label: t("AI แร้งก์"), value: analytics.feature_usage.tools.predict_ranked ?? 0 },
-              { label: t("จัด Tier เอง"), value: analytics.feature_usage.tools.tier_custom ?? 0 },
-              { label: "Pro Meta", value: analytics.feature_usage.tools.meta_explorer ?? 0 },
-              { label: t("บันทึก Tier List"), value: analytics.feature_usage.tools.tier_list_save ?? 0 },
-              { label: t("ส่งออกประวัติ"), value: analytics.feature_usage.tools.history_export ?? 0 },
-              { label: t("นำเข้าประวัติ"), value: analytics.feature_usage.tools.history_import ?? 0 },
-              { label: t("ปรับแต่งธีม/กรอบชื่อ"), value: analytics.feature_usage.tools.appearance_save ?? 0 },
-              { label: t("กดเข้าแบบ Guest"), value: analytics.feature_usage.funnel?.auth_skip_guest ?? 0 },
-            ]}
-          />
-          <div className="mt-2 border-t border-line/50 pt-2 text-xs text-dim">
-            {(() => {
-              const tools = analytics.feature_usage.tools;
-              const up = tools.game_plan_vote_up ?? 0;
-              const down = tools.game_plan_vote_down ?? 0;
-              const total = up + down;
-              const pct = total > 0 ? Math.round((up / total) * 100) : null;
-              return (
-                <div className="mb-1.5 flex flex-col gap-0.5 text-muted">
-                  <div>
-                    {pct !== null
-                      ? t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)", up, down, pct)
-                      : t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}", up, down)}
-                  </div>
-                  <div>
-                    {t(
-                      "Paywall: ชนลิมิตเซฟ {0} · CTA แพ็ก {1}/{2} · CTA แร้งก์ {3}/{4}",
-                      tools.draft_save_limit_blocked ?? 0,
-                      tools.plans_cta_clicked ?? 0,
-                      tools.plans_cta_shown ?? 0,
-                      tools.rank_upgrade_cta_clicked ?? 0,
-                      tools.rank_upgrade_toast_shown ?? 0,
-                    )}
-                  </div>
-                  <div>
-                    {t(
-                      "Ranked ลึก: โต้ตอบ {0} · ดูรายละเอียด {1} · โหลดพลาด {2}",
-                      tools.rank_engaged ?? 0,
-                      tools.rank_inspect_opened ?? 0,
-                      tools.rank_results_failed ?? 0,
-                    )}
-                  </div>
-                  <div>
-                    {t(
-                      "แชร์รูป: ดราฟต์/Tier {0} · ทีม {1} · Error หน้าเว็บ: UI {2} / JS {3}",
-                      tools.feat_share_card ?? 0,
-                      tools.feat_share_scrim_card ?? 0,
-                      tools.ui_error_boundary ?? 0,
-                      tools.client_runtime_error ?? 0,
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-            มือถือ {analytics.feature_usage.devices.mobile} / คอม {analytics.feature_usage.devices.desktop} · ลีก:{" "}
-            {Object.entries(analytics.feature_usage.leagues)
-              .map(([k, v]) => `${k}:${v}`)
-              .join(" · ")}
+
+          <div className="min-w-0 border-t border-line pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+            <h3 className="mb-2 font-display font-semibold text-ink">{t("การใช้เครื่องมือ (ครั้ง)")}</h3>
+            <FeatureUsageBars
+              columns={2}
+              items={[
+                { label: t("สลับฮีโร่"), value: analytics.feature_usage.tools.replace_hero },
+                { label: t("เลือกเลน"), value: analytics.feature_usage.tools.pick_lane },
+                { label: "Global Ban", value: analytics.feature_usage.tools.global_ban ?? 0 },
+                { label: t("ปิดคำใบ้ตอนซ้อม"), value: analytics.feature_usage.tools.practice_hints_off ?? 0 },
+                { label: t("ประวัติการซ้อม"), value: analytics.feature_usage.tools.practice_history ?? 0 },
+                { label: t("รีวิวซ้อมบอท"), value: analytics.feature_usage.tools.practice_review ?? 0 },
+                { label: t("จับเวลา"), value: analytics.feature_usage.tools.timer_start },
+                { label: t("ฮีโร่พูล"), value: analytics.feature_usage.tools.hero_pools ?? 0 },
+                { label: t("รายงาน PDF"), value: analytics.feature_usage.tools.scouting_pdf ?? 0 },
+                { label: t("รายงานสเก๊าต์"), value: analytics.feature_usage.tools.scouting_report ?? 0 },
+                { label: t("แผนรับมือคู่แข่ง"), value: analytics.feature_usage.tools.opponent_prep ?? 0 },
+                { label: "Game Plan", value: analytics.feature_usage.tools.game_plan ?? 0 },
+                { label: t("ดู Replay"), value: analytics.feature_usage.tools.replay_open ?? 0 },
+                { label: t("AI วิเคราะห์ Replay"), value: analytics.feature_usage.tools.replay_review_ai ?? 0 },
+                { label: t("ห้องดวล (สร้าง)"), value: analytics.feature_usage.tools.room_created ?? 0 },
+                { label: t("ห้องดวล (จบเกม)"), value: analytics.feature_usage.tools.room_game_completed ?? 0 },
+                { label: t("AI ในห้องดวล"), value: analytics.feature_usage.tools.room_ai_predict ?? 0 },
+                { label: t("AI แร้งก์"), value: analytics.feature_usage.tools.predict_ranked ?? 0 },
+                { label: t("จัด Tier เอง"), value: analytics.feature_usage.tools.tier_custom ?? 0 },
+                { label: "Pro Meta", value: analytics.feature_usage.tools.meta_explorer ?? 0 },
+                { label: t("บันทึก Tier List"), value: analytics.feature_usage.tools.tier_list_save ?? 0 },
+                { label: t("ส่งออกประวัติ"), value: analytics.feature_usage.tools.history_export ?? 0 },
+                { label: t("นำเข้าประวัติ"), value: analytics.feature_usage.tools.history_import ?? 0 },
+                { label: t("ปรับแต่งธีม/กรอบชื่อ"), value: analytics.feature_usage.tools.appearance_save ?? 0 },
+                { label: t("กดเข้าแบบ Guest"), value: analytics.feature_usage.funnel?.auth_skip_guest ?? 0 },
+              ]}
+            />
           </div>
         </div>
       </div>

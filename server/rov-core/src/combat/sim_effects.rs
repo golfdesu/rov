@@ -367,9 +367,9 @@ pub fn handle_post_hit_effects(
         }
         if me.has_ench("Nature's Rage") && su.is_cc && ready(me, "nature_rage_ready", t) {
             me.set("nature_rage_ready", t + 20.0);
-            me.set("nature_rage_until", t + 3.0);
+            me.set("nature_rage_burn_until", t + 3.0);
             me.set_o("nature_rage_next", Some(py_round(t + 0.5, 4)));
-            opp.set("nature_rage_until", opp.n("nature_rage_until").max(t + 0.6));
+            opp.set("nature_rage_debuff_until", opp.n("nature_rage_debuff_until").max(t + 0.6));
         }
     }
 

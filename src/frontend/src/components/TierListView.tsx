@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTierListViewState } from "../hooks/useTierListViewState";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import type { Hero } from "../types/draft";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
-import { handleSpaLinkClick, navigateTo, usePathname } from "../utils/navigation";
+import { handleSpaLinkClick, navigateTo, useLocationSearch, usePathname } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { decodeTierListShareParam } from "../utils/tierShareLink";
 import { trackTelemetryEvent } from "../utils/telemetry";
@@ -35,12 +35,16 @@ interface TierListViewProps {
 export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser = null, onOpenPlans }: TierListViewProps) {
   const { t } = useLanguage();
   const [quickAssignHost, setQuickAssignHost] = useState<HTMLDivElement | null>(null);
+  const pathname = usePathname();
+  const locationSearch = useLocationSearch();
   const [shareQuery, setShareQuery] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("share");
   });
-
-  const pathname = usePathname();
+  useEffect(() => {
+    const next = new URLSearchParams(locationSearch).get("share");
+    if (next) setShareQuery(next);
+  }, [locationSearch]);
   const isMetaRoute = pathname.replace(/\/+$/, "") === "/meta";
   const slug = heroSlugFromPath(pathname);
   const openHero = slug === null ? undefined : heroes.find((hero) => heroSlug(hero.name) === slug);
@@ -95,7 +99,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
   if (openHero) return <HeroCounterPage key={openHero.name} hero={openHero.name} heroMap={heroMap} />;
   if (slug !== null && !isLoading) {
     return (
-      <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5 lg:pb-24">
+      <main className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-4 pb-20 sm:px-4 sm:pt-5 lg:pb-24">
         <div className="mx-auto max-w-6xl space-y-2">
           <h1 className="font-brand text-lg font-bold tracking-wide text-ink sm:text-xl">{t("ไม่พบฮีโร่นี้")}</h1>
           <a href="/tier" onClick={(event) => handleSpaLinkClick(event, "/tier")}
@@ -134,7 +138,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
           aria-labelledby="tier-list-title"
           ref={scrollRef}
           onScrollCapture={recordScroll}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 pb-4 sm:px-6 sm:pb-5 lg:flex lg:flex-col lg:overflow-hidden lg:pb-24"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 pb-20 sm:px-6 lg:flex lg:flex-col lg:overflow-hidden lg:pb-24"
         >
           <div className="mx-auto w-full min-w-0 max-w-[1920px] space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:space-y-0">
             <p className="shrink-0 text-xs leading-relaxed text-muted sm:text-sm">

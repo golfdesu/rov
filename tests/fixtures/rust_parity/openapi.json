@@ -6196,7 +6196,12 @@
          "violet",
          "onyx",
          "navy",
-         "crimson"
+         "slate",
+         "obsidian",
+         "forest",
+         "crimson",
+         "rose",
+         "ember"
         ],
         "type": "string"
        },
@@ -6471,7 +6476,12 @@
        "violet",
        "onyx",
        "navy",
-       "crimson"
+       "slate",
+       "obsidian",
+       "forest",
+       "crimson",
+       "rose",
+       "ember"
       ],
       "type": "string",
       "title": "Theme",
@@ -7673,7 +7683,7 @@
        }
       ],
       "title": "Timer Seconds",
-      "default": 45
+      "default": 40
      },
      "ai_mode": {
       "enum": [
@@ -8441,6 +8451,9 @@
         "series"
        ],
        "type": "string"
+      },
+      "propertyNames": {
+       "maxLength": 128
       },
       "type": "object",
       "title": "Removedgames"

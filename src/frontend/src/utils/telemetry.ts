@@ -72,7 +72,11 @@ export function getStoredClientId(): string | null {
   return null;
 }
 
+const MAX_EVENT_KEYS = 20;
+const MAX_EVENT_COUNT = 50;
+const MAX_QUEUED_PER_KEY = 500;
 const queuedCounts: Partial<Record<TelemetryMetricKey, number>> = {};
+const activeFlushes = new Set<Promise<void>>();
 let flushTimer: number | null = null;
 
 function flushTelemetryQueue(): Promise<void> {
@@ -80,26 +84,50 @@ function flushTelemetryQueue(): Promise<void> {
     window.clearTimeout(flushTimer);
   }
   flushTimer = null;
-  const entries = Object.entries(queuedCounts).filter(([, count]) => typeof count === "number" && count > 0);
-  if (entries.length === 0) return Promise.resolve();
-  const payloadEvents: Record<string, number> = {};
-  for (const [key, count] of entries) {
-    payloadEvents[key] = Math.min(50, count);
-    delete queuedCounts[key as TelemetryMetricKey];
+  const remaining: [TelemetryMetricKey, number][] = [];
+  for (const [key, count] of Object.entries(queuedCounts) as [TelemetryMetricKey, number | undefined][]) {
+    delete queuedCounts[key];
+    if (typeof count === "number" && Number.isSafeInteger(count) && count > 0) {
+      remaining.push([key, Math.min(MAX_QUEUED_PER_KEY, count)]);
+    }
   }
+  if (remaining.length === 0) return Promise.resolve();
   const clientId = getStoredClientId();
-  return fetch("/telemetry/event", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    keepalive: true,
-    body: JSON.stringify({
-      events: payloadEvents,
-      ...(clientId ? { client_id: clientId } : {}),
-    }),
-  }).then(
-    () => undefined,
-    () => undefined, // Fire-and-forget telemetry never blocks UI
-  );
+  const requests: Promise<Response>[] = [];
+  let pending = remaining;
+  while (pending.length > 0) {
+    const nextPending: [TelemetryMetricKey, number][] = [];
+    for (let i = 0; i < pending.length; i += MAX_EVENT_KEYS) {
+      const slice = pending.slice(i, i + MAX_EVENT_KEYS);
+      const batch: [TelemetryMetricKey, number][] = [];
+      for (const [key, count] of slice) {
+        const sendCount = Math.min(MAX_EVENT_COUNT, count);
+        batch.push([key, sendCount]);
+        if (count > sendCount) {
+          nextPending.push([key, count - sendCount]);
+        }
+      }
+      try {
+        requests.push(fetch("/telemetry/event", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            events: Object.fromEntries(batch),
+            ...(clientId ? { client_id: clientId } : {}),
+          }),
+        }));
+      } catch {
+        // Best-effort telemetry: ignore synchronous fetch failures (e.g. strict CSP/extension).
+      }
+    }
+    pending = nextPending;
+  }
+  // Keep the account-switch barrier for every batch, even when one request fails.
+  const flush = Promise.allSettled(requests).then(() => undefined);
+  activeFlushes.add(flush);
+  void flush.finally(() => activeFlushes.delete(flush));
+  return flush;
 }
 
 /**
@@ -108,16 +136,24 @@ function flushTelemetryQueue(): Promise<void> {
  */
 export function flushTelemetryNow(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
+  flushTelemetryQueue();
+  if (activeFlushes.size === 0) return Promise.resolve();
+  let timeoutId: number | undefined;
   return Promise.race([
-    flushTelemetryQueue(),
-    new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
-  ]);
+    Promise.all(Array.from(activeFlushes)).then(() => undefined),
+    new Promise<void>((resolve) => {
+      timeoutId = window.setTimeout(resolve, 1500);
+    }),
+  ]).finally(() => {
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+  });
 }
 
 export function trackTelemetryEvent(metric: TelemetryMetricKey, delta = 1, mirrorToPosthog = true): void {
-  if (typeof window === "undefined" || delta <= 0) return;
-  if (mirrorToPosthog) captureAnalyticsEvent(metric, { delta });
-  queuedCounts[metric] = Math.min(50, (queuedCounts[metric] ?? 0) + delta);
+  if (typeof window === "undefined" || !Number.isSafeInteger(delta) || delta <= 0) return;
+  const boundedDelta = Math.min(MAX_QUEUED_PER_KEY, delta);
+  if (mirrorToPosthog) captureAnalyticsEvent(metric, { delta: boundedDelta });
+  queuedCounts[metric] = Math.min(MAX_QUEUED_PER_KEY, (queuedCounts[metric] ?? 0) + boundedDelta);
   if (flushTimer === null) {
     flushTimer = window.setTimeout(() => void flushTelemetryQueue(), 2000);
   }

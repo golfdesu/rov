@@ -538,9 +538,11 @@ def load_sota_data_and_graphs(
     roles = ["Fighter", "Mage", "Carry", "Tank", "Assassin", "Support"]
     role_map = {"Warrior": "Fighter", "Marksman": "Carry"}
     role_to_lane = {
+        "Fighter": [0.7, 0.2, 0.0, 0.0, 0.1],
         "Warrior": [0.7, 0.2, 0.0, 0.0, 0.1],
         "Assassin": [0.15, 0.8, 0.05, 0.0, 0.0],
         "Mage": [0.05, 0.0, 0.85, 0.0, 0.1],
+        "Carry": [0.0, 0.1, 0.0, 0.9, 0.0],
         "Marksman": [0.0, 0.1, 0.0, 0.9, 0.0],
         "Tank": [0.2, 0.0, 0.0, 0.0, 0.8],
         "Support": [0.0, 0.0, 0.1, 0.0, 0.9],
@@ -569,7 +571,7 @@ def load_sota_data_and_graphs(
         if total_p > 0:
             l_prob = lane_counts / total_p
         else:
-            l_prob = np.array(role_to_lane.get(h_row["primary_role"], [0.2] * 5), dtype=np.float32)
+            l_prob = np.array(role_to_lane.get(p_role, [0.2] * 5), dtype=np.float32)
         lane_probs_list.append(l_prob)
 
         skill_flags = [
@@ -652,7 +654,7 @@ def load_sota_data_and_graphs(
         if (bool(c_row["has_suppress"]) or c_name in ("Mina", "Roxie", "Baldum")) and (
             bool(t_row["has_mobility"])
             or bool(t_row["has_immunity"])
-            or t_row["primary_role"] in ("Warrior", "Assassin")
+            or t_row["primary_role"] in ("Fighter", "Warrior", "Assassin")
         ):
             kit_bonus += 0.45
         if (
@@ -660,12 +662,12 @@ def load_sota_data_and_graphs(
             and (
                 bool(t_row["has_shield"])
                 or bool(t_row["has_heal_sustain"])
-                or t_row["primary_role"] in ("Tank", "Warrior")
+                or t_row["primary_role"] in ("Tank", "Fighter", "Warrior")
             )
             and (lane_cos >= 0.25 or c_name == "Mina")
         ):
             kit_bonus += 0.35
-        if c_row["primary_role"] == "Assassin" and t_row["primary_role"] in ("Marksman", "Mage"):
+        if c_row["primary_role"] == "Assassin" and t_row["primary_role"] in ("Carry", "Marksman", "Mage"):
             kit_bonus += 0.35
 
         align_w = 0.0 if (lane_cos < 0.30 and kit_bonus < 0.35) else min(1.15, 0.35 + 0.85 * lane_cos + kit_bonus)

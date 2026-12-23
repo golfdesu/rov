@@ -45,9 +45,29 @@ const THEME_GLOWS: Record<AppTheme, { topGlow: string; ambientGlow: string }> = 
     topGlow: "rgba(72, 148, 245, 0.28)",
     ambientGlow: "rgba(48, 114, 212, 0.14)",
   },
+  slate: {
+    topGlow: "rgba(148, 168, 198, 0.22)",
+    ambientGlow: "rgba(110, 132, 164, 0.11)",
+  },
+  obsidian: {
+    topGlow: "rgba(196, 200, 214, 0.18)",
+    ambientGlow: "rgba(144, 148, 166, 0.09)",
+  },
+  forest: {
+    topGlow: "rgba(74, 158, 118, 0.20)",
+    ambientGlow: "rgba(48, 110, 80, 0.10)",
+  },
   crimson: {
-    topGlow: "rgba(228, 72, 102, 0.28)",
-    ambientGlow: "rgba(186, 46, 76, 0.15)",
+    topGlow: "rgba(176, 62, 82, 0.20)",
+    ambientGlow: "rgba(128, 38, 54, 0.10)",
+  },
+  rose: {
+    topGlow: "rgba(214, 102, 178, 0.22)",
+    ambientGlow: "rgba(164, 68, 134, 0.11)",
+  },
+  ember: {
+    topGlow: "rgba(224, 126, 72, 0.22)",
+    ambientGlow: "rgba(178, 92, 48, 0.11)",
   },
 };
 

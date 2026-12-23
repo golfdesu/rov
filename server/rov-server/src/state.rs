@@ -3,9 +3,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use axum::body::Bytes;
 use rov_core::predictor::{Paths, Predictor};
 use rov_db::UserDatabase;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 
 use crate::config::Config;
 use crate::ratelimit::RateLimiter;
@@ -65,9 +67,9 @@ pub struct AppState {
     pub db: UserDatabase,
     pub predictor: Arc<Predictor>,
     pub val_loss: f64,
-    /// `/heroes` bodies: every catalog field in development, the public subset in production.
-    pub heroes_json_dev: Vec<u8>,
-    pub heroes_json_public: Vec<u8>,
+    /// `/heroes` bodies and precomputed weak ETags: every catalog field in dev, public subset in prod.
+    pub heroes_json_dev: (Bytes, String),
+    pub heroes_json_public: (Bytes, String),
     pub limiters: Limiters,
     /// At most 4 password hashes at once (scrypt is memory-heavy).
     pub scrypt_permits: tokio::sync::Semaphore,
@@ -103,6 +105,7 @@ pub struct AppState {
 #[derive(Default)]
 pub struct CfStats {
     pub at: Option<std::time::Instant>,
+    pub failed_at: Option<std::time::Instant>,
     pub data: Option<Value>,
     pub refreshing: bool,
 }
@@ -116,9 +119,11 @@ pub struct PlanTables {
 
 const PUBLIC_HERO_KEYS: [&str; 8] = ["id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url"];
 
-fn heroes_body(names: &[String], details: Vec<Value>) -> Vec<u8> {
+fn heroes_body(names: &[String], details: Vec<Value>) -> (Bytes, String) {
     let v = json!({ "count": names.len(), "heroes": names, "hero_details": details });
-    rov_core::pyjson::dumps(&v).into_bytes()
+    let bytes = Bytes::from(rov_core::pyjson::dumps(&v).into_bytes());
+    let etag = format!("W/\"{}\"", &hex::encode(Sha256::digest(&bytes))[..20]);
+    (bytes, etag)
 }
 
 impl AppState {

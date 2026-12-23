@@ -225,7 +225,8 @@ pub static DRAFT_SESSION: Model =
 
 static SENT_VERSION: Ty = Ty::Int(int_c(false, Some(0), Some(MAX_EPOCH_MS)));
 static REMOVAL_CAUSE: Ty = Ty::StrLit(&["game", "series"]);
-static REMOVED_DICT: Ty = Ty::Dict { key: &ANY_STR, val: &REMOVAL_CAUSE, max: None };
+static REMOVAL_KEY: Ty = Ty::Str(str_c(None, Some(128)));
+static REMOVED_DICT: Ty = Ty::Dict { key: &REMOVAL_KEY, val: &REMOVAL_CAUSE, max: None };
 static ANY_STR: Ty = Ty::Str(str_c(None, None));
 
 /// Keep only `{game id: "game" | "series"}` pairs, the last 500.

@@ -194,10 +194,11 @@ fn form(pairs: &[(&str, &str)]) -> String {
 
 /// One HTTP call to a provider: the status and parsed JSON body. Any failure is the provider failing.
 fn call(method: &str, url: &str, form_body: Option<String>, bearer: Option<&str>) -> Result<(u16, Value), ()> {
+    static OAUTH_HTTP: std::sync::LazyLock<reqwest::Client> =
+        std::sync::LazyLock::new(|| reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client"));
     let rt = tokio::runtime::Handle::current();
     rt.block_on(async {
-        let client = reqwest::Client::builder().timeout(TIMEOUT).build().map_err(|_| ())?;
-        let mut rb = if method == "POST" { client.post(url) } else { client.get(url) };
+        let mut rb = if method == "POST" { OAUTH_HTTP.post(url) } else { OAUTH_HTTP.get(url) };
         if let Some(b) = form_body {
             rb = rb.header("Content-Type", "application/x-www-form-urlencoded").body(b);
         }

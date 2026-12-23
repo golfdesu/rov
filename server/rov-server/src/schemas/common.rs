@@ -46,38 +46,12 @@ pub const fn list(item: &'static Ty, max: usize) -> Ty {
     Ty::List { item, min: None, max: Some(max) }
 }
 
-const HERO_ALIASES: [(&str, &str); 23] = [
-    ("riktor", "riktor"),
-    ("richter", "riktor"),
-    ("mortos", "mortos"),
-    ("arthur", "mortos"),
-    ("celica", "celica"),
-    ("brunhilda", "celica"),
-    ("diaochan", "diaochan"),
-    ("batman", "kaine"),
-    ("joker", "stuart"),
-    ("thejoker", "stuart"),
-    ("payna", "helen"),
-    ("peura", "helen"),
-    ("kilgrooth", "kilgroth"),
-    ("flowborn", "flowbornmarksman"),
-    ("flowbornmm", "flowbornmarksman"),
-    ("flowbornarcher", "flowbornmarksman"),
-    ("doria", "dolia"),
-    ("jinna", "jinnar"),
-    ("illumia", "ilumia"),
-    ("wiro", "wiro"),
-    ("wirosableng", "wiro"),
-    ("mingshiyin", "ming"),
-    ("sikongzhen", "boltbaron"),
-];
+pub use rov_core::predictor::tables::canon_hero_key;
 
-/// `_canon_hero_key`: lowercase letters and digits only, with the schema aliases applied.
-pub fn canon_hero_key(name: &str) -> String {
-    let cleaned: String =
-        name.trim().to_lowercase().chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).collect();
-    HERO_ALIASES.iter().find(|(k, _)| *k == cleaned).map_or(cleaned, |(_, v)| v.to_string())
-}
+/// Single-series Global Ban limits enforced consistently across editor, import, and prediction.
+pub const MAX_TEAM_GLOBAL_BANS: usize = 30;
+pub const MAX_UNIVERSAL_GLOBAL_BANS: usize = 20;
+pub const MAX_EFFECTIVE_GLOBAL_BANS: usize = 40;
 
 pub fn strs(v: &Value) -> Vec<String> {
     v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()

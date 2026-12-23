@@ -351,8 +351,15 @@ impl Predictor {
         if needed.contains(&self.tables.lane_key[h]) {
             return true;
         }
-        let idx: Vec<usize> = needed.iter().filter_map(|l| lane_index(l)).collect();
-        if idx.iter().any(|&l| self.tables.established_flex[h][l] || self.tables.situational_flex[h][l]) {
+        let mut needed_mask = 0u8;
+        for l in needed {
+            if let Some(i) = lane_index(l) {
+                needed_mask |= 1 << i;
+            }
+        }
+        if (0..LANE_KEYS.len()).any(|l| {
+            (needed_mask & (1 << l)) != 0 && (self.tables.established_flex[h][l] || self.tables.situational_flex[h][l])
+        }) {
             return true;
         }
         let score = f64::from(prob);
@@ -371,15 +378,22 @@ impl Predictor {
             return probs.to_vec();
         }
         let penalty = 0.05f32;
-        let idx: Vec<usize> = needed.iter().filter_map(|l| lane_index(l)).collect();
+        let mut needed_mask = 0u8;
+        for l in needed {
+            if let Some(i) = lane_index(l) {
+                needed_mask |= 1 << i;
+            }
+        }
         let mut weights: Vec<f32> = (0..self.n())
             .map(|h| {
-                if needed.contains(&self.tables.lane_key[h]) || idx.iter().any(|&l| self.tables.established_flex[h][l])
+                if needed.contains(&self.tables.lane_key[h])
+                    || (0..LANE_KEYS.len()).any(|l| (needed_mask & (1 << l)) != 0 && self.tables.established_flex[h][l])
                 {
                     return 1.0;
                 }
-                let situational = idx.iter().any(|&l| self.tables.situational_flex[h][l])
-                    || (!idx.is_empty() && supported_pick_flex.is_some_and(|s| s[h]));
+                let situational = (0..LANE_KEYS.len())
+                    .any(|l| (needed_mask & (1 << l)) != 0 && self.tables.situational_flex[h][l])
+                    || (needed_mask != 0 && supported_pick_flex.is_some_and(|s| s[h]));
                 if situational { EMERGING_FLEX_WEIGHT as f32 } else { penalty }
             })
             .collect();

@@ -5,6 +5,8 @@ import {
   formatRecordedTimestamp,
   LANE_CYCLE,
   MAX_SERIES_ANCHOR_LENGTH,
+  MAX_TEAM_GLOBAL_BANS,
+  MAX_UNIVERSAL_GLOBAL_BANS,
   normalizeTournament,
   normalizeHistoryName,
 } from "./draft";
@@ -234,7 +236,11 @@ export function parseImportedDraftGames(
         const firstErr = "error" in gbA ? gbA.error : "error" in gbB ? gbB.error : "error" in gbU ? gbU.error : "invalid_format";
         return { ok: false, error: firstErr };
       }
-      if (gbA.heroes.length > 60 || gbB.heroes.length > 60 || gbU.heroes.length > 60) {
+      if (
+        gbA.heroes.length > MAX_TEAM_GLOBAL_BANS ||
+        gbB.heroes.length > MAX_TEAM_GLOBAL_BANS ||
+        gbU.heroes.length > MAX_UNIVERSAL_GLOBAL_BANS
+      ) {
         return { ok: false, error: "out_of_bounds" };
       }
       validatedGlobalBans = {
@@ -248,8 +254,8 @@ export function parseImportedDraftGames(
     const tags = normalizeGameTags(item.tags as readonly string[] | null | undefined);
     const winHistory = Array.isArray(item.winHistory)
       ? item.winHistory
-          .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100)
           .slice(0, 19)
+          .map((v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null))
       : null;
 
     parsed.push({

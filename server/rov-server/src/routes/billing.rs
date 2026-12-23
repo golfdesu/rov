@@ -497,14 +497,16 @@ pub async fn consume_practice_quota(State(st): State<Arc<AppState>>, ctx: Ctx) -
                     None => no_client_key(&ip),
                 };
                 let ips = &st.predict_usage.practice_ips;
-                if rov_db::quotas_active(st.db.now()) && ips.used(&ip, reset_at) >= GUEST_PRACTICE_IP_LIMIT {
-                    return Err(ApiError::new(403, "practice_quota_exhausted"));
-                }
-                let charged = st.db.consume_guest_practice_quota(&actor);
-                if matches!(charged, Ok((_, Some(_), _))) {
-                    ips.count(&ip, reset_at);
-                }
-                charged
+                st.predict_usage.with_ip_lock(&ip, || {
+                    if rov_db::quotas_active(st.db.now()) && ips.used(&ip, reset_at) >= GUEST_PRACTICE_IP_LIMIT {
+                        return Err(DbError::Value("practice_quota_exhausted".into()));
+                    }
+                    let charged = st.db.consume_guest_practice_quota(&actor);
+                    if matches!(charged, Ok((_, Some(_), _))) {
+                        ips.count(&ip, reset_at);
+                    }
+                    charged
+                })
             }
         };
         match charged {

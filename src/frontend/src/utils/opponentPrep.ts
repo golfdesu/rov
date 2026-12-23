@@ -53,6 +53,8 @@ function winPct(wins: number, decided: number): number | null {
   return decided > 0 ? (wins / decided) * 100 : null;
 }
 
+const MIN_GAMES_FOR_MUST_BAN = 3;
+
 export function buildOpponentPrepPlan({
   opponentName,
   stats,
@@ -64,9 +66,17 @@ export function buildOpponentPrepPlan({
   advanced: ScrimAdvancedStats;
   ourPool: HeroPoolItem | null;
 }): OpponentPrepPlan {
-  const banCounts = new Map<string, number>();
+  const banByHero = new Map<string, { hero: string; total: number; p1: number; p2: number }>();
   for (const ban of stats.bansAgainstUs) {
-    banCounts.set(ban.hero.toLowerCase(), ban.total);
+    const key = ban.hero.toLowerCase();
+    const prev = banByHero.get(key);
+    if (prev) {
+      prev.total += ban.total;
+      prev.p1 += ban.p1;
+      prev.p2 += ban.p2;
+    } else {
+      banByHero.set(key, { hero: ban.hero, total: ban.total, p1: ban.p1, p2: ban.p2 });
+    }
   }
 
   const blindSafeSet = new Set(
@@ -77,40 +87,107 @@ export function buildOpponentPrepPlan({
 
   const totalGames = Math.max(stats.total, 1);
 
-  const mustBans: MustBanItem[] = stats.allyList
-    .filter((h) => h.games > 0)
-    .map((h) => {
-      const bannedAgainstCount = banCounts.get(h.hero.toLowerCase()) ?? 0;
-      const wr = winPct(h.wins, h.decided);
-      const pickShare = h.games / totalGames;
-      const p1Share = h.phase1Count / Math.max(h.games, 1);
-      const wrBoost = wr !== null ? (wr - 50) * 0.06 : 0;
-      const banBoost = Math.min(bannedAgainstCount / totalGames, 0.8) * 1.6;
-      const score = pickShare * 4.5 + p1Share * 1.4 + wrBoost + banBoost;
+  const mustBans: MustBanItem[] = [];
+  if (stats.total >= MIN_GAMES_FOR_MUST_BAN) {
+    const seen = new Set<string>();
+    const candidates: Array<{
+      hero: string;
+      games: number;
+      wins: number;
+      losses: number;
+      decided: number;
+      phase1Count: number;
+      bayesianWr: number | null;
+      bannedAgainstCount: number;
+      banP1: number;
+      banP2: number;
+    }> = [];
 
-      const reasons: MustBanReason[] = [];
-      if (wr !== null && wr >= 60 && h.decided >= 2) reasons.push("high_wr");
-      if (pickShare >= 0.25 || h.games >= 3) reasons.push("high_pick");
-      if (h.phase1Count >= 2 || p1Share >= 0.6) reasons.push("phase1_staple");
-      if (bannedAgainstCount >= 2) reasons.push("target_banned");
-
-      return {
+    for (const h of stats.allyList) {
+      if (h.games <= 0) continue;
+      const key = h.hero.toLowerCase();
+      seen.add(key);
+      const ban = banByHero.get(key);
+      candidates.push({
         hero: h.hero,
         games: h.games,
         wins: h.wins,
         losses: h.losses,
-        winRatePct: wr,
+        decided: h.decided,
         phase1Count: h.phase1Count,
-        bannedAgainstCount,
+        bayesianWr: h.bayesianWr,
+        bannedAgainstCount: ban?.total ?? 0,
+        banP1: ban?.p1 ?? 0,
+        banP2: ban?.p2 ?? 0,
+      });
+    }
+
+    for (const [key, ban] of banByHero) {
+      if (seen.has(key) || ban.total <= 0) continue;
+      candidates.push({
+        hero: ban.hero,
+        games: 0,
+        wins: 0,
+        losses: 0,
+        decided: 0,
+        phase1Count: 0,
+        bayesianWr: null,
+        bannedAgainstCount: ban.total,
+        banP1: ban.p1,
+        banP2: ban.p2,
+      });
+    }
+
+    for (const c of candidates) {
+      const wr = winPct(c.wins, c.decided);
+      const pickShare = c.games / totalGames;
+      const banShare = c.bannedAgainstCount / totalGames;
+      // Exclude trap/losing picks unless opponents heavily target-ban them anyway
+      if (c.decided >= 3 && wr !== null && wr < 40 && banShare < 0.35) continue;
+      // Require meaningful presence (picked >= 2 games or target-banned >= 2 games with >= 25% ban rate)
+      if (c.games < 2 && !(c.bannedAgainstCount >= 2 && banShare >= 0.25)) continue;
+
+      const p1Rate = c.phase1Count / totalGames;
+      const wrBoost = c.bayesianWr !== null && c.decided > 0 ? (c.bayesianWr - 0.5) * 3.5 : 0;
+      const weightedBans = c.banP1 * 1.15 + c.banP2 * 0.85;
+      const effectiveBanCount = weightedBans > 0 ? weightedBans : c.bannedAgainstCount;
+      const banBoost = Math.min(effectiveBanCount / totalGames, 1) * 4.2;
+      const score = pickShare * 4.0 + p1Rate * 1.5 + wrBoost + banBoost;
+
+      const reasons: MustBanReason[] = [];
+      if (c.decided >= 3 && wr !== null && wr >= 60) reasons.push("high_wr");
+      if (c.games >= 3 && pickShare >= 0.25) reasons.push("high_pick");
+      if (c.phase1Count >= 2 && c.games > 0 && c.phase1Count / c.games >= 0.5) reasons.push("phase1_staple");
+      if (c.bannedAgainstCount >= 2 && banShare >= 0.25) reasons.push("target_banned");
+
+      mustBans.push({
+        hero: c.hero,
+        games: c.games,
+        wins: c.wins,
+        losses: c.losses,
+        winRatePct: wr,
+        phase1Count: c.phase1Count,
+        bannedAgainstCount: c.bannedAgainstCount,
         score,
         reasons,
-      };
-    })
-    .sort((a, b) => b.score - a.score || b.games - a.games || b.wins - a.wins)
-    .slice(0, 3);
+      });
+    }
+
+    mustBans.sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.games + b.bannedAgainstCount - (a.games + a.bannedAgainstCount) ||
+        b.wins - a.wins,
+    );
+    mustBans.splice(3);
+  }
 
   const phase1Comfort: Phase1ComfortItem[] = stats.allyList
-    .filter((h) => h.phase1Count > 0 || blindSafeSet.has(h.hero.toLowerCase()))
+    .filter((h) => {
+      const wr = winPct(h.wins, h.decided);
+      if (h.decided >= 3 && wr !== null && wr < 40) return false;
+      return h.phase1Count >= 2 || blindSafeSet.has(h.hero.toLowerCase());
+    })
     .map((h) => ({
       hero: h.hero,
       phase1Count: h.phase1Count,
@@ -181,12 +258,26 @@ export function formatOpponentPrepText(
   if (plan.mustBans.length > 0) {
     lines.push("", th ? "1) Top 3 Must-Ban:" : "1) Top 3 Must-Ban:");
     for (const [idx, item] of plan.mustBans.entries()) {
-      const wr = item.winRatePct !== null ? `${item.winRatePct.toFixed(0)}%` : "—";
-      lines.push(
-        th
-          ? `  ${idx + 1}. ${displayName(item.hero)} (${item.games} เกม, WR ${wr})`
-          : `  ${idx + 1}. ${displayName(item.hero)} (${item.games}g, WR ${wr})`,
-      );
+      if (item.games === 0) {
+        lines.push(
+          th
+            ? `  ${idx + 1}. ${displayName(item.hero)} (ถูกแบน ${item.bannedAgainstCount} เกม)`
+            : `  ${idx + 1}. ${displayName(item.hero)} (banned ${item.bannedAgainstCount}g)`,
+        );
+      } else {
+        const wr = item.winRatePct !== null ? `${item.winRatePct.toFixed(0)}%` : "—";
+        const banSuffix =
+          item.bannedAgainstCount > 0
+            ? th
+              ? `, ถูกแบน ${item.bannedAgainstCount}`
+              : `, banned ${item.bannedAgainstCount}g`
+            : "";
+        lines.push(
+          th
+            ? `  ${idx + 1}. ${displayName(item.hero)} (${item.games} เกม, WR ${wr}${banSuffix})`
+            : `  ${idx + 1}. ${displayName(item.hero)} (${item.games}g, WR ${wr}${banSuffix})`,
+        );
+      }
     }
   }
 

@@ -161,6 +161,15 @@ impl PredictUsageCache {
     pub(crate) fn count_ip(&self, ip: &str, reset_at: i64) -> i64 {
         self.ips.count(ip, reset_at)
     }
+
+    /// Serialize check-and-increment for a single IP key on its lock stripe.
+    pub(crate) fn with_ip_lock<T>(&self, ip: &str, f: impl FnOnce() -> T) -> T {
+        let mut hash = DefaultHasher::new();
+        ip.hash(&mut hash);
+        let stripe = hash.finish() as usize % LOCK_STRIPES;
+        let _guard = self.actors[stripe].lock().unwrap_or_else(|p| p.into_inner());
+        f()
+    }
 }
 
 /// IPv6 privacy addresses within one /64 share the guard. Treat IPv4-mapped addresses as IPv4.

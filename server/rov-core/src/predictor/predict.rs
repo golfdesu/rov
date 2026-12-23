@@ -333,7 +333,11 @@ impl Predictor {
             self.settle_next_picks(&mut forecasts, &pick_rows, first_side, top_pick);
         }
 
-        let ally_pool_resolved = self.resolve_pool_hero_lanes(&req.ally_pool_lanes)?;
+        let ally_pool_resolved = if is_pick && pool_mode != "off" {
+            pool_hero_lanes
+        } else {
+            self.resolve_pool_hero_lanes(&req.ally_pool_lanes)?
+        };
         let enemy_pool_resolved = self.resolve_pool_hero_lanes(&req.enemy_pool_lanes)?;
         let ally_lanes = self.assign_pick_lanes(&ally_picks, &ally_pick_lanes, Some(&ally_pool_resolved));
         let enemy_lanes = self.assign_pick_lanes(&enemy_picks, &enemy_pick_lanes, Some(&enemy_pool_resolved));

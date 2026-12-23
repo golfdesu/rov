@@ -196,9 +196,12 @@ export function useTierListSync({
       };
       setSyncStatus("syncing");
       saveQueueRef.current = saveQueueRef.current
-        .then(() => saveTierLists(payload))
+        .then(() => {
+          if (sessionEpochRef.current !== saveEpoch) return null;
+          return saveTierLists(payload);
+        })
         .then((saved) => {
-          if (sessionEpochRef.current !== saveEpoch) return;
+          if (!saved || sessionEpochRef.current !== saveEpoch) return;
           failuresRef.current = 0;
           remoteVersionRef.current = saved.updatedAt ?? snapshot.updatedAt;
           if (seq === editSeqRef.current) {

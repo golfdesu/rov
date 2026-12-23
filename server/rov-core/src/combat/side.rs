@@ -498,7 +498,8 @@ pub fn init_sim_side(
         ("shadow_blade_stacks", 0.0),
         ("shadow_blade_until", -1.0),
         ("nature_rage_ready", 0.0),
-        ("nature_rage_until", -1.0),
+        ("nature_rage_burn_until", -1.0),
+        ("nature_rage_debuff_until", -1.0),
         ("nature_rage_mdef_shred", lerp(30.0, 72.0, lv)),
         ("fairy_until", -1.0),
         ("exp_shield_icd_until", -1.0),
@@ -640,7 +641,7 @@ pub fn calc_live_damage(attacker: &Side, defender: &Side, raw: f64, dtype: &str,
     if d.n("evil_curse_until") > t {
         mdef = 0.0f64.max(mdef - 100.0);
     }
-    if d.n("nature_rage_until") > t {
+    if d.n("nature_rage_debuff_until") > t {
         mdef = 0.0f64.max(mdef - a.n("nature_rage_mdef_shred"));
     }
     if d.n("opp_mdef_shred_until") > t {

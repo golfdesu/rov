@@ -177,12 +177,7 @@ impl UserDatabase {
                 ctx.predict_weekly_used = Some(quota.used);
                 ctx.predict_weekly_limit = limited.then_some(quota.limit);
                 ctx.predict_weekly_reset_at = Some(quota.reset_at);
-                if let Some(until) = promo_until
-                    && now < until
-                    && !is_paid
-                {
-                    ctx.promo_claimable = !Self::promo_claimed(conn, user_id, until)?;
-                }
+                ctx.promo_claimable = Self::promo_claimable_in(conn, user_id, promo_until, is_paid, now)?;
             }
             Ok(ctx)
         })
@@ -251,20 +246,10 @@ impl UserDatabase {
         self.deferred_tx(|conn| {
             let team = Self::active_team(conn, user_id, now)?;
             let own = one_obj(conn, OWN_PASS_SQL, params![user_id, now])?;
-            let pass_status = match (&team, &own) {
-                (Some(t), _) if get_i64(t, "is_owner") == 0 => Some(team_status(t)),
-                (_, Some(o)) => Some(Self::own_pass_status(o, now)),
-                (Some(t), None) => Some(team_status(t)),
-                (None, None) => None,
-            };
+            let pass_status = Self::resolve_pass_status(team.as_ref(), own.as_ref(), now);
             let orders = all_obj(conn, ORDERS_SQL, [user_id])?;
-            let mut promo_claimable = false;
-            if let Some(until) = promo_until
-                && now < until
-                && pass_status.is_none()
-            {
-                promo_claimable = !Self::promo_claimed(conn, user_id, until)?;
-            }
+            let is_paid = self.is_paid_user(conn, user_id, now)?;
+            let promo_claimable = Self::promo_claimable_in(conn, user_id, promo_until, is_paid, now)?;
             let gift = Self::pending_pass_gift_in(conn, user_id, now)?;
             Ok((team.or(own.map(public_pass)), orders, pass_status, promo_claimable, gift))
         })
@@ -580,21 +565,36 @@ impl UserDatabase {
         PassStatus { tier, source, expires_at: get_i64(own, "expires_at") }
     }
 
+    fn resolve_pass_status(team: Option<&Obj>, own: Option<&Obj>, now: i64) -> Option<PassStatus> {
+        match (team, own) {
+            (Some(t), _) if get_i64(t, "is_owner") == 0 => Some(team_status(t)),
+            (_, Some(o)) => Some(Self::own_pass_status(o, now)),
+            (Some(t), None) => Some(team_status(t)),
+            (None, None) => None,
+        }
+    }
+
+    fn promo_claimable_in(
+        conn: &Connection,
+        user_id: i64,
+        promo_until: Option<i64>,
+        is_paid: bool,
+        now: i64,
+    ) -> rusqlite::Result<bool> {
+        let Some(until) = promo_until.filter(|&u| now < u && !is_paid) else {
+            return Ok(false);
+        };
+        Ok(!Self::promo_claimed(conn, user_id, until)?)
+    }
+
     pub(crate) fn user_pass_status_in(
         conn: &Connection,
         user_id: i64,
         now: i64,
     ) -> rusqlite::Result<Option<PassStatus>> {
         let team = Self::active_team(conn, user_id, now)?;
-        if let Some(t) = &team
-            && get_i64(t, "is_owner") == 0
-        {
-            return Ok(Some(team_status(t)));
-        }
-        if let Some(own) = one_obj(conn, OWN_PASS_SQL, params![user_id, now])? {
-            return Ok(Some(Self::own_pass_status(&own, now)));
-        }
-        Ok(team.as_ref().map(team_status))
+        let own = one_obj(conn, OWN_PASS_SQL, params![user_id, now])?;
+        Ok(Self::resolve_pass_status(team.as_ref(), own.as_ref(), now))
     }
 
     pub fn user_pass_status(&self, user_id: i64) -> DbResult<Option<PassStatus>> {

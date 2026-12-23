@@ -7,13 +7,6 @@ import { browserStorage } from "../utils/storage";
 import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 
-const BOTTOM_ITEMS: { key: Tab; label: string }[] = [
-  { key: "draft", label: "แข่งขัน" },
-  { key: "rank", label: "แร้งก์" },
-  { key: "tier", label: "Tier" },
-  { key: "room", label: "ดวล" },
-];
-
 // Kept apart from the desktop dock's key: a phone and a desktop window often want different choices.
 const MINIMIZED_STORAGE_KEY = "minidraft_bottom_nav_minimized_v1";
 
@@ -26,6 +19,7 @@ function readMinimized(): boolean {
 }
 
 export interface AppBottomNavProps {
+  tabs: { key: Tab; label: string }[];
   activeTab: Tab;
   unreadInbox: number;
   onOpenMore: () => void;
@@ -51,22 +45,33 @@ function useHideOnScrollDown(enabled: boolean, resetKey: string): boolean {
       const el = event.target;
       if (!(el instanceof HTMLElement)) return;
       const top = el.scrollTop;
+      if (top <= SCROLL_THRESHOLD) {
+        last.set(el, top);
+        setHidden(false);
+        return;
+      }
       const prev = last.get(el) ?? 0;
       if (Math.abs(top - prev) < SCROLL_THRESHOLD) return;
       last.set(el, top);
       setHidden(top > prev && top > SCROLL_THRESHOLD * 3);
     };
+    const onNav = () => setHidden(false);
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+    window.addEventListener("popstate", onNav);
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("popstate", onNav);
+    };
   }, [enabled]);
 
   return enabled && hidden;
 }
 
-export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = false }: AppBottomNavProps) {
+export function AppBottomNav({ tabs, activeTab, unreadInbox, onOpenMore, floating = false }: AppBottomNavProps) {
   const { t } = useLanguage();
   const [minimized, setMinimized] = useState(readMinimized);
-  const activeIndex = BOTTOM_ITEMS.findIndex((item) => item.key === activeTab);
+  const bottomItems = tabs.slice(0, 4);
+  const activeIndex = bottomItems.findIndex((item) => item.key === activeTab);
   // The collapsed pill is small enough to stay put, so only the full bar slides away on scroll.
   const hidden = useHideOnScrollDown(floating && !minimized, `${activeTab}:${floating}`);
   const overlay = floating || minimized;
@@ -135,7 +140,7 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
                     transform: `translate3d(calc(${Math.max(0, activeIndex) * 100}% + ${Math.max(0, activeIndex) * 0.25}rem), 0, 0)`,
                   }}
                 />
-                {BOTTOM_ITEMS.map(({ key, label }) => {
+                {bottomItems.map(({ key, label }) => {
                   const active = activeTab === key;
                   const icons = TAB_ICONS[key] ?? FALLBACK_TAB_ICON;
                   const Icon = active ? icons.active : icons.idle;

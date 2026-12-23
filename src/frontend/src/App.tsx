@@ -671,7 +671,7 @@ export function App() {
     setActiveDraftTool(tool);
   };
 
-  const workspaceKey = authUser ? `user:${authUser.username}` : "guest";
+  const workspaceKey = authUser ? `id:${authUser.id}` : "guest";
 
   return (
     <>

@@ -9,6 +9,8 @@ export function useAnimatedNumber(target: number, durationMs = 380): number {
     typeof window === "undefined" ? undefined : window.matchMedia?.(REDUCED_MOTION_QUERY),
   );
 
+  const skipAnimation = import.meta.env?.MODE === "test";
+
   useEffect(() => {
     const from = current.current;
     const update = (next: number) => {
@@ -17,7 +19,7 @@ export function useAnimatedNumber(target: number, durationMs = 380): number {
     };
 
     if (
-      motion?.matches || !Number.isFinite(target) || !Number.isFinite(from) ||
+      skipAnimation || !motion || motion.matches || !Number.isFinite(target) || !Number.isFinite(from) ||
       Math.abs(target - from) < 0.05 || !Number.isFinite(durationMs) || durationMs <= 0
     ) {
       update(target);
@@ -50,10 +52,10 @@ export function useAnimatedNumber(target: number, durationMs = 380): number {
       window.cancelAnimationFrame(frame);
       motion?.removeEventListener?.("change", onMotionChange);
     };
-  }, [target, durationMs, motion]);
+  }, [target, durationMs, motion, skipAnimation]);
 
   if (
-    motion?.matches || !Number.isFinite(target) || !Number.isFinite(value) ||
+    skipAnimation || !motion || motion.matches || !Number.isFinite(target) || !Number.isFinite(value) ||
     Math.abs(target - value) < 0.05 || !Number.isFinite(durationMs) || durationMs <= 0
   ) {
     return target;

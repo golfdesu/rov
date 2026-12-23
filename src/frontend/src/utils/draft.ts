@@ -11,6 +11,8 @@ import {
 } from "../types/draft";
 import { LANE_CYCLE } from "./draftLanes";
 
+export const MAX_TEAM_GLOBAL_BANS = 30;
+export const MAX_UNIVERSAL_GLOBAL_BANS = 20;
 export const MAX_EFFECTIVE_MASKED_BANS = 40;
 
 export const ROLE_LABELS: Record<RoleType, string> = {

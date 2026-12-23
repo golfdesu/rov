@@ -546,14 +546,14 @@ fn test_appearance_requires_paid_access_and_syncs_per_account() {
     assert_eq!(r1.json()["user"]["name_frame_color"], json!("#3b9eff"));
 
     // Updating only theme keeps name_frame_color intact.
-    let r2 = paid_client.put("/auth/appearance", json!({"user_id": paid_id, "theme": "crimson"}));
+    let r2 = paid_client.put("/auth/appearance", json!({"user_id": paid_id, "theme": "forest"}));
     assert_eq!(r2.status, 200, "{}", r2.text());
-    assert_eq!(r2.json()["user"]["theme"], json!("crimson"));
+    assert_eq!(r2.json()["user"]["theme"], json!("forest"));
     assert_eq!(r2.json()["user"]["name_frame_color"], json!("#3b9eff"));
 
     // Fresh session for the same account sees the synced preferences; free account is unaffected.
     let synced = other_session.post("/auth/login", paid_creds).json()["user"].clone();
-    assert_eq!(synced["theme"], json!("crimson"));
+    assert_eq!(synced["theme"], json!("forest"));
     assert_eq!(synced["name_frame_color"], json!("#3b9eff"));
     assert_eq!(free_client.get("/auth/me").json()["user"]["theme"], json!("violet"));
     assert!(free_client.get("/auth/me").json()["user"]["name_frame_color"].is_null());
@@ -561,7 +561,7 @@ fn test_appearance_requires_paid_access_and_syncs_per_account() {
     // Reset name_frame_color to null explicitly while keeping theme.
     let r3 = other_session.put("/auth/appearance", json!({"user_id": paid_id, "name_frame_color": null}));
     assert_eq!(r3.status, 200, "{}", r3.text());
-    assert_eq!(r3.json()["user"]["theme"], json!("crimson"));
+    assert_eq!(r3.json()["user"]["theme"], json!("forest"));
     assert!(r3.json()["user"]["name_frame_color"].is_null());
 
     // Admin can customize even without a separate pass row.

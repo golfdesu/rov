@@ -172,6 +172,8 @@ def predict_next_action(
     ally_bans=None,
     enemy_bans=None,
     global_bans=None,
+    blue_global_bans=None,
+    red_global_bans=None,
     top_k=5,
     league="GLOBAL",
 ):
@@ -180,12 +182,21 @@ def predict_next_action(
     ally_bans = _resolve_hero_seq(ally_bans or [], hero_to_id)
     enemy_bans = _resolve_hero_seq(enemy_bans or [], hero_to_id)
     global_bans = _resolve_hero_seq(global_bans or [], hero_to_id)
+    blue_global_bans = _resolve_hero_seq(blue_global_bans or [], hero_to_id)
+    red_global_bans = _resolve_hero_seq(red_global_bans or [], hero_to_id)
+
+    act_int = 1 if action_mode.lower() == "pick" else 0
+    side_int = 1 if side.lower() == "red" else 0
+    ally_gb_list = red_global_bans if side_int == 1 else blue_global_bans
+    enemy_gb_list = blue_global_bans if side_int == 1 else red_global_bans
 
     n = len(hero_names)
     ap_vec = np.zeros((1, n), dtype=np.float32)
     ep_vec = np.zeros((1, n), dtype=np.float32)
     ab_vec = np.zeros((1, n), dtype=np.float32)
     eb_vec = np.zeros((1, n), dtype=np.float32)
+    ally_gb_vec = np.zeros((1, n), dtype=np.float32)
+    enemy_gb_vec = np.zeros((1, n), dtype=np.float32)
     mask = np.zeros((1, n), dtype=np.bool_)
 
     for h in ally_picks:
@@ -206,10 +217,20 @@ def predict_next_action(
         mask[0, hid] = True
     for h in global_bans:
         hid = hero_to_id[h]
+        ally_gb_vec[0, hid] = 1.0
+        enemy_gb_vec[0, hid] = 1.0
         mask[0, hid] = True
+    for h in ally_gb_list:
+        hid = hero_to_id[h]
+        ally_gb_vec[0, hid] = 1.0
+        if act_int == 1:
+            mask[0, hid] = True
+    for h in enemy_gb_list:
+        hid = hero_to_id[h]
+        enemy_gb_vec[0, hid] = 1.0
+        if act_int == 0:
+            mask[0, hid] = True
 
-    act_int = 1 if action_mode.lower() == "pick" else 0
-    side_int = 1 if side.lower() == "red" else 0
     if phase is None:
         phase = 2 if (len(ally_picks) >= 3 and len(enemy_picks) >= 3) else 1
 
@@ -235,6 +256,13 @@ def predict_next_action(
 
     th, tt, ts, tpad = build_sequence_tokens(ally_picks, enemy_picks, ally_bans, enemy_bans, hero_to_id, side=side)
 
+    use_dual_gb = bool(getattr(model, "use_dual_global_ban", False))
+    gb_kwargs = (
+        {"ally_gb_vec": torch.from_numpy(ally_gb_vec), "enemy_gb_vec": torch.from_numpy(enemy_gb_vec)}
+        if use_dual_gb
+        else {}
+    )
+
     with torch.no_grad():
         policy_logits, q_win_logits = model(
             torch.from_numpy(ap_vec),
@@ -249,6 +277,7 @@ def predict_next_action(
             torch.from_numpy(mctx),
             torch.tensor([act_int], dtype=torch.long),
             torch.tensor([phase], dtype=torch.long),
+            **gb_kwargs,
         )
         policy_logits[0, mask[0]] = -1e9
         probs = F.softmax(policy_logits[0], dim=-1).numpy()
@@ -344,14 +373,25 @@ def predict_next_action(
     if needed_lanes and len(needed_lanes) < 5:
         for hid_i in range(n):
             if int(hero_main_lane[hid_i]) not in needed_lanes:
-                probs[hid_i] *= 0.05
+                best_flex = max(float(lane_probs[hid_i, lane]) for lane in needed_lanes)
+                if best_flex >= 0.12:
+                    continue
+                if best_flex >= 0.04:
+                    probs[hid_i] *= 0.45
+                else:
+                    probs[hid_i] *= 0.05
         total_p = float(probs.sum())
         if total_p > 0:
             probs = probs / total_p
 
     top_indices = sorted(
         (int(i) for i in np.flatnonzero((probs > 0) & (~mask[0]))),
-        key=lambda hid_i: (not needed_lanes or int(hero_main_lane[hid_i]) in needed_lanes, float(probs[hid_i])),
+        key=lambda hid_i: (
+            not needed_lanes
+            or int(hero_main_lane[hid_i]) in needed_lanes
+            or max(float(lane_probs[hid_i, lane]) for lane in needed_lanes) >= 0.12,
+            float(probs[hid_i]),
+        ),
         reverse=True,
     )[:top_k]
     recommendations = []
@@ -536,6 +576,12 @@ def main():
         "--global-bans", type=str, default="", help="Comma-separated heroes unavailable due to Global Ban"
     )
     parser.add_argument(
+        "--blue-global-bans", type=str, default="", help="Comma-separated heroes already used by Blue team"
+    )
+    parser.add_argument(
+        "--red-global-bans", type=str, default="", help="Comma-separated heroes already used by Red team"
+    )
+    parser.add_argument(
         "--league",
         choices=["RPL", "AOG", "GCS", "INTL", "APL", "AIC", "GLOBAL"],
         default="GLOBAL",
@@ -558,6 +604,8 @@ def main():
     ab = resolve_hero_list(args.ally_bans, hero_to_id)
     eb = resolve_hero_list(args.enemy_bans, hero_to_id)
     gb = resolve_hero_list(args.global_bans, hero_to_id)
+    bgb = resolve_hero_list(args.blue_global_bans, hero_to_id)
+    rgb = resolve_hero_list(args.red_global_bans, hero_to_id)
 
     missing_lanes, recs, effective_phase = predict_next_action(
         model,
@@ -574,6 +622,8 @@ def main():
         ally_bans=ab,
         enemy_bans=eb,
         global_bans=gb,
+        blue_global_bans=bgb,
+        red_global_bans=rgb,
         top_k=args.top_k,
         league=args.league,
     )

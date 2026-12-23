@@ -1774,7 +1774,7 @@ export interface components {
             /** Name Frame Color */
             name_frame_color?: string | null;
             /** Theme */
-            theme?: ("violet" | "onyx" | "navy" | "crimson") | null;
+            theme?: ("violet" | "onyx" | "navy" | "slate" | "obsidian" | "forest" | "crimson" | "rose" | "ember") | null;
             /** User Id */
             user_id: number;
         };
@@ -1918,7 +1918,7 @@ export interface components {
              * @default violet
              * @enum {string}
              */
-            theme: "violet" | "onyx" | "navy" | "crimson";
+            theme: "violet" | "onyx" | "navy" | "slate" | "obsidian" | "forest" | "crimson" | "rose" | "ember";
             /** Username */
             username: string;
             /** Username Next Change At */
@@ -2365,7 +2365,7 @@ export interface components {
             timeout_mode: "hover_or_pause" | "tournament";
             /**
              * Timer Seconds
-             * @default 45
+             * @default 40
              */
             timer_seconds: number | null;
         };

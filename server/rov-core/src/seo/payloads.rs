@@ -65,7 +65,7 @@ pub fn tier_stats(data: &SeoData, data_dir: &Path) -> Result<Value> {
     let path = data_dir.join("hero_draft_stats.csv");
     if path.is_file() {
         let text = std::fs::read_to_string(&path)?;
-        let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+        let mut rdr = crate::csv_reader_without_bom(&text);
         let headers = rdr.headers()?.clone();
         for rec in rdr.records() {
             let rec = rec?;

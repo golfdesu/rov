@@ -633,3 +633,32 @@ fn test_oauth_callback_rejects_non_ascii_state_and_cookie_without_a_server_error
         }
     }
 }
+
+#[test]
+fn test_heroes_precomputed_etag_and_304() {
+    let app = TestApp::new();
+    let first = app.client().get("/heroes");
+    assert_eq!(first.status, 200);
+    let etag = first.header("etag").expect("etag header").to_owned();
+    assert!(etag.starts_with("W/\""), "{etag}");
+    let cached = app.client().send("GET", "/heroes", None, &[("If-None-Match", &etag)]);
+    assert_eq!(cached.status, 304);
+    assert!(cached.body.is_empty());
+}
+
+#[test]
+fn test_draft_session_removed_games_rejects_oversized_key() {
+    let app = TestApp::new();
+    let uid = create_user(&app, "long_key_user");
+    let mut client = app.signed_in(uid);
+    let long_key = "k".repeat(129);
+    let r = client.put("/draft/session", json!({"updatedAt": 1, "removedGames": { long_key: "game" }}));
+    assert_eq!(r.status, 422, "{}", r.text());
+}
+
+#[test]
+fn test_replay_review_carries_no_store_header() {
+    let app = TestApp::new();
+    let r = app.client().post("/draft/replay-review", json!({}));
+    assert_eq!(r.header("cache-control"), Some("no-store"));
+}

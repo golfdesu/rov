@@ -67,7 +67,8 @@ pub const ADMIN_GROWTH_PROMO_LIST_LIMIT: i64 = 300;
 pub const DISPLAY_NAME_FREE_CHANGES: i64 = 3;
 pub const DISPLAY_NAME_COOLDOWN_SECONDS: i64 = 14 * 24 * 60 * 60;
 pub const USERNAME_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
-pub const VALID_THEMES: [&str; 4] = ["violet", "onyx", "navy", "crimson"];
+pub const VALID_THEMES: [&str; 9] =
+    ["violet", "onyx", "navy", "slate", "obsidian", "forest", "crimson", "rose", "ember"];
 pub const DEFAULT_THEME: &str = "violet";
 
 /// Normalize a `#RRGGBB` hex color string to lowercase `#rrggbb`, returning `None` if invalid.

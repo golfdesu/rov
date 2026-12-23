@@ -5,7 +5,7 @@ import { createTranslator, LanguageContext } from "../i18n/language";
 import type { AppTheme } from "../utils/theme";
 import { ProfileView } from "./ProfileView";
 
-const themeNames = ["สนธยา", "ชาร์โคล", "กรมท่า", "ทับทิม"];
+const themeNames = ["Nakroth", "Murad", "Lorion", "Enzo", "Omen", "Y'bneth", "Maloch", "Keera", "Raz"];
 
 beforeEach(() => {
   document.documentElement.removeAttribute("data-theme");
@@ -41,26 +41,22 @@ function renderProfile(
       />
     </LanguageContext.Provider>,
   );
-  const group = within(screen.getByRole("radiogroup", { name: "ธีม" }));
-  const radios = themeNames.map((name) => group.getByRole<HTMLButtonElement>("radio", { name }));
+  const themeButton = screen.getByRole<HTMLButtonElement>("button", { name: "ธีม" });
   const frameGroup = within(screen.getByRole("radiogroup", { name: "กรอบชื่อ" }));
-  return { radios, frameGroup, onOpenPlans, onSaveAppearance };
+  return { themeButton, frameGroup, onOpenPlans, onSaveAppearance };
 }
 
 it("locks custom themes and name frame colors for free users and offers an upgrade", () => {
-  const { radios: [violet, ...customThemes], frameGroup, onOpenPlans, onSaveAppearance } = renderProfile(
+  const { themeButton, frameGroup, onOpenPlans, onSaveAppearance } = renderProfile(
     false,
     false,
     { theme: "navy", name_frame_color: "#3b9eff" },
   );
 
-  expect(violet.getAttribute("aria-checked")).toBe("true");
-  expect(violet.disabled).toBe(false);
-  for (const radio of customThemes) {
-    expect(radio.disabled).toBe(true);
-    expect(radio.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(radio);
-  }
+  expect(themeButton.disabled).toBe(true);
+  expect(themeButton.textContent).toContain("Nakroth");
+  fireEvent.click(themeButton);
+  expect(screen.queryByRole("listbox", { name: "ธีม" })).toBeNull();
   const frameRadios = frameGroup.getAllByRole<HTMLButtonElement>("radio");
   expect(frameRadios.map((radio) => radio.getAttribute("aria-label"))).toEqual([
     "ทอง",
@@ -103,13 +99,13 @@ it.each([
   ["paid subscriber", true, false],
   ["admin (server sends is_paid: true)", true, true],
 ] as const)("allows a %s to save theme and name frame colors to their account", async (_label, isPaid, isAdmin) => {
-  const { radios, frameGroup, onSaveAppearance } = renderProfile(isPaid, isAdmin, {
+  const { themeButton, frameGroup, onSaveAppearance } = renderProfile(isPaid, isAdmin, {
     theme: "navy",
     name_frame_color: "#3b9eff",
   });
 
-  expect(radios.every((radio) => !radio.disabled)).toBe(true);
-  expect(radios[2].getAttribute("aria-checked")).toBe("true");
+  expect(themeButton.disabled).toBe(false);
+  expect(themeButton.textContent).toContain("Lorion");
   expect(frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ฟ้า" }).getAttribute("aria-checked")).toBe("true");
   const preview = screen.getByTestId("name-frame-preview");
   expect(preview.style.borderColor).toBe("rgb(59, 158, 255)");
@@ -117,8 +113,14 @@ it.each([
   expect(preview.querySelector("svg")?.style.color).toBe("rgb(59, 158, 255)");
   expect(within(preview).getByText("@player").className).toContain("text-ink");
 
-  fireEvent.click(screen.getByRole("radio", { name: "ทับทิม" }));
-  await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ theme: "crimson" }));
+  fireEvent.click(themeButton);
+  const listbox = within(screen.getByRole("listbox", { name: "ธีม" }));
+  for (const name of themeNames) {
+    expect(listbox.getByRole("option", { name })).toBeTruthy();
+  }
+  expect(listbox.getByRole("option", { name: "Lorion" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.click(listbox.getByRole("option", { name: "Y'bneth" }));
+  await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ theme: "forest" }));
 
   fireEvent.click(frameGroup.getByRole("radio", { name: "เขียว" }));
   await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: "#34d399" }));

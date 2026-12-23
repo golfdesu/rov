@@ -17,6 +17,16 @@ export function wrPct(wins: number, decided: number): string {
   return decided > 0 ? `${((wins / decided) * 100).toFixed(1)}%` : "—";
 }
 
+export function resolveTopLane<L extends string>(
+  lanes: Partial<Record<L, { games: number }>>,
+  laneFilter: L | "ALL",
+): L | undefined {
+  if (laneFilter !== "ALL") return laneFilter;
+  return Object.entries(lanes).sort(
+    (a, b) => ((b[1] as { games: number } | undefined)?.games ?? 0) - ((a[1] as { games: number } | undefined)?.games ?? 0),
+  )[0]?.[0] as L | undefined;
+}
+
 export function fmtSignedPct(value: number, digits = 1): string {
   return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}%`;
 }

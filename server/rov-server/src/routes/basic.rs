@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -29,6 +30,19 @@ pub fn revalidated_json(ctx: &Ctx, body: Vec<u8>, etag: Option<String>) -> Respo
     r
 }
 
+/// Serve pre-serialized static JSON with a precomputed weak ETag (zero-copy `Bytes` clone, no per-request hash).
+pub fn revalidated_bytes(ctx: &Ctx, body: &Bytes, etag: &str) -> Response {
+    let matched = ctx.header("if-none-match").is_some_and(|h| h.split(',').any(|t| t.trim() == etag));
+    let mut r = if matched { StatusCode::NOT_MODIFIED.into_response() } else { body.clone().into_response() };
+    let h = r.headers_mut();
+    if !matched {
+        h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    }
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, no-cache"));
+    h.insert(header::ETAG, HeaderValue::from_str(etag).unwrap());
+    r
+}
+
 pub async fn health(State(st): State<Arc<AppState>>) -> PyJson {
     let mut out = Map::new();
     out.insert("status".into(), "healthy".into());
@@ -45,8 +59,8 @@ pub async fn health(State(st): State<Arc<AppState>>) -> PyJson {
 }
 
 pub async fn heroes(State(st): State<Arc<AppState>>, ctx: Ctx) -> Response {
-    let body = if st.config.is_production() { &st.heroes_json_public } else { &st.heroes_json_dev };
-    revalidated_json(&ctx, body.clone(), None)
+    let (body, etag) = if st.config.is_production() { &st.heroes_json_public } else { &st.heroes_json_dev };
+    revalidated_bytes(&ctx, body, etag)
 }
 
 pub async fn draft_steps() -> PyJson {

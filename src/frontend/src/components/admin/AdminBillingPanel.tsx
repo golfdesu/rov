@@ -1,7 +1,7 @@
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 import type { AdminBillingSummary } from "../../types/auth";
-import { formatPassTierLabel, type PassSourceFilter } from "./adminFormat";
+import { formatPassTierLabel, passSourceBadgeTone, type PassSourceFilter } from "./adminFormat";
 
 interface AdminBillingPanelProps {
   billing: AdminBillingSummary;
@@ -130,31 +130,21 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-col items-start gap-0.5">
-                      {item.is_admin ? (
-                        <span className="inline-block clip-chamfer-sm border border-transparent bg-blue/15 px-2 py-0.5 font-display text-xs font-bold text-blue">
-                          Owner / แอดมิน
-                        </span>
-                      ) : item.source === "paid" ? (
-                        <span className="inline-block clip-chamfer-sm border border-transparent bg-good/15 px-2 py-0.5 font-display text-xs font-bold text-good">
-                          {`เติมเงิน · ${item.paid_amount_thb.toLocaleString()} บ.`}
-                        </span>
-                      ) : item.source === "team_member" ? (
-                        <span className="inline-block clip-chamfer-sm border border-transparent bg-blue/15 px-2 py-0.5 font-display text-xs font-bold text-blue">
-                          {`สมาชิกทีม (@${item.team_owner_username ?? "-"})`}
-                        </span>
-                      ) : item.source === "promo_free" ? (
-                        <span className="inline-block clip-chamfer-sm border border-transparent bg-gold/15 px-2 py-0.5 font-display text-xs font-bold text-gold">
-                          Pro ฟรี
-                        </span>
-                      ) : item.source === "gift" ? (
-                        <span className="inline-block clip-chamfer-sm border border-transparent bg-gold/15 px-2 py-0.5 font-display text-xs font-bold text-gold">
-                          ของขวัญ
-                        </span>
-                      ) : (
-                        <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-display text-xs text-muted">
-                          ให้ด้วยมือ
-                        </span>
-                      )}
+                      <span
+                        className={`inline-block clip-chamfer-sm border px-2 py-0.5 font-display text-xs font-bold ${passSourceBadgeTone(item.source, item.is_admin)}`}
+                      >
+                        {item.is_admin
+                          ? "Owner / แอดมิน"
+                          : item.source === "paid"
+                            ? `เติมเงิน · ${item.paid_amount_thb.toLocaleString()} บ.`
+                            : item.source === "team_member"
+                              ? `สมาชิกทีม (@${item.team_owner_username ?? "-"})`
+                              : item.source === "promo_free"
+                                ? "Pro ฟรี"
+                                : item.source === "gift"
+                                  ? "ของขวัญ"
+                                  : "ให้ด้วยมือ"}
+                      </span>
                       {item.is_admin && item.paid_orders > 0 && (
                         <span className="text-[11px] text-dim">
                           {`ทดสอบ · ${item.paid_amount_thb.toLocaleString()} บ.`}

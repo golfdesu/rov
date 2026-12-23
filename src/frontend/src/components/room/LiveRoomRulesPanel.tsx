@@ -1,7 +1,7 @@
 import { Lock } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import { LEAGUE_CODES, type LeagueCode } from "../../types/draft";
-import { BEST_OF_OPTIONS, type LiveRoomConfig, type RoomConfigUpdate, type TimeoutMode } from "../../types/rooms";
+import { BEST_OF_OPTIONS, DEFAULT_ROOM_TIMER_SECONDS, type LiveRoomConfig, type RoomConfigUpdate, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
 import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
 import { handleSpaLinkClick } from "../../utils/navigation";
@@ -80,7 +80,7 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
                 fullWidth
                 value={config.timer_seconds !== null}
                 options={[{ value: true, label: t("เปิดจับเวลา") }, { value: false, label: t("ปิดจับเวลา") }]}
-                onChange={(enabled) => onUpdate({ timer_seconds: enabled ? 40 : null })}
+                onChange={(enabled) => onUpdate({ timer_seconds: enabled ? DEFAULT_ROOM_TIMER_SECONDS : null })}
               />
               <p className="text-xs text-muted">{t("แบน 40 วิ · หยิบ 60 วิ")}</p>
             </div>

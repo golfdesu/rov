@@ -29,7 +29,12 @@ const NETWORK_ONLY_PREFIXES = [
   "/auth",
   "/billing",
   "/predict",
+  "/practice/predict",
+  "/practice/start",
   "/draft",
+  "/tier-lists",
+  "/room",
+  "/rooms",
   "/user",
   "/admin",
   "/telemetry",
@@ -138,9 +143,10 @@ self.addEventListener("activate", (event) => {
       .then((keys) => Promise.all(keys.filter((k) => !ACTIVE_CACHES.has(k)).map((k) => caches.delete(k))))
       // Record the deployed entry bundle before claiming clients so controllerchange compares against it.
       .then(() => fetchCurrentEntry())
-      .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window" }))
-      .then((windows) => {
+      .then(async (currentEntry) => {
+        await self.clients.claim();
+        if (!currentEntry) return;
+        const windows = await self.clients.matchAll({ type: "window" });
         legacyClients = new Set(windows.map((client) => client.id).filter((id) => !reportedClients.has(id)));
         return saveLegacyClients();
       }),
@@ -210,10 +216,12 @@ async function networkFirstNavigation(request) {
   try {
     const response = await fetch(request);
     const contentType = response.headers.get("content-type") || "";
+    const cacheControl = (response.headers.get("cache-control") || "").toLowerCase();
     if (
       response &&
       response.ok &&
       !response.redirected &&
+      !cacheControl.includes("no-store") &&
       contentType.includes("text/html") &&
       !PRERENDERED_PATH.test(new URL(request.url).pathname)
     ) {

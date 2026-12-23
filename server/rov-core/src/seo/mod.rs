@@ -497,7 +497,7 @@ pub fn load_pro_intel(data_dir: &Path) -> Result<ProIntel> {
             return Ok(vec![]);
         }
         let text = std::fs::read_to_string(path)?;
-        let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+        let mut rdr = crate::csv_reader_without_bom(&text);
         let headers = rdr.headers()?.clone();
         rdr.records()
             .map(|r| Ok(headers.iter().zip(r?.iter()).map(|(h, v)| (h.to_string(), v.to_string())).collect()))

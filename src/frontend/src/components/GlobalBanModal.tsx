@@ -13,6 +13,8 @@ import {
   heroOriginGameMap,
   HISTORY_NAME_MAX_LENGTH,
   MAX_EFFECTIVE_MASKED_BANS,
+  MAX_TEAM_GLOBAL_BANS,
+  MAX_UNIVERSAL_GLOBAL_BANS as MAX_UNIVERSAL_BANS,
   resolveSeriesBaseName,
   resolveSeriesKey,
   ROLE_LABELS,
@@ -39,9 +41,6 @@ interface GlobalBanModalProps {
   onSelectGameNumber?: (g: number, globalBansOverride?: GlobalBanState, skipAutoSave?: boolean) => void;
   onClose: () => void;
 }
-
-const MAX_TEAM_GLOBAL_BANS = 30;
-const MAX_UNIVERSAL_BANS = 20;
 
 export function GlobalBanModal({
   heroes,

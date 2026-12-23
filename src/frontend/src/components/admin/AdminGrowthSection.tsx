@@ -1,4 +1,5 @@
 import { ToggleChip } from "../ui/ToggleChip";
+import { AnimatedMetric } from "../ui/AnimatedMetric";
 import { Send } from "@keyline-icons/react/sharp";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
@@ -69,8 +70,8 @@ function DailyBars({ days, ariaLabel, stacked, value, lower, readout }: DailyBar
       </div>
       <div className="flex justify-between font-mono tabular-nums text-xs text-dim">
         <span>{days[0] ? shortDate(days[0].date) : ""}</span>
-        <span>{days.length > 0 ? shortDate(days[Math.floor(days.length / 2)].date) : ""}</span>
-        <span>{days.length > 0 ? shortDate(days[days.length - 1].date) : ""}</span>
+        <span>{days.length > 2 ? shortDate(days[Math.floor(days.length / 2)].date) : ""}</span>
+        <span>{days.length > 1 ? shortDate(days[days.length - 1].date) : ""}</span>
       </div>
     </div>
   );
@@ -87,13 +88,7 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
 
 function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
   const { t } = useLanguage();
-  const lastWeek = trend.slice(-7);
-  const prevWeek = trend.slice(-14, -7);
-  const avg = (rows: AdminGrowthDay[]) => (rows.length ? rows.reduce((s, d) => s + d.dau, 0) / rows.length : 0);
-  const avgNow = avg(lastWeek);
-  const avgPrev = avg(prevWeek);
-  const change = avgPrev > 0 ? ((avgNow - avgPrev) / avgPrev) * 100 : null;
-
+  const avgNow = trend.reduce((sum, day) => sum + day.dau, 0) / Math.max(1, trend.length);
   return (
     <div className="grid min-w-0 gap-4 border-t-2 border-line-strong pt-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="grid min-w-0 gap-2">
@@ -105,13 +100,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
           </div>
         </div>
         <p className="font-mono tabular-nums text-xs text-dim">
-          {t("เฉลี่ย 7 วันล่าสุด {0} เครื่อง/วัน", avgNow.toFixed(0))}
-          {change !== null && (
-            <span className={`whitespace-nowrap ${change < 0 ? "text-red" : "text-good"}`}>
-              {" "}
-              {t("({0}% จาก 7 วันก่อนหน้า)", `${change > 0 ? "+" : ""}${change.toFixed(0)}`)}
-            </span>
-          )}
+          {t("เฉลี่ย {0} เบราว์เซอร์ต่อวัน", avgNow.toFixed(1))}
         </p>
         <DailyBars
           days={trend}
@@ -189,18 +178,19 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
 function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
   const { t } = useLanguage();
   const steps = [
-    { label: t("เครื่องที่เข้าเว็บ"), value: funnel.visitor_clients },
-    { label: t("สมาชิกที่เข้าใช้"), value: funnel.active_members },
     { label: t("เริ่มชำระเงิน"), value: funnel.checkout_users },
     { label: t("จ่ายสำเร็จ"), value: funnel.paid_users },
   ];
-  const top = Math.max(1, steps[0].value);
+  const top = Math.max(1, funnel.checkout_users);
 
   return (
     <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex items-center gap-2">
         <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("เส้นทางสู่การจ่ายเงิน ({0} วัน)", funnel.window_days)}</h3>
       </div>
+      <p className="font-mono tabular-nums text-xs text-dim">
+        {t("เครื่องที่เข้าเว็บ")} {fmt(funnel.visitor_clients)} · {t("สมาชิกที่เข้าใช้")} {fmt(funnel.active_members)}
+      </p>
       <ol className="grid min-w-0 gap-2 divide-y divide-line/50">
         {steps.map((step, i) => (
           <li key={step.label} className="grid min-w-0 gap-1 py-1.5">
@@ -208,7 +198,7 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
               <span className="font-semibold text-ink">{step.label}</span>
               <span className="font-mono tabular-nums text-muted">
                 <strong className="text-ink">{fmt(step.value)}</strong>
-                {i > 0 && ` · ${t("ต่อจากขั้นก่อน {0}", pct(step.value, steps[i - 1].value))}`}
+                {i === 1 && funnel.checkout_users > 0 && ` · ${pct(funnel.paid_users, funnel.checkout_users)}`}
               </span>
             </div>
             <div className="h-2.5 w-full bg-panel-2">
@@ -220,10 +210,15 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
           </li>
         ))}
       </ol>
-      <p className="border-t border-line pt-2 font-mono tabular-nums text-xs text-dim">
-        {t("รายได้ {0} บาท · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม", fmt(funnel.revenue_thb), fmt(funnel.plans_views), fmt(funnel.games_completed))}
+      <p className="text-xs font-semibold text-muted">
+        {funnel.checkout_users > 0
+          ? t("ยังไม่จ่าย {0} บัญชี", fmt(funnel.checkout_users - funnel.paid_users))
+          : t("ยังไม่มีบัญชีที่เริ่มชำระเงิน")}
       </p>
-      <p className="text-xs text-dim">{t("ไม่นับบัญชีและเครื่องของแอดมิน · ขั้นแรกนับเป็นเครื่อง ขั้นอื่นนับเป็นคน")}</p>
+      <p className="border-t border-line pt-2 font-mono tabular-nums text-xs text-dim">
+        {t("รายรับที่ชำระในช่วงนี้ {0} บาท · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม", fmt(funnel.revenue_thb), fmt(funnel.plans_views), fmt(funnel.games_completed))}
+      </p>
+      <p className="text-xs text-dim">{t("อัตราจ่ายสำเร็จนับเฉพาะบัญชีที่จ่ายออเดอร์ที่สร้างในช่วงนี้ ส่วนรายรับนับทุกออเดอร์ที่ชำระในช่วงนี้")}</p>
     </div>
   );
 }
@@ -273,9 +268,9 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
     <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("คนที่ใช้แต่ละหน้า (7 วันล่าสุด)")}</h3>
+          <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("การใช้งานแต่ละหน้าใน 7 วัน")}</h3>
         </div>
-        <span className="font-mono tabular-nums text-xs text-dim">{t("เครื่อง (สมาชิก)")}</span>
+        <span className="font-mono tabular-nums text-xs text-dim">{t("เบราว์เซอร์ (บัญชี)")}</span>
       </div>
       {usage.pages.length === 0 ? (
         <p className="py-2 text-xs text-dim">{t("เริ่มเก็บข้อมูลหลังอัปเดตนี้ รอข้อมูลจากผู้ใช้")}</p>
@@ -295,7 +290,7 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
         </ul>
       )}
       {usage.tracked_since && (
-        <p className="text-xs text-dim">{t("นับไม่ซ้ำต่อเครื่องต่อวัน · ไม่นับแอดมิน · เริ่มเก็บ {0}", usage.tracked_since)}</p>
+        <p className="text-xs text-dim">{t("นับแยกแต่ละหน้า ไม่ซ้ำตลอด 7 วัน ยกเว้นแอดมิน เริ่มเก็บ {0}", usage.tracked_since)}</p>
       )}
     </div>
   );
@@ -303,7 +298,7 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
 
 type PromoFilter = "targets" | "not_messaged" | "all" | "converted";
 
-function PromoWinbackPanel({
+export function PromoWinbackPanel({
   promo,
   onCompose,
 }: {
@@ -420,40 +415,110 @@ function PromoWinbackPanel({
   );
 }
 
-interface AdminGrowthSectionProps {
-  growth: AdminGrowthResponse;
-  onComposeWinback: (user: AdminPromoExpiredUser) => void;
-}
-
-/** Owner growth overview: 30-day trend, member conversion funnel, Ranked usage and expired-promo win-back list. */
-export function AdminGrowthSection({ growth, onComposeWinback }: AdminGrowthSectionProps) {
+export function AdminGrowthSection({ growth }: { growth: AdminGrowthResponse }) {
   const { t } = useLanguage();
+  const [range, setRange] = useState<number | "custom">(7);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const first = growth.trend[0]?.date;
+  const last = growth.trend.at(-1)?.date;
+  const days = range === "custom"
+    ? growth.trend.filter(day => (!from || day.date >= from) && (!to || day.date <= to))
+    : growth.trend.slice(-range);
+  const total = (key: keyof Omit<AdminGrowthDay, "date">) =>
+    days.reduce((sum, day) => sum + (day[key] ?? 0), 0);
+  const weekDau = (offset: number) => growth.trend.slice(-offset - 7, -offset)
+    .reduce((sum, day) => sum + day.dau, 0);
+  // Compare complete Bangkok days only, so early visits today do not depress the average.
+  const recent = weekDau(1);
+  const previous = weekDau(8);
+  const figures: { label: string; value: number; format: (n: number) => string }[] = [
+    { label: t("สมัครใหม่"), value: total("signups"), format: (n) => fmt(Math.round(n)) },
+    { label: t("เริ่มดราฟต์และซ้อม"), value: total("sessions_started"), format: (n) => fmt(Math.round(n)) },
+    { label: t("ดราฟต์และซ้อมจบ"), value: total("games_completed"), format: (n) => fmt(Math.round(n)) },
+    { label: t("เกมลงแร้งก์"), value: total("rank_games"), format: (n) => fmt(Math.round(n)) },
+    { label: t("ออเดอร์ที่จ่ายแล้ว"), value: total("orders_paid"), format: (n) => fmt(Math.round(n)) },
+    {
+      label: t("รายรับ"),
+      value: total("revenue_thb"),
+      format: (n) => `฿${fmt(Math.round(n * 100) / 100)}`,
+    },
+  ];
+
   return (
     <section className="grid min-w-0 gap-3.5 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">{t("ภาพรวมการเติบโต")}</h2>
+        <div className="flex min-w-0 flex-wrap gap-1">
+          {Array.from(new Set([1, 7, growth.funnel.window_days])).map(n => (
+            <ToggleChip key={n} active={range === n} aria-pressed={range === n} onClick={() => setRange(n)}>
+              {n === 1 ? t("วันนี้") : t("{0} วัน", n)}
+            </ToggleChip>
+          ))}
+          <ToggleChip active={range === "custom"} aria-pressed={range === "custom"} onClick={() => setRange("custom")}>
+            {t("เลือกวันที่")}
+          </ToggleChip>
+        </div>
       </div>
-      <TrendPanel trend={growth.trend} />
+      {range === "custom" && (
+        <div className="flex min-w-0 flex-wrap gap-2 text-xs text-muted">
+          <label className="grid min-w-0 gap-1">{t("ตั้งแต่วันที่")}
+            <input className="min-h-9 min-w-0 border border-line bg-bg px-2 text-ink" type="date"
+              min={first} max={to || last} value={from} onChange={e => setFrom(e.target.value)} />
+          </label>
+          <label className="grid min-w-0 gap-1">{t("ถึงวันที่")}
+            <input className="min-h-9 min-w-0 border border-line bg-bg px-2 text-ink" type="date"
+              min={from || first} max={last} value={to} onChange={e => setTo(e.target.value)} />
+          </label>
+        </div>
+      )}
+      {days.length ? (
+        <>
+          <p className="text-xs text-muted">{t("ยอดและกราฟรายวัน {0} ถึง {1} ตามเวลาไทย", days[0].date, days[days.length - 1].date)}</p>
+          <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+            {figures.map(({ label, value, format }) => (
+              <div key={label} className="min-w-0 border-l-2 border-gold/50 pl-2.5">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="wrap-anywhere font-mono text-xl font-bold tabular-nums text-ink">
+                  <AnimatedMetric value={value} format={format} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <TrendPanel key={`${days[0].date}-${days.length}`} trend={days} />
+        </>
+      ) : <output>{t("ไม่มีข้อมูลในช่วงวันที่เลือก")}</output>}
+      <h2 className="border-t border-line pt-4 font-brand font-bold text-ink">{t("รายงานตามช่วงเวลาคงที่")}</h2>
+      {growth.trend.length >= 15 && (
+        <p className="text-xs text-muted">
+          {t("เฉลี่ย 7 วันถึงเมื่อวาน {0} เบราว์เซอร์ต่อวัน เทียบกับ {1} ในสัปดาห์ก่อน", (recent / 7).toFixed(1), (previous / 7).toFixed(1))}
+          {previous > 0 && (
+            <span className={recent < previous ? "text-red" : "text-good"}>
+              {` (${recent > previous ? "+" : ""}${((recent - previous) / previous * 100).toFixed(1)}%)`}
+            </span>
+          )}
+        </p>
+      )}
       <div className="grid min-w-0 gap-3.5 lg:grid-cols-3">
         <FunnelPanel funnel={growth.funnel} />
         {growth.pages_7d && <PageUsagePanel usage={growth.pages_7d} />}
         <RankedPanel ranked={growth.ranked} />
       </div>
-      <PromoWinbackPanel promo={growth.promo_expired} onCompose={onComposeWinback} />
     </section>
   );
 }
 
 interface FeatureUsageBarsProps {
   items: { label: string; value: number }[];
+  columns?: 1 | 2;
 }
 
 /** Single-series horizontal bars, sorted descending, values as text beside each bar. */
-export function FeatureUsageBars({ items }: FeatureUsageBarsProps) {
+export function FeatureUsageBars({ items, columns = 1 }: FeatureUsageBarsProps) {
   const sorted = [...items].sort((a, b) => b.value - a.value);
   const max = Math.max(1, ...sorted.map((i) => i.value));
   return (
-    <ul className="grid min-w-0 gap-1.5">
+    <ul className={columns === 2 ? "grid min-w-0 gap-x-6 gap-y-1.5 sm:grid-cols-2" : "grid min-w-0 gap-1.5"}>
       {sorted.map((item) => (
         <li key={item.label} className="grid min-w-0 grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs">
           <span className="truncate text-muted" title={item.label}>{item.label}</span>

@@ -402,6 +402,7 @@ fn test_admin_growth_report_funnel_promo_winback_and_ranked() {
     let returner = new_user(app, "promo_returner", Some("Returner"));
     let gone = new_user(app, "promo_gone", Some("Gone"));
     let buyer = new_user(app, "promo_buyer", Some("Buyer"));
+    let earlier_buyer = new_user(app, "earlier_buyer", Some("Earlier buyer"));
     {
         let conn = app.sql();
         for uid in [returner, gone, buyer, sb.user] {
@@ -428,6 +429,16 @@ fn test_admin_growth_report_funnel_promo_winback_and_ranked() {
     );
     sb.pay(buyer, "pro", 30, 5900, "cs_growth_paid", "pi_growth_paid");
     reserve(app, returner, "pro", 7, 1900);
+    reserve(app, earlier_buyer, "pro", 7, 1900);
+    // Paying for an older order still counts as today's revenue, even if the same member has
+    // a separate unpaid checkout in the report window.
+    app.sql()
+        .execute(
+            "INSERT INTO billing_orders(id, user_id, tier, days, amount, return_origin, created_at, status, paid_at)
+             VALUES ('growth-old-checkout', ?, 'pro', 30, 4900, 'http://localhost:8000', ?, 'paid', ?)",
+            (earlier_buyer, t - 31 * 86400, t),
+        )
+        .unwrap();
     sb.pay(sb.user, "pro", 30, 5900, "cs_growth_owner", "pi_growth_owner");
     app.call(
         "save_user_ranked_pool",
@@ -451,16 +462,18 @@ fn test_admin_growth_report_funnel_promo_winback_and_ranked() {
         ("rank_opens", 2),
         ("games_completed", 4),
         ("sessions_started", 1),
-        ("orders_created", 2),
-        ("orders_paid", 1),
+        ("orders_created", 3),
+        ("orders_paid", 2),
     ] {
         assert_eq!(today[key], json!(want), "{key}");
     }
-    assert_eq!(today["revenue_thb"].as_f64(), Some(59.0));
+    assert_eq!(today["revenue_thb"].as_f64(), Some(108.0));
     let funnel = &body["funnel"];
     assert_eq!(funnel["visitor_clients"], json!(2));
     assert_eq!(funnel["active_members"], json!(1)); // the owner's visit is left out
-    assert!(funnel["checkout_users"] == 2 && funnel["paid_users"] == 1 && funnel["revenue_thb"].as_f64() == Some(59.0));
+    assert_eq!(funnel["checkout_users"], json!(3));
+    assert_eq!(funnel["paid_users"], json!(1));
+    assert_eq!(funnel["revenue_thb"].as_f64(), Some(108.0));
 
     let promo = &body["promo_expired"];
     let users = by_username(&promo["users"]);

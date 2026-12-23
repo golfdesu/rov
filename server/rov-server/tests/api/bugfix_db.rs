@@ -626,3 +626,60 @@ fn test_tier_list_version_at_the_top_of_the_range_still_detects_a_stale_device()
         .unwrap_err();
     assert_eq!(stale["error"], "DraftStateConflict");
 }
+
+#[test]
+fn test_admin_billing_stats_does_not_double_count_own_pro_plus_team_seat() {
+    let app = TestApp::new();
+    let owner = create_user(&app, "duo_owner");
+    let member = create_user(&app, "pro_and_seat");
+    app.call("grant_pass", json!({"user_id": owner, "tier": "duo", "days": 30}));
+    app.call("grant_pass", json!({"user_id": member, "tier": "pro", "days": 30}));
+    app.sql()
+        .execute("INSERT INTO team_memberships (user_id, owner_id, tier) VALUES (?, ?, 'duo')", (member, owner))
+        .unwrap();
+
+    let stats = app.call("get_admin_stats", json!({}));
+    let b = &stats["billing"];
+    let sum = b["active_paid_users"].as_i64().unwrap()
+        + b["active_promo_users"].as_i64().unwrap()
+        + b["active_gift_users"].as_i64().unwrap()
+        + b["active_manual_users"].as_i64().unwrap()
+        + b["active_team_members"].as_i64().unwrap();
+    assert_eq!(sum, b["active_total"].as_i64().unwrap(), "{b}");
+    assert_eq!(b["active_team_members"], json!(0), "{b}");
+}
+
+#[test]
+fn test_admin_growth_report_clamps_non_positive_days() {
+    let app = TestApp::new();
+    let report = app.call("get_admin_growth_report", json!({"days": 0}));
+    assert_eq!(report["trend"].as_array().unwrap().len(), 1);
+    assert_eq!(report["funnel"]["window_days"], json!(1));
+}
+
+#[test]
+fn test_idempotent_team_invite_accept_deletes_invite_row() {
+    let app = TestApp::new();
+    let owner = create_user(&app, "team_owner");
+    let member = create_user(&app, "team_member");
+    let exp = now() + 30 * 86400;
+    app.call("grant_pass", json!({"user_id": owner, "tier": "duo", "days": 30}));
+    app.sql()
+        .execute("INSERT INTO team_memberships (user_id, owner_id, tier) VALUES (?, ?, 'duo')", (member, owner))
+        .unwrap();
+    app.sql()
+        .execute(
+            "INSERT INTO team_invites (owner_id, user_id, tier, expires_at) VALUES (?, ?, 'duo', ?)",
+            (owner, member, exp),
+        )
+        .unwrap();
+
+    app.call("respond_to_team_invite", json!({"owner_id": owner, "user_id": member, "accept": true}));
+    let remaining: i64 = app
+        .sql()
+        .query_row("SELECT COUNT(*) FROM team_invites WHERE owner_id = ? AND user_id = ?", (owner, member), |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(remaining, 0);
+}

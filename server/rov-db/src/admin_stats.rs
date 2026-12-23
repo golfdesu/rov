@@ -137,7 +137,8 @@ impl UserDatabase {
                         MIN(visit_date) AS first_date,
                         MAX(visit_date) AS last_date,
                         COUNT(*) AS visit_days,
-                        MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today
+                        MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today,
+                        MAX(CASE WHEN visit_date = ? AND user_id IS NULL THEN 1 ELSE 0 END) AS guest_today
                     FROM daily_visits
                     WHERE NOT is_owner_client(client_id)
                     GROUP BY client_id
@@ -151,11 +152,12 @@ impl UserDatabase {
                     COALESCE(SUM(CASE WHEN visit_days >= 2 AND last_date < ? THEN 1 ELSE 0 END), 0) AS dormant_returning,
                     COALESCE(SUM(CASE WHEN visited_today = 1 AND first_date = ? THEN 1 ELSE 0 END), 0) AS today_new,
                     COALESCE(SUM(CASE WHEN visited_today = 1 AND first_date < ? THEN 1 ELSE 0 END), 0) AS today_returning,
+                    COALESCE(SUM(guest_today), 0) AS today_guest_clients,
                     COALESCE(SUM(CASE WHEN first_date < ? THEN 1 ELSE 0 END), 0) AS d1_eligible,
                     COALESCE(SUM(CASE WHEN first_date < ? AND visit_days >= 2 THEN 1 ELSE 0 END), 0) AS d1_retained
                 FROM client_stats
                 ",
-                rusqlite::params![today, cutoff_7d, cutoff_7d, cutoff_7d, cutoff_7d, today, today, today, today],
+                rusqlite::params![today, today, cutoff_7d, cutoff_7d, cutoff_7d, cutoff_7d, today, today, today, today],
             )?
             .unwrap_or_default();
             let g = |k: &str| get_i64(&ret, k);
@@ -229,6 +231,7 @@ impl UserDatabase {
                 json!({
                     "today_dau": g("today_new") + g("today_returning"), "today_new": g("today_new"),
                     "today_returning": g("today_returning"), "total_tracked_clients": total_tracked,
+                    "today_guest_clients": g("today_guest_clients"),
                     "returning_clients": g("returning_clients"),
                     "returning_pct": pct(g("returning_clients"), total_tracked),
                     "active_returning_7d": g("active_returning_7d"),
@@ -406,9 +409,6 @@ impl UserDatabase {
                 }
                 existing.insert("team_owner_username".into(), owner.into());
                 existing.insert("team_tier".into(), tier.into());
-                if !is_admin {
-                    team_members += 1;
-                }
                 continue;
             }
             if is_admin {

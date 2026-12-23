@@ -698,6 +698,20 @@ fn test_phase2_duel_passives_actives_and_enchantments() {
     assert!(strs(&st_mage["enchantments_modeled"]).contains(&"Nature's Rage"));
     let bd = breakdown(&duel(mage, defender(false)), "a");
     assert!(bd.contains_key("Nature's Rage Burn") || bd.contains_key("Apocalypse (Spellblade)"));
+
+    // Nature's Rage must only shred the target's magic defense, never the caster's own magic defense.
+    let caster_with_nr = b(json!({"hero": "Krixi", "level": 15, "items": ["Apocalypse"],
+        "primary_faction": "Afata", "primary_enchantments": ["River Treader", "Regrowth", "Nature's Rage"]}));
+    let caster_no_nr = b(json!({"hero": "Krixi", "level": 15, "items": ["Apocalypse"],
+        "primary_faction": "Afata", "primary_enchantments": ["River Treader", "Regrowth"]}));
+    let magic_opp = b(json!({"hero": "Liliana", "level": 15, "items": ["Boomstick", "Hecate's Diadem"]}));
+    let duel_with = duel(caster_with_nr, magic_opp.clone());
+    let duel_without = duel(caster_no_nr, magic_opp);
+    assert!(
+        num(&duel_with["simulation"]["b"]["damage_dealt"])
+            <= num(&duel_without["simulation"]["b"]["damage_dealt"]) + 1e-6,
+        "Nature's Rage caster must not take more magic damage from opponent than without it"
+    );
 }
 
 #[test]

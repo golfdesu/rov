@@ -55,6 +55,9 @@ export function MetaExplorerView({
   const { language, t } = useLanguage();
   const [league, setLeague] = useState<MetaLeagueCode>("ALL");
   const [activeTab, setActiveTab] = useState<MetaTab>(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [proView, setProView] = useState<"grid" | "table">("grid");
   const [lane, setLane] = useState<string>("ALL");
   const [query, setQuery] = useState("");
@@ -123,16 +126,16 @@ export function MetaExplorerView({
       ref={scrollRef}
       onScrollCapture={onScrollCapture}
       aria-labelledby="tier-list-title"
-      className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pb-4 sm:px-6 sm:pb-5 lg:pb-24"
+      className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pb-20 sm:px-6 lg:pb-24"
     >
       <div className="mx-auto max-w-[1440px] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted">
             {t("วิเคราะห์อัตราเลือก/แบน คู่หู Synergy ตัวเคาน์เตอร์ และตัว Flex จากการแข่งขันจริง")}
           </p>
-          {data && (
+          {activeData && (
             <span className="clip-chamfer-sm border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
-              {t("{0} เกม · {1}–{2}", data.total_games, data.years[0], data.years[1])}
+              {t("{0} เกม · {1}–{2}", activeData.total_games, activeData.years[0], activeData.years[1])}
             </span>
           )}
         </div>

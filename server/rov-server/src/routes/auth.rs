@@ -198,10 +198,16 @@ pub async fn update_appearance(State(st): State<Arc<AppState>>, ctx: Ctx, body: 
         if let Some(ref t) = theme
             && !rov_db::VALID_THEMES.contains(&t.as_str())
         {
+            let allowed = rov_db::VALID_THEMES.iter().map(|s| format!("'{s}'")).collect::<Vec<_>>();
+            let msg = match allowed.split_last() {
+                Some((last, rest)) if !rest.is_empty() => format!("Input should be {} or {last}", rest.join(", ")),
+                Some((only, _)) => format!("Input should be {only}"),
+                None => "Invalid theme".to_string(),
+            };
             return Err(crate::validate::unprocessable(vec![json!({
                 "type": "literal_error",
                 "loc": ["body", "theme"],
-                "msg": "Input should be 'violet', 'onyx', 'navy' or 'crimson'",
+                "msg": msg,
                 "input": t,
             })]));
         }

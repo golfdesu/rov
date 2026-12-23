@@ -160,7 +160,10 @@ impl UserDatabase {
             }
         })();
         if conn.is_autocommit() {
-            self.pool.lock().unwrap_or_else(|p| p.into_inner()).push(conn);
+            let mut pool = self.pool.lock().unwrap_or_else(|p| p.into_inner());
+            if pool.len() < 16 {
+                pool.push(conn);
+            }
         }
         result
     }

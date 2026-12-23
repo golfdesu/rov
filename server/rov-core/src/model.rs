@@ -119,41 +119,7 @@ impl DraftModel {
     }
 }
 
-/// numpy's float32 pairwise summation (`FLOAT_pairwise_sum`), used by `arr.sum(axis=-1)`.
-pub fn pairwise_sum(a: &[f32]) -> f32 {
-    let n = a.len();
-    if n < 8 {
-        let mut r = 0.0f32;
-        for &x in a {
-            r += x;
-        }
-        r
-    } else if n <= 128 {
-        let mut r = [0.0f32; 8];
-        r.copy_from_slice(&a[..8]);
-        let mut i = 8;
-        while i < n - (n % 8) {
-            for j in 0..8 {
-                r[j] += a[i + j];
-            }
-            i += 8;
-        }
-        let mut res = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
-        for &x in &a[i..] {
-            res += x;
-        }
-        res
-    } else {
-        let mut n2 = n / 2;
-        n2 -= n2 % 8;
-        pairwise_sum(&a[..n2]) + pairwise_sum(&a[n2..])
-    }
-}
-
-/// `np.sum(row)` for a float32 row: the reduction starts from 0 and adds the pairwise sum.
-pub fn np_sum(a: &[f32]) -> f32 {
-    0.0f32 + pairwise_sum(a)
-}
+pub use crate::pyfloat::{np_sum_f32 as np_sum, pairwise_sum_f32 as pairwise_sum};
 
 pub fn masked_softmax(logits: &[f32], unavail: &[bool], h: usize) -> Vec<f32> {
     let mut out = vec![0.0f32; logits.len()];

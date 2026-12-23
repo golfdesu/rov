@@ -444,7 +444,11 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
             let ally_side = req["side"] == "blue";
             let masked = if (req["mode"] == "ban") == ally_side { &red } else { &blue };
             let effective: BTreeSet<&String> = universal.iter().chain(masked.iter()).collect();
-            if universal.len() > 20 || blue.len() > 30 || red.len() > 30 || effective.len() > 40 {
+            if universal.len() > crate::schemas::common::MAX_UNIVERSAL_GLOBAL_BANS
+                || blue.len() > crate::schemas::common::MAX_TEAM_GLOBAL_BANS
+                || red.len() > crate::schemas::common::MAX_TEAM_GLOBAL_BANS
+                || effective.len() > crate::schemas::common::MAX_EFFECTIVE_GLOBAL_BANS
+            {
                 return Err(ApiError::new(400, "Global Ban count exceeds single-series limit"));
             }
             if req["top_k"].as_i64().unwrap_or(0) > 50 {

@@ -1,7 +1,7 @@
 //! Telemetry, pricing survey, feedback and owner dashboard routes, and the Cloudflare
 //! traffic numbers of `/admin/stats`.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
@@ -22,6 +22,10 @@ use crate::validate::read_body;
 /// Draft vs AI completions or Ranked games one telemetry flush may add to a user's counters.
 const USER_GAME_EVENTS_PER_REQUEST: i64 = 3;
 const CF_STATS_TTL: Duration = Duration::from_secs(300);
+const CF_FAIL_BACKOFF: Duration = Duration::from_secs(60);
+
+static CF_HTTP: LazyLock<reqwest::Client> =
+    LazyLock::new(|| reqwest::Client::builder().timeout(Duration::from_secs(6)).build().expect("reqwest client"));
 
 fn too_many(detail: &str) -> ApiError {
     ApiError::new(429, detail)
@@ -250,10 +254,25 @@ pub async fn admin_inbox_delete(
     .await
 }
 
-pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+static OPT_BKK_DATE: Ty =
+    Ty::Str(StrC { min: Some(10), max: Some(10), pattern: Some(r"^\d{4}-\d{2}-\d{2}$"), strip: true });
+
+static USERS_QUERY: Model = Model {
+    name: "query",
+    fields: &[
+        opt("from", Ty::Opt(&OPT_BKK_DATE), crate::model::null),
+        opt("to", Ty::Opt(&OPT_BKK_DATE), crate::model::null),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         admin_user(st, &ctx)?;
-        model::respond(&ADMIN_USERS_RESP, &Value::Object(st.db.get_admin_users_report()?))
+        let p = model::query(&USERS_QUERY, q.as_deref())?;
+        let report = st.db.get_admin_users_report_window(p["from"].as_str(), p["to"].as_str())?;
+        model::respond(&ADMIN_USERS_RESP, &Value::Object(report))
     })
     .await
 }
@@ -314,7 +333,7 @@ fn cloudflare_stats(st: &AppState) -> Value {
     if cfg.cf_api_token.is_empty() || cfg.cf_account_id.is_empty() || cfg.cf_zone_id.is_empty() {
         return Value::Null;
     }
-    let mut cache = st.cf_stats.lock().unwrap();
+    let mut cache = st.cf_stats.lock().unwrap_or_else(|p| p.into_inner());
     let (data, refresh) = claim_cf_refresh(&mut cache);
     if refresh {
         let (token, account, zone, now) =
@@ -322,10 +341,13 @@ fn cloudflare_stats(st: &AppState) -> Value {
         let shared = st.cf_stats_handle();
         tokio::runtime::Handle::current().spawn(async move {
             let result = fetch_cloudflare(&token, &account, &zone, now).await;
-            let mut cache = shared.lock().unwrap();
+            let mut cache = shared.lock().unwrap_or_else(|p| p.into_inner());
             if let Some(r) = result {
                 cache.data = Some(r);
                 cache.at = Some(Instant::now());
+                cache.failed_at = None;
+            } else {
+                cache.failed_at = Some(Instant::now());
             }
             cache.refreshing = false;
         });
@@ -336,7 +358,8 @@ fn cloudflare_stats(st: &AppState) -> Value {
 /// What is cached now, and whether this request starts the background refresh (stale or empty, none running).
 fn claim_cf_refresh(cache: &mut crate::state::CfStats) -> (Option<Value>, bool) {
     let fresh = cache.at.is_some_and(|at| at.elapsed() < CF_STATS_TTL);
-    let refresh = (!fresh || cache.data.is_none()) && !cache.refreshing;
+    let in_backoff = cache.failed_at.is_some_and(|at| at.elapsed() < CF_FAIL_BACKOFF);
+    let refresh = (!fresh || cache.data.is_none()) && !cache.refreshing && !in_backoff;
     cache.refreshing |= refresh;
     (cache.data.clone(), refresh)
 }
@@ -448,8 +471,7 @@ async fn fetch_cloudflare(token: &str, account: &str, zone: &str, now: i64) -> O
     }}
     "#
     );
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(6)).build().ok()?;
-    let resp = client
+    let resp = CF_HTTP
         .post("https://api.cloudflare.com/client/v4/graphql")
         .bearer_auth(token)
         .json(&json!({"query": query}))
@@ -509,7 +531,12 @@ mod tests {
         assert_eq!(claim_cf_refresh(&mut cache), (None, false), "one refresh at a time");
 
         let payload = json!({"today_uniques": 12, "total_uniques": 500});
-        cache = crate::state::CfStats { at: Some(Instant::now()), data: Some(payload.clone()), refreshing: false };
+        cache = crate::state::CfStats {
+            at: Some(Instant::now()),
+            failed_at: None,
+            data: Some(payload.clone()),
+            refreshing: false,
+        };
         assert_eq!(claim_cf_refresh(&mut cache), (Some(payload.clone()), false));
 
         cache.at = Instant::now().checked_sub(CF_STATS_TTL + std::time::Duration::from_secs(10));

@@ -4,7 +4,8 @@ import type { ScrimAdvancedStats } from "./scrimAdvancedTypes";
 import type { HeroPerf, ScrimAnalyticsSummary } from "./scrimStatsTypes";
 import { buildOpponentPrepPlan, formatOpponentPrepText } from "./opponentPrep";
 
-function makeHero(hero: string, games: number, wins: number, phase1Count: number): HeroPerf {
+function makeHero(hero: string, games: number, wins: number, phase1Count: number, prior = 0.5): HeroPerf {
+  const priorK = 8;
   return {
     hero,
     games,
@@ -15,7 +16,7 @@ function makeHero(hero: string, games: number, wins: number, phase1Count: number
     phase2Count: Math.max(games - phase1Count, 0),
     b1Count: 0,
     r5Count: 0,
-    bayesianWr: games > 0 ? wins / games : 0.5,
+    bayesianWr: (wins + priorK * prior) / (games + priorK),
     deltaVsTeamPct: 0,
     bayesianDeltaPct: 0,
     lanes: {},
@@ -171,5 +172,63 @@ describe("opponentPrep utils", () => {
     expect(emptyPlan.laneSqueeze).toEqual([]);
     expect(formatOpponentPrepText(emptyPlan, "en", "OurTeam")).toContain("Prep Plan: OurTeam vs FS (0 games)");
     expect(formatOpponentPrepText(emptyPlan, "th")).toContain("แผนรับมือ FS (0 เกม)");
+  });
+
+  it("includes permabanned (0-pick) heroes in must-bans and formats ban-only lines", () => {
+    const stats = makeStats(
+      [
+        makeHero("Krixi", 4, 3, 2),
+        makeHero("Nakroth", 3, 2, 1),
+      ],
+      [{ hero: "Florentino", total: 6 }],
+      6,
+    );
+    const plan = buildOpponentPrepPlan({
+      opponentName: "BRU",
+      stats,
+      advanced: makeAdvanced(),
+      ourPool: null,
+    });
+    expect(plan.mustBans[0].hero).toBe("Florentino");
+    expect(plan.mustBans[0].games).toBe(0);
+    expect(plan.mustBans[0].reasons).toContain("target_banned");
+    expect(formatOpponentPrepText(plan, "th")).toContain("ถูกแบน 6 เกม");
+    expect(formatOpponentPrepText(plan, "en")).toContain("banned 6g");
+  });
+
+  it("prevents 1-0 P1 picks from outranking staples and excludes losing trap picks", () => {
+    const stats = makeStats(
+      [
+        makeHero("Krixi", 7, 4, 4), // 57% WR staple
+        makeHero("Nakroth", 5, 3, 2), // 60% WR staple
+        makeHero("Valhein", 1, 1, 1), // 1-0 P1 noise
+        makeHero("Toro", 4, 0, 2), // 0-4 trap pick
+      ],
+      [],
+      10,
+    );
+    const plan = buildOpponentPrepPlan({
+      opponentName: "BAC",
+      stats,
+      advanced: makeAdvanced(),
+      ourPool: null,
+    });
+    const heroes = plan.mustBans.map((m) => m.hero);
+    expect(heroes).toEqual(["Krixi", "Nakroth"]);
+    expect(heroes).not.toContain("Valhein");
+    expect(heroes).not.toContain("Toro");
+    expect(plan.phase1Comfort.map((p) => p.hero)).not.toContain("Valhein");
+    expect(plan.phase1Comfort.map((p) => p.hero)).not.toContain("Toro");
+  });
+
+  it("returns no must-bans when sample size is under 3 games", () => {
+    const stats = makeStats([makeHero("Krixi", 2, 2, 2)], [], 2);
+    const plan = buildOpponentPrepPlan({
+      opponentName: "NEW",
+      stats,
+      advanced: makeAdvanced(),
+      ourPool: null,
+    });
+    expect(plan.mustBans).toEqual([]);
   });
 });

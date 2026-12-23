@@ -1,5 +1,5 @@
-import { FileText, Gift, RotateCcw, Share2, Target } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useState } from "react";
+import { FileText, Gift, RotateCcw, Share2 } from "@keyline-icons/react/sharp";
+import { lazy, Suspense, useRef, useState } from "react";
 import { getGameSeriesKey } from "../utils/draft";
 import { localCalendarDate, recordedGameTime } from "../utils/scrimStats";
 import { Alert } from "./Alert";
@@ -7,9 +7,11 @@ import { PeriodDiffCard } from "./scrim/ScrimAdvancedCards";
 import { SampleSizeNotice } from "./scrim/ScrimDashboardCards";
 import { ScrimDashboardResults } from "./scrim/ScrimDashboardResults";
 import { FILTER_CONTROL_CLASS, type DatePreset } from "./scrim/scrimFilters";
+import { SCRIM_TABS } from "./scrim/scrimPresentation";
 import { SeriesPicker } from "./scrim/ScrimSeriesPicker";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, ButtonLink } from "./ui/Button";
+import { findActiveReportSection, scrollToReportSection, SectionJumpNav } from "./ui/SectionJumpNav";
 import { Select } from "./ui/Select";
 import { TextInput } from "./ui/TextInput";
 import { EmptyState } from "./ui/EmptyState";
@@ -23,9 +25,6 @@ const ScoutingReportModal = lazy(() =>
 );
 const ScrimShareModal = lazy(() =>
   import("./scrim/ScrimShareModal").then((m) => ({ default: m.ScrimShareModal })),
-);
-const OpponentPrepModal = lazy(() =>
-  import("./scrim/OpponentPrepModal").then((m) => ({ default: m.OpponentPrepModal })),
 );
 
 function isSampleTournamentId(value: string): boolean {
@@ -44,7 +43,8 @@ export function ScrimDashboardView({
   onOpenAuthModal,
 }: ScrimDashboardViewProps) {
   const { limits: { paid_history: paidHistoryLimit } } = usePlanCatalog();
-  const [prepOpen, setPrepOpen] = useState(false);
+  const scrollRoot = useRef<HTMLElement | null>(null);
+  const [activeSection, setActiveSection] = useState<string>("overview");
   const {
     t,
     demoPromoActive,
@@ -53,7 +53,6 @@ export function ScrimDashboardView({
     setSource,
     enemyTab,
     setEnemyTab,
-    activeTab,
     reportOpen,
     setReportOpen,
     shareOpen,
@@ -129,7 +128,6 @@ export function ScrimDashboardView({
     filteredHeroRows,
     filteredAllHeroRows,
     insights,
-    selectTab,
     openInsight,
     hasActiveFilters,
     resetFilters,
@@ -145,8 +143,27 @@ export function ScrimDashboardView({
     freePromoUntil,
   });
 
+  const scrimSections = [
+    ...SCRIM_TABS.map(([id, label]) => ({ id, title: t(label) })),
+    ...(showAdvanced ? [{ id: "methods", title: t("วิธีคำนวณ") }] : []),
+  ];
+  const currentSection = scrimSections.some((s) => s.id === activeSection) ? activeSection : "overview";
+  const jumpToSection = (id: string) => {
+    scrollToReportSection(scrollRoot.current, id);
+    setActiveSection(id);
+  };
+  const handleOpenInsight = (insight: Parameters<typeof openInsight>[0]) => {
+    openInsight(insight);
+    setActiveSection(insight.tab);
+    scrollToReportSection(scrollRoot.current, insight.tab);
+  };
+
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5 lg:pb-24">
+    <main
+      ref={scrollRoot}
+      onScroll={(event) => setActiveSection(findActiveReportSection(event.currentTarget, "overview"))}
+      className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pt-4 pb-20 sm:px-6 sm:pt-5 lg:pb-24"
+    >
       <div className="mx-auto max-w-[1600px] space-y-5">
         {/* Top Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
@@ -171,20 +188,7 @@ export function ScrimDashboardView({
                   <StableButtonLabel message="แชร์รูป" />
                 </Button>
               )}
-              {!allTeamsMode && focusTeam && stats.total > 0 && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={Target}
-                  onClick={() => {
-                    trackTelemetryEvent("feat_opponent_prep");
-                    setPrepOpen(true);
-                  }}
-                >
-                  <StableButtonLabel message="แผนรับมือคู่แข่ง" />
-                </Button>
-              )}
-              {/* The page's one gold action is the scouting report, unless the sample banner below offers the upgrade. */}
+              {/* The page's one gold action is the match brief, unless the sample banner below offers the upgrade. */}
               <Button
                 size="sm"
                 variant={demoMode ? "secondary" : "primary"}
@@ -196,7 +200,7 @@ export function ScrimDashboardView({
                   setReportOpen(true);
                 }}
               >
-                <StableButtonLabel message="รายงานสเกาต์" />
+                <StableButtonLabel message="สรุปแผน" />
               </Button>
             </div>
           )}
@@ -610,49 +614,58 @@ export function ScrimDashboardView({
             {!showSampleData && (allTeamsMode && allStats ? allStats.decided : stats.decided) < 40 && (
               <SampleSizeNotice decided={allTeamsMode && allStats ? allStats.decided : stats.decided} />
             )}
-            <ScrimDashboardResults
-              // Remount per scope so card-local View All state does not carry over to another team or dataset.
-              key={`${source}|${tournamentFilter}|${focusTeam}|${opponentFilter}`}
-              allStats={allStats}
-              stats={stats}
-              focusTeam={focusTeam}
-              opponentFilter={opponentFilter}
-              setOpponentFilter={setOpponentFilter}
-              insights={insights}
-              heroMap={heroMap}
-              advancedStats={advancedStats}
-              showAdvanced={showAdvanced}
-              activeTab={activeTab}
-              setActiveTab={selectTab}
-              openInsight={openInsight}
-              selectSpecificTeam={selectSpecificTeam}
-              filteredHeroRows={filteredHeroRows}
-              filteredAllHeroRows={filteredAllHeroRows}
-              heroControls={{
-                laneFilter,
-                onLaneChange: setLaneFilter,
-                heroSearch,
-                onSearchChange: setHeroSearch,
-                sortBy: effectiveSortBy,
-                onSortChange: setSortBy,
-                showAdvanced,
-              }}
-              enemyTab={enemyTab}
-              setEnemyTab={setEnemyTab}
-              periodDiff={(
-                <PeriodDiffCard
-                  scopedGames={scopedGames}
-                  activeGames={activeGames}
-                  tournaments={tournaments}
+            <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[11rem_minmax(0,1fr)]">
+              <SectionJumpNav
+                sections={scrimSections}
+                activeId={currentSection}
+                onSelect={jumpToSection}
+                navLabel={t("หมวดรายงาน")}
+                selectLabel={t("เลือกหมวดรายงาน")}
+              />
+              <div className="min-w-0 space-y-5">
+                <ScrimDashboardResults
+                  // Remount per scope so card-local View All state does not carry over to another team or dataset.
+                  key={`${source}|${tournamentFilter}|${focusTeam}|${opponentFilter}`}
+                  allStats={allStats}
+                  stats={stats}
                   focusTeam={focusTeam}
                   opponentFilter={opponentFilter}
+                  setOpponentFilter={setOpponentFilter}
+                  insights={insights}
                   heroMap={heroMap}
-                  precomputedDiff={showSampleData ? (sampleData?.periodDiff ?? null) : undefined}
-                  controlledMode={showSampleData ? samplePeriodMode : undefined}
-                  onControlledModeChange={showSampleData ? setSamplePeriodMode : undefined}
+                  advancedStats={advancedStats}
+                  showAdvanced={showAdvanced}
+                  openInsight={handleOpenInsight}
+                  selectSpecificTeam={selectSpecificTeam}
+                  filteredHeroRows={filteredHeroRows}
+                  filteredAllHeroRows={filteredAllHeroRows}
+                  heroControls={{
+                    laneFilter,
+                    onLaneChange: setLaneFilter,
+                    heroSearch,
+                    onSearchChange: setHeroSearch,
+                    sortBy: effectiveSortBy,
+                    onSortChange: setSortBy,
+                    showAdvanced,
+                  }}
+                  enemyTab={enemyTab}
+                  setEnemyTab={setEnemyTab}
+                  periodDiff={(
+                    <PeriodDiffCard
+                      scopedGames={scopedGames}
+                      activeGames={activeGames}
+                      tournaments={tournaments}
+                      focusTeam={focusTeam}
+                      opponentFilter={opponentFilter}
+                      heroMap={heroMap}
+                      precomputedDiff={showSampleData ? (sampleData?.periodDiff ?? null) : undefined}
+                      controlledMode={showSampleData ? samplePeriodMode : undefined}
+                      onControlledModeChange={showSampleData ? setSamplePeriodMode : undefined}
+                    />
+                  )}
                 />
-              )}
-            />
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -669,22 +682,9 @@ export function ScrimDashboardView({
             advanced={advancedStats}
             periodDiff={modalPeriodDiff}
             heroMap={heroMap}
-          />
-        </Suspense>
-      )}
-      {prepOpen && !allTeamsMode && focusTeam && (
-        <Suspense fallback={null}>
-          <OpponentPrepModal
-            open={prepOpen}
-            opponentName={focusTeam}
-            opponentFilter={opponentFilter}
-            stats={stats}
-            advanced={advancedStats}
-            heroMap={heroMap}
             isAuthenticated={isAuthenticated}
             defaultOurTeamName={defaultTeamName}
             onStartPrepDraft={onStartPrepDraft}
-            onClose={() => setPrepOpen(false)}
           />
         </Suspense>
       )}

@@ -1,7 +1,7 @@
-import { SegmentedControl } from "./ui/SegmentedControl";
-import { Check, Copy, Lock, Pen, User } from "@keyline-icons/react/sharp";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Copy, Lock, Pen, User } from "@keyline-icons/react/sharp";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
+import { usePopover } from "../hooks/usePopover";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
@@ -89,7 +89,13 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const [appearanceError, setAppearanceError] = useState<string | null>(null);
   const [appearanceSaved, setAppearanceSaved] = useState(false);
   const [customFrameDraft, setCustomFrameDraft] = useState<string>(displayedFrameColor ?? "#f5c451");
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
+  const themeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeThemeMenu = useCallback(() => setThemeMenuOpen(false), []);
+  usePopover({ open: themeMenuOpen, ref: themeMenuRef, onClose: closeThemeMenu, returnFocusRef: themeButtonRef });
   const displayedTheme = canChangeTheme ? serverTheme : DEFAULT_THEME;
+  const activeThemeOption = THEME_OPTIONS.find((item) => item.id === displayedTheme) ?? THEME_OPTIONS[0];
   const previewFrameColor = canChangeTheme ? (normalizeFrameColor(customFrameDraft) ?? displayedFrameColor) : null;
   const customFrameDirty =
     canChangeTheme && normalizeFrameColor(customFrameDraft) !== displayedFrameColor;
@@ -267,7 +273,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   }
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:py-8 lg:pb-24">
+    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-20 sm:pt-8 lg:pb-24">
       <div className={`mx-auto space-y-5 ${billingEnabled ? "max-w-5xl" : "max-w-2xl"}`}>
         {/* Command-Center Identity Banner */}
         <header
@@ -444,29 +450,71 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               )}
             </div>
           </div>
-          <SegmentedControl
-            options={THEME_OPTIONS.map((option) => ({
-              value: option.id,
-              ariaLabel: t(option.label),
-              title: t(option.label),
-              disabled: savingAppearance || (!canChangeTheme && option.id !== DEFAULT_THEME),
-              label: (
-                <span aria-hidden="true" className="flex h-6 w-full max-w-12 overflow-hidden clip-chamfer-sm border border-white/15">
-                  <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
-                  <span className="flex-1" style={{ backgroundColor: option.swatchPanel }} />
-                  <span className="flex-1" style={{ backgroundColor: option.swatchPanel2 }} />
+          <div ref={themeMenuRef} className="min-w-0">
+            <button
+              ref={themeButtonRef}
+              type="button"
+              aria-label={t("ธีม")}
+              aria-haspopup="listbox"
+              aria-expanded={themeMenuOpen}
+              disabled={savingAppearance || !canChangeTheme}
+              onClick={() => setThemeMenuOpen((prev) => !prev)}
+              className="clip-chamfer-sm flex min-h-11 w-full items-center justify-between gap-3 border border-line/70 bg-panel-2 px-3 py-2 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden="true" className="flex h-5 w-11 shrink-0 overflow-hidden clip-chamfer-sm border border-white/15">
+                  <span className="flex-1" style={{ backgroundColor: activeThemeOption.swatchBg }} />
+                  <span className="flex-1" style={{ backgroundColor: activeThemeOption.swatchPanel }} />
+                  <span className="flex-1" style={{ backgroundColor: activeThemeOption.swatchPanel2 }} />
                 </span>
-              ),
-            }))}
-            value={displayedTheme}
-            onChange={(theme) => {
-              if (!canChangeTheme || theme === displayedTheme) return;
-              void saveAppearance({ theme });
-            }}
-            ariaLabel={t("ธีม")}
-            fullWidth
-            optionClassName="min-h-11! px-2!"
-          />
+                <span className="truncate">{activeThemeOption.label}</span>
+              </span>
+              <ChevronDown
+                className={`size-4 shrink-0 text-muted transition-transform ${themeMenuOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            {themeMenuOpen && canChangeTheme && (
+              <div
+                role="listbox"
+                aria-label={t("ธีม")}
+                className="mt-1.5 grid grid-cols-1 gap-1 clip-chamfer-sm border border-line/70 bg-bg/90 p-1.5 whitespace-normal sm:grid-cols-2"
+              >
+                {THEME_OPTIONS.map((option) => {
+                  const selected = option.id === displayedTheme;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      disabled={savingAppearance}
+                      onClick={() => {
+                        setThemeMenuOpen(false);
+                        if (option.id === displayedTheme) return;
+                        void saveAppearance({ theme: option.id });
+                      }}
+                      className={`clip-chamfer-sm flex min-h-10 w-full items-center justify-between gap-2 border px-2.5 py-1.5 text-left font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${
+                        selected
+                          ? "border-gold/45 bg-gold/15 text-gold"
+                          : "border-transparent bg-panel-2/60 text-ink hover:border-line-strong hover:bg-panel-2"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span aria-hidden="true" className="flex h-4 w-9 shrink-0 overflow-hidden clip-chamfer-sm border border-white/15">
+                          <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
+                          <span className="flex-1" style={{ backgroundColor: option.swatchPanel }} />
+                          <span className="flex-1" style={{ backgroundColor: option.swatchPanel2 }} />
+                        </span>
+                        <span className="truncate">{option.label}</span>
+                      </span>
+                      {selected && <Check className="size-3.5 shrink-0 text-gold" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <div className="mt-4 space-y-3 border-t border-line/60 pt-4">
             <div className="space-y-0.5">

@@ -293,7 +293,10 @@ export function Workspace({
 
     const inEl = KEEP_ALIVE_TABS.has(nextTab) ? paneRefs.current[nextTab] : otherPaneRef.current;
     const outEl = leaving && KEEP_ALIVE_TABS.has(leaving) ? paneRefs.current[leaving] : null;
-    if (!inEl || typeof inEl.animate !== "function") return;
+    if (!inEl || typeof inEl.animate !== "function") {
+      if (leaving) setTransition((prev) => (prev.seq === seq ? { ...prev, leaving: null } : prev));
+      return;
+    }
 
     const mobile = typeof window !== "undefined" && window.innerWidth < 1024;
     let inAnim: Animation;
@@ -397,9 +400,6 @@ export function Workspace({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [disableShortcuts, billingEnabled, tab, selectTab]);
-
-  // On draft boards the bottom navigation floats over the hero grid and hides while the grid scrolls down.
-  const boardTab = tab === "draft" || tab === "practice" || tab === "room";
 
   return (
     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-bg">
@@ -607,7 +607,13 @@ export function Workspace({
         </div>
       </ErrorBoundary>
 
-      <AppBottomNav activeTab={tab} unreadInbox={unreadInbox} onOpenMore={onOpenMobileDrawer} floating={boardTab} />
+      <AppBottomNav
+        tabs={navTabs}
+        activeTab={tab}
+        unreadInbox={unreadInbox}
+        onOpenMore={onOpenMobileDrawer}
+        floating={tab !== "rank"}
+      />
       </div>
 
       {/* Desktop elevated floating bottom dock */}

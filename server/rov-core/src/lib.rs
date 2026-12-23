@@ -17,3 +17,8 @@ pub mod pyfloat;
 pub mod pyjson;
 pub mod ranked;
 pub mod seo;
+
+/// Build a CSV reader over UTF-8 text, stripping a leading UTF-8 BOM if present.
+pub fn csv_reader_without_bom(text: &str) -> csv::Reader<&[u8]> {
+    csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes())
+}

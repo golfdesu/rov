@@ -46,30 +46,8 @@ random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
 
-# 18 canonical draft steps in tournament mode:
-# (step_idx, phase, action_type, side)  where action_type: 0=BAN, 1=PICK; side: 0=BLUE, 1=RED
-DRAFT_STEPS = [
-    (0, 1, 0, 0),  # Blue Ban 1
-    (1, 1, 0, 1),  # Red Ban 1
-    (2, 1, 0, 0),  # Blue Ban 2
-    (3, 1, 0, 1),  # Red Ban 2
-    (4, 1, 1, 0),  # Blue Pick 1
-    (5, 1, 1, 1),  # Red Pick 1
-    (6, 1, 1, 1),  # Red Pick 2
-    (7, 1, 1, 0),  # Blue Pick 2
-    (8, 1, 1, 0),  # Blue Pick 3
-    (9, 1, 1, 1),  # Red Pick 3
-    (10, 2, 0, 1),  # Red Ban 3
-    (11, 2, 0, 0),  # Blue Ban 3
-    (12, 2, 0, 1),  # Red Ban 4
-    (13, 2, 0, 0),  # Blue Ban 4
-    (14, 2, 1, 1),  # Red Pick 4
-    (15, 2, 1, 0),  # Blue Pick 4
-    (16, 2, 1, 0),  # Blue Pick 5
-    (17, 2, 1, 1),  # Red Pick 5
-]
-
 from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
+from src.shared.draft_mcts import DRAFT_STEPS as DRAFT_STEPS
 from src.shared.league_utils import (
     LEAGUE_NAMES,
     LEAGUE_SAMPLE_WEIGHTS,

@@ -41,6 +41,7 @@ function buildSyncHeaders(url: string, extra?: Record<string, string>): Record<s
       url === "/draft/ranked-pool" ||
       url.startsWith("/draft/practice-history") ||
       url === "/draft/game-plan" ||
+      url === "/tier-lists" ||
       url === "/inbox" ||
       url.startsWith("/inbox/") ||
       url.startsWith("/admin/inbox/") ||

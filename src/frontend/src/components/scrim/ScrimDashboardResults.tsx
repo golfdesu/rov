@@ -14,11 +14,9 @@ import {
   type HeroTableToolbar,
   MethodsReferenceCard,
   ScrimInsightCards,
-  ScrimTabBar,
 } from "./ScrimDashboardCards";
 import { ScrimAllTeamsResults } from "./ScrimAllTeamsResults";
 import { ScrimTeamResults } from "./ScrimTeamResults";
-import type { ScrimDashboardTab } from "./scrimPresentation";
 
 export interface ScrimCardToggleProps {
   isCardExpanded: (key: string) => boolean;
@@ -35,8 +33,6 @@ export interface ScrimDashboardResultsProps {
   heroMap: Map<string, Hero>;
   advancedStats: ScrimAdvancedStats;
   showAdvanced: boolean;
-  activeTab: ScrimDashboardTab;
-  setActiveTab: (tab: ScrimDashboardTab) => void;
   openInsight: (insight: ScrimInsight) => void;
   selectSpecificTeam: (teamName: string) => void;
   filteredHeroRows: HeroPerf[];
@@ -57,8 +53,6 @@ export function ScrimDashboardResults({
   heroMap,
   advancedStats,
   showAdvanced,
-  activeTab,
-  setActiveTab,
   openInsight,
   selectSpecificTeam,
   filteredHeroRows,
@@ -80,8 +74,6 @@ export function ScrimDashboardResults({
       ? "ฝั่ง Blue ชนะบ่อยกว่าในชุดนี้"
       : "ฝั่ง Red ชนะบ่อยกว่าในชุดนี้";
 
-  const teamLabel = allStats ? t("ทุกทีม") : focusTeam || t("ทีมของคุณ");
-  const tabs = <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} teamLabel={teamLabel} />;
   const draftDetails = (
     <section className="min-w-0 space-y-4">
       <BlindCounterSlotCard advanced={advancedStats} heroMap={heroMap} />
@@ -103,14 +95,12 @@ export function ScrimDashboardResults({
           heroMap={heroMap}
           advancedStats={advancedStats}
           showAdvanced={showAdvanced}
-          activeTab={activeTab}
           selectSpecificTeam={selectSpecificTeam}
           filteredAllHeroRows={filteredAllHeroRows}
           heroControls={heroControls}
           isCardExpanded={isCardExpanded}
           toggleCard={toggleCard}
           periodDiff={periodDiff}
-          tabs={tabs}
           draftDetails={draftDetails}
           sideVerdict={sideVerdict}
         />
@@ -122,7 +112,6 @@ export function ScrimDashboardResults({
           heroMap={heroMap}
           advancedStats={advancedStats}
           showAdvanced={showAdvanced}
-          activeTab={activeTab}
           filteredHeroRows={filteredHeroRows}
           heroControls={heroControls}
           enemyTab={enemyTab}
@@ -130,13 +119,16 @@ export function ScrimDashboardResults({
           isCardExpanded={isCardExpanded}
           toggleCard={toggleCard}
           periodDiff={periodDiff}
-          tabs={tabs}
           draftDetails={draftDetails}
           sideVerdict={sideVerdict}
           overallWrPct={overallWrPct}
         />
       )}
-      {showAdvanced && <MethodsReferenceCard />}
+      {showAdvanced && (
+        <div data-report="methods" tabIndex={-1} className="scroll-mt-14 outline-none xl:scroll-mt-4">
+          <MethodsReferenceCard />
+        </div>
+      )}
     </>
   );
 }

@@ -48,7 +48,7 @@ pub struct SeoState {
 
 fn data(st: &AppState) -> ApiResult<&SeoData> {
     let built = st.seo.data.get_or_init(|| {
-        let details: Vec<Value> = serde_json::from_slice::<Value>(&st.heroes_json_dev)
+        let details: Vec<Value> = serde_json::from_slice::<Value>(&st.heroes_json_dev.0)
             .ok()
             .and_then(|v| v.get("hero_details").and_then(Value::as_array).cloned())
             .unwrap_or_default();

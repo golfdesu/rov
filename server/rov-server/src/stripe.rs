@@ -134,8 +134,9 @@ impl Stripe<'_> {
         body: Option<String>,
         idempotency: Option<&str>,
     ) -> reqwest::Result<(u16, Option<String>, String)> {
-        let client = reqwest::Client::builder().timeout(TIMEOUT).build()?;
-        let mut rb = client
+        static STRIPE_HTTP: std::sync::LazyLock<reqwest::Client> =
+            std::sync::LazyLock::new(|| reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client"));
+        let mut rb = STRIPE_HTTP
             .request(reqwest::Method::from_bytes(method.as_bytes()).unwrap_or(reqwest::Method::GET), url)
             .bearer_auth(self.key)
             .header("Stripe-Version", API_VERSION)

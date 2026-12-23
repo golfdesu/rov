@@ -191,7 +191,7 @@ export function BillingSandbox({
     if (!summary) return;
     const previous = seenPassKeyRef.current;
     seenPassKeyRef.current = passKey;
-    if (previous !== undefined && previous !== passKey && passKey !== null) {
+    if (previous !== undefined && previous !== passKey) {
       window.dispatchEvent(new Event("activepasschange"));
     }
   }, [summary, passKey]);
@@ -418,7 +418,7 @@ export function BillingSandbox({
     return (
       <main
         aria-labelledby={`${sectionId}-heading`}
-        className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12 lg:pb-24"
+        className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-20 sm:px-6 sm:pt-6 lg:pb-24"
       >
         <div className={`mx-auto space-y-4 sm:space-y-6 ${new Set(allDisplayPackages.map((pass) => pass.tier)).size > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
           <header className="space-y-2 px-2 text-center sm:space-y-3 sm:py-2">

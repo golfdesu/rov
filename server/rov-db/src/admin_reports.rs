@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{Duration, NaiveDate, TimeZone};
 use indexmap::IndexMap;
-use rov_core::pyfloat::{py_round, py_sum};
+use rov_core::pyfloat::py_round;
 use rusqlite::{params, params_from_iter};
 use serde_json::{Value, json};
 
@@ -54,6 +54,7 @@ impl UserDatabase {
     /// Daily trend, member conversion funnel, expired-promo win-back list and Ranked usage, without the owner.
     pub fn get_admin_growth_report(&self, admin_usernames: &[&str], days: i64) -> DbResult<Obj> {
         self.ensure_schema()?;
+        let days = days.max(1);
         let now = self.now();
         let tz = thailand_tz();
         let now_dt = tz.timestamp_opt(now, 0).unwrap();
@@ -117,7 +118,7 @@ impl UserDatabase {
             }
             let mut orders_created: HashMap<String, i64> = HashMap::new();
             let mut orders_paid: HashMap<String, i64> = HashMap::new();
-            let mut revenue: IndexMap<String, f64> = IndexMap::new();
+            let mut revenue_satang: IndexMap<String, i64> = IndexMap::new();
             let (mut checkout_users, mut paid_users) = (HashSet::new(), HashSet::new());
             for r in all_obj(
                 conn,
@@ -138,15 +139,18 @@ impl UserDatabase {
                     continue;
                 }
                 let uid = get_i64(&r, "user_id");
-                if get_i64(&r, "created_at") >= start_ts {
+                let checkout_in_window = get_i64(&r, "created_at") >= start_ts;
+                if checkout_in_window {
                     *orders_created.entry(py_str(&r["created_d"])).or_default() += 1;
                     checkout_users.insert(uid);
                 }
                 if py_str(&r["status"]) == "paid" && truthy(&r["paid_at"]) && get_i64(&r, "paid_at") >= start_ts {
                     let d = py_str(&r["paid_d"]);
                     *orders_paid.entry(d.clone()).or_default() += 1;
-                    *revenue.entry(d).or_insert(0.0) += get_i64(&r, "amount") as f64 / 100.0;
-                    paid_users.insert(uid);
+                    *revenue_satang.entry(d).or_default() += get_i64(&r, "amount");
+                    if checkout_in_window {
+                        paid_users.insert(uid);
+                    }
                 }
             }
             let ev = |d: &str, k: &str| events[d][k];
@@ -163,7 +167,7 @@ impl UserDatabase {
                         "rank_games": ev(d, "rank_game_started"),
                         "orders_created": orders_created.get(d).copied().unwrap_or(0),
                         "orders_paid": orders_paid.get(d).copied().unwrap_or(0),
-                        "revenue_thb": py_round(revenue.get(d).copied().unwrap_or(0.0), 2),
+                        "revenue_thb": py_round(revenue_satang.get(d).copied().unwrap_or(0) as f64 / 100.0, 2),
                     })
                     .as_object()
                     .cloned()
@@ -188,7 +192,11 @@ impl UserDatabase {
                 "window_days": days, "visitor_clients": visitor_clients.len(), "active_members": active_members.len(),
                 "checkout_users": checkout_users.len(), "paid_users": paid_users.len(),
                 // round(sum(...), 2) of no payments is the int 0.
-                "revenue_thb": if revenue.is_empty() { json!(0) } else { json!(py_round(py_sum(revenue.values().copied()), 2)) },
+                "revenue_thb": if revenue_satang.is_empty() {
+                    json!(0)
+                } else {
+                    json!(py_round(revenue_satang.values().copied().sum::<i64>() as f64 / 100.0, 2))
+                },
                 "plans_views": sum_t("plans_views"), "games_completed": sum_t("games_completed"),
             });
 
@@ -396,12 +404,18 @@ impl UserDatabase {
 
     /// Per-user activity leaderboard and the top returning guest clients.
     pub fn get_admin_users_report(&self) -> DbResult<Obj> {
+        self.get_admin_users_report_window(None, None)
+    }
+
+    /// Per-user activity leaderboard, optionally scoped to an inclusive Bangkok date window (`YYYY-MM-DD`).
+    pub fn get_admin_users_report_window(&self, from_date: Option<&str>, to_date: Option<&str>) -> DbResult<Obj> {
         self.ensure_schema()?;
         let now = self.now();
         let (week_start, _) = quota_week(now);
         let now_dt = thailand_tz().timestamp_opt(now, 0).unwrap();
+        let windowed = i64::from(from_date.is_some() || to_date.is_some());
         let (rows, guests) = self.deferred_tx(|conn| {
-            let rows = all_obj(conn, USERS_REPORT_SQL, params![week_start, week_start, week_start, now, now, now])?;
+            let rows = all_obj(conn, USERS_REPORT_SQL, params![from_date, to_date, windowed, week_start, now])?;
             let guests = all_obj(
                 conn,
                 "
@@ -414,11 +428,13 @@ impl UserDatabase {
                     MAX(device_type) AS device_type
                 FROM daily_visits
                 WHERE user_id IS NULL
+                  AND (?1 IS NULL OR visit_date >= ?1)
+                  AND (?2 IS NULL OR visit_date <= ?2)
                 GROUP BY client_id
                 ORDER BY active_days DESC, predict_calls DESC, last_visit DESC
                 LIMIT 50
                 ",
-                [],
+                params![from_date, to_date],
             )?;
             Ok((rows, guests))
         })?;
@@ -496,24 +512,26 @@ const USERS_REPORT_SQL: &str = concat!(
                         MAX(visit_date) AS last_visit
                     FROM daily_visits
                     WHERE user_id IS NOT NULL
+                      AND (?1 IS NULL OR visit_date >= ?1)
+                      AND (?2 IS NULL OR visit_date <= ?2)
                     GROUP BY user_id
                 ),
                 usage_agg AS (
                     SELECT
                         user_id,
-                        COALESCE(SUM(predict_count), 0) AS predict_calls,
-                        COALESCE(SUM(draft_save_count), 0) AS draft_save_calls,
-                        COALESCE(SUM(practice_complete_count), 0) AS practice_completed,
-                        COALESCE(SUM(CASE WHEN usage_date >= ? THEN practice_quota_count ELSE 0 END), 0) AS practice_weekly_used,
-                        COALESCE(SUM(CASE WHEN usage_date >= ? THEN predict_count ELSE 0 END), 0) AS predict_weekly_used,
-                        COALESCE(SUM(rank_game_count), 0) AS rank_games
+                        COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN predict_count ELSE 0 END), 0) AS predict_calls,
+                        COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN draft_save_count ELSE 0 END), 0) AS draft_save_calls,
+                        COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN practice_complete_count ELSE 0 END), 0) AS practice_completed,
+                        COALESCE(SUM(CASE WHEN usage_date >= ?4 THEN practice_quota_count ELSE 0 END), 0) AS practice_weekly_used,
+                        COALESCE(SUM(CASE WHEN usage_date >= ?4 THEN predict_count ELSE 0 END), 0) AS predict_weekly_used,
+                        COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN rank_game_count ELSE 0 END), 0) AS rank_games
                     FROM user_usage_daily
                     GROUP BY user_id
                 ),
                 game_plan_agg AS (
                     SELECT user_id, COUNT(*) AS game_plan_weekly_used
                     FROM game_plan_quota
-                    WHERE week_start = ?
+                    WHERE week_start = ?4
                     GROUP BY user_id
                 ),
                 session_agg AS (
@@ -521,7 +539,7 @@ const USERS_REPORT_SQL: &str = concat!(
                         user_id,
                         COUNT(*) AS active_sessions
                     FROM auth_sessions
-                    WHERE expires_at > ?
+                    WHERE expires_at > ?5
                     GROUP BY user_id
                 ),
                 oauth_agg AS (
@@ -549,7 +567,7 @@ const USERS_REPORT_SQL: &str = concat!(
     team_seat_pass_join!(),
     r#"
                     JOIN users owner ON owner.id = tm.owner_id
-                    WHERE bp.expires_at > ?
+                    WHERE bp.expires_at > ?5
                 ),
                 user_rows AS (
                     SELECT
@@ -566,9 +584,12 @@ const USERS_REPORT_SQL: &str = concat!(
                         COALESCE(json_array_length(json_extract(ds.payload_json, '$.seriesGames')), 0) AS saved_series_games,
                         COALESCE(CAST(json_extract(ds.payload_json, '$.stepIndex') AS INTEGER), 0) AS draft_step_index,
                         COALESCE(ds.updated_at, 0) AS draft_updated_at,
-                        -- legacy synced history (frozen 2026-12-07) + per-user completion counter
-                        COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0)
-                            + COALESCE(ua.practice_completed, 0) AS practice_games,
+                        -- legacy synced history (frozen 2026-12-07) + per-user completion counter; windowed mode counts completions in range only.
+                        CASE
+                            WHEN ?3 != 0 THEN COALESCE(ua.practice_completed, 0)
+                            ELSE COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0)
+                                + COALESCE(ua.practice_completed, 0)
+                        END AS practice_games,
                         COALESCE(ua.practice_weekly_used, 0) AS practice_weekly_used,
                         COALESCE(gpa.game_plan_weekly_used, 0) AS game_plan_weekly_used,
                         COALESCE(ua.predict_weekly_used, 0) AS predict_weekly_used,
@@ -595,12 +616,18 @@ const USERS_REPORT_SQL: &str = concat!(
                     LEFT JOIN user_draft_states ds ON ds.user_id = u.id
                     LEFT JOIN user_practice_histories ph ON ph.user_id = u.id
                     LEFT JOIN pricing_survey_responses ps ON ps.user_id = u.id
-                    LEFT JOIN billing_passes bp ON bp.user_id = u.id AND bp.expires_at > ?
+                    LEFT JOIN billing_passes bp ON bp.user_id = u.id AND bp.expires_at > ?5
                     LEFT JOIN paid_agg po ON po.user_id = u.id
                     LEFT JOIN team_mem_agg tma ON tma.user_id = u.id
                 )
                 SELECT *
                 FROM user_rows
+                WHERE ?3 = 0
+                   OR active_days > 0
+                   OR predict_calls > 0
+                   OR draft_save_calls > 0
+                   OR practice_games > 0
+                   OR rank_games > 0
                 ORDER BY
                     active_days DESC,
                     (saved_series_games + practice_games) DESC,

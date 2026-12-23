@@ -1,7 +1,16 @@
 import type { CSSProperties } from "react";
 import { browserStorage } from "./storage";
 
-export type AppTheme = "violet" | "onyx" | "navy" | "crimson";
+export type AppTheme =
+  | "violet"
+  | "onyx"
+  | "navy"
+  | "slate"
+  | "obsidian"
+  | "forest"
+  | "crimson"
+  | "rose"
+  | "ember";
 
 export interface ThemeOption {
   id: AppTheme;
@@ -56,7 +65,7 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 export const THEME_OPTIONS: readonly ThemeOption[] = [
   {
     id: "violet",
-    label: "สนธยา",
+    label: "Nakroth",
     swatchBg: "#09070e",
     swatchPanel: "#120f1c",
     swatchPanel2: "#1c172b",
@@ -64,7 +73,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   },
   {
     id: "onyx",
-    label: "ชาร์โคล",
+    label: "Murad",
     swatchBg: "#090807",
     swatchPanel: "#141210",
     swatchPanel2: "#1f1b17",
@@ -72,24 +81,74 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   },
   {
     id: "navy",
-    label: "กรมท่า",
+    label: "Lorion",
     swatchBg: "#05070b",
     swatchPanel: "#0a101d",
     swatchPanel2: "#141f36",
     themeColor: "#05070b",
   },
   {
+    id: "slate",
+    label: "Enzo",
+    swatchBg: "#080a0d",
+    swatchPanel: "#11151b",
+    swatchPanel2: "#1b212b",
+    themeColor: "#080a0d",
+  },
+  {
+    id: "obsidian",
+    label: "Omen",
+    swatchBg: "#000000",
+    swatchPanel: "#0a0a0c",
+    swatchPanel2: "#141418",
+    themeColor: "#000000",
+  },
+  {
+    id: "forest",
+    label: "Y'bneth",
+    swatchBg: "#060907",
+    swatchPanel: "#0c120f",
+    swatchPanel2: "#131c17",
+    themeColor: "#060907",
+  },
+  {
     id: "crimson",
-    label: "ทับทิม",
-    swatchBg: "#0d0608",
-    swatchPanel: "#190c10",
-    swatchPanel2: "#28141a",
-    themeColor: "#0d0608",
+    label: "Maloch",
+    swatchBg: "#090607",
+    swatchPanel: "#120b0d",
+    swatchPanel2: "#1b1114",
+    themeColor: "#090607",
+  },
+  {
+    id: "rose",
+    label: "Keera",
+    swatchBg: "#0a0609",
+    swatchPanel: "#140c12",
+    swatchPanel2: "#20131d",
+    themeColor: "#0a0609",
+  },
+  {
+    id: "ember",
+    label: "Raz",
+    swatchBg: "#0b0705",
+    swatchPanel: "#160e0a",
+    swatchPanel2: "#221610",
+    themeColor: "#0b0705",
   },
 ];
 
 export function isAppTheme(value: string | null | undefined): value is AppTheme {
-  return value === "violet" || value === "onyx" || value === "navy" || value === "crimson";
+  return (
+    value === "violet" ||
+    value === "onyx" ||
+    value === "navy" ||
+    value === "slate" ||
+    value === "obsidian" ||
+    value === "forest" ||
+    value === "crimson" ||
+    value === "rose" ||
+    value === "ember"
+  );
 }
 
 export function normalizeFrameColor(value: string | null | undefined): string | null {

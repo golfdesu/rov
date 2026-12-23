@@ -144,9 +144,20 @@ export function LiveRoomBoard({
         {/* Broadcast Turn & Score Banner */}
         <section
           aria-label={t("สกอร์บอร์ด")}
-          className="shrink-0 overflow-hidden clip-chamfer border border-line-strong bg-panel"
+          className="relative shrink-0 overflow-hidden clip-chamfer border border-line-strong bg-panel"
         >
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-5 sm:py-2.5">
+          {canAct && !countdownActive && turnCueKey > 0 && (
+            <span
+              key={turnCueKey}
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-0 left-0 w-1/2 animate-[turn-sweep_1.05s_cubic-bezier(0.22,1,0.36,1)_1_both] ${
+                activeRole === "red"
+                  ? "bg-gradient-to-r from-transparent via-red/25 to-transparent"
+                  : "bg-gradient-to-r from-transparent via-blue/25 to-transparent"
+              }`}
+            />
+          )}
+          <div className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-5 sm:py-2.5">
             {/* Blue Side */}
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span aria-hidden="true" className={`h-8 w-1 shrink-0 ${activeRole === "blue" ? "bg-blue" : "bg-blue/45"}`} />

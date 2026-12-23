@@ -33,13 +33,14 @@ const PROD_BLOCKED_PREFIXES: [&str; 8] =
     ["/docs/", "/redoc/", "/openapi.json/", "/heroes-media", "/items-media", "/items/", "/enchantments/", "/skills/"];
 const PROD_BLOCKED_EXACT: [&str; 7] =
     ["/docs", "/redoc", "/openapi.json", "/dataset_metadata.json", "/items", "/enchantments", "/skills"];
-const NO_STORE_PREFIXES: [&str; 17] = [
+const NO_STORE_PREFIXES: [&str; 18] = [
     "/health",
     "/auth/",
     "/draft/session",
     "/draft/ranked-pool",
     "/draft/practice-history",
     "/draft/game-plan",
+    "/draft/replay-review",
     "/predict",
     "/practice/predict",
     "/combat/",
@@ -53,7 +54,7 @@ const NO_STORE_PREFIXES: [&str; 17] = [
     "/rooms",
 ];
 pub const MAX_PROD_BODY_BYTES: usize = 256 * 1024;
-pub const MAX_DRAFT_SESSION_BODY_BYTES: usize = 1024 * 1024;
+pub const MAX_DRAFT_SESSION_BODY_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_PRACTICE_HISTORY_BODY_BYTES: usize = 2 * 1024 * 1024;
 
 /// The TCP peer, or `testclient` when the request did not come through a socket (as Starlette's TestClient).

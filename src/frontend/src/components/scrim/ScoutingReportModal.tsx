@@ -1,9 +1,16 @@
-import { Check, Copy, FileText, Flame, Layers, Printer, ShieldAlert, Swords } from "@keyline-icons/react/sharp";
-import { useEffect, useState } from "react";
+import { Check, Copy, FileText, Flame, Layers, Printer, Radio, ShieldAlert, Swords } from "@keyline-icons/react/sharp";
+import { useEffect, useMemo, useState } from "react";
+import { getHeroPools, type HeroPoolItem } from "../../api/heroPools";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
 import { LANE_SHORT } from "../../utils/draft";
 import { displayName } from "../../utils/heroNames";
+import { navigateTo } from "../../utils/navigation";
+import {
+  buildOpponentPrepPlan,
+  formatOpponentPrepText,
+  type MustBanReason,
+} from "../../utils/opponentPrep";
 import {
   buildScoutingReportMarkdown,
   COMP_ARCHETYPE_LABELS,
@@ -17,7 +24,15 @@ import { LaneIcon } from "../LaneIcon";
 import { Modal } from "../Modal";
 import { ModalHeader } from "../ui/ModalHeader";
 import { Button } from "../ui/Button";
+import { Select } from "../ui/Select";
 import { wrPct } from "./scrimPresentation";
+
+const REASON_LABELS: Record<MustBanReason, string> = {
+  high_wr: "วินเรตสูง",
+  high_pick: "หยิบบ่อย",
+  phase1_staple: "เปิดเฟส 1",
+  target_banned: "ถูกแบนประจำ",
+};
 
 export function ScoutingReportModal({
   open,
@@ -29,6 +44,9 @@ export function ScoutingReportModal({
   advanced,
   periodDiff,
   heroMap,
+  isAuthenticated = false,
+  defaultOurTeamName,
+  onStartPrepDraft,
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,10 +57,17 @@ export function ScoutingReportModal({
   advanced: ScrimAdvancedStats;
   periodDiff?: PeriodDiffSummary | null;
   heroMap: Map<string, Hero>;
+  isAuthenticated?: boolean;
+  defaultOurTeamName?: string;
+  onStartPrepDraft?: (ourTeamName: string, opponentName: string) => void;
 }) {
   const { language, t } = useLanguage();
   const [copyCount, setCopyCount] = useState(0);
   const [printing, setPrinting] = useState(false);
+  const [pools, setPools] = useState<HeroPoolItem[]>([]);
+  const [selectedPoolId, setSelectedPoolId] = useState<string>("");
+
+  const isAll = !focusTeam.trim() && allStats !== null;
 
   useEffect(() => {
     if (!open || copyCount === 0) return;
@@ -50,13 +75,71 @@ export function ScoutingReportModal({
     return () => window.clearTimeout(timer);
   }, [copyCount, open]);
 
+  useEffect(() => {
+    if (!open || !isAuthenticated || isAll) return;
+    const ctrl = new AbortController();
+    const oppLower = focusTeam.trim().toLowerCase();
+    getHeroPools(ctrl.signal)
+      .then((overview) => {
+        if (ctrl.signal.aborted) return;
+        const all = [...overview.team, ...overview.personal];
+        setPools(all);
+        setSelectedPoolId((prev) => {
+          if (prev && all.some((p) => String(p.id) === prev && p.team_name.trim().toLowerCase() !== oppLower)) {
+            return prev;
+          }
+          const firstOther = all.find((p) => p.team_name.trim().toLowerCase() !== oppLower);
+          return firstOther ? String(firstOther.id) : "";
+        });
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setPools([]);
+      });
+    return () => ctrl.abort();
+  }, [open, isAuthenticated, isAll, focusTeam]);
+
+  const selectedPool = useMemo(
+    () => pools.find((p) => String(p.id) === selectedPoolId) ?? null,
+    [pools, selectedPoolId],
+  );
+
+  const prepPlan = useMemo(
+    () =>
+      isAll
+        ? null
+        : buildOpponentPrepPlan({
+            opponentName: focusTeam,
+            stats,
+            advanced,
+            ourPool: selectedPool,
+          }),
+    [isAll, focusTeam, stats, advanced, selectedPool],
+  );
+
+  const contestedByLane = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (!prepPlan) return map;
+    for (const item of prepPlan.laneSqueeze) {
+      if (item.contestedHeroes.length > 0) map.set(item.lane, item.contestedHeroes);
+    }
+    return map;
+  }, [prepPlan]);
+
+  const rawOurTeam = (selectedPool?.team_name ?? defaultOurTeamName ?? "").trim();
+  const oppNorm = focusTeam.trim().toLowerCase();
+  const ourTeamName =
+    rawOurTeam && rawOurTeam.toLowerCase() !== oppNorm
+      ? rawOurTeam
+      : oppNorm === "team a"
+        ? "TEAM B"
+        : "TEAM A";
+
   if (!open) return null;
 
   const copied = copyCount > 0;
-  const isAll = !focusTeam.trim() && allStats !== null;
   const headerTitle = isAll
-    ? t("ใบสรุปสเกาต์: ภาพรวมทุกทีม")
-    : `${t("ใบสรุปสเกาต์")}: ${focusTeam}${opponentFilter !== "ALL" ? ` vs ${opponentFilter}` : ""}`;
+    ? t("สรุปแผน: ภาพรวมทุกทีม")
+    : `${t("สรุปแผน")}: ${focusTeam}${opponentFilter !== "ALL" ? ` vs ${opponentFilter}` : ""}`;
 
   const highRiskLanes = advanced.positionalPools.filter((p) => p.squeezeRisk === "high" || p.squeezeRisk === "medium");
   const blindSafe = advanced.blindCounterHeroes.filter((h) => h.classification === "blind_safe").slice(0, 5);
@@ -79,8 +162,12 @@ export function ScoutingReportModal({
       advanced,
       t,
     });
+    const text =
+      prepPlan && prepPlan.mustBans.length > 0
+        ? `${formatOpponentPrepText(prepPlan, language, ourTeamName)}\n\n---\n\n${markdown}`
+        : markdown;
     try {
-      await navigator.clipboard.writeText(markdown);
+      await navigator.clipboard.writeText(text);
       setCopyCount((count) => count + 1);
     } catch {
       // Clipboard API may be blocked in restricted browser contexts.
@@ -181,6 +268,75 @@ export function ScoutingReportModal({
               </div>
             </div>
 
+            {/* Top 3 Must-Ban & Hero Pool Comparison (single-team mode) */}
+            {!isAll && prepPlan && (
+              <section className="clip-chamfer surface-card border border-line/60 min-w-0 space-y-2.5 bg-bg p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 font-brand text-xs font-bold uppercase tracking-wider text-red">
+                    <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t("Top 3 ต้องแบน")}</span>
+                  </h3>
+                  {pools.length > 0 && (
+                    <label className="flex min-w-0 items-center gap-1.5">
+                      <span className="shrink-0 font-display text-[11px] font-semibold text-muted">
+                        {t("เทียบกับ Hero Pool ของทีมเรา")}
+                      </span>
+                      <Select
+                        value={selectedPoolId}
+                        onChange={(e) => setSelectedPoolId(e.target.value)}
+                        className="border-transparent"
+                      >
+                        <option value="">{t("ไม่ใช้ Hero Pool")}</option>
+                        {pools.map((pool) => (
+                          <option key={pool.id} value={String(pool.id)}>
+                            {pool.team_name} ({pool.scope === "team" ? t("ทีม") : t("ส่วนตัว")})
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                  )}
+                </div>
+                {prepPlan.mustBans.length === 0 ? (
+                  <p className="clip-chamfer-sm bg-panel px-3 py-2 text-xs text-muted">
+                    {t("ข้อมูลเกมยังไม่พอสำหรับแนะนำการแบน")}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {prepPlan.mustBans.map((item, idx) => (
+                      <div key={item.hero} className="flex min-w-0 flex-col clip-chamfer-sm gap-2 bg-panel p-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="font-mono text-xs font-bold tabular-nums text-red">#{idx + 1}</span>
+                          <div className="clip-chamfer-sm size-8 shrink-0 overflow-hidden bg-bg">
+                            <HeroPortrait name={item.hero} hero={heroMap.get(item.hero)} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-brand text-xs font-bold text-ink">{displayName(item.hero)}</p>
+                            <p className="font-mono text-[10px] tabular-nums text-muted">
+                              {item.games > 0
+                                ? `${item.games}g · ${item.winRatePct !== null ? `${item.winRatePct.toFixed(0)}%` : "—"}${item.bannedAgainstCount > 0 ? ` · ${t("ถูกแบน {0} เกม", item.bannedAgainstCount)}` : ""}`
+                                : t("ถูกแบน {0} เกม", item.bannedAgainstCount)}
+                            </p>
+                          </div>
+                        </div>
+                        {item.reasons.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {item.reasons.slice(0, 2).map((reason) => (
+                              <span
+                                key={reason}
+                                className="clip-chamfer-sm border border-transparent bg-red/12 px-1.5 py-0.5 font-display text-[10px] font-semibold text-red"
+                              >
+                                {t(REASON_LABELS[reason])}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* 5-Lane Positional Pool Snapshot */}
             <section className="clip-chamfer surface-card border border-line/60 min-w-0 bg-bg p-3">
               <h3 className="mb-2 flex items-center gap-1.5 font-brand text-xs font-bold text-gold">
@@ -218,20 +374,31 @@ export function ScoutingReportModal({
                   <p className="text-dim">{t("คลังฮีโร่กระจายดีทุกเลน ยังไม่มีเลนเสี่ยง")}</p>
                 ) : (
                   <ul className="space-y-1.5">
-                    {highRiskLanes.map((p) => (
-                      <li key={p.lane} className="flex items-center justify-between clip-chamfer-sm gap-2 bg-panel px-2 py-1.5">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                          <LaneIcon lane={p.lane} className="size-3.5 text-gold" />
-                          <span>{LANE_SHORT[p.lane]?.en ?? p.lane}</span>
-                          <span className={p.squeezeRisk === "high" ? "font-mono text-[10px] text-red" : "font-mono text-[10px] text-gold"}>
-                            ({p.squeezeRisk === "high" ? t("เสี่ยงโดนบีบสูง") : t("เสี่ยงปานกลาง")})
-                          </span>
-                        </span>
-                        <span className="font-mono tabular-nums text-[11px] text-muted">
-                          Eff {p.effectivePool.toFixed(1)} · {p.topHeroes.slice(0, 2).map((h) => displayName(h.hero)).join(", ")}
-                        </span>
-                      </li>
-                    ))}
+                    {highRiskLanes.map((p) => {
+                      const contested = contestedByLane.get(p.lane);
+                      return (
+                        <li key={p.lane} className="flex flex-col clip-chamfer-sm gap-1 bg-panel px-2 py-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                              <LaneIcon lane={p.lane} className="size-3.5 text-gold" />
+                              <span>{LANE_SHORT[p.lane]?.en ?? p.lane}</span>
+                              <span className={p.squeezeRisk === "high" ? "font-mono text-[10px] text-red" : "font-mono text-[10px] text-gold"}>
+                                ({p.squeezeRisk === "high" ? t("เสี่ยงโดนบีบสูง") : t("เสี่ยงปานกลาง")})
+                              </span>
+                            </span>
+                            <span className="font-mono tabular-nums text-[11px] text-muted">
+                              Eff {p.effectivePool.toFixed(1)} · {p.topHeroes.slice(0, 2).map((h) => displayName(h.hero)).join(", ")}
+                            </span>
+                          </div>
+                          {contested && contested.length > 0 && (
+                            <p className="text-[11px] text-gold">
+                              {t("ตัวชนกับพูลเรา (แย่งหยิบหรือแบน)")}:{" "}
+                              <span className="font-brand font-semibold">{contested.map(displayName).join(", ")}</span>
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </section>
@@ -366,6 +533,35 @@ export function ScoutingReportModal({
               </section>
             )}
           </div>
+
+          {!isAll && (
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-bg/60 px-4 py-3 sm:px-5">
+              <Button
+                size="sm"
+                icon={Radio}
+                onClick={() => {
+                  requestClose();
+                  navigateTo("/room");
+                }}
+              >
+                {t("สร้างห้องดราฟต์สด")}
+              </Button>
+              {onStartPrepDraft && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  icon={Swords}
+                  bold
+                  onClick={() => {
+                    requestClose();
+                    onStartPrepDraft(ourTeamName, focusTeam);
+                  }}
+                >
+                  {t("เปิดกระดานดราฟต์")}
+                </Button>
+              )}
+            </footer>
+          )}
         </>
       )}
     </Modal>

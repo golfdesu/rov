@@ -1,12 +1,10 @@
 import { Tabs } from "../ui/Tabs";
 import {
   ArrowUpDown,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Info,
 } from "@keyline-icons/react/sharp";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { translateMessage, useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
 import { displayName } from "../../utils/heroNames";
@@ -18,6 +16,8 @@ import { SearchField } from "../ui/SearchField";
 import { Select } from "../ui/Select";
 import { EmptyState } from "../ui/EmptyState";
 import { CollapsibleCard } from "./ScrimAdvancedCards";
+import { CardExpandButton as ExpandScrollButton } from "./ScrimCardShell";
+export { CardExpandButton as ExpandScrollButton } from "./ScrimCardShell";
 import {
   fmtSignedPct,
   SCRIM_TABS,
@@ -147,41 +147,6 @@ export function PhasePickCard({
         onToggle={() => setExpanded((v) => !v)}
       />
     </CollapsibleCard>
-  );
-}
-
-export function ExpandScrollButton({
-  expanded,
-  totalCount,
-  previewLimit,
-  onToggle,
-}: {
-  expanded: boolean;
-  totalCount: number;
-  previewLimit: number;
-  onToggle: () => void;
-}) {
-  const { t } = useLanguage();
-  if (totalCount <= previewLimit) return null;
-  return (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      onClick={onToggle}
-      className="clip-chamfer-sm mt-1.5 inline-flex min-h-8 items-center gap-1 font-display text-xs font-semibold text-muted transition-colors hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
-    >
-      {expanded ? (
-        <>
-          <ChevronUp className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>{t("ย่อกลับ")}</span>
-        </>
-      ) : (
-        <>
-          <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>{t("ดูทั้งหมด ({0})", totalCount)}</span>
-        </>
-      )}
-    </button>
   );
 }
 
@@ -586,7 +551,7 @@ export function KpiStrip({
   items,
   label,
 }: {
-  items: { label: string; value: string; sub?: string; valueClass?: string }[];
+  items: { label: string; value: ReactNode; sub?: string; valueClass?: string }[];
   label: string;
 }) {
   const [lead, ...rest] = items;

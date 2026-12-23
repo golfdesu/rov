@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
-import type { LaneKey } from "../../types/draft";
 import { LANE_SHORT } from "../../utils/draft";
 import { displayName } from "../../utils/heroNames";
 import type { ScrimCardToggleProps, ScrimDashboardResultsProps } from "./ScrimDashboardResults";
 import { HeroPortrait } from "../HeroPortrait";
-import { Badge } from "../ui/Badge";
+import { AnimatedMetric } from "../ui/AnimatedMetric";
 import {
   CollapsibleCard,
   TrioSynergyCard,
@@ -18,7 +17,13 @@ import {
   KpiStrip,
   PhasePickCard,
 } from "./ScrimDashboardCards";
-import { fmtSignedPct, wrPct } from "./scrimPresentation";
+import { fmtSignedPct, resolveTopLane, wrPct } from "./scrimPresentation";
+import {
+  HeroNameCell,
+  ScrimBanListColumn,
+  SideWinRateBlock,
+  WinRateBarCell,
+} from "./ScrimSharedSections";
 import { ScrimTeamOverview } from "./ScrimTeamOverview";
 import { Tabs } from "../ui/Tabs";
 
@@ -30,7 +35,6 @@ type ScrimTeamResultsProps = Pick<
   | "heroMap"
   | "advancedStats"
   | "showAdvanced"
-  | "activeTab"
   | "filteredHeroRows"
   | "heroControls"
   | "enemyTab"
@@ -38,7 +42,6 @@ type ScrimTeamResultsProps = Pick<
   | "periodDiff"
 > &
   ScrimCardToggleProps & {
-  tabs: ReactNode;
   draftDetails: ReactNode;
   sideVerdict: string;
   overallWrPct: number;
@@ -51,7 +54,6 @@ export function ScrimTeamResults({
   heroMap,
   advancedStats,
   showAdvanced,
-  activeTab,
   filteredHeroRows,
   heroControls,
   enemyTab,
@@ -59,7 +61,6 @@ export function ScrimTeamResults({
   isCardExpanded,
   toggleCard,
   periodDiff,
-  tabs,
   draftDetails,
   sideVerdict,
   overallWrPct,
@@ -75,7 +76,7 @@ export function ScrimTeamResults({
           <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
-              {stats.total}{" "}
+              <AnimatedMetric value={stats.total} />{" "}
               <span className="text-sm font-normal text-dim">({formatMatchCount(t, stats.seriesCount)})</span>
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
@@ -99,7 +100,11 @@ export function ScrimTeamResults({
           <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("อัตราชนะรวม")}</p>
             <p className="mt-1 font-mono text-5xl leading-none font-extrabold tabular-nums text-gold">
-              {wrPct(stats.wins, stats.decided)}
+              {stats.decided > 0 ? (
+                <AnimatedMetric value={(stats.wins / stats.decided) * 100} format={(n) => `${n.toFixed(1)}%`} />
+              ) : (
+                wrPct(stats.wins, stats.decided)
+              )}
             </p>
             <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
               {t("ลงผลแล้ว {0}/{1} เกม", stats.decided, stats.total)}
@@ -119,61 +124,29 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="min-w-0 border-t border-line/50 pt-3">
-            <p className="text-xs font-semibold text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
-            <div className="mt-2 flex items-baseline justify-between gap-3">
-              <div>
-                <span className="font-mono tabular-nums text-xs font-bold text-blue">BLUE </span>
-                <span className="font-mono text-lg font-extrabold tabular-nums text-ink">
-                  {wrPct(stats.blueWins, stats.blueDecided)}
-                </span>
+          <SideWinRateBlock
+            blueWins={stats.blueWins}
+            blueDecided={stats.blueDecided}
+            blueCi={stats.blueCi}
+            redWins={stats.redWins}
+            redDecided={stats.redDecided}
+            redCi={stats.redCi}
+            significant95={stats.sideTest.significant95}
+            sideVerdict={sideVerdict}
+            animate
+            footer={
+              stats.seriesWinProb !== null ? (
                 <p
-                  className="font-mono text-[11px] tabular-nums text-dim"
-                  title={
-                    stats.blueCi
-                      ? t("ช่วงอัตราชนะที่น่าเชื่อถือ: {0}%–{1}%", stats.blueCi[0].toFixed(0), stats.blueCi[1].toFixed(0))
-                      : undefined
-                  }
+                  className="mt-1 font-mono text-[11px] tabular-nums text-muted"
+                  title={`${t("เริ่ม Blue:")} ${stats.seriesWinProb.bo5StartBluePct.toFixed(1)}% · ${t("เริ่ม Red:")} ${stats.seriesWinProb.bo5StartRedPct.toFixed(1)}%`}
                 >
-                  {stats.blueWins}/{stats.blueDecided}
-                  {stats.blueCi ? ` · ${stats.blueCi[0].toFixed(0)}–${stats.blueCi[1].toFixed(0)}%` : ""}
+                  {t("โอกาสปิดแมตช์:")} Bo5{" "}
+                  <strong className="text-ink">{stats.seriesWinProb.bo5Pct.toFixed(0)}%</strong> · Bo7{" "}
+                  <strong className="text-ink">{stats.seriesWinProb.bo7Pct.toFixed(0)}%</strong>
                 </p>
-              </div>
-              <div className="text-right">
-                <span className="font-mono tabular-nums text-xs font-bold text-red">RED </span>
-                <span className="font-mono text-lg font-extrabold tabular-nums text-ink">
-                  {wrPct(stats.redWins, stats.redDecided)}
-                </span>
-                <p
-                  className="font-mono text-[11px] tabular-nums text-dim"
-                  title={
-                    stats.redCi
-                      ? t("ช่วงอัตราชนะที่น่าเชื่อถือ: {0}%–{1}%", stats.redCi[0].toFixed(0), stats.redCi[1].toFixed(0))
-                      : undefined
-                  }
-                >
-                  {stats.redWins}/{stats.redDecided}
-                  {stats.redCi ? ` · ${stats.redCi[0].toFixed(0)}–${stats.redCi[1].toFixed(0)}%` : ""}
-                </p>
-              </div>
-            </div>
-            <p
-              title={t(stats.sideTest.significant95 ? "ความต่างชัดเจนตามสถิติ" : "ความต่างยังไม่ชัดเจนตามสถิติ")}
-              className={`mt-2 font-mono tabular-nums text-[11px] ${stats.sideTest.significant95 ? "font-bold text-gold" : "text-dim"}`}
-            >
-              {t(sideVerdict)}
-            </p>
-            {stats.seriesWinProb !== null && (
-              <p
-                className="mt-1 font-mono text-[11px] tabular-nums text-muted"
-                title={`${t("เริ่ม Blue:")} ${stats.seriesWinProb.bo5StartBluePct.toFixed(1)}% · ${t("เริ่ม Red:")} ${stats.seriesWinProb.bo5StartRedPct.toFixed(1)}%`}
-              >
-                {t("โอกาสปิดแมตช์:")} Bo5{" "}
-                <strong className="text-ink">{stats.seriesWinProb.bo5Pct.toFixed(0)}%</strong> · Bo7{" "}
-                <strong className="text-ink">{stats.seriesWinProb.bo7Pct.toFixed(0)}%</strong>
-              </p>
-            )}
-          </div>
+              ) : undefined
+            }
+          />
 
           <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
@@ -201,31 +174,37 @@ export function ScrimTeamResults({
           items={[
             {
               label: t("อัตราชนะรวม"),
-              value: wrPct(stats.wins, stats.decided),
+              value: stats.decided > 0 ? (
+                <AnimatedMetric value={(stats.wins / stats.decided) * 100} format={(n) => `${n.toFixed(1)}%`} />
+              ) : (
+                wrPct(stats.wins, stats.decided)
+              ),
               sub: `${stats.wins}W-${stats.losses}L`,
               valueClass: "text-gold",
             },
-            { label: t("จำนวนเกม"), value: String(stats.total), sub: formatMatchCount(t, stats.seriesCount) },
+            { label: t("จำนวนเกม"), value: <AnimatedMetric value={stats.total} />, sub: formatMatchCount(t, stats.seriesCount) },
             {
               label: t("ฝั่งน้ำเงิน"),
-              value: stats.blueDecided > 0 ? `${Math.round((stats.blueWins / stats.blueDecided) * 100)}%` : "—",
+              value: stats.blueDecided > 0 ? (
+                <AnimatedMetric value={(stats.blueWins / stats.blueDecided) * 100} format={(n) => `${Math.round(n)}%`} />
+              ) : "—",
               sub: `${stats.blueWins}/${stats.blueDecided}`,
               valueClass: "text-blue",
             },
             {
               label: t("ฝั่งแดง"),
-              value: stats.redDecided > 0 ? `${Math.round((stats.redWins / stats.redDecided) * 100)}%` : "—",
+              value: stats.redDecided > 0 ? (
+                <AnimatedMetric value={(stats.redWins / stats.redDecided) * 100} format={(n) => `${Math.round(n)}%`} />
+              ) : "—",
               sub: `${stats.redWins}/${stats.redDecided}`,
               valueClass: "text-red",
             },
-            { label: t("ฮีโร่ที่ใช้"), value: String(stats.uniqueHeroCount), sub: t("ตัว") },
+            { label: t("ฮีโร่ที่ใช้"), value: <AnimatedMetric value={stats.uniqueHeroCount} />, sub: t("ตัว") },
           ]}
         />
       )}
 
-      {tabs}
-
-      {activeTab === "overview" && (
+      <div data-report="overview" tabIndex={-1} className="space-y-4 scroll-mt-14 outline-none xl:scroll-mt-4">
         <ScrimTeamOverview
           stats={stats}
           opponentFilter={opponentFilter}
@@ -234,11 +213,10 @@ export function ScrimTeamResults({
           advancedStats={advancedStats}
           showAdvanced={showAdvanced}
         />
-      )}
+      </div>
 
-      {activeTab === "draft" && (
-        <div className="space-y-4">
-          <section id="scrim-draft" className="grid grid-cols-1 gap-4 lg:scroll-mt-16 lg:grid-cols-2">
+      <div data-report="draft" tabIndex={-1} className="space-y-4 scroll-mt-14 outline-none xl:scroll-mt-4">
+        <section id="scrim-draft" className="grid grid-cols-1 gap-4 lg:scroll-mt-16 lg:grid-cols-2">
             <PhasePickCard
               phase1Top={stats.phase1Top}
               phase2Top={stats.phase2Top}
@@ -252,64 +230,32 @@ export function ScrimTeamResults({
             >
               <div className="space-y-3">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="border-t-2 border-line pt-2.5">
-                    <p className="mb-2 text-xs font-semibold text-red">{t("โดนคู่แข่งแบนใส่บ่อยสุด")}</p>
-                    <ul
-                      className={
-                        isCardExpanded("teamBans") ? "max-h-80 overflow-y-auto pr-1" : ""
-                      }
-                    >
-                      {(isCardExpanded("teamBans") ? stats.bansAgainstUs : stats.bansAgainstUs.slice(0, 6)).map(
-                        (b) => (
-                          <li
-                            key={`bu-${b.hero}`}
-                            className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
-                                <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
-                              </div>
-                              <span className="font-brand truncate font-semibold text-ink">{displayName(b.hero)}</span>
-                            </div>
-                            <span className="shrink-0 font-mono tabular-nums text-muted">
-                              <strong className="text-red">{b.total}</strong>{" "}
-                              <span className="text-[10px] text-dim">
-                                (P1:{b.p1}/P2:{b.p2})
-                              </span>
-                            </span>
-                          </li>
-                        ),
-                      )}
-                    </ul>
-                  </div>
-                  <div className="border-t-2 border-line pt-2.5">
-                    <p className="mb-2 text-xs font-semibold text-muted">{t("ตัวที่ทีมเราแบนทิ้งบ่อยสุด")}</p>
-                    <ul
-                      className={
-                        isCardExpanded("teamBans") ? "max-h-80 overflow-y-auto pr-1" : ""
-                      }
-                    >
-                      {(isCardExpanded("teamBans") ? stats.bansByUs : stats.bansByUs.slice(0, 6)).map((b) => (
-                        <li
-                          key={`bo-${b.hero}`}
-                          className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
-                              <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
-                            </div>
-                            <span className="font-brand truncate font-semibold text-ink">{displayName(b.hero)}</span>
-                          </div>
-                          <span className="shrink-0 font-mono tabular-nums text-muted">
-                            <strong className="text-ink">{b.total}</strong>{" "}
-                            <span className="text-[10px] text-dim">
-                              (P1:{b.p1}/P2:{b.p2})
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <ScrimBanListColumn
+                    title={t("โดนคู่แข่งแบนใส่บ่อยสุด")}
+                    titleClass="text-red"
+                    expanded={isCardExpanded("teamBans")}
+                    heroMap={heroMap}
+                    items={stats.bansAgainstUs.map((b) => ({
+                      key: `bu-${b.hero}`,
+                      hero: b.hero,
+                      primary: String(b.total),
+                      primaryClass: "text-red",
+                      secondary: `(P1:${b.p1}/P2:${b.p2})`,
+                    }))}
+                  />
+                  <ScrimBanListColumn
+                    title={t("ตัวที่ทีมเราแบนทิ้งบ่อยสุด")}
+                    titleClass="text-muted"
+                    expanded={isCardExpanded("teamBans")}
+                    heroMap={heroMap}
+                    items={stats.bansByUs.map((b) => ({
+                      key: `bo-${b.hero}`,
+                      hero: b.hero,
+                      primary: String(b.total),
+                      primaryClass: "text-ink",
+                      secondary: `(P1:${b.p1}/P2:${b.p2})`,
+                    }))}
+                  />
                 </div>
                 <ExpandScrollButton
                   expanded={isCardExpanded("teamBans")}
@@ -375,14 +321,12 @@ export function ScrimTeamResults({
           </section>
 
           {draftDetails}
-        </div>
-      )}
+      </div>
 
-      {activeTab === "heroes" && (
-        <div className="space-y-4">
-          <CollapsibleCard
-            as="section"
-            id="scrim-heroes"
+      <div data-report="heroes" tabIndex={-1} className="space-y-4 scroll-mt-14 outline-none xl:scroll-mt-4">
+        <CollapsibleCard
+          as="section"
+          id="scrim-heroes"
             className="lg:scroll-mt-16"
             title={`${t("ฮีโร่ทั้งหมดของทีม")} (${filteredHeroRows.length})`}
           >
@@ -412,27 +356,12 @@ export function ScrimTeamResults({
                 </thead>
                 <tbody className="divide-y divide-line/50">
                   {filteredHeroRows.map((row) => {
-                    const topLane =
-                      laneFilter === "ALL"
-                        ? (Object.entries(row.lanes).sort((a, b) => b[1].games - a[1].games)[0]?.[0] as
-                            LaneKey | undefined)
-                        : laneFilter;
-                    const wr = row.decided > 0 ? (row.wins / row.decided) * 100 : 0;
+                    const topLane = resolveTopLane(row.lanes, laneFilter);
                     const p1Pct = (row.phase1Count / row.games) * 100;
                     const bayWrPct = row.bayesianWr * 100;
                     return (
                       <tr key={row.hero} className="hover:bg-panel-2/40">
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
-                              <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} />
-                            </div>
-                            <span className="font-brand font-semibold text-ink">{displayName(row.hero)}</span>
-                            {row.flexLaneCount >= 2 && (
-                              <Badge tone="blue" className="px-1 py-0.5">FLEX {row.flexLaneCount}</Badge>
-                            )}
-                          </div>
-                        </td>
+                        <HeroNameCell hero={row.hero} flexLaneCount={row.flexLaneCount} heroMap={heroMap} />
                         <td className="px-3 py-2 font-mono tabular-nums text-muted">
                           {topLane ? (LANE_SHORT[topLane]?.en ?? topLane) : "—"}
                         </td>
@@ -440,23 +369,7 @@ export function ScrimTeamResults({
                         <td className="px-3 py-2 text-right font-mono tabular-nums text-muted">
                           {row.wins}-{row.losses}
                         </td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <div className="h-1.5 w-20 bg-panel-2">
-                              <div
-                                className={wr >= 50 ? "h-full bg-good" : "h-full bg-red"}
-                                style={{ width: `${row.decided > 0 ? wr : 0}%` }}
-                              />
-                            </div>
-                            <span
-                              className={`font-mono tabular-nums font-bold ${
-                                row.decided === 0 ? "text-dim" : wr >= 50 ? "text-good" : "text-red"
-                              }`}
-                            >
-                              {wrPct(row.wins, row.decided)}
-                            </span>
-                          </div>
-                        </td>
+                        <WinRateBarCell wins={row.wins} decided={row.decided} />
                         {showAdvanced && (
                           <td className="px-3 py-2 text-right font-mono tabular-nums">
                             <strong className="text-ink">{bayWrPct.toFixed(1)}%</strong>{" "}
@@ -506,12 +419,10 @@ export function ScrimTeamResults({
           </CollapsibleCard>
 
           {periodDiff}
-        </div>
-      )}
+      </div>
 
-      {activeTab === "matchups" && (
-        <div className="space-y-4">
-          <section id="scrim-matchups" className="grid gap-4 lg:scroll-mt-16 lg:grid-cols-2">
+      <div data-report="matchups" tabIndex={-1} className="space-y-4 scroll-mt-14 outline-none xl:scroll-mt-4">
+        <section id="scrim-matchups" className="grid gap-4 lg:scroll-mt-16 lg:grid-cols-2">
             <DuosCard duos={stats.topDuos} heroMap={heroMap} showAdvanced={showAdvanced} />
 
             {(() => {
@@ -681,8 +592,7 @@ export function ScrimTeamResults({
           </CollapsibleCard>
 
           <TrioSynergyCard advanced={advancedStats} heroMap={heroMap} />
-        </div>
-      )}
+      </div>
     </>
   );
 }

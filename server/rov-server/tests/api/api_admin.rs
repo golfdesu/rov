@@ -275,8 +275,11 @@ fn test_daily_visit_telemetry_and_retention_stats() {
     register(&mut owner, "chayanin5392", "owner-secret-pass");
     register(&mut member, "returning_member", "member-pass");
     // The owner's own browser is owner testing: it moves no figure below.
+    visit("cid_owner_pc", 0);
     let r = owner.post("/telemetry/visit", json!({"client_id": "cid_owner_pc", "device_type": "desktop"}));
     assert!((200..300).contains(&r.status));
+    // A guest visit that becomes a member visit must not count twice or remain in the guest total.
+    visit("cid_returning", 0);
     assert_eq!(
         member.post("/telemetry/visit", json!({"client_id": "cid_returning", "device_type": "mobile"})).status,
         200
@@ -292,6 +295,7 @@ fn test_daily_visit_telemetry_and_retention_stats() {
     let ret = stats.json()["retention"].clone();
     for (key, want) in [
         ("today_dau", json!(2)),
+        ("today_guest_clients", json!(1)),
         ("today_new", json!(1)),
         ("today_returning", json!(1)),
         ("total_tracked_clients", json!(5)),
@@ -535,4 +539,60 @@ fn test_expanded_telemetry_and_server_events() {
     ] {
         assert_eq!(value, &json!(want), "{label}");
     }
+}
+
+#[test]
+fn test_admin_users_windowed_usage_filters_and_aggregates_by_date() {
+    let app = TestApp::with(admins(&["chayanin5392"]));
+    let (mut owner, mut old_user, mut recent_user) = (app.client(), app.client(), app.client());
+    register(&mut owner, "chayanin5392", "owner-secret-pass");
+    let old_id = register(&mut old_user, "old_active", "secret-pass-123")["user"]["id"].as_i64().unwrap();
+    let recent_id = register(&mut recent_user, "recent_active", "secret-pass-123")["user"]["id"].as_i64().unwrap();
+
+    let conn = app.sql();
+    conn.execute(
+        "INSERT INTO daily_visits (client_id, visit_date, user_id, first_seen_date, created_at) VALUES (?, ?, ?, ?, 1)",
+        ("c_old", "2026-11-10", old_id, "2026-11-10"),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count, practice_complete_count, rank_game_count, last_seen_at) VALUES (?, ?, 12, 3, 2, 1, 1)",
+        (old_id, "2026-11-10"),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO daily_visits (client_id, visit_date, user_id, first_seen_date, created_at) VALUES (?, ?, ?, ?, 1)",
+        ("c_rec", "2026-12-22", recent_id, "2026-12-22"),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count, practice_complete_count, rank_game_count, last_seen_at) VALUES (?, ?, 7, 2, 1, 4, 1)",
+        (recent_id, "2026-12-22"),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count, practice_complete_count, rank_game_count, last_seen_at) VALUES (?, ?, 50, 5, 3, 2, 1)",
+        (recent_id, "2026-12-01"),
+    )
+    .unwrap();
+
+    let r = owner.get("/admin/users?from=2026-12-21&to=2026-12-27");
+    assert_eq!(r.status, 200, "{}", r.text());
+    let users = r.json()["users"].as_array().unwrap().clone();
+    assert_eq!(users.len(), 1, "{users:?}");
+    let u = &users[0];
+    assert_eq!(u["username"], json!("recent_active"));
+    assert_eq!(u["active_days"], json!(1));
+    assert_eq!(u["predict_calls"], json!(7));
+    assert_eq!(u["draft_save_calls"], json!(2));
+    assert_eq!(u["practice_games"], json!(1));
+    assert_eq!(u["rank_games"], json!(4));
+
+    // All-time call without query params keeps full cumulative totals and all accounts.
+    let all = owner.get("/admin/users");
+    assert_eq!(all.status, 200, "{}", all.text());
+    let all_users = all.json()["users"].as_array().unwrap().clone();
+    let rec_all = all_users.iter().find(|x| x["username"] == "recent_active").unwrap();
+    assert_eq!(rec_all["predict_calls"], json!(57));
+    assert!(all_users.iter().any(|x| x["username"] == "old_active"));
 }

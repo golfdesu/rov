@@ -58,7 +58,7 @@ fn read_rows(path: &Path) -> Result<Option<Rows>> {
         return Ok(None);
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
-    let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+    let mut rdr = crate::csv_reader_without_bom(&text);
     let headers = rdr.headers()?.clone();
     let mut rows = Rows::new();
     for rec in rdr.records() {

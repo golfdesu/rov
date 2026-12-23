@@ -365,7 +365,10 @@ def main():
             post_wr = (w + prior_k * exp_wr) / (g + prior_k)
             delta2_lift = post_wr - exp_wr
             z_score = (w - g * exp_wr) / math.sqrt(g * exp_wr * (1.0 - exp_wr) + 1.0)
-            lift = g / max(1e-4, (stats[ha]["weighted_picks"] * stats[hb]["weighted_picks"]) / total_effective_games)
+            # Expected co-picks across 2*G teams under independent team selection
+            lift = g / max(
+                1e-4, (stats[ha]["weighted_picks"] * stats[hb]["weighted_picks"]) / (2.0 * total_effective_games)
+            )
             synergy_rows.append(
                 {
                     "hero_a": ha,

@@ -80,10 +80,10 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
             expect(page.locator("[data-grid-hero]").first).to_be_visible()
             page.goto(server.base_url + "/tier", wait_until="domcontentloaded")
             bar = page.locator("[data-bottom-nav]")
-            expect(bar).to_have_attribute("data-bottom-nav", "docked")
+            expect(bar).to_have_attribute("data-bottom-nav", "shown")
             # Every page's bar is icon-only; the page names stay for screen readers.
             nav = page.get_by_role("navigation", name="Main navigation")
-            expect(nav.get_by_role("link", name="Tier", exact=True)).to_be_visible()
+            expect(nav.get_by_role("link", name="Match", exact=True)).to_be_visible()
             assert nav.evaluate(
                 "el => [...el.querySelectorAll('span')].filter(s => s.textContent.trim())"
                 ".every(s => s.getBoundingClientRect().width <= 1)"

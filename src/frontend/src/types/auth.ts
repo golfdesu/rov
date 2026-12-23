@@ -181,6 +181,7 @@ export interface AdminStatsResponse {
   } | null;
   retention?: {
     today_dau: number;
+    today_guest_clients?: number;
     today_new: number;
     today_returning: number;
     total_tracked_clients: number;

@@ -266,6 +266,7 @@ ROV/
 │   │       │   ├── MenuRow.tsx      # Borderless menu rows (optional icon and description)
 │   │       │   ├── Tabs.tsx         # Underlined tabs
 │   │       │   ├── ToggleChip.tsx   # Selectable filter chips with consistent active and inactive styles
+│   │       │   ├── SectionJumpNav.tsx # Sticky left sidebar (xl+) and mobile dropdown jump nav with scrollspy for Admin & Scrim dashboards
 │   │       │   ├── SegmentedControl.tsx # Accessible radiogroup switch with roving tabIndex and arrow keys
 │   │       │   ├── Select.tsx       # Native select with >=16px mobile font and inset gold focus ring
 │   │       │   ├── TextInput.tsx    # Forward-ref text input with >=16px mobile font and inset gold focus ring
@@ -318,8 +319,8 @@ ROV/
 │   │       ├── HeroCounterPage.tsx  # /counter/{slug}: one hero's counters, partners, 1v1 duels and items; HeroLink
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
-│   │       ├── scrim/               # /analytics state hook (useScrimDashboard: filters, data loading, derived statistics) and results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
-│   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, toolbar, composer)
+│   │       ├── scrim/               # /analytics state hook (useScrimDashboard: filters, data loading, derived statistics) and results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimSharedSections, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
+│   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, responsive report navigation, toolbar, composer)
 │   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, adminFormat
 │   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryTrash, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts

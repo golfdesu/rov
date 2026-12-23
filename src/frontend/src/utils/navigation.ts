@@ -4,7 +4,7 @@ export const APP_NAVIGATE_EVENT = "minidraft:navigate";
 
 export type TransitionDir = "right" | "left" | "none";
 
-const DOCK_PATHS = ["/", "/rank", "/tier", "/practice", "/room", "/analytics"] as const;
+const DOCK_PATHS = ["/", "/rank", "/practice", "/analytics", "/room", "/tier"] as const;
 
 function dockIndex(path: string): number {
   const clean = path.replace(/\/+$/, "") || "/";
@@ -58,6 +58,11 @@ function subscribeToPath(onChange: () => void): () => void {
 
 export function usePathname(): string {
   return useSyncExternalStore(subscribeToPath, () => window.location.pathname);
+}
+
+/** Reactive query string for kept-alive views that read URL search params on SPA navigation. */
+export function useLocationSearch(): string {
+  return useSyncExternalStore(subscribeToPath, () => window.location.search);
 }
 
 /** Reactive pathname + hash key for views that keep room tokens in the URL fragment. */

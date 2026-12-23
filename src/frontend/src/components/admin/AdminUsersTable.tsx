@@ -5,10 +5,12 @@ import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from ".
 import { usePlanCatalog } from "../../utils/planCatalog";
 import {
   formatPassTierLabel,
+  passSourceBadgeTone,
+  passSourceShortLabel,
   INITIAL_VISIBLE_USERS,
   lastActivityKey,
-  type SignupRange,
   type SortColumn,
+  type UsageRange,
   type UserFilterMode,
 } from "./adminFormat";
 
@@ -21,12 +23,12 @@ interface AdminUsersTableProps {
   onQueryChange: (value: string) => void;
   filterMode: UserFilterMode;
   onFilterModeChange: (value: UserFilterMode) => void;
-  signupRange: SignupRange;
-  signupFrom: string;
-  signupTo: string;
-  onSignupFromChange: (value: string) => void;
-  onSignupToChange: (value: string) => void;
-  onSignupRangeSelect: (range: SignupRange) => void;
+  usageRange: UsageRange;
+  usageFrom: string;
+  usageTo: string;
+  onUsageFromChange: (value: string) => void;
+  onUsageToChange: (value: string) => void;
+  onUsageRangeSelect: (range: UsageRange) => void;
   sortBy: SortColumn;
   onToggleSort: (column: SortColumn) => void;
   showAllUsers: boolean;
@@ -43,12 +45,12 @@ export function AdminUsersTable({
   onQueryChange,
   filterMode,
   onFilterModeChange,
-  signupRange,
-  signupFrom,
-  signupTo,
-  onSignupFromChange,
-  onSignupToChange,
-  onSignupRangeSelect,
+  usageRange,
+  usageFrom,
+  usageTo,
+  onUsageFromChange,
+  onUsageToChange,
+  onUsageRangeSelect,
   sortBy,
   onToggleSort,
   showAllUsers,
@@ -113,20 +115,19 @@ export function AdminUsersTable({
           </Select>
         </label>
         <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
-          <span>สมัครเมื่อ</span>
+          <span>ช่วงการใช้งาน</span>
           <Select
-            value={signupRange}
+            value={usageRange}
             onChange={(e) => {
-              const range = e.currentTarget.value as SignupRange;
-              if (range !== "custom") onSignupRangeSelect(range);
+              const range = e.currentTarget.value as UsageRange;
+              if (range !== "custom") onUsageRangeSelect(range);
             }}
-            className={signupRange !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"}
+            className={usageRange !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"}
           >
             <option value="all">ทั้งหมด</option>
             <option value="today">วันนี้</option>
-            <option value="3d">3 วัน</option>
-            <option value="7d">7 วัน</option>
-            <option value="30d">30 วัน</option>
+            <option value="week">สัปดาห์นี้</option>
+            <option value="month">เดือนนี้</option>
             <option value="custom" disabled>กำหนดเอง</option>
           </Select>
         </label>
@@ -134,11 +135,11 @@ export function AdminUsersTable({
           <span>ตั้งแต่</span>
           <input
             type="date"
-            value={signupFrom}
-            max={signupTo || undefined}
-            onChange={(e) => onSignupFromChange(e.target.value)}
+            value={usageFrom}
+            max={usageTo || undefined}
+            onChange={(e) => onUsageFromChange(e.target.value)}
             className={`clip-chamfer-sm h-9 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
-              signupRange === "custom" && signupFrom ? "border-gold" : "border-transparent"
+              usageRange === "custom" && usageFrom ? "border-gold" : "border-transparent"
             }`}
           />
         </label>
@@ -146,11 +147,11 @@ export function AdminUsersTable({
           <span>ถึง</span>
           <input
             type="date"
-            value={signupTo}
-            min={signupFrom || undefined}
-            onChange={(e) => onSignupToChange(e.target.value)}
+            value={usageTo}
+            min={usageFrom || undefined}
+            onChange={(e) => onUsageToChange(e.target.value)}
             className={`clip-chamfer-sm h-9 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
-              signupRange === "custom" && signupTo ? "border-gold" : "border-transparent"
+              usageRange === "custom" && usageTo ? "border-gold" : "border-transparent"
             }`}
           />
         </label>
@@ -295,26 +296,10 @@ export function AdminUsersTable({
                       {u.pass_tier ? (
                         <div className="inline-flex flex-col items-center gap-0.5">
                           <span
-                            className={`inline-block clip-chamfer-sm border px-1.5 py-0.5 font-display text-[11px] font-bold ${
-                              u.pass_source === "paid"
-                                ? "border-transparent bg-good/15 text-good"
-                                : u.pass_source === "team_member"
-                                  ? "border-transparent bg-blue/15 text-blue"
-                                  : u.pass_source === "promo_free" || u.pass_source === "gift"
-                                    ? "border-transparent bg-gold/15 text-gold"
-                                    : "border-transparent bg-line text-ink"
-                            }`}
+                            className={`inline-block clip-chamfer-sm border px-1.5 py-0.5 font-display text-[11px] font-bold ${passSourceBadgeTone(u.pass_source)}`}
                           >
                             {formatPassTierLabel(u.pass_tier)}{" "}
-                            {u.pass_source === "paid"
-                              ? "เติมเงิน"
-                              : u.pass_source === "team_member"
-                                ? "สมาชิก"
-                                : u.pass_source === "promo_free"
-                                  ? "ฟรี"
-                                  : u.pass_source === "gift"
-                                    ? "ของขวัญ"
-                                    : ""}
+                            {passSourceShortLabel(u.pass_source)}
                           </span>
                           {u.pass_source === "team_member" && u.pass_team_owner && (
                             <span className="text-[11px] text-dim">{`@${u.pass_team_owner}`}</span>

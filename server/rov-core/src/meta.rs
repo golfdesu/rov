@@ -66,7 +66,7 @@ fn load_csv_duo_enrichment(path: &Path) -> Result<DuoEnrichment> {
         return Ok(map);
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+    let mut rdr = crate::csv_reader_without_bom(&text);
     let headers = rdr.headers()?.clone();
     let idx = |name: &str| headers.iter().position(|h| h == name);
     for rec in rdr.records() {
@@ -90,7 +90,7 @@ fn load_csv_counter_enrichment(path: &Path) -> Result<CounterEnrichment> {
         return Ok(map);
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+    let mut rdr = crate::csv_reader_without_bom(&text);
     let headers = rdr.headers()?.clone();
     let idx = |name: &str| headers.iter().position(|h| h == name);
     for rec in rdr.records() {

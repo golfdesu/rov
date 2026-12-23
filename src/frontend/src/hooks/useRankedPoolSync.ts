@@ -64,6 +64,7 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
   const [retryTick, setRetryTick] = useState(0);
   const dirtyRef = useRef(false);
   const editSeqRef = useRef(0);
+  const sessionEpochRef = useRef(0);
   const failuresRef = useRef(0);
   const retryTimerRef = useRef<number | undefined>(undefined);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -93,15 +94,24 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
     if (signedIn) writeMarker(scope, { version: remoteVersionRef.current, unsynced: true });
   }, [scope, signedIn]);
 
-  useEffect(() => () => window.clearTimeout(retryTimerRef.current), []);
+  useEffect(
+    () => () => {
+      sessionEpochRef.current += 1;
+      window.clearTimeout(retryTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
+    sessionEpochRef.current += 1;
+    window.clearTimeout(retryTimerRef.current);
     if (!signedIn) {
       setServerReady(false);
       dirtyRef.current = false;
       remoteVersionRef.current = 0;
       return;
     }
+    const epoch = sessionEpochRef.current;
     const marker = readMarker(scope);
     const atStart = preferencesRef.current;
     remoteVersionRef.current = marker.version;
@@ -111,7 +121,7 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
     const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, POOL_LOAD_TIMEOUT_MS);
     setServerReady(false);
     void getRankedPool(controller.signal).then((remote) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || sessionEpochRef.current !== epoch) return;
       const remoteVersion = remote.updated_at ?? 0;
       // An edit left unsaved by an earlier visit still applies unless another device saved since then.
       if (marker.unsynced && remoteVersion === marker.version) dirtyRef.current = true;
@@ -135,16 +145,17 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
       }
       setServerReady(true);
     }).catch(() => {
-      if (controller.signal.aborted && !timedOut) return;
+      if (sessionEpochRef.current !== epoch || (controller.signal.aborted && !timedOut)) return;
       if (marker.unsynced) dirtyRef.current = true;
       setServerReady(true);
     }).finally(() => window.clearTimeout(timeout));
     return () => { window.clearTimeout(timeout); controller.abort(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once per signed-in session mount
-  }, [signedIn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once per signed-in session/scope mount
+  }, [signedIn, scope]);
 
   useEffect(() => {
     if (!signedIn || !serverReady) return;
+    const epoch = sessionEpochRef.current;
     let controller: AbortController | null = null;
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
@@ -157,7 +168,7 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
       const current = new AbortController();
       controller = current;
       void getRankedPool(current.signal).then((remote) => {
-        if (current.signal.aborted || dirtyRef.current) return;
+        if (current.signal.aborted || sessionEpochRef.current !== epoch || dirtyRef.current) return;
         if ((remote.updated_at ?? 0) > remoteVersionRef.current) adoptRemote(remote);
       }).catch(() => undefined);
     };
@@ -175,7 +186,9 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
 
   useEffect(() => {
     if (!signedIn || !serverReady || !dirtyRef.current) return;
+    const epoch = sessionEpochRef.current;
     const timer = window.setTimeout(() => {
+      if (sessionEpochRef.current !== epoch) return;
       dirtyRef.current = false;
       window.clearTimeout(retryTimerRef.current);
       const seq = editSeqRef.current;
@@ -185,12 +198,17 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
         lanes: preferences.localPools,
       };
       saveQueueRef.current = saveQueueRef.current
-        .then(() => saveRankedPool({ ...payload, base_updated_at: remoteVersionRef.current || undefined }))
+        .then(() => {
+          if (sessionEpochRef.current !== epoch) return null;
+          return saveRankedPool({ ...payload, base_updated_at: remoteVersionRef.current || undefined });
+        })
         .then((saved) => {
+          if (!saved || sessionEpochRef.current !== epoch) return;
           failuresRef.current = 0;
           setSynced(saved.updated_at ?? remoteVersionRef.current, seq !== editSeqRef.current);
         })
         .catch((error: unknown) => {
+          if (sessionEpochRef.current !== epoch) return;
           const newerEdit = seq !== editSeqRef.current;
           const current = staleRankedPool(error);
           if (current) {

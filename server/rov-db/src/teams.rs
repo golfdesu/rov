@@ -260,6 +260,10 @@ impl UserDatabase {
                     && get_i64(c, "owner_id") == owner_id
                     && get_i64(c, "is_owner") == 0
                 {
+                    conn.execute(
+                        "DELETE FROM team_invites WHERE owner_id = ? AND user_id = ?",
+                        params![owner_id, user_id],
+                    )?;
                     return Ok(());
                 }
                 let Some(team) = team.filter(|t| {
@@ -1017,6 +1021,7 @@ impl UserDatabase {
             if let Some(s) = stored_at {
                 now = now.max(s + 1);
             }
+            now = now.min(crate::MAX_EPOCH_MS);
             let row = one_obj(
                 conn,
                 "

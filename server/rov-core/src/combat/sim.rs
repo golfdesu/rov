@@ -139,9 +139,9 @@ fn tick_side_timers(me: &mut Side, opp: &mut Side, t: f64) {
         }
     }
     if due(t, me.o("nature_rage_next")) {
-        if t <= me.n("nature_rage_until") + 1e-9 {
+        if t <= me.n("nature_rage_burn_until") + 1e-9 {
             me.set_o("nature_rage_next", Some(py_round(t + 0.5, 4)));
-            opp.set("nature_rage_until", opp.n("nature_rage_until").max(t + 0.6));
+            opp.set("nature_rage_debuff_until", opp.n("nature_rage_debuff_until").max(t + 0.6));
             let raw = 0.02 * opp.max_hp;
             emit_damage(me, opp, "Nature's Rage Burn", raw, "magic", t, Hit::PROC);
         } else {

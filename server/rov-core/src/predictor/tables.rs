@@ -33,8 +33,7 @@ pub struct CsvTable {
 impl CsvTable {
     pub fn load(path: &Path) -> Result<Self> {
         let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
-        let text = text.trim_start_matches('\u{feff}');
-        let mut rdr = csv::Reader::from_reader(text.as_bytes());
+        let mut rdr = crate::csv_reader_without_bom(&text);
         let headers = rdr.headers()?.clone();
         let mut rows = HashMap::new();
         for rec in rdr.records() {
@@ -216,6 +215,12 @@ pub fn alnum(s: &str) -> String {
     s.chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).collect()
 }
 
+/// Canonical alphanumeric hero key with all known aliases resolved (single source of truth for schema & predictor).
+pub fn canon_hero_key(name: &str) -> String {
+    let cleaned = alnum(&name.trim().to_lowercase());
+    EXTRA_ALIASES.iter().find(|(k, _)| alnum(k) == cleaned).map_or(cleaned, |(_, v)| alnum(&v.to_lowercase()))
+}
+
 /// Lower-cased and punctuation-free spellings of every hero name and alias.
 pub fn build_alias_lookup(hero_to_id: &IndexMap<String, usize>) -> IndexMap<String, String> {
     let mut lookup: IndexMap<String, String> = hero_to_id.keys().map(|k| (k.to_lowercase(), k.clone())).collect();
@@ -260,5 +265,15 @@ mod tests {
         let lookup = build_alias_lookup(&heroes);
         assert_eq!(lookup.get("arthur").map(String::as_str), Some("Mortos"));
         assert!(lookup.values().all(|target| heroes.contains_key(target)));
+    }
+
+    #[test]
+    fn canon_hero_key_resolves_all_known_aliases() {
+        assert_eq!(canon_hero_key("Arthur"), "mortos");
+        assert_eq!(canon_hero_key("The Joker"), "stuart");
+        assert_eq!(canon_hero_key("Flowborn (Mage)"), "flowbornmage");
+        assert_eq!(canon_hero_key("Flowborn MM"), "flowbornmarksman");
+        assert_eq!(canon_hero_key("Sikong Zhen"), "boltbaron");
+        assert_eq!(canon_hero_key("Tel'Annas"), "telannas");
     }
 }

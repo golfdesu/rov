@@ -127,7 +127,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
   );
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
+    <main className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-4 pb-20 sm:px-4 sm:pt-5 lg:pb-24">
       <div className="mx-auto max-w-6xl space-y-4">
         <nav aria-label={t("ตำแหน่งหน้า")} className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted">
           <a href="/tier" onClick={(event) => handleSpaLinkClick(event, "/tier")}

@@ -15,7 +15,7 @@ fn d_true() -> Value {
     json!(true)
 }
 fn d_timer() -> Value {
-    json!(45)
+    json!(rov_core::draft_room::BAN_TIMER_SECONDS)
 }
 fn d_ai_off() -> Value {
     json!("off")

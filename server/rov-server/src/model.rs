@@ -310,7 +310,13 @@ fn check_float(c: &FloatC, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value
         e.push(kind, loc, msg, v, Some(ctx));
         return None;
     }
-    Number::from_f64(f).map(Value::Number)
+    match Number::from_f64(f) {
+        Some(n) => Some(Value::Number(n)),
+        None => {
+            e.push("finite_number", loc, "Input should be a finite number", v, None);
+            None
+        }
+    }
 }
 
 fn check_bool(v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> {

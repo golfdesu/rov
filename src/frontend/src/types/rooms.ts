@@ -7,6 +7,7 @@ export type AiMode = "off" | "private";
 export type TimeoutMode = "hover_or_pause" | "tournament";
 export type BestOfOption = 1 | 3 | 5 | 7;
 export const BEST_OF_OPTIONS: readonly BestOfOption[] = [1, 3, 5, 7];
+export const DEFAULT_ROOM_TIMER_SECONDS = 40;
 export type RoomConnectionStatus = "idle" | "connecting" | "connected" | "reconnecting" | "closed" | "error";
 export type SeatId = "team_a" | "team_b" | "spectator";
 export type TeamSeat = Exclude<SeatId, "spectator">;
