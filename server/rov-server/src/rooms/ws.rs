@@ -23,6 +23,8 @@ const PING_INTERVAL: Duration = Duration::from_secs(25);
 const MAX_DISPLAY_NAME_CHARS: usize = 24;
 const HOVER_LIMIT_PER_SEC: u32 = 10;
 const ACTION_LIMIT_PER_SEC: u32 = 5;
+const AI_LIMIT_PER_SEC: u32 = 1;
+const GAME_PLAN_LIMIT_PER_SEC: u32 = 2;
 
 struct WindowCounter {
     started_at: Instant,
@@ -156,7 +158,7 @@ pub async fn handle_socket(
     mut socket: WebSocket,
     st: Arc<AppState>,
     room: Arc<ActiveRoom>,
-    _guard: WsConnGuard,
+    guard: WsConnGuard,
     authed_user_id: Option<i64>,
 ) {
     let conn_id = st.rooms.next_participant_id();
@@ -204,6 +206,8 @@ pub async fn handle_socket(
 
     let mut hover_limiter = WindowCounter::new(HOVER_LIMIT_PER_SEC);
     let mut action_limiter = WindowCounter::new(ACTION_LIMIT_PER_SEC);
+    let mut ai_limiter = WindowCounter::new(AI_LIMIT_PER_SEC);
+    let mut game_plan_limiter = WindowCounter::new(GAME_PLAN_LIMIT_PER_SEC);
     let mut ping_tick = tokio::time::interval(PING_INTERVAL);
     ping_tick.tick().await;
 
@@ -260,7 +264,20 @@ pub async fn handle_socket(
                             }
                             continue;
                         };
-                        if !handle_client_message(&mut socket, &st, &room, &participant, &msg, &mut hover_limiter, &mut action_limiter).await {
+                        if !handle_client_message(
+                            &mut socket,
+                            &st,
+                            &room,
+                            &participant,
+                            &guard.ip,
+                            &msg,
+                            &mut hover_limiter,
+                            &mut action_limiter,
+                            &mut ai_limiter,
+                            &mut game_plan_limiter,
+                        )
+                        .await
+                        {
                             break;
                         }
                     }
@@ -279,33 +296,58 @@ pub async fn handle_socket(
     room.release_ephemeral_seats(&st, &participant.client_key, conn_id).await;
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn handle_client_message(
     socket: &mut WebSocket,
     st: &Arc<AppState>,
     room: &Arc<ActiveRoom>,
     participant: &ParticipantInfo,
+    client_ip: &str,
     msg: &Value,
     hover_limiter: &mut WindowCounter,
     action_limiter: &mut WindowCounter,
+    ai_limiter: &mut WindowCounter,
+    game_plan_limiter: &mut WindowCounter,
 ) -> bool {
     let msg_type = msg.get("type").and_then(Value::as_str).unwrap_or("");
     if msg_type == "ping" {
         return send_json(socket, &json!({ "type": "pong", "server_now_ms": current_time_ms() })).await;
     }
     if msg_type == "ai_request" {
-        // Answered to this socket only; the room owner's plan pays for it, so no player quota is charged.
-        if !action_limiter.allow() {
-            return send_error(socket, "rate_limited", "Too many room actions").await;
-        }
+        // Answered to this socket only; unmetered for all tiers, but requires two distinct seated coaches online.
         let built = {
             let state = room.state.read().await;
             let config = room.config.read().await;
-            crate::rooms::ai::private_ai_request(&state, &config, participant.actor(&state))
-                .map(|req| (req, state.game_number, state.step_index, state.rev))
+            let both_online = room.both_coaches_online(&state).await;
+            if !both_online {
+                None
+            } else {
+                Some(
+                    crate::rooms::ai::private_ai_request(&state, &config, participant.actor(&state))
+                        .map(|req| (req, state.game_number, state.step_index, state.rev)),
+                )
+            }
         };
         let (req, game_number, step_index, rev) = match built {
-            Ok(built) => built,
-            Err(err) => return send_error(socket, err.code(), &err.message()).await,
+            Some(Ok(built)) => built,
+            Some(Err(err)) => return send_error(socket, err.code(), &err.message()).await,
+            None => {
+                return send_error(
+                    socket,
+                    "ai_requires_two_coaches",
+                    "Private AI activates when both team coaches are online",
+                )
+                .await;
+            }
+        };
+        if !ai_limiter.allow()
+            || !st.limiters.room_ai_room.check_and_record(&room.code)
+            || !st.limiters.room_ai_ip.check_and_record(client_ip)
+        {
+            return send_error(socket, "ai_rate_limited", "Too many AI requests").await;
+        }
+        let Ok(_permit) = st.room_ai_permits.try_acquire() else {
+            return send_error(socket, "ai_busy", "AI is busy right now").await;
         };
         let host_user_id = room.host_user_id;
         let host_client_id = room.host_client_id.clone();
@@ -330,6 +372,93 @@ async fn handle_client_message(
                 .await
             }
             Err(_) => send_error(socket, "ai_unavailable", "AI is unavailable right now").await,
+        };
+    }
+    if msg_type == "game_plan_request" {
+        if !game_plan_limiter.allow() || !st.limiters.game_plan.check_and_record(client_ip) {
+            return send_error(socket, "rate_limited", "Too many requests").await;
+        }
+        let perspective = match msg.get("perspective").and_then(Value::as_str).unwrap_or("blue") {
+            "red" => "red",
+            _ => "blue",
+        };
+        let lang = match msg.get("lang").and_then(Value::as_str).unwrap_or("th") {
+            "en" => "en",
+            _ => "th",
+        };
+        let plan_req = {
+            let state = room.state.read().await;
+            let requested_game = msg
+                .get("game_number")
+                .and_then(Value::as_u64)
+                .and_then(|n| u8::try_from(n).ok())
+                .unwrap_or(state.game_number);
+            let Some(game) = state.games.iter().rev().find(|g| g.game_number == requested_game) else {
+                drop(state);
+                return send_error(socket, "invalid_state", "Game is not complete").await;
+            };
+            if !game.unmetered_game_plan {
+                drop(state);
+                return send_error(
+                    socket,
+                    "game_plan_requires_two_coaches",
+                    "Unmetered room game plan requires both team coaches online when the draft finished",
+                )
+                .await;
+            }
+            let pick_lanes =
+                if requested_game == state.game_number { state.pick_lanes.clone() } else { game.pick_lanes.clone() };
+            (
+                requested_game,
+                rov_core::game_plan::types::GamePlanRequest {
+                    blue_picks: game.blue_picks.clone(),
+                    red_picks: game.red_picks.clone(),
+                    blue_bans: game.blue_bans.clone(),
+                    red_bans: game.red_bans.clone(),
+                    pick_lanes: pick_lanes.into_iter().collect(),
+                    perspective: perspective.to_string(),
+                    lang: lang.to_string(),
+                },
+            )
+        };
+        let (game_number, req) = plan_req;
+        let Ok(_permit) = st.room_ai_permits.try_acquire() else {
+            return send_error(socket, "ai_busy", "AI is busy right now").await;
+        };
+        let host_user_id = room.host_user_id;
+        let host_client_id = room.host_client_id.clone();
+        let answer = crate::state::blocking(st, move |st| {
+            let tables = st.plan_tables()?;
+            let plan = rov_core::game_plan::plan::build_game_plan(
+                &req,
+                &st.predictor,
+                &tables.facts,
+                &tables.knowledge,
+                Some(&tables.matchups),
+            )
+            .map_err(|_| crate::error::ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
+            let host_user = host_user_id.and_then(|uid| st.db.get_user_by_id(uid).ok().flatten());
+            if !st.is_admin_activity(host_user.as_ref(), host_client_id.as_deref()) {
+                let _ = st.db.record_site_events(&[("feat_game_plan".into(), 1)]);
+            }
+            serde_json::to_value(&plan).map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
+        })
+        .await;
+        return match answer {
+            Ok(plan) => {
+                send_json(
+                    socket,
+                    &json!({
+                        "type": "game_plan",
+                        "game_number": game_number,
+                        "perspective": perspective,
+                        "lang": lang,
+                        "plan": plan,
+                    }),
+                )
+                .await
+            }
+            Err(_) => send_error(socket, "game_plan_unavailable", "Game plan is unavailable right now").await,
         };
     }
     if msg_type == "hover" {
@@ -389,6 +518,13 @@ async fn handle_client_message(
                         rov_core::draft_room::RoomStatus::GameComplete
                             | rov_core::draft_room::RoomStatus::SeriesComplete
                     );
+                let cur_game = next_state.game_number;
+                if game_completed
+                    && room.both_coaches_online(&next_state).await
+                    && let Some(game) = next_state.games.last_mut().filter(|g| g.game_number == cur_game)
+                {
+                    game.unmetered_game_plan = true;
+                }
                 if ActiveRoom::should_persist(next_state.status, msg_type)
                     && !room
                         .persist_locked(st, &next_state, (msg_type == "update_config").then_some(&next_config))

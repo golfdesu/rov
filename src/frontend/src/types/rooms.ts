@@ -64,6 +64,7 @@ export interface RecordedRoomGame {
   pick_lanes: Record<string, LaneKey>;
   winner_side: "blue" | "red" | null;
   completed_at_ms: number;
+  unmetered_game_plan?: boolean;
 }
 
 export interface LiveRoomState {
@@ -163,12 +164,14 @@ export type RoomServerMessage =
       global_ban_active: boolean;
       decider: boolean;
       host_paid: boolean;
+      both_coaches_online?: boolean;
       participants: ParticipantInfo[];
       server_now_ms: number;
     }
   | {
       type: "presence";
       participants: ParticipantInfo[];
+      both_coaches_online?: boolean;
       server_now_ms: number;
     }
   | {
@@ -178,6 +181,13 @@ export type RoomServerMessage =
       step_index: number;
       rev: number;
       prediction: DraftPredictionResponse;
+    }
+  | {
+      type: "game_plan";
+      game_number: number;
+      perspective: "blue" | "red";
+      lang: string;
+      plan: unknown;
     }
   | {
       type: "hover";

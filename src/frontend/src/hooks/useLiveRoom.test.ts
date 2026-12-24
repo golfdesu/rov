@@ -55,8 +55,8 @@ const participants = [{ id: 1, role: "blue" as const, display_name: "Coach Blue"
 const you = { participant_id: 1, is_owner: false, seat: "team_a" as const };
 const seats = { team_a: { display_name: "Coach Blue", is_owner: false, connected: true }, team_b: null };
 
-function snapshot(overrides: Partial<LiveRoomState> = {}, hostPaid = false): RoomServerMessage {
-  return { type: "snapshot", room_code: "ABCD2345", role: "blue", config, state: { ...state, ...overrides }, participants, you, seats, global_ban_active: true, decider: false, host_paid: hostPaid, server_now_ms: now + 2000 };
+function snapshot(overrides: Partial<LiveRoomState> = {}, hostPaid = false, bothCoachesOnline = true): RoomServerMessage {
+  return { type: "snapshot", room_code: "ABCD2345", role: "blue", config, state: { ...state, ...overrides }, participants, you, seats, global_ban_active: true, decider: false, host_paid: hostPaid, both_coaches_online: bothCoachesOnline, server_now_ms: now + 2000 };
 }
 
 function connect() {
@@ -130,20 +130,30 @@ describe("useLiveRoom", () => {
     expect(result.current.you?.seat).toBe("spectator");
   });
 
-  it("asks the server for private AI over the socket and keeps only the answer for the current step", () => {
+  it("waits for both coaches online before requesting private AI and resumes automatically on presence", () => {
     const post = vi.spyOn(client, "postJson");
     const { result, socket } = connect();
-    const message = snapshot({ blue_side_team: "B", game_number: 7 });
+    const message = snapshot({ blue_side_team: "B", game_number: 7 }, false, false);
     if (message.type !== "snapshot") throw new Error("expected snapshot");
     act(() => socket.message({ ...message, config: { ...config, best_of: 7, ai_mode: "private" }, global_ban_active: false, decider: true, participants: [{ ...participants[0], role: "red" }] }));
-    expect(result.current).toMatchObject({ decider: true, globalBanActive: false, aiLoading: true });
+    expect(result.current).toMatchObject({ decider: true, globalBanActive: false, bothCoachesOnline: false, aiLoading: false });
+    expect(socket.sent.slice(1)).toEqual([]);
+
+    // Second coach joins -> presence flips both_coaches_online to true -> triggers ai_request immediately.
+    act(() => socket.message({ type: "presence", participants: [{ ...participants[0], role: "red" }], both_coaches_online: true, server_now_ms: now + 2500 }));
+    expect(result.current).toMatchObject({ bothCoachesOnline: true, aiLoading: true });
     expect(socket.sent.slice(1)).toEqual([{ type: "ai_request" }]);
     expect(post).not.toHaveBeenCalled();
+
     const prediction = { recommendations: [{ hero_name: "Krixi", probability_pct: 41 }] } as never;
     act(() => socket.message({ type: "ai", game_number: 7, step_index: 0, rev: 6, prediction }));
     expect(result.current.aiPrediction).toBeNull();
     act(() => socket.message({ type: "ai", game_number: 7, step_index: 0, rev: 7, prediction }));
     expect(result.current).toMatchObject({ aiPrediction: prediction, aiLoading: false });
+
+    // Opponent briefly drops: retain current step's prediction without firing a new request.
+    act(() => socket.message({ type: "presence", participants: [{ ...participants[0], role: "red" }], both_coaches_online: false, server_now_ms: now + 3000 }));
+    expect(result.current).toMatchObject({ bothCoachesOnline: false, aiPrediction: prediction, aiLoading: false });
   });
 
   it("debounces hover for 120 ms and applies hover broadcasts without changing revision", () => {

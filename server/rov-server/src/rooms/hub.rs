@@ -16,10 +16,11 @@ use crate::state::AppState;
 pub const MAX_ACTIVE_ROOMS: usize = 500;
 pub const MAX_CONNS_PER_ROOM: usize = 30;
 pub const MAX_WS_PER_IP: usize = 10;
+pub const MAX_TOTAL_WS_CONNS: usize = 200;
 pub const MAX_WS_FRAME_BYTES: usize = 4096;
-pub const FREE_ROOM_TTL_SECS: i64 = 4 * 3600;
+pub const FREE_ROOM_TTL_SECS: i64 = 24 * 3600;
 pub const PAID_ROOM_TTL_SECS: i64 = 24 * 3600;
-pub const FREE_MAX_ROOMS: i64 = 1;
+pub const FREE_MAX_ROOMS: i64 = 5;
 pub const PAID_MAX_ROOMS: i64 = 5;
 const IDLE_EVICT_MS: i64 = 30 * 60 * 1000;
 const BROADCAST_CAPACITY: usize = 128;
@@ -231,9 +232,41 @@ impl ActiveRoom {
         self.snapshot_locked(&state, &config, participant_id).await
     }
 
+    /// True when Team A and Team B seats are held by two distinct `client_key`s and both are currently online.
+    pub fn both_coaches_online_in<'a>(
+        state: &RoomState,
+        participants: impl IntoIterator<Item = &'a ParticipantInfo>,
+    ) -> bool {
+        let (Some(a), Some(b)) = (state.seats.team_a.as_ref(), state.seats.team_b.as_ref()) else {
+            return false;
+        };
+        if a.client_key == b.client_key {
+            return false;
+        }
+        let mut a_online = false;
+        let mut b_online = false;
+        for p in participants {
+            if p.client_key == a.client_key {
+                a_online = true;
+            } else if p.client_key == b.client_key {
+                b_online = true;
+            }
+            if a_online && b_online {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub async fn both_coaches_online(&self, state: &RoomState) -> bool {
+        let participants = self.participants.read().await;
+        Self::both_coaches_online_in(state, participants.values())
+    }
+
     // Callers hold state before config, including through persistence and publication.
     pub async fn snapshot_locked(&self, state: &RoomState, config: &RoomConfig, participant_id: Option<u64>) -> Value {
         let participants = self.participants_list(state).await;
+        let both_coaches_online = Self::both_coaches_online_in(state, &participants);
         let public_seat = |holder: Option<&SeatHolder>| {
             holder.map(|h| {
                 json!({
@@ -257,6 +290,7 @@ impl ActiveRoom {
             "global_ban_active": global_ban_active(config, state.game_number),
             "decider": config.best_of == 7 && state.game_number == 7,
             "host_paid": self.is_paid,
+            "both_coaches_online": both_coaches_online,
             "participants": participants,
             "server_now_ms": current_time_ms(),
         });
@@ -288,9 +322,11 @@ impl ActiveRoom {
 
     pub async fn broadcast_presence(&self, state: &RoomState) {
         let participants = self.participants_list(state).await;
+        let both_coaches_online = Self::both_coaches_online_in(state, &participants);
         self.broadcast_json(&json!({
             "type": "presence",
             "participants": participants,
+            "both_coaches_online": both_coaches_online,
             "server_now_ms": current_time_ms(),
         }))
         .await;
@@ -382,6 +418,13 @@ impl ActiveRoom {
                 state.on_timeout(&config, &st.rooms.valid_heroes, &st.rooms.valid_hero_set, now_ms, seed),
                 Ok(true)
             ) {
+                let cur_game = state.game_number;
+                if matches!(state.status, RoomStatus::GameComplete | RoomStatus::SeriesComplete)
+                    && room.both_coaches_online(&state).await
+                    && let Some(game) = state.games.last_mut().filter(|g| g.game_number == cur_game)
+                {
+                    game.unmetered_game_plan = true;
+                }
                 room.touch();
                 if matches!(state.status, RoomStatus::Paused | RoomStatus::GameComplete | RoomStatus::SeriesComplete) {
                     room.persist_locked(&st, &state, None).await;
@@ -420,6 +463,10 @@ impl RoomHub {
 
     pub fn try_acquire_ip(&self, ip: &str) -> bool {
         let mut map = self.ip_conns.lock().unwrap_or_else(|p| p.into_inner());
+        let total: usize = map.values().sum();
+        if total >= MAX_TOTAL_WS_CONNS {
+            return false;
+        }
         let entry = map.entry(ip.to_string()).or_insert(0);
         if *entry >= MAX_WS_PER_IP {
             return false;

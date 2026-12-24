@@ -39,6 +39,7 @@ export interface UseLiveRoomResult {
   globalBanActive: boolean;
   decider: boolean;
   hostPaid: boolean;
+  bothCoachesOnline: boolean;
   rulesChanged: boolean;
   remainingMs: number | null;
   /** Milliseconds left in the start countdown, or null when no countdown is running. */
@@ -68,6 +69,7 @@ export interface UseLiveRoomResult {
   sendRestartSeries: () => void;
   aiPrediction: DraftPredictionResponse | null;
   aiLoading: boolean;
+  requestGamePlan: (gameNumber: number, perspective: "blue" | "red", lang: string, signal?: AbortSignal) => Promise<unknown>;
 }
 
 export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions): UseLiveRoomResult {
@@ -77,6 +79,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const [globalBanActive, setGlobalBanActive] = useState(false);
   const [decider, setDecider] = useState(false);
   const [hostPaid, setHostPaid] = useState(false);
+  const [bothCoachesOnline, setBothCoachesOnline] = useState(false);
   const [rulesChanged, setRulesChanged] = useState(false);
   const [sideSwapKey, setSideSwapKey] = useState(0);
   const [config, setConfig] = useState<LiveRoomConfig | null>(null);
@@ -101,6 +104,10 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const reconnectTimerRef = useRef<number | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const displayNameRef = useRef(displayName ?? "");
+  const pendingPlansRef = useRef(
+    new Map<string, { resolve: (plan: unknown) => void; reject: (err: Error) => void }>(),
+  );
+  const bothCoachesRef = useRef(false);
 
   useEffect(() => {
     displayNameRef.current = displayName ?? "";
@@ -123,6 +130,8 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     setGlobalBanActive(false);
     setDecider(false);
     setHostPaid(false);
+    bothCoachesRef.current = false;
+    setBothCoachesOnline(false);
     setRulesChanged(false);
     setConfig(null);
     configRef.current = null;
@@ -201,6 +210,9 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           setGlobalBanActive(msg.global_ban_active);
           setDecider(msg.decider);
           setHostPaid(msg.host_paid);
+          const coachesOnline = Boolean(msg.both_coaches_online);
+          bothCoachesRef.current = coachesOnline;
+          setBothCoachesOnline(coachesOnline);
           setConfig(msg.config);
           stateRef.current = msg.state;
           setState(msg.state);
@@ -210,12 +222,29 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           setLastError((prev) => (prev?.code === "rev_conflict" ? prev : null));
         } else if (msg.type === "presence") {
           setParticipants(msg.participants);
+          if (typeof msg.both_coaches_online === "boolean") {
+            bothCoachesRef.current = msg.both_coaches_online;
+            setBothCoachesOnline(msg.both_coaches_online);
+          }
           setClockOffsetMs(msg.server_now_ms - Date.now());
         } else if (msg.type === "ai") {
           const current = stateRef.current;
-          if (current && current.game_number === msg.game_number && current.step_index === msg.step_index && current.rev === msg.rev) {
+          if (
+            bothCoachesRef.current &&
+            current &&
+            current.game_number === msg.game_number &&
+            current.step_index === msg.step_index &&
+            current.rev === msg.rev
+          ) {
             setAiPrediction(msg.prediction);
             setAiLoading(false);
+          }
+        } else if (msg.type === "game_plan") {
+          const key = `${msg.game_number}:${msg.perspective}:${msg.lang}`;
+          const pending = pendingPlansRef.current.get(key);
+          if (pending) {
+            pendingPlansRef.current.delete(key);
+            pending.resolve(msg.plan);
           }
         } else if (msg.type === "hover") {
           setClockOffsetMs(msg.server_now_ms - Date.now());
@@ -230,8 +259,25 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           fatalRef.current = true;
           setStatus("closed");
           ws.close();
-        } else if (msg.type === "error" && msg.code === "ai_unavailable") {
+        } else if (
+          msg.type === "error" &&
+          (msg.code === "ai_unavailable" || msg.code === "ai_requires_two_coaches" || msg.code === "ai_rate_limited" || msg.code === "ai_busy")
+        ) {
           setAiLoading(false);
+          if (msg.code === "ai_busy") {
+            for (const pending of pendingPlansRef.current.values()) {
+              pending.reject(new Error(msg.code));
+            }
+            pendingPlansRef.current.clear();
+          }
+        } else if (
+          msg.type === "error" &&
+          (msg.code === "game_plan_requires_two_coaches" || msg.code === "game_plan_unavailable")
+        ) {
+          for (const pending of pendingPlansRef.current.values()) {
+            pending.reject(new Error(msg.code));
+          }
+          pendingPlansRef.current.clear();
         } else if (msg.type === "error") {
           setLastError({ code: msg.code, message: roomErrorMessageFromCode(msg.code) });
           if (FATAL_ERROR_CODES.has(msg.code)) {
@@ -247,6 +293,11 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           wsRef.current = null;
           authenticatedRef.current = false;
         }
+        setAiLoading(false);
+        for (const pending of pendingPlansRef.current.values()) {
+          pending.reject(new Error("room_disconnected"));
+        }
+        pendingPlansRef.current.clear();
         if (disposed || fatalRef.current) {
           if (!disposed && fatalRef.current) setStatus((prev) => (prev === "closed" ? prev : "error"));
           return;
@@ -302,26 +353,59 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const mySide = you && state && step
     ? sideOfSeat(you.seat, state) ?? (controlsSide(you, state, seats, step.side) ? step.side : null)
     : null;
-  // Private AI follows the team seat across side swaps.
-  const aiActive = Boolean(
+  // Private AI follows the team seat across side swaps, and activates when both distinct coaches are online.
+  const aiStepEligible = Boolean(
     config?.ai_mode === "private" &&
     mySide &&
     state?.status === "drafting" &&
     state.step_index < 18,
   );
-  const aiStepKey = aiActive && state ? `${state.game_number}:${state.step_index}:${state.rev}:${mySide}` : "";
+  const aiStepKey = aiStepEligible && state ? `${state.game_number}:${state.step_index}:${state.rev}:${mySide}` : "";
 
-  // The server builds the request from the room and answers this socket only, so the room owner's plan covers
-  // it and no player quota is charged. Reconnecting asks again.
+  // Clear stale prediction only when the draft step/side changes (not on brief opponent disconnect).
   useEffect(() => {
     setAiPrediction(null);
-    if (!aiActive || status !== "connected") {
+  }, [aiStepKey]);
+
+  // The server builds the request from the room and answers this socket only (unmetered across tiers,
+  // gated on both coaches online). Reconnecting or the second coach joining asks again automatically.
+  useEffect(() => {
+    if (!aiStepEligible || !bothCoachesOnline || status !== "connected") {
       setAiLoading(false);
       return;
     }
     setAiLoading(true);
     sendRaw({ type: "ai_request" });
-  }, [aiActive, aiStepKey, status, sendRaw]);
+  }, [aiStepEligible, aiStepKey, bothCoachesOnline, status, sendRaw]);
+
+  const requestGamePlan = useCallback(
+    (gameNumber: number, perspective: "blue" | "red", lang: string, signal?: AbortSignal): Promise<unknown> => {
+      return new Promise<unknown>((resolve, reject) => {
+        if (signal?.aborted) {
+          reject(new Error("aborted"));
+          return;
+        }
+        const key = `${gameNumber}:${perspective}:${lang}`;
+        const onAbort = () => {
+          pendingPlansRef.current.delete(key);
+          reject(new Error("aborted"));
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
+        pendingPlansRef.current.set(key, {
+          resolve: (plan) => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve(plan);
+          },
+          reject: (err) => {
+            signal?.removeEventListener("abort", onAbort);
+            reject(err);
+          },
+        });
+        sendRaw({ type: "game_plan_request", game_number: gameNumber, perspective, lang });
+      });
+    },
+    [sendRaw],
+  );
 
   const clearError = useCallback(() => setLastError(null), []);
   const sendReady = useCallback((ready: boolean) => {
@@ -379,6 +463,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     globalBanActive,
     decider,
     hostPaid,
+    bothCoachesOnline,
     rulesChanged,
     remainingMs,
     countdownMs,
@@ -406,5 +491,6 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     sendRestartSeries,
     aiPrediction,
     aiLoading,
+    requestGamePlan,
   };
 }

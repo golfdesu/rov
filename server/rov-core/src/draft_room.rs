@@ -18,8 +18,8 @@ pub const ROOM_LEAGUES: [&str; 5] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 /// any valid number turns it on, and every ban step gets `BAN_TIMER_SECONDS`, every pick step `PICK_TIMER_SECONDS`.
 pub const BAN_TIMER_SECONDS: u16 = 40;
 pub const PICK_TIMER_SECONDS: u16 = 60;
-/// Longest series a room on a Free plan may use; paid hosts get every option up to `MAX_BEST_OF`.
-pub const FREE_MAX_BEST_OF: u8 = 3;
+/// Longest series a room on a Free plan may use; every tier now gets up to `MAX_BEST_OF`.
+pub const FREE_MAX_BEST_OF: u8 = MAX_BEST_OF;
 pub const MAX_BEST_OF: u8 = 7;
 pub const MIN_TIMER_SECONDS: u16 = 15;
 pub const MAX_TIMER_SECONDS: u16 = 120;
@@ -286,6 +286,8 @@ pub struct RecordedRoomGame {
     pub pick_lanes: BTreeMap<String, String>,
     pub winner_side: Option<String>,
     pub completed_at_ms: i64,
+    #[serde(default)]
+    pub unmetered_game_plan: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -379,18 +381,9 @@ fn push_unique(list: &mut Vec<String>, hero: &str) {
     }
 }
 
-/// The paid feature a room config uses when its host has no paid access: a series longer than
-/// `FREE_MAX_BEST_OF` or private AI. Shared by room creation and the lobby config update.
-pub fn paid_feature_required(cfg: &RoomConfig, is_paid: bool) -> Option<&'static str> {
-    if is_paid {
-        None
-    } else if cfg.best_of > FREE_MAX_BEST_OF {
-        Some("paid_required_best_of")
-    } else if cfg.ai_mode == AiMode::Private {
-        Some("paid_required_private_ai")
-    } else {
-        None
-    }
+/// Live Draft Room configuration options are unlocked across all tiers.
+pub fn paid_feature_required(_cfg: &RoomConfig, _is_paid: bool) -> Option<&'static str> {
+    None
 }
 
 pub fn step_timer_seconds(cfg: &RoomConfig, step_index: usize) -> Option<u16> {
@@ -914,6 +907,7 @@ impl RoomState {
             pick_lanes: self.pick_lanes.clone(),
             winner_side: None,
             completed_at_ms: now_ms,
+            unmetered_game_plan: false,
         });
     }
 

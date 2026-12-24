@@ -887,7 +887,7 @@ fn test_plans_page_prices_match_backend_catalog() {
     assert_eq!(from_auth, charged);
 
     // The fallback limits must equal the served ones too (nested group seats are compared separately).
-    let limit = regex::Regex::new(r"(?m)^    (\w+): (\d+),$").unwrap();
+    let limit = regex::Regex::new(r"(?m)^    (\w+): (\d+),\r?$").unwrap();
     let fallback: BTreeMap<String, i64> =
         limit.captures_iter(&source).map(|c| (c[1].to_string(), c[2].parse().unwrap())).collect();
     let served = client.get("/auth/me").json()["plan_catalog"]["limits"].clone();

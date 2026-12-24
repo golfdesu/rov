@@ -3,7 +3,8 @@ import {
   Sparkles,
   Users,
 } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import type { GamePlan } from "../DraftGamePlanPanel";
 import { useLanguage } from "../../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type DraftPredictionResponse, type Hero } from "../../types/draft";
 import type { LiveRoomConfig, LiveRoomState, ParticipantInfo, RoomSeatsPublic, RoomYou } from "../../types/rooms";
@@ -38,6 +39,8 @@ interface LiveRoomBoardProps {
   countdownActive: boolean;
   aiPrediction: DraftPredictionResponse | null;
   aiLoading: boolean;
+  bothCoachesOnline: boolean;
+  onRequestGamePlan?: (gameNumber: number, perspective: "blue" | "red", lang: string, signal?: AbortSignal) => Promise<unknown>;
   onHover: (hero: string | null) => void;
   onLock: (hero: string) => void;
   onOpenAuthModal: () => void;
@@ -64,6 +67,8 @@ export function LiveRoomBoard({
   countdownActive,
   aiPrediction,
   aiLoading,
+  bothCoachesOnline,
+  onRequestGamePlan,
   onHover,
   onLock,
   onOpenAuthModal,
@@ -83,6 +88,13 @@ export function LiveRoomBoard({
   const blueTeamName = state.blue_side_team === "A" ? config.team_a_name : config.team_b_name;
   const redTeamName = state.blue_side_team === "A" ? config.team_b_name : config.team_a_name;
   const blueUsed = state.blue_side_team === "A" ? state.global_bans.team_a_used : state.global_bans.team_b_used;
+  const currentRecordedGame = state.games.find((g) => g.game_number === state.game_number);
+  const roomGamePlanUnmetered = Boolean(currentRecordedGame?.unmetered_game_plan && onRequestGamePlan);
+  const loadRoomGamePlan = useCallback(
+    (perspective: "blue" | "red", lang: string, signal: AbortSignal) =>
+      onRequestGamePlan!(state.game_number, perspective, lang, signal) as Promise<GamePlan>,
+    [onRequestGamePlan, state.game_number],
+  );
   const redUsed = state.blue_side_team === "A" ? state.global_bans.team_b_used : state.global_bans.team_a_used;
   const unavailableHeroes = useMemo(() => {
     const set = new Set<string>([
@@ -304,10 +316,15 @@ export function LiveRoomBoard({
             {config.ai_mode === "private" && currentStep && state.status === "drafting" &&
               (you.seat !== "spectator" || controlsSide(you, state, seats, currentStep.side)) && (
               <div className="shrink-0 clip-chamfer max-lg:hidden border border-line-strong bg-panel px-3 py-2">
-                <div className="flex items-center gap-2 pb-1.5">
+                <div className="flex flex-wrap items-center gap-2 pb-1.5">
                   <Sparkles className="size-3.5 text-gold" aria-hidden="true" />
                   <span className="font-display text-[11px] font-bold text-gold">{t("AI ส่วนตัว")}</span>
                   {aiLoading && <span className="text-[11px] text-dim">{t("กำลังคำนวณ…")}</span>}
+                  {!bothCoachesOnline && (
+                    <span className="text-[11px] text-muted">
+                      {t("AI ส่วนตัวจะทำงานเมื่อมีโค้ชออนไลน์ครบทั้ง 2 ฝั่ง")}
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {(aiPrediction?.recommendations ?? []).slice(0, 5).map((rec) => (
@@ -355,6 +372,7 @@ export function LiveRoomBoard({
                     blueName={blueTeamName}
                     redName={redTeamName}
                     isPaidUser={isPaid}
+                    loadPlan={roomGamePlanUnmetered ? loadRoomGamePlan : undefined}
                     onSignIn={onOpenAuthModal}
                   />
                 </Suspense>

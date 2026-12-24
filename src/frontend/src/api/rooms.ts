@@ -8,7 +8,6 @@ import type {
   StoredRoomTokens,
 } from "../types/rooms";
 import type { Message } from "../i18n/language";
-import { getPlanLimits } from "../utils/planCatalog";
 import { browserStorage } from "../utils/storage";
 import { globalBanActive } from "../utils/liveRoomPermissions";
 import { ApiError, deleteJson, getJson, postJson } from "./client";
@@ -56,7 +55,6 @@ export async function deleteLiveRoom(code: string, hostToken?: string | null): P
 }
 
 const ROOM_ERROR_MESSAGES: Record<string, string> = {
-  paid_required_private_ai: "AI ส่วนตัวเฉพาะแพ็ก Pro ขึ้นไป",
   room_limit_reached: "สร้างห้องเปิดอยู่ครบแล้ว",
   room_capacity_full: "ห้องสดเต็มชั่วคราว",
   invalid_token: "ลิงก์ห้องใช้ไม่ได้",
@@ -67,30 +65,32 @@ const ROOM_ERROR_MESSAGES: Record<string, string> = {
   invalid_hero: "ไม่พบฮีโร่นี้ในระบบ",
   invalid_lane: "เลนที่เลือกไม่ถูกต้อง",
   rate_limited: "ส่งคำสั่งเร็วเกินไป",
+  ai_requires_two_coaches: "AI ส่วนตัวจะทำงานเมื่อมีโค้ชออนไลน์ครบทั้ง 2 ฝั่ง",
+  ai_rate_limited: "ขอคำแนะนำ AI เร็วเกินไป",
+  ai_busy: "AI กำลังประมวลผลอยู่ ลองใหม่อีกครั้ง",
+  game_plan_requires_two_coaches: "แผนการเล่นฟรีในห้องต้องมีโค้ชออนไลน์ครบทั้ง 2 ฝั่งตอนจบดราฟต์",
+  game_plan_unavailable: "ไม่สามารถโหลดแผนการเล่นได้ในขณะนี้",
   seat_taken: "ที่นั่งนี้มีคนนั่งแล้ว",
   swap_pending: "มีคำขอสลับฝั่งค้างอยู่",
   no_pending_swap: "ไม่มีคำขอสลับฝั่งค้างอยู่",
   config_locked: "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก",
 };
 
-/** Error copy for a room error code; the Free series limit comes from the plan catalog. */
+/** Error copy for a room error code. */
 export function roomErrorMessageFromCode(code: string): Message {
-  if (code === "paid_required_best_of") {
-    return ["เกิน Bo{0} เฉพาะแพ็ก Pro ขึ้นไป", getPlanLimits().free_room_best_of];
-  }
   return ROOM_ERROR_MESSAGES[code] ?? "ทำรายการห้องไม่สำเร็จ ลองอีกครั้ง";
 }
 
 export function roomErrorMessage(error: unknown): Message {
   const detail = error instanceof ApiError && typeof error.detail === "string" ? error.detail : "";
-  if (detail === "paid_required_best_of" || (detail && detail in ROOM_ERROR_MESSAGES)) {
+  if (detail && detail in ROOM_ERROR_MESSAGES) {
     return roomErrorMessageFromCode(detail);
   }
   if (error instanceof ApiError && error.status === 404) {
     return "ไม่พบห้องนี้ หรือห้องหมดอายุแล้ว";
   }
   if (error instanceof ApiError && error.status === 429) {
-    return ROOM_ERROR_MESSAGES.room_limit_reached;
+    return ROOM_ERROR_MESSAGES.rate_limited;
   }
   return "ทำรายการห้องไม่สำเร็จ ลองอีกครั้ง";
 }

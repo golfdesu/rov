@@ -89,14 +89,10 @@ describe("room tokens", () => {
     ["swap_pending", "มีคำขอสลับฝั่งค้างอยู่"],
     ["no_pending_swap", "ไม่มีคำขอสลับฝั่งค้างอยู่"],
     ["config_locked", "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก"],
-    ["paid_required_private_ai", "AI ส่วนตัวเฉพาะแพ็ก Pro ขึ้นไป"],
+    ["ai_requires_two_coaches", "AI ส่วนตัวจะทำงานเมื่อมีโค้ชออนไลน์ครบทั้ง 2 ฝั่ง"],
+    ["ai_rate_limited", "ขอคำแนะนำ AI เร็วเกินไป"],
+    ["ai_busy", "AI กำลังประมวลผลอยู่ ลองใหม่อีกครั้ง"],
   ])("localizes %s", (code, message) => expect(roomErrorMessageFromCode(code)).toBe(message));
-  it("names the Free series limit from the plan catalog", () => {
-    expect(roomErrorMessageFromCode("paid_required_best_of")).toEqual([
-      "เกิน Bo{0} เฉพาะแพ็ก Pro ขึ้นไป",
-      3,
-    ]);
-  });
   it("persists all role tokens, replaces matching rooms, and drops expired entries on save", () => {
     saveRoomTokens(room("abcd2345"));
     expect(loadRoomTokens(" ABCD2345 ")).toEqual({ roomCode: "ABCD2345", expiresAt: now / 1000 + 60, hostToken: "host", blueToken: "blue", redToken: "red", spectatorToken: "spectator" });

@@ -8,7 +8,7 @@ use axum::response::Response;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::RngExt;
-use rov_core::draft_room::{AiMode, RoomConfig, RoomState, TeamId, TimeoutMode, paid_feature_required};
+use rov_core::draft_room::{AiMode, RoomConfig, RoomState, TeamId, TimeoutMode};
 use rov_db::{
     DbResult, LiveRoomRecord, NewLiveRoom, UserDatabase, hash_room_token, is_room_code_conflict,
     valid_predict_client_id,
@@ -166,7 +166,6 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
     let parsed_raw = read_body(&ctx.headers, &body)?;
     let validated = model::body(&CREATE_ROOM_REQ, parsed_raw)?;
     let config = parse_config(&validated)?;
-    let paid_feature = paid_feature_required(&config, false);
     let client_id = guest_client_id(&ctx);
 
     st.rooms.sweep(&st.db).await;
@@ -174,9 +173,6 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
     let (host_user_id, host_client_id, is_paid, max_rooms, is_admin) = blocking(&st, move |st| -> ApiResult<_> {
         let user = optional_user(st, &ctx)?;
         let is_paid = paid_access(st, user.as_ref())?;
-        if let Some(code) = paid_feature.filter(|_| !is_paid) {
-            return Err(ApiError::new(403, code));
-        }
         let max_rooms = if is_paid { PAID_MAX_ROOMS } else { FREE_MAX_ROOMS };
         let uid = user.as_ref().map(|u| u.id);
         let fallback_cid =
@@ -226,7 +222,11 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
     };
     let room_code = record.room_code.clone();
     let active = Arc::new(ActiveRoom::from_record(&record).map_err(|_| ApiError::new(500, "Internal Server Error"))?);
-    st.rooms.insert_room(active).await.map_err(|code| ApiError::new(503, code))?;
+    if let Err(code) = st.rooms.insert_room(active).await {
+        let orphan_code = room_code.clone();
+        let _ = blocking(&st, move |st| st.db.delete_live_room(&orphan_code)).await;
+        return Err(ApiError::new(503, code));
+    }
 
     let resp = json!({
         "room_code": room_code,

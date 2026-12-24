@@ -35,6 +35,9 @@ pub struct Limiters {
     pub rooms: RateLimiter,
     /// `GET /rooms/{code}` and `/rooms/{code}/ws` per IP, so room codes cannot be brute-forced.
     pub room_lookup: RateLimiter,
+    /// Unmetered Live Room Private AI requests per IP and per room.
+    pub room_ai_ip: RateLimiter,
+    pub room_ai_room: RateLimiter,
 }
 
 impl Limiters {
@@ -58,6 +61,8 @@ impl Limiters {
             page_visit_daily: RateLimiter::new(600, 86400),
             rooms: RateLimiter::new(20, 60),
             room_lookup: RateLimiter::new(30, 60),
+            room_ai_ip: RateLimiter::new(30, 60),
+            room_ai_room: RateLimiter::new(20, 60),
         }
     }
 }
@@ -75,6 +80,8 @@ pub struct AppState {
     pub scrypt_permits: tokio::sync::Semaphore,
     /// At most 2 replay review evaluations at once (19 model passes each).
     pub replay_review_permits: tokio::sync::Semaphore,
+    /// At most 2 concurrent Live Room AI inferences on the 2-vCPU VM.
+    pub room_ai_permits: tokio::sync::Semaphore,
     pub request_log: Option<RequestLog>,
     /// Combat engine, catalog body and sample analytics, loaded on first use (development routes).
     pub combat: std::sync::OnceLock<Result<rov_core::combat::engine::CombatEngine, String>>,
@@ -182,6 +189,7 @@ impl AppState {
             limiters: Limiters::new(),
             scrypt_permits: tokio::sync::Semaphore::new(4),
             replay_review_permits: tokio::sync::Semaphore::new(2),
+            room_ai_permits: tokio::sync::Semaphore::new(2),
             request_log,
             combat: std::sync::OnceLock::new(),
             combat_catalog: std::sync::OnceLock::new(),

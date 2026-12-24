@@ -57,15 +57,19 @@ fn assert_error(response: Resp, status: u16, detail: &str) {
 }
 
 fn assert_free_limits(client: &mut Client<'_>) -> Value {
-    assert_error(create(client, 5, "off"), 403, "paid_required_best_of");
-    assert_error(create(client, 3, "private"), 403, "paid_required_private_ai");
     let before = now();
-    let room = assert_created(create(client, 3, "off"), 3, "off", 4 * 3600, before);
-    // Change IP while retaining the guest client id or authenticated account.
+    let first = assert_created(create(client, 3, "off"), 3, "off", 24 * 3600, before);
+    // Free/Guest hosts also get Bo5/Bo7, Private AI, 24h TTL, and up to 5 concurrent rooms.
     let (header, ip) = fresh_ip();
     client.set_header(header, &ip);
+    assert_created(create(client, 5, "off"), 5, "off", 24 * 3600, before);
+    assert_created(create(client, 7, "private"), 7, "private", 24 * 3600, before);
+    assert_created(create(client, 3, "off"), 3, "off", 24 * 3600, before);
+    assert_created(create(client, 3, "off"), 3, "off", 24 * 3600, before);
+    let (header2, ip2) = fresh_ip();
+    client.set_header(header2, &ip2);
     assert_error(create(client, 3, "off"), 429, "room_limit_reached");
-    room
+    first
 }
 
 #[test]
@@ -153,28 +157,32 @@ fn assert_simultaneous_create_limit(app: &TestApp, user: Option<i64>, client_id:
         builder.body(Body::from(r#"{"best_of":3,"ai_mode":"off"}"#)).unwrap()
     };
     let router = rov_server::build_app(app.st.clone());
+    // Fill up to FREE_MAX_ROOMS - 1 (4) rooms first, then race 2 simultaneous creates for the last slot.
     let mut statuses = RT.block_on(async {
+        for _ in 0..4 {
+            assert_eq!(router.clone().oneshot(request()).await.unwrap().status().as_u16(), 201);
+        }
         let (first, second) = tokio::join!(router.clone().oneshot(request()), router.oneshot(request()));
         [first.unwrap().status().as_u16(), second.unwrap().status().as_u16()]
     });
     statuses.sort();
     let active = app.db().count_active_live_rooms(user, Some(client_id)).unwrap();
     assert_eq!(statuses, [201, 429], "active rooms: {active}");
-    assert_eq!(active, 1);
+    assert_eq!(active, 5);
 }
 
 #[test]
 fn simultaneous_guest_creation_respects_room_limit() {
-    let app = billing_app();
-    for i in 0..5 {
+    for i in 0..3 {
+        let app = billing_app();
         assert_simultaneous_create_limit(&app, None, &format!("parallel-guest-{i}"));
     }
 }
 
 #[test]
 fn simultaneous_free_account_creation_respects_room_limit() {
-    let app = billing_app();
-    for i in 0..5 {
+    for i in 0..3 {
+        let app = billing_app();
         let user = app.register(&format!("parallel_user_{i}"))["id"].as_i64().unwrap();
         assert_simultaneous_create_limit(&app, Some(user), &format!("parallel-client-{i}"));
     }
@@ -610,8 +618,10 @@ fn update_config_permissions_paid_gates_null_timer_and_reload() {
         presence(&mut host, 2).await;
         presence(&mut guest, 2).await;
         action_error(&mut guest, json!({"type":"update_config","best_of":1}), "forbidden").await;
-        action_error(&mut host, json!({"type":"update_config","best_of":5}), "paid_required_best_of").await;
-        action_error(&mut host, json!({"type":"update_config","ai_mode":"private"}), "paid_required_private_ai").await;
+        let upgraded = action(&mut host, json!({"type":"update_config","best_of":5,"ai_mode":"private"})).await;
+        assert_eq!(upgraded["config"]["best_of"], 5);
+        assert_eq!(upgraded["config"]["ai_mode"], "private");
+        receive(&mut guest, "snapshot").await;
         let updated =
             action(&mut host, json!({"type":"update_config","team_a_name":" Alpha ","blue_side_team":"B"})).await;
         assert_eq!(updated["config"]["timer_seconds"], 45);
@@ -768,8 +778,11 @@ fn delete_room_requires_owner_and_restores_room_quota() {
     let other_client = app.signed_in(other_id).with_fresh_ip();
     let room = create(&mut owner_client, 3, "off").json();
     let code = room["room_code"].as_str().unwrap();
+    for _ in 0..4 {
+        assert_eq!(create(&mut owner_client, 3, "off").status, 201);
+    }
 
-    // Free owner is now at limit (1/1).
+    // Owner is now at limit (5/5).
     assert_error(create(&mut owner_client, 3, "off"), 429, "room_limit_reached");
 
     // Non-owner cannot delete even with the host_token header.
@@ -1046,4 +1059,65 @@ fn private_ai_answers_seated_players_from_the_room_without_quota() {
     for client in ["legacy-blue", "legacy-red"] {
         assert_eq!(app.db().predict_quota(None, Some(client), false).unwrap().used, 0);
     }
+}
+
+#[test]
+fn solo_room_blocks_private_ai_until_both_coaches_are_online() {
+    let app = billing_app();
+    // Guest host creates a Bo7 Private AI room with no paid plan.
+    let response = app.client().header("x-client-id", "solo-ai-guest").with_fresh_ip().send_json(
+        "POST",
+        "/rooms",
+        &json!({"best_of": 7, "ai_mode": "private", "timer_seconds": null}),
+        &[ORIGIN],
+    );
+    assert_eq!(response.status, 201, "{}", response.text());
+    let room = response.json();
+
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut host, host_snap) = auth_client(&server, &room, "host", Some("solo-host-key")).await;
+        assert_eq!(host_snap["both_coaches_online"], false);
+
+        // Solo host claims Team A and starts alone: Private AI is blocked.
+        let claimed = action(&mut host, json!({"type": "claim_seat", "seat": "team_a"})).await;
+        assert_eq!(claimed["both_coaches_online"], false);
+        let started = action(&mut host, json!({"type": "force_start"})).await;
+        assert_eq!(started["both_coaches_online"], false);
+        wait_for_countdown(&started).await;
+
+        send(&mut host, json!({"type": "ai_request"})).await;
+        assert_eq!(receive(&mut host, "error").await["code"], "ai_requires_two_coaches");
+
+        // Second distinct coach joins and takes Team B: Private AI activates immediately without quota.
+        let (mut red, red_snap) = auth_client(&server, &room, "red", Some("second-coach-key")).await;
+        assert_eq!(red_snap["both_coaches_online"], true);
+        let host_update = receive(&mut host, "snapshot").await;
+        assert_eq!(host_update["both_coaches_online"], true);
+
+        send(&mut host, json!({"type": "ai_request"})).await;
+        let ai = receive(&mut host, "ai").await;
+        assert!(!ai["prediction"]["recommendations"].as_array().unwrap().is_empty());
+        assert!(ai["prediction"].get("quota").is_none());
+
+        // Also test unmetered room game plan after completing the game with both coaches online.
+        let mut snap = host_update;
+        for (i, hero) in app.st.rooms.valid_heroes.iter().take(18).enumerate() {
+            if i % 4 == 0 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            let actor = if matches!(i, 0 | 2 | 4 | 7 | 8 | 11 | 13 | 15 | 16) { &mut host } else { &mut red };
+            send(actor, json!({"type": "lock", "hero": hero, "rev": snap["state"]["rev"]})).await;
+            snap = receive(&mut host, "snapshot").await;
+            receive(&mut red, "snapshot").await;
+        }
+        assert_eq!(snap["state"]["status"], "game_complete");
+        assert_eq!(snap["state"]["games"][0]["unmetered_game_plan"], true);
+
+        send(&mut host, json!({"type": "game_plan_request", "game_number": 1, "perspective": "blue", "lang": "th"}))
+            .await;
+        let gp = receive(&mut host, "game_plan").await;
+        assert_eq!(gp["game_number"], 1);
+        assert!(gp["plan"].get("locked").is_none());
+    });
 }

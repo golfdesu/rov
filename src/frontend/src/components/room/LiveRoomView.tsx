@@ -346,6 +346,8 @@ export function LiveRoomView({
           countdownActive={room.countdownMs !== null}
           aiPrediction={room.aiPrediction}
           aiLoading={room.aiLoading}
+          bothCoachesOnline={room.bothCoachesOnline}
+          onRequestGamePlan={room.requestGamePlan}
           onHover={room.sendHover}
           onLock={room.sendLock}
           onOpenAuthModal={onOpenAuthModal}

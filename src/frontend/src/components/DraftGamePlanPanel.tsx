@@ -43,7 +43,7 @@ interface GamePlanItemTip {
   reason: string;
 }
 
-interface GamePlan {
+export interface GamePlan {
   tempo: { phase: Phase; advantage: Advantage }[];
   timing_advice: string;
   ally_archetype: Archetype;
@@ -71,6 +71,8 @@ interface DraftGamePlanPanelProps {
   redName?: string;
   onSignIn?: () => void;
   isPaidUser: boolean;
+  /** Optional custom loader (e.g., unmetered Live Room game plan over WebSocket). */
+  loadPlan?: (perspective: Side, lang: string, signal: AbortSignal) => Promise<GamePlan>;
 }
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -196,7 +198,7 @@ function MacroSection({
 }
 
 export function DraftGamePlanPanel({
-  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName, onSignIn, isPaidUser,
+  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName, onSignIn, isPaidUser, loadPlan,
 }: DraftGamePlanPanelProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
@@ -218,7 +220,7 @@ export function DraftGamePlanPanel({
     perspective: side,
     lang: language,
   });
-  const requestKey = `${isPaidUser}:${request}`;
+  const requestKey = `${isPaidUser}:${Boolean(loadPlan)}:${request}`;
   const plan = results.get(requestKey);
   const loading = plan === undefined;
   const activeFeedback = feedback?.key === requestKey ? feedback : null;
@@ -267,11 +269,14 @@ export function DraftGamePlanPanel({
     const storeResult = (value: GamePlan | null) => {
       if (!controller.signal.aborted) setResults((previous) => new Map(previous).set(requestKey, value));
     };
-    void postJson<GamePlan>("/draft/game-plan", JSON.parse(request), controller.signal)
+    const fetchPromise = loadPlan
+      ? loadPlan(side, language, controller.signal)
+      : postJson<GamePlan>("/draft/game-plan", JSON.parse(request), controller.signal);
+    void fetchPromise
       .then(storeResult)
       .catch(() => storeResult(null));
     return () => controller.abort();
-  }, [loading, request, requestKey]);
+  }, [language, loadPlan, loading, request, requestKey, side]);
 
   return (
     <section aria-labelledby={titleId} aria-busy={loading}

@@ -1,11 +1,7 @@
-import { Lock } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import { LEAGUE_CODES, type LeagueCode } from "../../types/draft";
 import { BEST_OF_OPTIONS, DEFAULT_ROOM_TIMER_SECONDS, type LiveRoomConfig, type RoomConfigUpdate, type TimeoutMode } from "../../types/rooms";
-import { usePlanCatalog } from "../../utils/planCatalog";
 import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
-import { handleSpaLinkClick } from "../../utils/navigation";
-import { ButtonLink } from "../ui/Button";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Select } from "../ui/Select";
 
@@ -18,9 +14,8 @@ interface Props {
   onUpdate: (patch: RoomConfigUpdate) => void;
 }
 
-export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props) {
+export function LiveRoomRulesPanel({ config, editable, onUpdate }: Props) {
   const { t } = useLanguage();
-  const freeBestOf = usePlanCatalog().limits.free_room_best_of;
   const timeoutLabel = config.timeout_mode === "tournament" ? "ข้ามแบน / สุ่มตัว" : "ล็อกตัวเล็ง / พักเวลา";
   const labelClass = "block text-xs font-semibold text-muted";
   const chipClass = "rounded-sm bg-panel-2 px-2.5 py-1.5 text-xs text-ink";
@@ -66,8 +61,7 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
             <SegmentedControl
               ariaLabel={t("รูปแบบซีรีส์")}
               fullWidth
-              options={BEST_OF_OPTIONS.map((value) => ({ value, label: `Bo${value}`, disabled: !isPaid && value > freeBestOf,
-                icon: !isPaid && value > freeBestOf ? <Lock className="size-3" aria-hidden="true" /> : undefined }))}
+              options={BEST_OF_OPTIONS.map((value) => ({ value, label: `Bo${value}` }))}
               value={config.best_of}
               onChange={(best_of) => onUpdate({ best_of })}
             />
@@ -123,11 +117,9 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
             <SegmentedControl
               ariaLabel={t("AI ส่วนตัว")}
               value={config.ai_mode === "private"}
-              options={[{ value: false, label: t("ปิด AI") }, { value: true, label: t("AI ส่วนตัว"), disabled: !isPaid,
-                icon: !isPaid ? <Lock className="size-3" aria-hidden="true" /> : undefined }]}
+              options={[{ value: false, label: t("ปิด AI") }, { value: true, label: t("AI ส่วนตัว") }]}
               onChange={(enabled) => onUpdate({ ai_mode: enabled ? "private" : "off" })}
             />
-            {!isPaid && <ButtonLink href="/plans" size="sm" onClick={(event) => handleSpaLinkClick(event, "/plans")}>{t("ดูแพ็กเกจ")}</ButtonLink>}
           </div>
         </>
       )}

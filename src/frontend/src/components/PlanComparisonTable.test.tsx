@@ -38,7 +38,7 @@ it("renders the new feature rows from the server plan catalog", async () => {
   expect(table.getByText("420/week")).toBeTruthy();
   expect(table.getByText("25 drafts/week")).toBeTruthy();
   expect(table.getByText("40 games/week")).toBeTruthy();
-  expect(table.getByText("2 rooms · 3h · up to Bo3")).toBeTruthy();
+  expect(table.getByText("2 rooms · 3h · Bo7 · Private AI")).toBeTruthy();
   expect(table.getAllByText("6 rooms · 48h · Bo7 · Private AI")).toHaveLength(3);
   expect(table.getByText("4 per lane")).toBeTruthy();
   expect(table.getAllByText("12 per lane")).toHaveLength(3);

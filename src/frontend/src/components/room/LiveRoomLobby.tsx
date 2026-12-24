@@ -1,4 +1,4 @@
-import { ArrowRight, Ban, ClockAlert, Lock, Radio, Swords, Trophy, X } from "@keyline-icons/react/sharp";
+import { ArrowRight, Ban, ClockAlert, Radio, Swords, Trophy, X } from "@keyline-icons/react/sharp";
 import { type FormEvent, useState } from "react";
 import {
   buildRoomPath,
@@ -14,7 +14,6 @@ import {
 import { type Message, translateMessage, useLanguage } from "../../i18n/language";
 import { LEAGUE_CODES, type LeagueCode, type TeamId } from "../../types/draft";
 import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, DEFAULT_ROOM_TIMER_SECONDS, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
-import { usePlanCatalog } from "../../utils/planCatalog";
 import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
 import { forgetLastRoom } from "../../utils/lastLiveRoom";
 import { navigateTo } from "../../utils/navigation";
@@ -43,9 +42,6 @@ function formatRemaining(expiresAt: number, t: (key: string, ...args: (string | 
 }
 
 export function LiveRoomLobby({
-  isPaid,
-  billingEnabled,
-  onOpenPlans,
   onRoomCreated,
 }: LiveRoomLobbyProps) {
   const { t } = useLanguage();
@@ -65,8 +61,6 @@ export function LiveRoomLobby({
   const [mobileTab, setMobileTab] = useState<"create" | "join">("create");
   const [storedRooms, setStoredRooms] = useState<StoredRoomTokens[]>(() => listStoredRooms());
 
-  const gatingActive = billingEnabled && !isPaid;
-  const { free_room_best_of: freeBestOf, free_room_hours: freeRoomHours } = usePlanCatalog().limits;
   const resolvedA = teamAName.trim() || "Team A";
   const resolvedB = teamBName.trim() || "Team B";
   const bluePreviewName = blueSideTeam === "A" ? resolvedA : resolvedB;
@@ -158,11 +152,6 @@ export function LiveRoomLobby({
               {t("ดราฟต์พร้อมกันแบบเรียลไทม์ผ่านลิงก์เดียว ไม่ต้องล็อกอินเพื่อเข้าร่วม")}
             </p>
           </div>
-          {gatingActive && (
-            <Button size="sm" variant="secondary" onClick={onOpenPlans}>
-              <StableButtonLabel message="ดูแพ็กเกจ" />
-            </Button>
-          )}
         </header>
 
         <div className="lg:hidden">
@@ -187,11 +176,6 @@ export function LiveRoomLobby({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-brand text-base font-bold tracking-wide text-ink">{t("สร้างห้องใหม่")}</h2>
-              {gatingActive && (
-                <span className="clip-chamfer-sm bg-panel-2 px-2 py-0.5 font-mono text-[11px] text-dim">
-                  {t("ฟรี: สูงสุด Bo{0} · {1} ชม.", freeBestOf, freeRoomHours)}
-                </span>
-              )}
             </div>
 
             {/* Section 1: Teams & Side */}
@@ -259,8 +243,6 @@ export function LiveRoomLobby({
                   options={BEST_OF_OPTIONS.map((opt) => ({
                     value: opt,
                     label: <span className="font-mono tabular-nums">Bo{opt}</span>,
-                    disabled: gatingActive && opt > freeBestOf,
-                    icon: gatingActive && opt > freeBestOf ? <Lock className="size-3" aria-hidden="true" /> : undefined,
                   }))}
                   value={bestOf}
                   onChange={setBestOf}
@@ -338,16 +320,14 @@ export function LiveRoomLobby({
                   type="button"
                   role="switch"
                   aria-checked={aiMode === "private"}
-                  disabled={gatingActive}
                   onClick={() => setAiMode((prev) => (prev === "private" ? "off" : "private"))}
-                  className="inline-flex min-h-9 items-center gap-2 font-display text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-9 items-center gap-2 font-display text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <span className={`relative inline-flex h-5 w-9 shrink-0 items-center clip-chamfer-sm border border-transparent transition-colors ${aiMode === "private" ? "bg-gold" : "bg-line-strong"}`}>
                     <span className={`size-3.5 clip-chamfer-sm bg-bg transition-transform ${aiMode === "private" ? "translate-x-4.5" : "translate-x-0.5"}`} />
                   </span>
                   <span className="inline-flex items-center gap-1">
                     {t("AI ส่วนตัว")}
-                    {gatingActive && <Lock className="size-3 text-muted" aria-hidden="true" />}
                   </span>
                 </button>
               </div>

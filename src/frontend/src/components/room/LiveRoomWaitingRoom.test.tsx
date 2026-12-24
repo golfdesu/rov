@@ -21,15 +21,16 @@ it("renders rules as read-only for a coach", () => {
   expect(screen.queryByText("เริ่มดราฟต์ทันที")).toBeNull();
 });
 
-it("updates owner rules immediately and locks paid modes", () => {
+it("updates owner rules immediately with all series and Private AI unlocked", () => {
   const view = render(<LiveRoomWaitingRoom {...props} you={owner} />);
   fireEvent.click(screen.getByRole("radio", { name: "ปิดจับเวลา" }));
   expect(props.onUpdateConfig).toHaveBeenCalledWith({ timer_seconds: null });
   view.rerender(<LiveRoomWaitingRoom {...props} config={{ ...config, timer_seconds: null }} you={owner} />);
   fireEvent.click(screen.getByRole("radio", { name: "เปิดจับเวลา" }));
   expect(props.onUpdateConfig).toHaveBeenCalledWith({ timer_seconds: 40 });
-  expect((screen.getByRole("radio", { name: "Bo7" }) as HTMLButtonElement).disabled).toBe(true);
-  expect(screen.getByRole("link", { name: "ดูแพ็กเกจ" }).getAttribute("href")).toBe("/plans");
+  expect((screen.getByRole("radio", { name: "Bo7" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("radio", { name: "AI ส่วนตัว" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.queryByRole("link", { name: "ดูแพ็กเกจ" })).toBeNull();
 });
 
 it("allows an open team seat to be claimed", () => {
