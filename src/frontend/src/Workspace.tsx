@@ -112,6 +112,7 @@ export interface WorkspaceProps {
   onSaveDisplayName: (displayName: string) => Promise<void>;
   onSaveUsername: (username: string) => Promise<void>;
   onSaveAppearance: (patch: { theme?: AppTheme; name_frame_color?: string | null }) => Promise<void>;
+  onLogout?: () => void;
   nameFrameColor?: string | null;
 }
 
@@ -140,6 +141,7 @@ export function Workspace({
   onSaveDisplayName,
   onSaveUsername,
   onSaveAppearance,
+  onLogout,
   nameFrameColor,
 }: WorkspaceProps) {
   const { language, t } = useLanguage();
@@ -586,6 +588,7 @@ export function Workspace({
             onSaveAppearance={onSaveAppearance}
             onOpenHeroPools={onOpenHeroPools}
             onOpenPlans={billingEnabled ? () => selectTab("plans") : undefined}
+            onLogout={onLogout}
             billingEnabled={billingEnabled}
           />
         ) : tab === "plans" && authUser && billingEnabled ? (

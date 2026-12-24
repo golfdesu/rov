@@ -20,6 +20,7 @@ function renderProfile(
 ) {
   const onOpenPlans = vi.fn();
   const onSaveAppearance = vi.fn(async () => {});
+  const onLogout = vi.fn();
   render(
     <LanguageContext.Provider value={{ language: "th", setLanguage: () => {}, t: createTranslator("th") }}>
       <ProfileView
@@ -38,12 +39,13 @@ function renderProfile(
         onSaveAppearance={onSaveAppearance}
         onOpenHeroPools={vi.fn()}
         onOpenPlans={onOpenPlans}
+        onLogout={onLogout}
       />
     </LanguageContext.Provider>,
   );
   const themeButton = screen.getByRole<HTMLButtonElement>("button", { name: "ธีม" });
   const frameGroup = within(screen.getByRole("radiogroup", { name: "กรอบชื่อ" }));
-  return { themeButton, frameGroup, onOpenPlans, onSaveAppearance };
+  return { themeButton, frameGroup, onOpenPlans, onSaveAppearance, onLogout };
 }
 
 it("locks custom themes and name frame colors for free users and offers an upgrade", () => {
@@ -132,4 +134,10 @@ it.each([
 
   fireEvent.click(screen.getByRole("button", { name: "รีเซ็ต" }));
   await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: null }));
+});
+
+it("renders a logout button in the profile header and calls onLogout when clicked", () => {
+  const { onLogout } = renderProfile(false, false);
+  fireEvent.click(screen.getByRole("button", { name: "ออกจากระบบ" }));
+  expect(onLogout).toHaveBeenCalledTimes(1);
 });

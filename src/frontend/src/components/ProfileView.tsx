@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Copy, Lock, Pen, User } from "@keyline-icons/react/sharp";
+import { Check, ChevronDown, Copy, Lock, LogOut, Pen, User } from "@keyline-icons/react/sharp";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { usePopover } from "../hooks/usePopover";
@@ -21,6 +21,7 @@ interface ProfileViewProps {
   onSaveAppearance: (patch: { theme?: AppTheme; name_frame_color?: string | null }) => Promise<void>;
   onOpenHeroPools: () => void;
   onOpenPlans?: () => void;
+  onLogout?: () => void;
   /** Whether billing is on; defaults to the flag on `user`. */
   billingEnabled?: boolean;
 }
@@ -55,7 +56,7 @@ function usernameError(error: unknown): string {
   return "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง";
 }
 
-export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onSaveAppearance, onOpenHeroPools, onOpenPlans, billingEnabled = Boolean(user.stripe_sandbox_enabled) }: ProfileViewProps) {
+export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onSaveAppearance, onOpenHeroPools, onOpenPlans, onLogout, billingEnabled = Boolean(user.stripe_sandbox_enabled) }: ProfileViewProps) {
   const { language, t } = useLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -294,15 +295,27 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               <p className="truncate font-mono text-xs text-muted sm:text-sm">@{user.username}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={copyUsername}
-            aria-label={t("คัดลอกชื่อผู้ใช้ @{0}", user.username)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-panel-2 px-3 font-mono text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
-          >
-            {copiedUsername ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5 text-muted" aria-hidden="true" />}
-            <span>{copiedUsername ? t("คัดลอกแล้ว") : t("คัดลอก")}</span>
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={copyUsername}
+              aria-label={t("คัดลอกชื่อผู้ใช้ @{0}", user.username)}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-panel-2 px-3 font-mono text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              {copiedUsername ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5 text-muted" aria-hidden="true" />}
+              <span>{copiedUsername ? t("คัดลอกแล้ว") : t("คัดลอก")}</span>
+            </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-red/12 px-3 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold"
+              >
+                <LogOut className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("ออกจากระบบ")}</span>
+              </button>
+            )}
+          </div>
         </header>
 
         <ProfileUsageCard user={user} />

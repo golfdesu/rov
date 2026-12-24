@@ -750,6 +750,7 @@ export function App() {
         onSaveDisplayName={handleSaveDisplayName}
         onSaveUsername={handleSaveUsername}
         onSaveAppearance={handleSaveAppearance}
+        onLogout={() => void handleLogout()}
         nameFrameColor={activeNameFrameColor}
       />
       {migrationNoticeFor && migrationNoticeFor === authUser?.username && (
