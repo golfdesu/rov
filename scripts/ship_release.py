@@ -176,7 +176,7 @@ def ship_systemd_release(tag: str, short: str) -> None:
         f"&& sudo chown -R root:root {shlex.quote(rel_dir)} "
         f"&& sudo chmod 755 {shlex.quote(rel_dir)}/bin/rov-server {shlex.quote(rel_dir)}/bin/rov-cli "
         f"&& ! ldd {shlex.quote(rel_dir)}/bin/rov-server {shlex.quote(rel_dir)}/bin/rov-cli | grep -q 'not found' "
-        f"&& {shlex.quote(rel_dir)}/bin/rov-cli --help >/dev/null"
+        f"&& {shlex.quote(rel_dir)}/bin/rov-server --openapi >/dev/null"
     )
     pack = subprocess.Popen(
         ("docker", "run", "--rm", "--platform", "linux/amd64", "--entrypoint", "sh", tag, "-c", pack_script),
