@@ -32,6 +32,7 @@ Items marked (enforced) fail `verify` automatically.
    - Owner accounts `@chayanin5392` (admin) and `@golfdesu` (test): their orders and feedback are not customers.
    - Auth/state: SQLite via `server/rov-db` (`data/rov_app.db`, prod `/var/lib/rov/rov_app.db` on systemd or `/app/db/rov_app.db` in Docker); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
    - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`23` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
+   - **Locked 1 GiB RAM production spec**: `rov-draft-vm` runs native `systemd` (`rov-server`, `caddy`, `cloudflared`) on `Standard_B2ats_v2` (2 vCPU, 1 GiB RAM / ~836 MiB usable + 2 GiB swap, 64 GiB P6). Keep `rov-server` lean (observed ~140–180 MiB peak, budget `<= 300 MiB`): never add unbounded in-memory caches/maps, extra resident daemons, on-VM builds, or re-enable Docker on the VM.
 3. **Data provenance**: hero level stats, skills (`data/hero_skills_full.json`, 534) and items (`data/items.json`, 114) come from owner-captured in-game screenshots (`heroes/*/skill/`, `heroes/*/status/`, `item/*/`), not web scrapers; say so truthfully and never alter numbers without screenshot evidence.
 
 ### Everyday code

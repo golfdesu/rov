@@ -248,6 +248,7 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 1. **Database Preservation:** Never delete, truncate, or overwrite `/var/lib/rov/rov_app.db` or `/etc/rov/env`. Always run `sudo -u rov /opt/rov/current/bin/rov-cli backup /var/lib/rov/rov_app.db /var/lib/rov` before any schema change. Note: the legacy Docker volume `deploy_rov_db_data` is stale after the 2026-12-24 cutover; never revert to Docker without copying the latest `/var/lib/rov/rov_app.db` back first.
 2. **Release Cutover:** Use `python scripts/ship_release.py --build-on local --runtime systemd` so Caddy, Cloudflare Tunnel, `/var/lib/rov/`, and `/etc/rov/env` remain intact and rollback is a single symlink swap (`sudo ln -sfn <prev> /opt/rov/current && sudo systemctl restart rov-server`).
 3. **Dev -> Prod Cutover Checklist:** Commit/push verified changes cleanly, run `deploy_prod.py --live <live> --runtime systemd`, deploy with `ship_release.py --build-on local --runtime systemd`, and verify `/health`, anonymous `/admin/users` (`404`), served bundle, security headers, and `journalctl -u rov-server`.
+4. **Locked 1 GiB RAM Production Spec & Memory Budget:** `Standard_B2ats_v2` (2 vCPU, 1 GiB RAM / ~836 MiB usable + 2 GiB swap, 64 GiB P6, native `systemd`) is the standing production target going forward. Every new backend feature, in-memory cache, live-room/rate-limit structure, or ONNX model change must keep `rov-server` peak `<= 300 MiB` and total host RAM `<= 550 MiB` (`0 B` steady-state swap), with no extra resident daemons and no on-VM builds.
 
 ---
 
