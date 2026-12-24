@@ -4,12 +4,13 @@ Deploy and hotfix log for **MiniDraft (`https://minidraft.app/`)**. Entries are 
 
 VM facts, sparse-checkout rules, diagnostics and safety rules live in Section 6 of the [production deployment wiki page](../.wikiskill/wiki/production_deployment_and_ui.md#6-production-vm-operations-rov-draft-vm). Read it and the newest entry before touching the production VM (`20.2.210.230`). Strictly English only.
 
-**Latest period:** [2026-12-06 to 2026-12-19](releases/2026-12-06.md)
+**Latest period:** [2026-12-20 to 2027-01-02](releases/2026-12-20.md)
 
 ## Previous periods
 
 | Period |
 | --- |
+| [2026-12-06 to 2026-12-19](releases/2026-12-06.md) |
 | [2026-11-22 to 2026-12-05](releases/2026-11-22.md) |
 | [2026-11-08 to 2026-11-21](releases/2026-11-08.md) |
 
