@@ -47,7 +47,12 @@ DB_PACKAGE = "server/rov-db/"
 BACKUP_COMMAND = "cd ~/rov/deploy && " + shlex.join(
     ["sudo", "docker", "compose", "exec", "-T", "app", "rov-cli", "backup", "/app/db/rov_app.db", "/app/db"]
 )
+SYSTEMD_BACKUP_COMMAND = "sudo -u rov /opt/rov/current/bin/rov-cli backup /var/lib/rov/rov_app.db /var/lib/rov"
 BUNDLE = re.compile(r"/assets/(index-[A-Za-z0-9_-]+\.js)\b")
+
+
+def backup_command(runtime: str = "docker") -> str:
+    return SYSTEMD_BACKUP_COMMAND if runtime == "systemd" else BACKUP_COMMAND
 
 
 def run(*args: str) -> str:
@@ -133,6 +138,7 @@ def main() -> int:
         "--post-deploy", action="store_true", help="Also check public endpoints and read recent app logs"
     )
     parser.add_argument("--bundle", help="Expected Vite entry filename from the rebuilt artifact")
+    parser.add_argument("--runtime", choices=("docker", "systemd"), default="docker", help="VM serving runtime")
     args = parser.parse_args()
     if args.ssh and args.sparse_list:
         parser.error("choose either --ssh or --sparse-list")
@@ -151,7 +157,7 @@ def main() -> int:
         print("Production paths:\n" + "\n".join(f"  {path}" for path in production))
         db_changed = any(path in DB_PATHS or path.startswith(DB_PACKAGE) for path in paths)
         if db_changed:
-            print(f"Run this online SQLite backup before deployment:\n{BACKUP_COMMAND}")
+            print(f"Run this online SQLite backup before deployment:\n{backup_command(args.runtime)}")
 
         sparse_ok = True
         if args.ssh:
@@ -166,7 +172,12 @@ def main() -> int:
         if args.post_deploy and sparse_ok:
             verified = verify_public(args.bundle)
             print("Recent app logs (review for errors):")
-            print(ssh("cd ~/rov/deploy && sudo -n docker compose logs --since 10m --tail 100 app"))
+            log_cmd = (
+                "sudo -n journalctl -u rov-server --since '10 minutes ago' -n 100 --no-pager"
+                if args.runtime == "systemd"
+                else "cd ~/rov/deploy && sudo -n docker compose logs --since 10m --tail 100 app"
+            )
+            print(ssh(log_cmd))
         release_draft(live, head, db_changed, args.bundle, verified)
         return 0 if sparse_ok and (not args.post_deploy or verified) else 1
     except (OSError, subprocess.SubprocessError, ValueError) as error:

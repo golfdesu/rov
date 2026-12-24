@@ -148,8 +148,11 @@ ROV/
 │   ├── sota_rov_best_params.json    # Raw Optuna HPO best output from ERAWAN H100
 │   └── sota_rov_top5_trials.json    # Top 5 HPO candidates with Overfit Gap & safety metrics
 ├── deploy/
-│   ├── Caddyfile                    # Reverse proxy TLS + security headers -> app:8000
-│   └── compose.yaml                 # Production Compose stack (app + Caddy + persistent /app/db volume)
+│   ├── Caddyfile                    # Reverse proxy TLS + security headers -> app:8000 (Docker Compose)
+│   ├── compose.yaml                 # Production Compose stack (app + Caddy + persistent /app/db volume)
+│   └── systemd/
+│       ├── Caddyfile                # Loopback-only Caddy config for native systemd + cloudflared tunnel
+│       └── rov-server.service       # Native systemd unit for rov-server on 1 GiB B2ats_v2 VM
 ├── docs/
 │   ├── changelog/                   # 14-day work logs, named by the opening Sunday
 │   ├── ARCHITECTURE.md              # Complete file-by-file repository & architecture index (this file)

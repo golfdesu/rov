@@ -1,3 +1,5 @@
+import sys
+
 from scripts import ship_release
 
 
@@ -13,3 +15,9 @@ def test_default_target_is_a_commit_with_production_changes():
     commit = ship_release.target_commit(None)
     files = ship_release.git("diff-tree", "--no-commit-id", "--name-only", "-r", "--root", commit).splitlines()
     assert any(ship_release.is_production_path(path) for path in files)
+
+
+def test_systemd_runtime_refuses_vm_build(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["ship_release.py", "--build-on", "vm", "--runtime", "systemd", "--dry-run"])
+    assert ship_release.main() == 1
+    assert "--runtime systemd requires --build-on local" in capsys.readouterr().out

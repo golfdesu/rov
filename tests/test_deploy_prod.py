@@ -110,3 +110,18 @@ def test_ssh_uses_the_owner_vm_key(monkeypatch):
     assert args[:3] == ("ssh", "-i", str(deploy_prod.SSH_KEY))
     assert deploy_prod.SSH_KEY.name == "rov-draft-vm_key.pem"
     assert args[-2:] == (deploy_prod.VM, "true")
+
+
+def test_systemd_runtime_uses_native_backup_command(monkeypatch, capsys):
+    assert deploy_prod.backup_command("docker") == deploy_prod.BACKUP_COMMAND
+    assert deploy_prod.backup_command("systemd") == deploy_prod.SYSTEMD_BACKUP_COMMAND
+    monkeypatch.setattr(sys, "argv", ["deploy_prod.py", "--live", "live", "--runtime", "systemd"])
+
+    def fake_run(*args):
+        if args[:2] == ("git", "rev-parse"):
+            return args[-1].split("^")[0]
+        return "server/rov-db/src/schema.rs\0"
+
+    monkeypatch.setattr(deploy_prod, "run", fake_run)
+    assert deploy_prod.main() == 0
+    assert deploy_prod.SYSTEMD_BACKUP_COMMAND in capsys.readouterr().out
