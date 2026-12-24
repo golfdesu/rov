@@ -1,5 +1,5 @@
 import { browserStorage } from "../utils/storage";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createTranslator,
   getCachedEnglishMessages,
@@ -13,22 +13,24 @@ import {
 } from "./language";
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(readLanguage);
+  const [language, updateLanguage] = useState<Language>(readLanguage);
   const [enMessages, setEnMessages] = useState<Readonly<Record<string, string>> | null>(
-    () => (readLanguage() === "en" ? getCachedEnglishMessages() : null),
+    () => (language === "en" ? getCachedEnglishMessages() : null),
   );
 
   useEffect(() => {
     document.documentElement.lang = language;
-
-    if (languageSwitchEnabled) {
-      try {
-        browserStorage.setItem(languageStorageKey, language);
-      } catch {
-        // The selected language still applies until this page closes.
-      }
-    }
   }, [language]);
+
+  const setLanguage = useCallback((next: Language) => {
+    if (!languageSwitchEnabled) return;
+    updateLanguage(next);
+    try {
+      browserStorage.setItem(languageStorageKey, next);
+    } catch {
+      // The selected language still applies until this page closes.
+    }
+  }, []);
 
   useEffect(() => {
     if (!languageSwitchEnabled || language !== "en" || enMessages !== null) return;
@@ -45,7 +47,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const locale = useMemo(
     () => ({ language, setLanguage, t: createTranslator(language, enMessages) }),
-    [language, enMessages],
+    [language, enMessages, setLanguage],
   );
 
   return <LanguageContext.Provider value={locale}>{children}</LanguageContext.Provider>;

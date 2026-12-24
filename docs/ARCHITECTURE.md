@@ -336,6 +336,7 @@ ROV/
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── GuestMigrationNotice.tsx # Lazy toast after sign-in when a full account history left guest games in guest storage
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
+│   │       ├── BillingPlanControls.tsx # Payment method and prepaid pass duration selectors
 │   │       ├── BillingSandbox.tsx   # Profile checkout, claims for personal pass gifts, recent orders, and plans preview
 │   │       ├── BillingSandbox.test.tsx # Gift claim, blocked status and refresh flows on Profile and Plans
 │   │       ├── ProfileUsageCard.tsx # Profile "My usage": this week against quotas, all-time totals, last 8 weeks chart

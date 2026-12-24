@@ -18,6 +18,7 @@ import {
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
 import { type PlanLimits, usePlanCatalog } from "../utils/planCatalog";
 import { Alert } from "./Alert";
+import { BillingPlanControls } from "./BillingPlanControls";
 import { PassGiftCard } from "./PassGiftCard";
 import { PlanComparisonTable } from "./PlanComparisonTable";
 import { StableButtonLabel } from "./StableButtonLabel";
@@ -440,7 +441,7 @@ export function BillingSandbox({
               <span>
                 {paymentMethod === "card"
                   ? t("ชำระผ่านบัตร / Apple Pay / Google Pay · ไม่ต่ออายุอัตโนมัติ")
-                  : t("ชำระผ่าน PromptPay · ไม่ต่ออายุอัตโนมัติ")}
+                  : t("ชำระผ่าน PromptPay (สำหรับคนไทย) · ไม่ต่ออายุอัตโนมัติ")}
               </span>
               {!livemode && (
                 <>
@@ -506,70 +507,19 @@ export function BillingSandbox({
                   )}
                 </p>
               )}
-              <fieldset
-                className="relative mx-auto grid w-full max-w-md grid-cols-2 bg-bg/75 p-1"
-                disabled={busy}
-              >
-                <legend className="sr-only">{t("ช่องทางชำระเงิน")}</legend>
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/2)] bg-gold/15 transition-transform duration-200 motion-reduce:transition-none ${paymentMethod === "promptpay" ? "" : "translate-x-full"}`}
-                />
-                {(["promptpay", "card"] as const).map((method) => (
-                  <label key={method} className="relative min-w-0 cursor-pointer">
-                    <input
-                      className="peer sr-only"
-                      type="radio"
-                      name={`${sectionId}-payment-method`}
-                      checked={paymentMethod === method}
-                      onChange={() => {
-                        setPaymentMethodOverride(method);
-                        if (method === "card" && duration === 7) setDuration(30);
-                      }}
-                    />
-                    <span className="flex min-h-10 items-center justify-center px-2 text-center text-xs font-semibold text-muted hover:text-ink peer-checked:text-gold peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:opacity-50 sm:text-sm">
-                      {method === "promptpay" ? t("PromptPay · THB") : t("บัตร / Apple Pay · USD")}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              {availableDurations.length > 0 && (() => {
-                const durIdx = Math.max(0, availableDurations.indexOf(effectiveDuration));
-                const durCols = availableDurations.length === 2 ? "grid-cols-2" : availableDurations.length === 1 ? "grid-cols-1" : "grid-cols-3";
-                const durWidth = availableDurations.length === 2 ? "w-[calc((100%-0.5rem)/2)]" : availableDurations.length === 1 ? "w-[calc(100%-0.5rem)]" : "w-[calc((100%-0.5rem)/3)]";
-                return (
-              <fieldset
-                className={`relative mx-auto grid w-full max-w-sm ${durCols} bg-bg/75 p-1`}
-                disabled={busy}
-              >
-                <legend className="sr-only">{t("ระยะเวลาแพ็ก")}</legend>
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-1 left-1 ${durWidth} bg-gold/15 transition-transform duration-200 motion-reduce:transition-none`}
-                  style={{ transform: `translateX(${durIdx * 100}%)` }}
-                />
-                {availableDurations.map((days) => (
-                  <label key={days} className="relative min-w-0 cursor-pointer">
-                    <input
-                      className="peer sr-only"
-                      type="radio"
-                      name={`${sectionId}-duration`}
-                      checked={effectiveDuration === days}
-                      onChange={() => setDuration(days)}
-                    />
-                    <span className="flex min-h-10 items-center justify-center gap-1.5 px-2 text-sm font-semibold text-muted hover:text-ink peer-checked:text-gold peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:opacity-50">
-                      <span>{t("{0} วัน", days)}</span>
-                      {days === 90 && maxSavingsPct > 0 && (
-                        <span className="border border-transparent bg-good/15 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-good">
-                          -{maxSavingsPct}%
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-                );
-              })()}
+              <BillingPlanControls
+                sectionId={sectionId}
+                busy={busy}
+                paymentMethod={paymentMethod}
+                onPaymentMethodChange={(method) => {
+                  setPaymentMethodOverride(method);
+                  if (method === "card" && duration === 7) setDuration(30);
+                }}
+                availableDurations={availableDurations}
+                effectiveDuration={effectiveDuration}
+                setDuration={setDuration}
+                maxSavingsPct={maxSavingsPct}
+              />
               <div className={displayPackages.length > 2
                 ? "grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
                 : displayPackages.length === 2 ? "grid gap-3 sm:grid-cols-2 sm:gap-5" : "mx-auto grid max-w-md"}>

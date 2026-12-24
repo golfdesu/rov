@@ -129,7 +129,7 @@ it("defaults English plans to Card (USD), hides 7-day option, and submits paymen
   expect(screen.queryByText("7 days")).toBeNull();
 
   // Switch to PromptPay (THB): 7-day option appears, 59 shown.
-  fireEvent.click(screen.getByLabelText("PromptPay · THB"));
+  fireEvent.click(screen.getByLabelText("PromptPay (Thailand only)"));
   expect(screen.getByText("7 days")).toBeTruthy();
   expect(screen.getByText("59")).toBeTruthy();
 

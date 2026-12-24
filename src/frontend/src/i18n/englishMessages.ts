@@ -1211,7 +1211,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ข้อมูลตัวเอง": "Personal data",
   "ข้อมูลตัวเอง & ทีม": "Personal & team data",
   "พื้นที่แชร์ร่วมกันในทีม": "Shared team workspace",
-  "ชำระผ่าน PromptPay · ไม่ต่ออายุอัตโนมัติ": "Pay with PromptPay · No auto-renewal",
   "ไม่พบผู้ใช้นี้": "User not found",
   "หยิบเปิด Phase 1 (P1–P3)": "Phase 1 Openers (P1–P3)",
   "หยิบปิด Phase 2 (P4–P5)": "Phase 2 Closers (P4–P5)",
@@ -2164,8 +2163,9 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ชำระผ่านบัตร / Apple Pay / Google Pay · ไม่ต่ออายุอัตโนมัติ": "Pay by Card / Apple Pay / Google Pay · No auto-renewal",
   "ประหยัด ${0}": "Save ${0}",
   "เฉลี่ย ~${0}/คน/30 วัน": "~${0}/person/30d",
-  "PromptPay · THB": "PromptPay · THB",
   "บัตร / Apple Pay · USD": "Card / Apple Pay · USD",
   "{0} · สมัคร {1} · ซื้อ {2} ({3})": "{0} · {1} signups · {2} paid ({3})",
   "รายรับที่ชำระในช่วงนี้ {0} · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม": "Revenue in window {0} · {1} plans views · {2} completed games",
+  "PromptPay (สำหรับคนไทย)": "PromptPay (Thailand only)",
+  "ชำระผ่าน PromptPay (สำหรับคนไทย) · ไม่ต่ออายุอัตโนมัติ": "Pay with PromptPay (Thailand only) · No auto-renewal",
 };

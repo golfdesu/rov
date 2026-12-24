@@ -1776,6 +1776,8 @@ def _audit_seo_pages(browser, base_url: str) -> None:
             with browser.new_context(
                 viewport={"width": w, "height": h}, java_script_enabled=scripts, service_workers="block"
             ) as context:
+                if scripts:
+                    context.add_init_script("localStorage.setItem('minidraft_language', 'th')")
                 context.route(
                     "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
                 )
@@ -2116,6 +2118,7 @@ def main() -> None:
                 _audit_seo_pages(browser, base_url)
                 _audit_tier_list(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
+                context.add_init_script("localStorage.setItem('minidraft_language', 'th')")
                 page = context.new_page()
 
                 errors: list[str] = []

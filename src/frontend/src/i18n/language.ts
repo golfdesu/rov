@@ -1,3 +1,4 @@
+import { BANGKOK_TIME_ZONE } from "../utils/bangkokTime";
 import { browserStorage } from "../utils/storage";
 import { createContext, useContext } from "react";
 
@@ -39,11 +40,26 @@ export const languageStorageKey = "minidraft_language";
 export const languageSwitchEnabled = true;
 
 export function readLanguage(): Language {
+  if (!languageSwitchEnabled) return "th";
   try {
-    return languageSwitchEnabled && browserStorage.getItem(languageStorageKey) === "en" ? "en" : "th";
+    const saved = browserStorage.getItem(languageStorageKey);
+    if (saved === "th" || saved === "en") return saved;
   } catch {
-    return "th";
+    // Storage can be blocked even when browser preferences are available.
   }
+
+  if (typeof navigator !== "undefined") {
+    const tags = navigator.languages?.length ? navigator.languages : [navigator.language];
+    if (tags.some((tag) => /^th(?:-|$)/i.test(tag))) return "th";
+  }
+  try {
+    if (typeof Intl !== "undefined" && Intl.DateTimeFormat().resolvedOptions().timeZone === BANGKOK_TIME_ZONE) {
+      return "th";
+    }
+  } catch {
+    // Time zone detection can be unavailable.
+  }
+  return "en";
 }
 
 const formatMessage: Translate = (message, ...values) =>
