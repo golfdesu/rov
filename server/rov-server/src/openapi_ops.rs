@@ -73,7 +73,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 88] = [
+pub static OPS: [Op; 93] = [
     Op {
         method: "get",
         path: "/health",
@@ -318,6 +318,16 @@ pub static OPS: [Op; 88] = [
         body: Some(&INBOX_READ_REQUEST),
         resp: Resp::Empty,
         status: 204,
+        doc: None,
+    },
+    Op {
+        method: "get",
+        path: "/announcements",
+        func: "get_announcements",
+        params: &[EXPECTED, SESSION],
+        body: None,
+        resp: Resp::Model(&ANNOUNCEMENTS_RESPONSE),
+        status: 200,
         doc: None,
     },
     Op {
@@ -984,9 +994,110 @@ pub static OPS: [Op; 88] = [
     },
     Op {
         method: "get",
+        path: "/admin/announcements",
+        func: "list_admin_announcements",
+        params: &[
+            Param {
+                loc: Loc::Query,
+                name: "limit",
+                ty: &Ty::Int(IntC { strict: false, gt: None, ge: Some(1), lt: None, le: Some(100) }),
+                required: false,
+                default: Some(d_30),
+                doc: None,
+            },
+            EXPECTED,
+            SESSION,
+        ],
+        body: None,
+        resp: Resp::List(&ANNOUNCEMENT_SCHEMA),
+        status: 200,
+        doc: None,
+    },
+    Op {
+        method: "post",
+        path: "/admin/announcements",
+        func: "create_admin_announcement",
+        params: &[EXPECTED, SESSION],
+        body: Some(&ANNOUNCEMENT_WRITE),
+        resp: Resp::Model(&ANNOUNCEMENT_SCHEMA),
+        status: 201,
+        doc: None,
+    },
+    Op {
+        method: "put",
+        path: "/admin/announcements/{announcement_id}",
+        func: "update_admin_announcement",
+        params: &[
+            Param {
+                loc: Loc::Path,
+                name: "announcement_id",
+                ty: &Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(SQLITE_MAX_INT) }),
+                required: true,
+                default: None,
+                doc: None,
+            },
+            EXPECTED,
+            SESSION,
+        ],
+        body: Some(&ANNOUNCEMENT_WRITE),
+        resp: Resp::Model(&ANNOUNCEMENT_SCHEMA),
+        status: 200,
+        doc: None,
+    },
+    Op {
+        method: "delete",
+        path: "/admin/announcements/{announcement_id}",
+        func: "delete_admin_announcement",
+        params: &[
+            Param {
+                loc: Loc::Path,
+                name: "announcement_id",
+                ty: &Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(SQLITE_MAX_INT) }),
+                required: true,
+                default: None,
+                doc: None,
+            },
+            EXPECTED,
+            SESSION,
+        ],
+        body: None,
+        resp: Resp::Any,
+        status: 200,
+        doc: None,
+    },
+    Op {
+        method: "get",
         path: "/admin/users",
         func: "get_admin_users",
-        params: &[SESSION],
+        params: &[
+            Param {
+                loc: Loc::Query,
+                name: "from",
+                ty: &Ty::Opt(&Ty::Str(crate::model::StrC {
+                    min: Some(10),
+                    max: Some(10),
+                    pattern: Some(r"^\d{4}-\d{2}-\d{2}$"),
+                    strip: true,
+                })),
+                required: false,
+                default: None,
+                doc: Some("Optional inclusive Bangkok start date (YYYY-MM-DD)."),
+            },
+            Param {
+                loc: Loc::Query,
+                name: "to",
+                ty: &Ty::Opt(&Ty::Str(crate::model::StrC {
+                    min: Some(10),
+                    max: Some(10),
+                    pattern: Some(r"^\d{4}-\d{2}-\d{2}$"),
+                    strip: true,
+                })),
+                required: false,
+                default: None,
+                doc: Some("Optional inclusive Bangkok end date (YYYY-MM-DD)."),
+            },
+            SESSION,
+        ],
         body: None,
         resp: Resp::Model(&ADMIN_USERS_RESP),
         status: 200,

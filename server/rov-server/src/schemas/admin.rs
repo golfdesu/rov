@@ -171,7 +171,7 @@ pub static TELEMETRY_EVENT_REQ: Model = Model {
     after: None,
 };
 
-static INBOX_ID: Ty = Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(i64::MAX) });
+static INBOX_ID: Ty = Ty::Int(IntC { strict: true, gt: Some(0), ge: None, lt: None, le: Some(i64::MAX) });
 static TARGET_USERNAME: Ty =
     Ty::Str(StrC { min: None, max: Some(33), pattern: Some(r"^@?[a-zA-Z0-9_.-]{3,32}$"), strip: false });
 fn update() -> Value {
@@ -183,8 +183,8 @@ fn single_recipient(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> 
     if by_id && by_name {
         return Err("Specify a single recipient".into());
     }
-    if !(by_id || by_name) && (m["category"] == "direct" || !m["reply_to_feedback_id"].is_null()) {
-        return Err("A direct message or reply requires a recipient".into());
+    if !(by_id || by_name) {
+        return Err("A personal inbox message requires a recipient".into());
     }
     Ok(())
 }
@@ -215,6 +215,64 @@ pub static ADMIN_INBOX_MESSAGE: Model = Model {
         field("body", Ty::Str(str_c(None, None))),
         field("created_at", Ty::Str(str_c(None, None))),
     ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+fn d_all() -> Value {
+    json!("all")
+}
+
+fn d_true() -> Value {
+    json!(true)
+}
+
+static CTA_LABEL: Ty = Ty::Str(StrC { min: None, max: Some(60), pattern: None, strip: true });
+static CTA_URL: Ty = Ty::Str(StrC { min: None, max: Some(300), pattern: None, strip: true });
+const MAX_SCHEDULE_EPOCH_S: i64 = rov_db::MAX_EPOCH_MS / 1000;
+static SCHEDULE_EPOCH: Ty =
+    Ty::Int(IntC { strict: true, gt: Some(0), ge: None, lt: None, le: Some(MAX_SCHEDULE_EPOCH_S) });
+
+pub static ANNOUNCEMENT_WRITE: Model = Model {
+    name: "AnnouncementWrite",
+    fields: &[
+        opt("tone", Ty::StrLit(&rov_db::ANNOUNCEMENT_TONES), update),
+        opt("audience", Ty::StrLit(&rov_db::ANNOUNCEMENT_AUDIENCES), d_all),
+        field("title", Ty::Str(StrC { min: Some(1), max: Some(160), pattern: None, strip: true })),
+        field("body", Ty::Str(StrC { min: Some(1), max: Some(2000), pattern: None, strip: true })),
+        opt("cta_label", Ty::Opt(&CTA_LABEL), null),
+        opt("cta_url", Ty::Opt(&CTA_URL), null),
+        opt("is_active", Ty::Bool, d_true),
+        opt("starts_at", Ty::Opt(&SCHEDULE_EPOCH), null),
+        opt("ends_at", Ty::Opt(&SCHEDULE_EPOCH), null),
+    ],
+    extra: Extra::Forbid,
+    after: None,
+};
+
+pub static ANNOUNCEMENT_SCHEMA: Model = Model {
+    name: "AnnouncementSchema",
+    fields: &[
+        field("id", Ty::Int(int_c(false, None, None))),
+        field("tone", Ty::StrLit(&rov_db::ANNOUNCEMENT_TONES)),
+        field("audience", Ty::StrLit(&rov_db::ANNOUNCEMENT_AUDIENCES)),
+        field("title", Ty::Str(str_c(None, None))),
+        field("body", Ty::Str(str_c(None, None))),
+        opt("cta_label", Ty::Opt(&STR), null),
+        opt("cta_url", Ty::Opt(&STR), null),
+        field("is_active", Ty::Bool),
+        opt("starts_at", Ty::Opt(&INT), null),
+        opt("ends_at", Ty::Opt(&INT), null),
+        field("created_at", Ty::Str(str_c(None, None))),
+        field("updated_at", Ty::Str(str_c(None, None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static ANNOUNCEMENTS_RESPONSE: Model = Model {
+    name: "AnnouncementsResponse",
+    fields: &[field("announcements", Ty::List { item: &Ty::Model(&ANNOUNCEMENT_SCHEMA), min: None, max: None })],
     extra: Extra::Ignore,
     after: None,
 };

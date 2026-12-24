@@ -827,6 +827,68 @@
     }
    }
   },
+  "/announcements": {
+   "get": {
+    "operationId": "get_announcements_announcements_get",
+    "summary": "Get Announcements",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnnouncementsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/heroes/{hero}/counters": {
    "get": {
     "operationId": "hero_counters_heroes__hero__counters_get",
@@ -4087,12 +4149,354 @@
     }
    }
   },
+  "/admin/announcements": {
+   "get": {
+    "operationId": "list_admin_announcements_admin_announcements_get",
+    "summary": "List Admin Announcements",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer",
+       "title": "Limit",
+       "default": 30
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AnnouncementSchema"
+         },
+         "title": "Response List Admin Announcements Admin Announcements Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "create_admin_announcement_admin_announcements_post",
+    "summary": "Create Admin Announcement",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnnouncementWrite"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnnouncementSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
+  "/admin/announcements/{announcement_id}": {
+   "put": {
+    "operationId": "update_admin_announcement_admin_announcements__announcement_id__put",
+    "summary": "Update Admin Announcement",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "announcement_id",
+      "required": true,
+      "schema": {
+       "exclusiveMinimum": 0,
+       "maximum": 9223372036854775807,
+       "type": "integer",
+       "title": "Announcement Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnnouncementWrite"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnnouncementSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_admin_announcement_admin_announcements__announcement_id__delete",
+    "summary": "Delete Admin Announcement",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "announcement_id",
+      "required": true,
+      "schema": {
+       "exclusiveMinimum": 0,
+       "maximum": 9223372036854775807,
+       "type": "integer",
+       "title": "Announcement Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/admin/users": {
    "get": {
     "operationId": "get_admin_users_admin_users_get",
     "summary": "Get Admin Users",
     "description": "Owner-only detailed user activity leaderboard and unlinked guest device summary.",
     "parameters": [
+     {
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "description": "Optional inclusive Bangkok start date (YYYY-MM-DD).",
+      "schema": {
+       "anyOf": [
+        {
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From",
+       "description": "Optional inclusive Bangkok start date (YYYY-MM-DD)."
+      }
+     },
+     {
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "description": "Optional inclusive Bangkok end date (YYYY-MM-DD).",
+      "schema": {
+       "anyOf": [
+        {
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To",
+       "description": "Optional inclusive Bangkok end date (YYYY-MM-DD)."
+      }
+     },
      {
       "in": "cookie",
       "name": "rov_session",
@@ -5902,6 +6306,226 @@
      "top_guest_clients"
     ]
    },
+   "AnnouncementSchema": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "tone": {
+      "enum": [
+       "update",
+       "promo",
+       "warn",
+       "critical"
+      ],
+      "type": "string",
+      "title": "Tone"
+     },
+     "audience": {
+      "enum": [
+       "all",
+       "guest",
+       "free",
+       "paid"
+      ],
+      "type": "string",
+      "title": "Audience"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "cta_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cta Label"
+     },
+     "cta_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cta Url"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "ends_at": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ends At"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "title": "Updated At"
+     }
+    },
+    "title": "AnnouncementSchema",
+    "type": "object",
+    "required": [
+     "id",
+     "tone",
+     "audience",
+     "title",
+     "body",
+     "is_active",
+     "created_at",
+     "updated_at"
+    ]
+   },
+   "AnnouncementWrite": {
+    "properties": {
+     "tone": {
+      "enum": [
+       "update",
+       "promo",
+       "warn",
+       "critical"
+      ],
+      "type": "string",
+      "title": "Tone",
+      "default": "update"
+     },
+     "audience": {
+      "enum": [
+       "all",
+       "guest",
+       "free",
+       "paid"
+      ],
+      "type": "string",
+      "title": "Audience",
+      "default": "all"
+     },
+     "title": {
+      "minLength": 1,
+      "maxLength": 160,
+      "type": "string",
+      "title": "Title"
+     },
+     "body": {
+      "minLength": 1,
+      "maxLength": 2000,
+      "type": "string",
+      "title": "Body"
+     },
+     "cta_label": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cta Label"
+     },
+     "cta_url": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cta Url"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active",
+      "default": true
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 32503680000,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "ends_at": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 32503680000,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ends At"
+     }
+    },
+    "title": "AnnouncementWrite",
+    "type": "object",
+    "required": [
+     "title",
+     "body"
+    ],
+    "additionalProperties": false
+   },
+   "AnnouncementsResponse": {
+    "properties": {
+     "announcements": {
+      "items": {
+       "$ref": "#/components/schemas/AnnouncementSchema"
+      },
+      "type": "array",
+      "title": "Announcements"
+     }
+    },
+    "title": "AnnouncementsResponse",
+    "type": "object",
+    "required": [
+     "announcements"
+    ]
+   },
    "ArchivedDraftGameSchema": {
     "properties": {
      "id": {
@@ -6706,6 +7330,24 @@
       "type": "integer",
       "title": "Amount"
      },
+     "currency": {
+      "enum": [
+       "thb",
+       "usd"
+      ],
+      "type": "string",
+      "title": "Currency",
+      "default": "thb"
+     },
+     "payment_method": {
+      "enum": [
+       "promptpay",
+       "card"
+      ],
+      "type": "string",
+      "title": "Payment Method",
+      "default": "promptpay"
+     },
      "id": {
       "type": "string",
       "title": "Id"
@@ -6765,6 +7407,24 @@
      "amount": {
       "type": "integer",
       "title": "Amount"
+     },
+     "currency": {
+      "enum": [
+       "thb",
+       "usd"
+      ],
+      "type": "string",
+      "title": "Currency",
+      "default": "thb"
+     },
+     "payment_method": {
+      "enum": [
+       "promptpay",
+       "card"
+      ],
+      "type": "string",
+      "title": "Payment Method",
+      "default": "promptpay"
      }
     },
     "title": "BillingPackage",
@@ -6928,6 +7588,15 @@
       "maxLength": 32,
       "type": "string",
       "title": "Expected Username"
+     },
+     "payment_method": {
+      "enum": [
+       "promptpay",
+       "card"
+      ],
+      "type": "string",
+      "title": "Payment Method",
+      "default": "promptpay"
      }
     },
     "title": "CheckoutRequest",

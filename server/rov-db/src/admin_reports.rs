@@ -119,12 +119,13 @@ impl UserDatabase {
             let mut orders_created: HashMap<String, i64> = HashMap::new();
             let mut orders_paid: HashMap<String, i64> = HashMap::new();
             let mut revenue_satang: IndexMap<String, i64> = IndexMap::new();
+            let mut revenue_usd_cents: IndexMap<String, i64> = IndexMap::new();
             let (mut checkout_users, mut paid_users) = (HashSet::new(), HashSet::new());
             for r in all_obj(
                 conn,
                 &format!(
                     "
-                SELECT user_id, status, amount,
+                SELECT user_id, status, amount, currency,
                        {} AS created_d,
                        CASE WHEN paid_at IS NOT NULL THEN {} END AS paid_d,
                        created_at, paid_at
@@ -147,7 +148,11 @@ impl UserDatabase {
                 if py_str(&r["status"]) == "paid" && truthy(&r["paid_at"]) && get_i64(&r, "paid_at") >= start_ts {
                     let d = py_str(&r["paid_d"]);
                     *orders_paid.entry(d.clone()).or_default() += 1;
-                    *revenue_satang.entry(d).or_default() += get_i64(&r, "amount");
+                    if py_str(&r["currency"]) == "usd" {
+                        *revenue_usd_cents.entry(d).or_default() += get_i64(&r, "amount");
+                    } else {
+                        *revenue_satang.entry(d).or_default() += get_i64(&r, "amount");
+                    }
                     if checkout_in_window {
                         paid_users.insert(uid);
                     }
@@ -168,6 +173,7 @@ impl UserDatabase {
                         "orders_created": orders_created.get(d).copied().unwrap_or(0),
                         "orders_paid": orders_paid.get(d).copied().unwrap_or(0),
                         "revenue_thb": py_round(revenue_satang.get(d).copied().unwrap_or(0) as f64 / 100.0, 2),
+                        "revenue_usd": py_round(revenue_usd_cents.get(d).copied().unwrap_or(0) as f64 / 100.0, 2),
                     })
                     .as_object()
                     .cloned()
@@ -196,6 +202,11 @@ impl UserDatabase {
                     json!(0)
                 } else {
                     json!(py_round(revenue_satang.values().copied().sum::<i64>() as f64 / 100.0, 2))
+                },
+                "revenue_usd": if revenue_usd_cents.is_empty() {
+                    json!(0)
+                } else {
+                    json!(py_round(revenue_usd_cents.values().copied().sum::<i64>() as f64 / 100.0, 2))
                 },
                 "plans_views": sum_t("plans_views"), "games_completed": sum_t("games_completed"),
             });

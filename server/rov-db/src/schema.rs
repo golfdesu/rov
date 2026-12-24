@@ -146,6 +146,27 @@ const CREATE_SCRIPT: &str = r#"
 
                     CREATE INDEX IF NOT EXISTS idx_inbox_reads_message ON inbox_reads(message_id);
 
+                    CREATE TABLE IF NOT EXISTS site_announcements (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        tone TEXT NOT NULL DEFAULT 'update'
+                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),
+                        audience TEXT NOT NULL DEFAULT 'all'
+                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),
+                        title TEXT NOT NULL,
+                        body TEXT NOT NULL,
+                        cta_label TEXT,
+                        cta_url TEXT,
+                        is_active INTEGER NOT NULL DEFAULT 1,
+                        starts_at INTEGER,
+                        ends_at INTEGER,
+                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_site_announcements_active
+                        ON site_announcements(is_active, id DESC);
+
                     CREATE TABLE IF NOT EXISTS daily_visits (
                         client_id TEXT NOT NULL,
                         visit_date TEXT NOT NULL,
@@ -327,12 +348,15 @@ pub(crate) const BILLING_TABLES: [(&str, &str); 2] = [
         tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),
         days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),
         amount INTEGER NOT NULL CHECK(amount > 0),
+        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),
+        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),
         return_origin TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),
         stripe_session_id TEXT UNIQUE,
         stripe_payment_id TEXT UNIQUE,
-        paid_at INTEGER
+        paid_at INTEGER,
+        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))
     "#,
     ),
 ];
@@ -500,10 +524,14 @@ fn rebuild_tier_table(conn: &Connection, table: &str, definition: &str) -> DbRes
         .query_map([table], |r| r.get(0))?
         .collect::<Result<_, _>>()?;
     conn.execute(&format!("CREATE TABLE {table}_new {definition}"), [])?;
+    let old_cols = columns(conn, table)?;
     let cols: Vec<String> = conn
         .prepare(&format!("PRAGMA table_info({table}_new)"))?
-        .query_map([], |r| r.get("name"))?
-        .collect::<Result<_, _>>()?;
+        .query_map([], |r| r.get::<_, String>("name"))?
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .filter(|col| old_cols.contains(col))
+        .collect();
     let values = cols
         .iter()
         .map(|col| if col == "tier" { "CASE WHEN tier = ? THEN 'business' ELSE tier END" } else { col.as_str() })
@@ -568,7 +596,8 @@ fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
             Some(sql)
                 if !sql.contains("'duo'")
                     || sql.contains(LEGACY_BUSINESS_TIER)
-                    || (table == "billing_orders" && !sql.contains("7, 30, 90")) =>
+                    || (table == "billing_orders"
+                        && (!sql.contains("7, 30, 90") || !sql.contains("'usd'") || !sql.contains("'card'"))) =>
             {
                 let mut extra = String::new();
                 if table == "billing_passes" {

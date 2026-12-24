@@ -19,6 +19,7 @@ import {
   X,
   type IconProps,
 } from "@keyline-icons/react/sharp";
+import { Megaphone, MessageSquare } from "lucide-react";
 import { type ComponentProps, type ComponentType, useCallback, useEffect, useId, useRef, useState } from "react";
 import { DRAWER_TAB_CLASS, type Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
@@ -59,9 +60,12 @@ interface MobileNavDrawerProps<T extends string> {
   billingEnabled?: boolean;
   nameFrameColor?: string | null;
   unreadInbox: number;
+  unreadAnnouncements: number;
   onSelectTab: (tab: T) => void;
   onOpenGuide: () => void;
+  onOpenAnnouncements: () => void;
   onOpenInbox: () => void;
+  onOpenFeedback: () => void;
   onOpenDonate: () => void;
   onOpenAdminDashboard?: () => void;
   onOpenHeroPools?: () => void;
@@ -81,9 +85,12 @@ export function MobileNavDrawer<T extends string>({
   billingEnabled = false,
   nameFrameColor,
   unreadInbox,
+  unreadAnnouncements,
   onSelectTab,
   onOpenGuide,
+  onOpenAnnouncements,
   onOpenInbox,
+  onOpenFeedback,
   onOpenDonate,
   onOpenAdminDashboard,
   onOpenHeroPools,
@@ -307,21 +314,46 @@ export function MobileNavDrawer<T extends string>({
           </div>
 
           <div className="flex min-w-0 flex-col border-t border-line pt-2.5">
-            <MenuRow
+            <SharedMenuRow
               className="clip-chamfer-sm"
-              icon={Mail}
-              aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
-              onClick={() => requestClose(onOpenInbox)}
+              icon={Megaphone}
+              aria-label={unreadAnnouncements > 0 ? t("ประกาศ · ใหม่ {0}", unreadAnnouncements) : undefined}
+              onClick={() => requestClose(onOpenAnnouncements)}
               trailing={
-                unreadInbox > 0 && (
-                  <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono tabular-nums text-[11px] leading-5 font-bold text-bg">
-                    {unreadInbox}
+                unreadAnnouncements > 0 && (
+                  <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-gold px-1 text-center font-mono tabular-nums text-[11px] leading-5 font-bold text-bg">
+                    {unreadAnnouncements}
                   </span>
                 )
               }
             >
-              <StableButtonLabel message="กล่องข้อความ" className="inline-grid text-left" />
-            </MenuRow>
+              <StableButtonLabel message="ประกาศ" className="inline-grid text-left" />
+            </SharedMenuRow>
+            {authUser ? (
+              <MenuRow
+                className="clip-chamfer-sm"
+                icon={Mail}
+                aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
+                onClick={() => requestClose(onOpenInbox)}
+                trailing={
+                  unreadInbox > 0 && (
+                    <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono tabular-nums text-[11px] leading-5 font-bold text-bg">
+                      {unreadInbox}
+                    </span>
+                  )
+                }
+              >
+                <StableButtonLabel message="กล่องข้อความ" className="inline-grid text-left" />
+              </MenuRow>
+            ) : (
+              <SharedMenuRow
+                className="clip-chamfer-sm"
+                icon={MessageSquare}
+                onClick={() => requestClose(onOpenFeedback)}
+              >
+                <StableButtonLabel message="ส่งความคิดเห็น" className="inline-grid text-left" />
+              </SharedMenuRow>
+            )}
             <MenuRow className="clip-chamfer-sm" icon={CirclePlay} onClick={() => requestClose(onOpenGuide)}>
               <StableButtonLabel message="คู่มือการใช้งาน" className="inline-grid text-left" />
             </MenuRow>

@@ -1,4 +1,5 @@
 import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User } from "@keyline-icons/react/sharp";
+import { Megaphone } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { DOCK_TAB_CLASS, tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";
@@ -30,6 +31,7 @@ export interface AppDockProps {
   profileButtonClass: string;
   nameFrameColor?: string | null;
   unreadInbox: number;
+  unreadAnnouncements: number;
   showFreePromoBadge: boolean;
   showFreePromoExpiryWarning: boolean;
   freePromoShortDate: string;
@@ -38,6 +40,7 @@ export interface AppDockProps {
   onOpenAuthModal: () => void;
   onOpenGuide: () => void;
   onOpenInbox: () => void;
+  onOpenAnnouncements: () => void;
   onOpenMobileDrawer: () => void;
   onPreloadTab?: (tab: Tab) => void;
 }
@@ -52,6 +55,7 @@ export function AppDock({
   profileButtonClass,
   nameFrameColor,
   unreadInbox,
+  unreadAnnouncements,
   showFreePromoBadge,
   showFreePromoExpiryWarning,
   freePromoShortDate,
@@ -60,6 +64,7 @@ export function AppDock({
   onOpenAuthModal,
   onOpenGuide,
   onOpenInbox,
+  onOpenAnnouncements,
   onOpenMobileDrawer,
   onPreloadTab,
 }: AppDockProps) {
@@ -260,36 +265,56 @@ export function AppDock({
 
                 <button
                   type="button"
-                  onClick={onOpenInbox}
-                  aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
-                  title={t("กล่องข้อความ")}
+                  onClick={onOpenAnnouncements}
+                  aria-label={unreadAnnouncements > 0 ? t("ประกาศ · ใหม่ {0}", unreadAnnouncements) : t("ประกาศ")}
+                  title={t("ประกาศ")}
                   className="relative hidden size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold min-[1680px]:inline-flex"
                 >
-                  <Mail className="size-4 shrink-0" aria-hidden="true" />
-                  {unreadInbox > 0 && (
+                  <Megaphone className="size-4 shrink-0" aria-hidden="true" />
+                  {unreadAnnouncements > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg"
+                      className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-gold px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg"
                     >
-                      {unreadInbox}
+                      {unreadAnnouncements}
                     </span>
                   )}
                 </button>
 
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={onOpenInbox}
+                    aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
+                    title={t("กล่องข้อความ")}
+                    className="relative hidden size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold min-[1680px]:inline-flex"
+                  >
+                    <Mail className="size-4 shrink-0" aria-hidden="true" />
+                    {unreadInbox > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg"
+                      >
+                        {unreadInbox}
+                      </span>
+                    )}
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={onOpenMobileDrawer}
-                  aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
+                  aria-label={(isAuthenticated ? unreadInbox : 0) + unreadAnnouncements > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
                   title={t("เมนูเพิ่มเติม")}
                   className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <Menu className="size-4 shrink-0" aria-hidden="true" />
-                  {unreadInbox > 0 && (
+                  {(isAuthenticated ? unreadInbox : 0) + unreadAnnouncements > 0 && (
                     <span
                       aria-hidden="true"
                       className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg min-[1680px]:hidden"
                     >
-                      {unreadInbox}
+                      {(isAuthenticated ? unreadInbox : 0) + unreadAnnouncements}
                     </span>
                   )}
                 </button>

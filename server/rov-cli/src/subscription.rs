@@ -247,23 +247,33 @@ fn pass_text(state: &Value) -> String {
     format!("{} until {}{ended}{paid}", tier_name(tier), when(int(&state["expires_at"])))
 }
 
-/// Python's `f"{amount / 100:g}"` for THB amounts.
-fn thb(satang: i64) -> String {
-    let v = satang as f64 / 100.0;
-    if v.fract() == 0.0 { format!("{v:.0}") } else { format!("{v}") }
+/// Format minor units according to order currency (`thb` or `usd`).
+fn money(minor: i64, currency: &str) -> String {
+    let v = minor as f64 / 100.0;
+    if currency.eq_ignore_ascii_case("usd") {
+        format!("{v:.2} USD")
+    } else if v.fract() == 0.0 {
+        format!("{v:.0} THB")
+    } else {
+        format!("{v} THB")
+    }
 }
 
 fn order_text(o: &Obj) -> String {
     let s = |k: &str| o.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let i = |k: &str| o.get(k).and_then(int);
+    let currency = {
+        let c = s("currency");
+        if c.is_empty() { "thb".to_string() } else { c }
+    };
     format!(
-        "{}  {}  @{}  {} {}d  {} THB  {}  paid {}  {}",
+        "{}  {}  @{}  {} {}d  {}  {}  paid {}  {}",
         s("id"),
         when(i("created_at")),
         s("username"),
         tier_name(&s("tier")),
         i("days").unwrap_or(0),
-        thb(i("amount").unwrap_or(0)),
+        money(i("amount").unwrap_or(0), &currency),
         s("status"),
         when(i("paid_at")),
         o.get("stripe_payment_id").and_then(Value::as_str).filter(|p| !p.is_empty()).unwrap_or("-"),

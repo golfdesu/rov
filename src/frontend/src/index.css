@@ -520,13 +520,13 @@
 }
 
 :root[data-theme="rose"] {
-  --color-bg: #0a0609;
-  --color-panel: #140c12;
-  --color-panel-2: #20131d;
-  --color-line: #331f2e;
-  --color-line-strong: #4a2d43;
-  --color-muted: #bda3b6;
-  --color-dim: #9c8195;
+  --color-bg: #0b070a;
+  --color-panel: #160e14;
+  --color-panel-2: #22151f;
+  --color-line: #362131;
+  --color-line-strong: #4e3047;
+  --color-muted: #b8a2b2;
+  --color-dim: #9c8596;
 }
 
 :root[data-theme="ember"] {

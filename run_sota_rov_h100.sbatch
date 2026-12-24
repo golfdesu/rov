@@ -33,29 +33,50 @@ echo "Unified Log File    : logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out"
 echo "=============================================================================="
 
 # 1. Environment & CUDA Setup
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
 if command -v module &> /dev/null; then
     module purge
     module load cuda/12.4 2>/dev/null || module load cuda 2>/dev/null || true
 fi
 
-# Activate Virtual Environment
-if [ -f ".venv/bin/activate" ]; then
-    source .venv/bin/activate
-elif [ -f "$HOME/project/HPO/.venv/bin/activate" ]; then
-    source "$HOME/project/HPO/.venv/bin/activate"
-elif [ -f "../environment/.venv/bin/activate" ]; then
-    source ../environment/.venv/bin/activate
-elif [ -f "../.venv/bin/activate" ]; then
-    source ../.venv/bin/activate
-elif [ -d "$HOME/project/my-model/.venv" ]; then
-    source "$HOME/project/my-model/.venv/bin/activate"
-elif [ -f "$HOME/.venv/bin/activate" ]; then
-    source "$HOME/.venv/bin/activate"
+ERAWAN_SYNC_CMD="uv sync --locked --reinstall --python 3.12 --python-preference only-managed --no-default-groups --group train --group cu126"
+
+# Prefer native uv against local .venv (offline + no-sync so CUDA torch is never replaced)
+if command -v uv &> /dev/null && [ -x ".venv/bin/python" ]; then
+    VENV_PY_TARGET="$(readlink -f .venv/bin/python || true)"
+    echo "uv Executable       : $(command -v uv) ($(uv --version))"
+    echo "Resolved .venv py   : ${VENV_PY_TARGET}"
+    case "$VENV_PY_TARGET" in
+        /usr/bin/*|/bin/*)
+            echo "ERROR: .venv/bin/python points to system Python ($VENV_PY_TARGET), which differs on compute4 (3.6.8)." >&2
+            echo "Rebuild on the login node with: $ERAWAN_SYNC_CMD (or --group cu124)" >&2
+            exit 1
+            ;;
+    esac
+    PY_RUNNER=(uv run --offline --no-sync python)
 else
-    echo "Warning: No virtualenv found, using default python: $(which python)"
+    # Fallback: activate Virtual Environment
+    if [ -f ".venv/bin/activate" ]; then
+        source .venv/bin/activate
+    elif [ -f "$HOME/project/HPO/.venv/bin/activate" ]; then
+        source "$HOME/project/HPO/.venv/bin/activate"
+    elif [ -f "../environment/.venv/bin/activate" ]; then
+        source ../environment/.venv/bin/activate
+    elif [ -f "../.venv/bin/activate" ]; then
+        source ../.venv/bin/activate
+    elif [ -d "$HOME/project/my-model/.venv" ]; then
+        source "$HOME/project/my-model/.venv/bin/activate"
+    elif [ -f "$HOME/.venv/bin/activate" ]; then
+        source "$HOME/.venv/bin/activate"
+    else
+        echo "Warning: No virtualenv found, using default python: $(which python)"
+    fi
+    PY_RUNNER=(python)
 fi
 
-echo "Python Executable   : $(which python)"
+echo "Python Runner       : ${PY_RUNNER[*]}"
+"${PY_RUNNER[@]}" -c "import sys; print(f'Python Executable   : {sys.executable} ({sys.version.split()[0]})')"
 
 # 2. Strict Hardware Assertion: NVIDIA H100 Verification
 echo "------------------------------------------------------------------------------"
@@ -80,7 +101,7 @@ export TORCH_CUDA_ARCH_LIST="9.0"
 export CUDA_DEVICE_ORDER="PCI_BUS_ID"
 export OMP_NUM_THREADS=16
 
-python -c "import torch; assert torch.cuda.is_available(), f'CUDA unavailable (torch {torch.__version__}); run: uv sync --locked --no-default-groups --group train --group cu124 (or cu126)'; print(f'PyTorch: {torch.__version__}, CUDA Available: True'); print(f'Device 0: {torch.cuda.get_device_name(0)}')"
+"${PY_RUNNER[@]}" -c "import torch; assert torch.cuda.is_available(), f'CUDA unavailable (torch {torch.__version__}); run on login node: $ERAWAN_SYNC_CMD (or --group cu124)'; print(f'PyTorch: {torch.__version__}, CUDA Available: True'); print(f'Device 0: {torch.cuda.get_device_name(0)}')"
 
 TOTAL_START=$(date +%s)
 
@@ -90,14 +111,14 @@ echo "==========================================================================
 echo ">>> [STARTED] Training SOTA RoVDraftGNNTransformer (--preset h100)..."
 echo "=============================================================================="
 
-python -u src/ml/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
+"${PY_RUNNER[@]}" -u src/ml/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
 
 echo ""
 echo "=============================================================================="
 echo ">>> [STARTED] Running Pro Draft Prediction Scenarios with Trained H100 Model..."
 echo "=============================================================================="
 
-python -u src/ml/predict_draft_cli.py --demo
+"${PY_RUNNER[@]}" -u src/ml/predict_draft_cli.py --demo
 
 TOTAL_END=$(date +%s)
 TOTAL_DIFF=$((TOTAL_END - TOTAL_START))

@@ -62,8 +62,8 @@ const THEME_GLOWS: Record<AppTheme, { topGlow: string; ambientGlow: string }> = 
     ambientGlow: "rgba(128, 38, 54, 0.10)",
   },
   rose: {
-    topGlow: "rgba(214, 102, 178, 0.22)",
-    ambientGlow: "rgba(164, 68, 134, 0.11)",
+    topGlow: "rgba(218, 96, 174, 0.25)",
+    ambientGlow: "rgba(176, 66, 138, 0.12)",
   },
   ember: {
     topGlow: "rgba(224, 126, 72, 0.22)",

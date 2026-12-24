@@ -7,8 +7,8 @@ use serde_json::Value;
 use crate::conn::Begin;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
 use crate::{
-    DbResult, INBOX_CATEGORIES, INBOX_LIMIT, PASS_REMINDER_SECONDS, UserDatabase, normalize_username,
-    parse_py_isoformat, pass_tier_name, price_satang, py_isoformat_utc, py_strip, thailand_tz, value_err,
+    DbResult, INBOX_CATEGORIES, INBOX_LIMIT, PASS_REMINDER_SECONDS, UserDatabase, normalize_username, pass_tier_name,
+    price_satang, py_isoformat_utc, py_strip, thailand_tz, value_err,
 };
 
 const THAI_MONTHS: [&str; 12] =
@@ -16,12 +16,9 @@ const THAI_MONTHS: [&str; 12] =
 /// Below this, the reminder leaves the Ranked count out: a small number is no reason to renew.
 const REMINDER_MIN_RANK_GAMES: i64 = 3;
 
-/// Inbox rows this user can see (`db._VISIBLE_INBOX`).
+/// Inbox rows this user can see (`db._VISIBLE_INBOX`) — personal messages only.
 pub(crate) const VISIBLE_INBOX: &str = r#"
-    WITH broadcasts AS (
-        SELECT * FROM inbox_messages WHERE target_user_id IS NULL
-        ORDER BY created_at DESC, id DESC LIMIT :limit
-    ), personal AS (
+    WITH visible AS (
         SELECT m.* FROM inbox_messages m
         WHERE m.target_user_id = :user_id
         AND (
@@ -49,9 +46,6 @@ pub(crate) const VISIBLE_INBOX: &str = r#"
                 )
             )
         )
-        ORDER BY created_at DESC, id DESC LIMIT :limit
-    ), visible AS (
-        SELECT * FROM broadcasts UNION ALL SELECT * FROM personal
         ORDER BY created_at DESC, id DESC LIMIT :limit
     )
 "#;
@@ -332,58 +326,35 @@ impl UserDatabase {
         )
     }
 
-    /// Visible messages, newest first, and the unread count.
+    /// Visible personal messages, newest first, and the unread count.
     pub fn get_inbox_messages(&self, user_id: Option<i64>, limit: i64) -> DbResult<(Vec<Obj>, i64)> {
+        let Some(uid) = user_id else {
+            return Ok((Vec::new(), 0));
+        };
         self.ensure_schema()?;
         let now = self.now();
-        let (rows, user_created_at) = self.tx(Begin::Lazy, |conn| {
-            let mut user_created_at = None;
-            if let Some(uid) = user_id {
-                Self::maybe_remind_pass_expiry(conn, uid, now)?;
-                user_created_at = one_obj(conn, "SELECT created_at FROM users WHERE id = ?", [uid])?
-                    .and_then(|r| r["created_at"].as_f64());
-            }
+        let rows = self.tx(Begin::Lazy, |conn| {
+            Self::maybe_remind_pass_expiry(conn, uid, now)?;
             let sql = format!(
                 "{VISIBLE_INBOX}
                 SELECT m.id, m.category, m.title, m.body, m.title_th, m.body_th, m.created_at, m.reply_to_feedback_id,
-                       f.message AS quoted_feedback, r.message_id IS NOT NULL AS is_read,
-                       m.target_user_id IS NULL AS is_broadcast
+                       f.message AS quoted_feedback, r.message_id IS NOT NULL AS is_read
                 FROM visible m
                 LEFT JOIN user_feedback f ON f.id = m.reply_to_feedback_id AND f.user_id = :user_id
                 LEFT JOIN inbox_reads r ON r.message_id = m.id AND r.user_id = :user_id
                 ORDER BY m.created_at DESC, m.id DESC
                 "
             );
-            let rows = all_obj(
+            Ok(all_obj(
                 conn,
                 &sql,
-                named_params! {":user_id": user_id, ":now": now, ":limit": limit.clamp(1, INBOX_LIMIT)},
-            )?;
-            Ok((rows, user_created_at))
+                named_params! {":user_id": uid, ":now": now, ":limit": limit.clamp(1, INBOX_LIMIT)},
+            )?)
         })?;
         let mut messages = Vec::with_capacity(rows.len());
-        let mut seen_capped = false;
         for mut item in rows {
-            let is_broadcast = get_i64(&item, "is_broadcast") != 0;
-            let mut is_read = get_i64(&item, "is_read") != 0;
-            if is_broadcast {
-                if user_id.is_none() {
-                    if seen_capped {
-                        is_read = true;
-                    }
-                    seen_capped = true;
-                } else if let Some(created) = user_created_at {
-                    let text = crate::util::py_str(&item["created_at"]).replace('Z', "+00:00");
-                    let ts = parse_py_isoformat(&text).map_or(created, |d| crate::py_timestamp(&d));
-                    if ts < created {
-                        if seen_capped {
-                            is_read = true;
-                        }
-                        seen_capped = true;
-                    }
-                }
-            }
-            item.insert("is_broadcast".into(), is_broadcast.into());
+            let is_read = get_i64(&item, "is_read") != 0;
+            item.insert("is_broadcast".into(), false.into());
             item.insert("is_read".into(), is_read.into());
             messages.push(item);
         }
@@ -446,8 +417,8 @@ impl UserDatabase {
                 return value_err("inbox_recipient_not_found");
             }
             let user_id = target.as_ref().map(|t| get_i64(t, "id"));
-            if user_id.is_none() && (category == "direct" || reply_to_feedback_id.is_some()) {
-                return value_err("A direct message or reply requires a recipient");
+            if user_id.is_none() {
+                return value_err("inbox_recipient_required");
             }
             if let Some(fid) = reply_to_feedback_id
                 && !exists(
@@ -495,6 +466,7 @@ impl UserDatabase {
                 SELECT m.id, m.target_user_id, u.username AS target_username, m.reply_to_feedback_id,
                        m.category, m.title, m.body, m.created_at
                 FROM inbox_messages m LEFT JOIN users u ON u.id = m.target_user_id
+                WHERE m.target_user_id IS NOT NULL
                 ORDER BY m.id DESC LIMIT ?
                 ",
                 [limit],

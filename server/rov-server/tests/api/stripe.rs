@@ -225,8 +225,22 @@ fn create(state: &Mutex<StripeState>, params: Value, key: Option<String>) -> Val
         if !s.by_key.contains_key(&key) {
             let id = format!("cs_{}_example{}", if s.live { "live" } else { "test" }, s.by_key.len());
             let amount = params["line_items"][0]["price_data"]["unit_amount"].as_i64().unwrap();
+            let currency = params["line_items"][0]["price_data"]["currency"].as_str().unwrap_or("thb");
+            let methods = params["allowed_payment_method_types"].clone();
+            let payment_method_types = if methods.is_array() {
+                methods
+            } else if currency == "usd" {
+                json!(["card"])
+            } else {
+                json!(["promptpay"])
+            };
             let order = params["client_reference_id"].as_str().unwrap_or_default();
-            let session = make_session(order, &id, amount, json!({"livemode": s.live}));
+            let session = make_session(
+                order,
+                &id,
+                amount,
+                json!({"livemode": s.live, "currency": currency, "payment_method_types": payment_method_types}),
+            );
             s.by_id.insert(id.clone(), session);
             s.by_key.insert(key.clone(), json!(id));
         }

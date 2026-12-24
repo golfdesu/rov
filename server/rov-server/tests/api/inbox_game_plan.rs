@@ -112,9 +112,7 @@ fn test_inbox_broadcasts_private_replies_and_read_state() {
     assert_eq!(owner.post(path, with(&broadcast, json!({"target_username": "missing_user"}))).status, 404);
     assert_eq!(owner.post(path, with(&broadcast, json!({"category": "direct"}))).status, 422);
 
-    let sent = owner.post(path, broadcast.clone());
-    assert_eq!(sent.status, 201, "{}", sent.text());
-    let broadcast_id = sent.json()["id"].clone();
+    assert_eq!(owner.post(path, broadcast.clone()).status, 422);
     let reply = json!({"title": "Reply", "body": "Thanks for the idea.", "category": "direct"});
     let to_other = with(&reply, json!({"target_username": "@inbox_other", "reply_to_feedback_id": feedback}));
     assert_eq!(owner.post(path, to_other).status, 422);
@@ -126,30 +124,28 @@ fn test_inbox_broadcasts_private_replies_and_read_state() {
     let sent = owner.post(path, with(&reply, json!({"target_username": "@INBOX_OTHER", "title": "Private note"})));
     assert_eq!(sent.status, 201, "{}", sent.text());
     let other_id = sent.json()["id"].clone();
-    assert_eq!(ids(&owner.get(path).json()), [other_id, reply_id.clone(), broadcast_id.clone()]);
+    assert_eq!(ids(&owner.get(path).json()), [other_id.clone(), reply_id.clone()]);
 
     let guest_result = guest.get("/inbox");
     assert_eq!(guest_result.header("cache-control"), Some("no-store"));
-    assert_eq!(ids(&guest_result.json()["messages"]), std::slice::from_ref(&broadcast_id));
-    assert_eq!(ids(&member.get("/inbox?guest=true").json()["messages"]), std::slice::from_ref(&broadcast_id));
+    assert_eq!(guest_result.json()["messages"], json!([]));
+    assert_eq!(member.get("/inbox?guest=true").json()["messages"], json!([]));
     let member_feed = member.get("/inbox").json();
-    assert_eq!(member_feed["unread_count"], json!(2));
-    assert_eq!(ids(&member_feed["messages"]), [reply_id.clone(), broadcast_id]);
+    assert_eq!(member_feed["unread_count"], json!(1));
+    assert_eq!(ids(&member_feed["messages"]), std::slice::from_ref(&reply_id));
     assert_eq!(member_feed["messages"][0]["quoted_feedback"], "Could you show a teamfight plan?");
-    assert_eq!(member_feed["messages"][1]["quoted_feedback"], Value::Null);
 
     assert_eq!(other.post("/inbox/read", json!({"message_ids": [reply_id]})).status, 204);
-    assert_eq!(other.get("/inbox").json()["unread_count"], json!(2));
+    assert_eq!(other.get("/inbox").json()["unread_count"], json!(1));
     assert_eq!(other.post("/inbox/read", json!({})).status, 204);
     assert_eq!(other.get("/inbox").json()["unread_count"], json!(0));
     for _ in 0..2 {
         assert_eq!(member.post("/inbox/read", json!({"message_ids": [reply_id]})).status, 204);
     }
     let read_feed = member.get("/inbox").json();
-    assert_eq!(read_feed["unread_count"], json!(1));
+    assert_eq!(read_feed["unread_count"], json!(0));
     assert_eq!(read_feed["messages"][0]["is_read"], json!(true));
-    assert_eq!(read_feed["messages"][1]["is_read"], json!(false));
-    assert_eq!(guest.get("/inbox").json()["messages"][0]["is_read"], json!(false));
+    assert_eq!(read_feed["messages"][0]["is_broadcast"], json!(false));
 
     let items = owner.get("/admin/feedback").json()["items"].as_array().unwrap().clone();
     let find = |id: &Value| items.iter().find(|i| &i["id"] == id).unwrap().clone();
@@ -159,56 +155,147 @@ fn test_inbox_broadcasts_private_replies_and_read_state() {
     assert_eq!(fb["last_replied_at"], member_feed["messages"][0]["created_at"]);
     assert_eq!(gfb["user_id"], Value::Null);
     assert_eq!(gfb["reply_count"], json!(0));
-    assert_eq!(read_feed["messages"][0]["is_broadcast"], json!(false));
-    assert_eq!(read_feed["messages"][1]["is_broadcast"], json!(true));
+
+    // Delete personal message.
+    assert_eq!(member.delete(&format!("{path}/{other_id}")).status, 404);
+    assert_eq!(owner.delete(&format!("{path}/{other_id}")).status, 200);
+    assert_eq!(owner.delete(&format!("{path}/{other_id}")).status, 404);
+    assert_eq!(other.get("/inbox").json()["messages"], json!([]));
 }
 
 #[test]
-fn test_inbox_announcement_delete_and_pre_signup_unread_cap() {
-    let app = TestApp::with(|c| c.admin_usernames = vec!["ann_owner".into()]);
+fn test_site_announcements_audience_schedule_and_crud() {
+    let app = TestApp::with(|c| {
+        c.admin_usernames = vec!["ann_owner".into()];
+        c.stripe_secret_key = "sk_test_ann".into();
+        c.stripe_webhook_secret = "whsec_ann".into();
+    });
     let mut owner = app.client().with_fresh_ip();
-    let mut member = app.client().with_fresh_ip();
-    let mut late_user = app.client().with_fresh_ip();
+    let mut free_user = app.client().with_fresh_ip();
+    let mut paid_user = app.client().with_fresh_ip();
     let mut guest = app.client().with_fresh_ip();
     register_over_http(&mut owner, "ann_owner");
-    register_over_http(&mut member, "ann_member");
-    let path = "/admin/inbox/messages";
-    let first = owner.post(path, json!({"title": "Patch 1", "body": "Older note", "category": "update"})).json();
-    let second = owner.post(path, json!({"title": "Patch 2", "body": "Latest note", "category": "promo"})).json();
+    register_over_http(&mut free_user, "ann_free");
+    register_over_http(&mut paid_user, "ann_paid");
+    let paid_id = paid_user.get("/auth/me").json()["user"]["id"].as_i64().unwrap();
+    set_pass(&app, paid_id, "pro", now_s() + 86_400);
 
-    // Existing member sees both broadcasts as unread.
-    let member_feed = member.get("/inbox").json();
-    assert_eq!(member_feed["messages"].as_array().unwrap().len(), 2);
-    assert_eq!(member_feed["unread_count"], json!(2));
-    assert!(member_feed["messages"].as_array().unwrap().iter().all(|m| m["is_broadcast"] == json!(true)));
+    let path = "/admin/announcements";
+    let base = json!({"tone": "update", "audience": "all", "title": "Patch 1.0", "body": "New meta stats."});
+    for client in [&mut guest, &mut free_user, &mut paid_user] {
+        assert_eq!(client.get(path).status, 404);
+        assert_eq!(client.post(path, base.clone()).status, 404);
+    }
 
-    // Guest sees both announcements but only 1 unread badge.
-    let guest_feed = guest.get("/inbox").json();
-    assert_eq!(guest_feed["messages"].as_array().unwrap().len(), 2);
-    assert_eq!(guest_feed["unread_count"], json!(1));
+    // Validation: CTA pair, unsafe URLs, invalid schedule.
+    assert_eq!(owner.post(path, with(&base, json!({"cta_label": "Go"}))).status, 422);
+    assert_eq!(owner.post(path, with(&base, json!({"cta_label": "Go", "cta_url": "//evil.com"}))).status, 422);
     assert_eq!(
-        (&guest_feed["messages"][0]["is_read"], &guest_feed["messages"][1]["is_read"]),
-        (&json!(false), &json!(true))
+        owner.post(path, with(&base, json!({"cta_label": "Go", "cta_url": "http://insecure.test"}))).status,
+        422
+    );
+    assert_eq!(owner.post(path, with(&base, json!({"starts_at": 2000, "ends_at": 1000}))).status, 422);
+
+    // Audience + schedule coverage.
+    let now = now_s();
+    let all_ann = owner.post(path, with(&base, json!({"cta_label": "Plans", "cta_url": "/plans"})));
+    assert_eq!(all_ann.status, 201, "{}", all_ann.text());
+    let all_id = all_ann.json()["id"].clone();
+    let guest_id =
+        owner.post(path, with(&base, json!({"audience": "guest", "title": "Guest promo"}))).json()["id"].clone();
+    let free_id =
+        owner.post(path, with(&base, json!({"audience": "free", "title": "Free upgrade"}))).json()["id"].clone();
+    let paid_ann_id =
+        owner.post(path, with(&base, json!({"audience": "paid", "title": "Pro perks"}))).json()["id"].clone();
+    let _future = owner.post(path, with(&base, json!({"title": "Future", "starts_at": now + 3600}))).json();
+    let _expired = owner.post(path, with(&base, json!({"title": "Expired", "ends_at": now - 60}))).json();
+
+    let guest_res = guest.get("/announcements");
+    assert_eq!(guest_res.header("cache-control"), Some("no-store"));
+    assert_eq!(ids(&guest_res.json()["announcements"]), [guest_id.clone(), all_id.clone()]);
+    assert_eq!(ids(&free_user.get("/announcements").json()["announcements"]), [free_id, all_id.clone()]);
+    assert_eq!(ids(&paid_user.get("/announcements").json()["announcements"]), [paid_ann_id, all_id.clone()]);
+
+    // PUT updates content and toggles active off.
+    let edit_path = format!("{path}/{all_id}");
+    let updated = owner.put(
+        &edit_path,
+        json!({"tone": "warn", "audience": "all", "title": "Maintenance", "body": "10 min", "is_active": false}),
+    );
+    assert_eq!(updated.status, 200, "{}", updated.text());
+    assert_eq!(updated.json()["is_active"], json!(false));
+    assert_eq!(ids(&guest.get("/announcements").json()["announcements"]), [guest_id]);
+
+    // Admin list still shows all announcements; delete removes one.
+    assert_eq!(owner.get(path).json().as_array().unwrap().len(), 6);
+    assert_eq!(owner.delete(&edit_path).status, 200);
+    assert_eq!(owner.delete(&edit_path).status, 404);
+}
+
+#[test]
+fn test_site_announcements_and_admin_validation_edge_cases() {
+    let app = TestApp::with(|c| {
+        c.admin_usernames = vec!["val_owner".into()];
+    });
+    let mut owner = app.client().with_fresh_ip();
+    register_over_http(&mut owner, "val_owner");
+
+    let path = "/admin/announcements";
+    let base = json!({"tone": "update", "audience": "all", "title": "Check", "body": "Validation test"});
+
+    // Malformed CTA URLs: query/fragment bypass, userinfo, bad port, empty label.
+    for bad in [
+        "https://evil?a.b",
+        "https://evil#a.b",
+        "https://minidraft.app@evil.com",
+        "https://example.com:bad/path",
+        "https://example.com:0/path",
+        "https://a..b/path",
+    ] {
+        assert_eq!(
+            owner.post(path, with(&base, json!({"cta_label": "Go", "cta_url": bad}))).status,
+            422,
+            "expected 422 for {bad}"
+        );
+    }
+    // Valid HTTPS URL with port and '@' in query string is accepted.
+    let ok_url = owner.post(
+        path,
+        with(&base, json!({"cta_label": "Support", "cta_url": "https://example.com:8443/help?email=a@b.com#top"})),
+    );
+    assert_eq!(ok_url.status, 201, "{}", ok_url.text());
+
+    // Epoch milliseconds and booleans are rejected.
+    assert_eq!(owner.post(path, with(&base, json!({"starts_at": 1_766_544_000_000_i64}))).status, 422);
+    assert_eq!(owner.post(path, with(&base, json!({"starts_at": true}))).status, 422);
+
+    // PUT reports both invalid path and invalid body errors together.
+    let both_bad = owner.put("/admin/announcements/0", json!({"title": "", "body": ""}));
+    assert_eq!(both_bad.status, 422);
+    let locs: Vec<String> = both_bad.json()["detail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["loc"][0].as_str().map(str::to_string))
+        .collect();
+    assert!(locs.contains(&"path".to_string()), "missing path error: {locs:?}");
+    assert!(locs.contains(&"body".to_string()), "missing body error: {locs:?}");
+
+    // Inbox create rejects boolean target_user_id and missing recipient on update category.
+    assert_eq!(
+        owner.post("/admin/inbox/messages", json!({"target_user_id": true, "title": "Hi", "body": "Body"})).status,
+        422
+    );
+    assert_eq!(
+        owner.post("/admin/inbox/messages", json!({"category": "update", "title": "Hi", "body": "Body"})).status,
+        422
     );
 
-    // A user who signs up after announcements sees both pinned announcements, but unread_count is capped at 1.
-    register_over_http(&mut late_user, "ann_late");
-    let late_id = late_user.get("/auth/me").json()["user"]["id"].as_i64().unwrap();
-    app.sql().execute("UPDATE users SET created_at = ? WHERE id = ?", (now_s() + 10, late_id)).unwrap();
-    let late_feed = late_user.get("/inbox").json();
-    assert_eq!(ids(&late_feed["messages"]), [second["id"].clone(), first["id"].clone()]);
-    assert_eq!(late_feed["unread_count"], json!(1));
-    assert_eq!(
-        (&late_feed["messages"][0]["is_read"], &late_feed["messages"][1]["is_read"]),
-        (&json!(false), &json!(true))
-    );
-
-    // Non-admin cannot delete; admin can delete an announcement and it disappears from everyone's inbox.
-    let delete_path = format!("{path}/{}", first["id"]);
-    assert_eq!(member.delete(&delete_path).status, 404);
-    assert_eq!(owner.delete(&delete_path).status, 200);
-    assert_eq!(owner.delete(&delete_path).status, 404);
-    assert_eq!(ids(&member.get("/inbox").json()["messages"]), [second["id"].clone()]);
+    // Admin users query rejects impossible calendar dates and inverted ranges, accepts valid & one-sided.
+    assert_eq!(owner.get("/admin/users?from=2026-02-31").status, 422);
+    assert_eq!(owner.get("/admin/users?from=2026-05-10&to=2026-05-01").status, 422);
+    assert_eq!(owner.get("/admin/users?from=2026-05-10&to=2026-05-10").status, 200);
+    assert_eq!(owner.get("/admin/users?from=2026-05-10").status, 200);
 }
 
 fn draft() -> Value {
@@ -674,12 +761,14 @@ fn test_team_member_gets_one_expiry_reminder_for_owners_pass() {
 fn test_inbox_migration_preserves_existing_messages() {
     let dir = temp_dir("inbox_migration");
     let path = dir.join("inbox-migration.db");
+    let uid: i64;
     {
         let db = open_db(&path);
+        uid = db.register_user("mig_user", "secret123", None).unwrap().id;
         call_on(
             &db,
             "create_inbox_message",
-            json!({"created_by_user_id": null, "category": "update", "title": "Existing", "body": "Message"}),
+            json!({"created_by_user_id": null, "category": "update", "title": "Existing", "body": "Message", "target_user_id": uid}),
         );
     }
     {
@@ -690,7 +779,7 @@ fn test_inbox_migration_preserves_existing_messages() {
         }
     }
     let reopened = open_db(&path);
-    assert_eq!(call_on(&reopened, "get_inbox_messages", json!({"user_id": null}))["messages"][0]["title"], "Existing");
+    assert_eq!(call_on(&reopened, "get_inbox_messages", json!({"user_id": uid}))["messages"][0]["title"], "Existing");
     let conn = rusqlite::Connection::open(&path).unwrap();
     let mut stmt = conn.prepare("PRAGMA table_info(inbox_messages)").unwrap();
     let columns: Vec<String> =

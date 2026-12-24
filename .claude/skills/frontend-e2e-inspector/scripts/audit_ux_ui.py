@@ -868,6 +868,10 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
         page = context.new_page()
         # Announcements are fetched per account; keep their popup from covering the board.
         page.route("**/inbox*", lambda route: route.abort())
+        page.route(
+            "**/announcements*",
+            lambda route: route.fulfill(status=200, content_type="application/json", body='{"announcements":[]}'),
+        )
 
         def lose_saves(route) -> None:
             if route.request.method == "PUT":
@@ -918,6 +922,10 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
         assert seeded.ok, seeded.text()
         page = context.new_page()
         page.route("**/inbox*", lambda route: route.abort())
+        page.route(
+            "**/announcements*",
+            lambda route: route.fulfill(status=200, content_type="application/json", body='{"announcements":[]}'),
+        )
         slow_loads: list = []
 
         def hold_load(route) -> None:
@@ -944,6 +952,10 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
 
         page = context.new_page()
         page.route("**/inbox*", lambda route: route.abort())
+        page.route(
+            "**/announcements*",
+            lambda route: route.fulfill(status=200, content_type="application/json", body='{"announcements":[]}'),
+        )
         with page.expect_response("**/predict"):
             page.goto(base_url, wait_until="domcontentloaded")
         page.wait_for_timeout(500)
@@ -1031,6 +1043,10 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
             save_games(context, 1, 2)
             page = context.new_page()
             page.route("**/inbox*", lambda route: route.abort())
+            page.route(
+                "**/announcements*",
+                lambda route: route.fulfill(status=200, content_type="application/json", body='{"announcements":[]}'),
+            )
             loads: list = []
 
             def first_load(route, *, case=case, loads=loads) -> None:
@@ -1103,6 +1119,10 @@ def _audit_pick_lanes(browser, base_url: str) -> None:
         assert saved.ok, saved.text()
         page = context.new_page()
         page.route("**/inbox*", lambda route: route.abort())
+        page.route(
+            "**/announcements*",
+            lambda route: route.fulfill(status=200, content_type="application/json", body='{"announcements":[]}'),
+        )
         page.goto(base_url, wait_until="domcontentloaded")
         card = page.locator("li button:visible").filter(has_text="Murad").first
         # With unlocked flex Taara (DSL/JGL), both DS_Lane and Jungle are feasible before locking the 5th pick.
@@ -1183,6 +1203,10 @@ def _audit_lane_sync(browser, base_url: str) -> None:
         context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
         page = context.new_page()
         page.route("**/inbox*", lambda route: route.abort())
+        page.route(
+            "**/announcements*",
+            lambda route: route.fulfill(status=200, content_type="application/json", body='{"announcements":[]}'),
+        )
         return context, page
 
     def board(page) -> dict[str, str | None]:
@@ -1198,9 +1222,9 @@ def _audit_lane_sync(browser, base_url: str) -> None:
         page.goto(f"{base_url}/analytics")
         page.locator(f"select option[value='{source}']").wait_for(state="attached")
         page.locator("select").first.select_option(source)
-        page.get_by_role("tab", name="All heroes", exact=True).first.click()
-        page.wait_for_timeout(800)
-        rows = page.locator("table tbody tr").all_inner_texts()
+        hero_rows = page.locator("#scrim-heroes table tbody tr")
+        hero_rows.filter(has_text="Murad").first.wait_for(state="visible", timeout=10000)
+        rows = hero_rows.all_inner_texts()
         return {hero: lanes_in(row) for hero in expected for row in rows if hero in row}
 
     def card_lane_count(page, open_card) -> int:

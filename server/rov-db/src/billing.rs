@@ -97,7 +97,7 @@ pub(crate) fn extended_pass(
 }
 
 const ORDERS_SQL: &str = "
-                SELECT id, tier, days, amount, status, paid_at
+                SELECT id, tier, days, amount, currency, payment_method, status, paid_at
                 FROM billing_orders WHERE user_id = ?
                 ORDER BY created_at DESC, id DESC LIMIT 10
                 ";
@@ -267,14 +267,23 @@ impl UserDatabase {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn reserve_billing_order(
         &self,
         user_id: i64,
         tier: &str,
         days: i64,
         amount: i64,
+        currency: &str,
+        payment_method: &str,
         origin: &str,
     ) -> DbResult<Obj> {
+        if crate::expected_currency_for_method(payment_method) != Some(currency)
+            || amount <= 0
+            || (payment_method == "card" && days == 7)
+        {
+            return value_err("unsupported_package");
+        }
         self.ensure_schema()?;
         self.tx(Begin::Immediate, |conn| {
             let now = self.now();
@@ -294,7 +303,11 @@ impl UserDatabase {
             if let Some(pending) =
                 one_obj(conn, "SELECT * FROM billing_orders WHERE user_id = ? AND status = 'pending'", [user_id])?
             {
-                if get_str(&pending, "tier") != tier || get_i64(&pending, "days") != days {
+                if get_str(&pending, "tier") != tier
+                    || get_i64(&pending, "days") != days
+                    || get_str(&pending, "currency") != currency
+                    || get_str(&pending, "payment_method") != payment_method
+                {
                     return value_err("pending_order");
                 }
                 return Ok(pending);
@@ -303,10 +316,10 @@ impl UserDatabase {
             Ok(one_obj(
                 conn,
                 "
-                INSERT INTO billing_orders (id, user_id, tier, days, amount, return_origin, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *
+                INSERT INTO billing_orders (id, user_id, tier, days, amount, currency, payment_method, return_origin, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *
                 ",
-                params![order_id, user_id, tier, days, amount, origin, now],
+                params![order_id, user_id, tier, days, amount, currency, payment_method, origin, now],
             )?
             .unwrap_or_default())
         })
@@ -401,6 +414,8 @@ impl UserDatabase {
         order_id: &str,
         session_id: &str,
         amount: i64,
+        currency: &str,
+        payment_method: &str,
         payment_id: Option<&str>,
     ) -> DbResult<()> {
         self.ensure_schema()?;
@@ -409,7 +424,11 @@ impl UserDatabase {
                 return Ok(()); // The signing endpoint can also receive events from other sandbox apps.
             };
             let stored_session = order.get("stripe_session_id").and_then(Value::as_str);
-            if get_i64(&order, "amount") != amount || stored_session.is_some_and(|s| s != session_id) {
+            if get_i64(&order, "amount") != amount
+                || get_str(&order, "currency") != currency
+                || get_str(&order, "payment_method") != payment_method
+                || stored_session.is_some_and(|s| s != session_id)
+            {
                 return value_err("checkout_order_mismatch");
             }
             if get_str(&order, "status") != "pending" {
@@ -436,17 +455,18 @@ impl UserDatabase {
             let (tier, expires_at) = Self::extend_pass(conn, user_id, order_tier, days, now, None)?;
             let name = pass_tier_name(&tier).unwrap_or_default();
             let expiry = Self::inbox_expiry_label(expires_at);
+            let (en_title, th_title) = match payment_method {
+                "card" => ("Card payment confirmed", "ชำระเงินผ่านบัตรสำเร็จ"),
+                _ => ("PromptPay payment confirmed", "ชำระเงินผ่าน PromptPay สำเร็จ"),
+            };
             Self::insert_system_inbox_message(
                 conn,
                 user_id,
                 "billing",
                 &format!("billing_settled:{order_id}"),
                 now,
-                (
-                    "PromptPay payment confirmed",
-                    &format!("Your {days}-day {name} pass is active. It expires on {expiry}."),
-                ),
-                ("ชำระเงินผ่าน PromptPay สำเร็จ", &format!("เปิดใช้แพ็ก {name} {days} วันแล้ว หมดอายุวันที่ {expiry}")),
+                (en_title, &format!("Your {days}-day {name} pass is active. It expires on {expiry}.")),
+                (th_title, &format!("เปิดใช้แพ็ก {name} {days} วันแล้ว หมดอายุวันที่ {expiry}")),
             )?;
             Ok(())
         })
@@ -481,7 +501,7 @@ impl UserDatabase {
             Ok(all_obj(
                 conn,
                 "
-                SELECT o.id, u.username, o.tier, o.days, o.amount, o.status, o.created_at, o.paid_at,
+                SELECT o.id, u.username, o.tier, o.days, o.amount, o.currency, o.payment_method, o.status, o.created_at, o.paid_at,
                     o.stripe_session_id, o.stripe_payment_id
                 FROM billing_orders o JOIN users u ON u.id = o.user_id
                 WHERE (:user_id IS NULL OR o.user_id = :user_id)

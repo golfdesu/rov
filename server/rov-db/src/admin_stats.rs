@@ -260,7 +260,8 @@ impl UserDatabase {
                     SELECT
                         user_id,
                         COUNT(*) AS paid_orders,
-                        COALESCE(SUM(amount), 0) AS paid_amount_satang,
+                        COALESCE(SUM(CASE WHEN currency = 'thb' THEN amount ELSE 0 END), 0) AS paid_amount_satang,
+                        COALESCE(SUM(CASE WHEN currency = 'usd' THEN amount ELSE 0 END), 0) AS paid_amount_usd_cents,
                         MAX(paid_at) AS last_paid_at
                     FROM billing_orders
                     WHERE status = 'paid'
@@ -276,6 +277,7 @@ impl UserDatabase {
                     u.email,
                     COALESCE(po.paid_orders, 0) AS paid_orders,
                     COALESCE(po.paid_amount_satang, 0) AS paid_amount_satang,
+                    COALESCE(po.paid_amount_usd_cents, 0) AS paid_amount_usd_cents,
                     po.last_paid_at,
                     bp.grant_source,
                     (
@@ -298,11 +300,18 @@ impl UserDatabase {
         .iter()
         .filter(|r| !admin_set.contains(&py_str(&r["uname"])))
         .count();
-        let (mut total_paid_orders, mut revenue, mut admin_orders, mut admin_revenue) = (0, 0, 0, 0);
+        let (
+            mut total_paid_orders,
+            mut revenue_thb,
+            mut revenue_usd,
+            mut admin_orders,
+            mut admin_revenue_thb,
+            mut admin_revenue_usd,
+        ) = (0, 0, 0, 0, 0, 0);
         for r in all_obj(
             conn,
             "
-                SELECT o.amount, LOWER(u.username) AS uname
+                SELECT o.amount, o.currency, LOWER(u.username) AS uname
                 FROM billing_orders o
                 JOIN users u ON u.id = o.user_id
                 WHERE o.status = 'paid' AND NOT is_test_account(u.username)
@@ -310,12 +319,21 @@ impl UserDatabase {
             [],
         )? {
             let amt = get_i64(&r, "amount");
+            let is_usd = py_str(&r["currency"]) == "usd";
             if admin_set.contains(&py_str(&r["uname"])) {
                 admin_orders += 1;
-                admin_revenue += amt;
+                if is_usd {
+                    admin_revenue_usd += amt;
+                } else {
+                    admin_revenue_thb += amt;
+                }
             } else {
                 total_paid_orders += 1;
-                revenue += amt;
+                if is_usd {
+                    revenue_usd += amt;
+                } else {
+                    revenue_thb += amt;
+                }
             }
         }
         let tiers =
@@ -365,7 +383,9 @@ impl UserDatabase {
             let item = json!({
                 "user_id": uid, "username": uname, "display_name": py_str(&pr["display_name"]),
                 "email": opt_str(pr, "email"), "tier": tier, "source": source, "is_admin": is_admin,
-                "paid_orders": get_i64(pr, "paid_orders"), "paid_amount_thb": thb(get_i64(pr, "paid_amount_satang")),
+                "paid_orders": get_i64(pr, "paid_orders"),
+                "paid_amount_thb": thb(get_i64(pr, "paid_amount_satang")),
+                "paid_amount_usd": thb(get_i64(pr, "paid_amount_usd_cents")),
                 "expires_at": expires_at, "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"),
                 "days_left": days_left(expires_at), "acquired_at": acquired,
                 "acquired_at_th": fmt_opt(acquired.filter(|a| *a != 0)), "claimed_at_th": fmt_opt(granted.filter(|_| source != "paid")),
@@ -421,7 +441,7 @@ impl UserDatabase {
             let item = json!({
                 "user_id": uid, "username": uname, "display_name": py_str(&mr["display_name"]),
                 "email": opt_str(&mr, "email"), "tier": tier, "source": "team_member", "is_admin": is_admin,
-                "paid_orders": 0, "paid_amount_thb": 0.0, "expires_at": expires_at,
+                "paid_orders": 0, "paid_amount_thb": 0.0, "paid_amount_usd": 0.0, "expires_at": expires_at,
                 "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"), "days_left": days_left(expires_at),
                 "acquired_at": null, "acquired_at_th": null, "claimed_at_th": null,
                 "team_owner_username": owner, "team_tier": tier,
@@ -453,6 +473,8 @@ impl UserDatabase {
                     o.tier,
                     o.days,
                     o.amount,
+                    o.currency,
+                    o.payment_method,
                     o.status,
                     o.created_at,
                     o.paid_at,
@@ -469,9 +491,15 @@ impl UserDatabase {
         .iter()
         .map(|r| {
             let uname = py_str(&r["username"]);
+            let amount = get_i64(r, "amount");
+            let currency = py_str(&r["currency"]);
+            let is_usd = currency == "usd";
             json!({
                 "id": py_str(&r["id"]), "username": uname, "display_name": py_str(&r["display_name"]),
-                "tier": py_str(&r["tier"]), "days": get_i64(r, "days"), "amount_thb": thb(get_i64(r, "amount")),
+                "tier": py_str(&r["tier"]), "days": get_i64(r, "days"),
+                "amount": amount, "currency": currency, "payment_method": py_str(&r["payment_method"]),
+                "amount_thb": if is_usd { 0.0 } else { thb(amount) },
+                "amount_usd": if is_usd { thb(amount) } else { 0.0 },
                 "status": py_str(&r["status"]), "is_admin": admin_set.contains(&uname.to_lowercase()),
                 "created_at_th": th(get_i64(r, "created_at"), "%Y-%m-%d %H:%M"),
                 "paid_at_th": fmt_opt(r.get("paid_at").filter(|v| truthy(v)).and_then(Value::as_i64)),
@@ -482,9 +510,12 @@ impl UserDatabase {
             "active_total": non_admin_total, "active_paid_users": paid_users, "active_promo_users": promo_users,
             "active_team_members": team_members, "active_manual_users": manual_users, "active_gift_users": gift_users,
             "active_paid_by_tier": paid_by_tier, "active_by_tier": by_tier, "total_promo_claims": total_promo_claims,
-            "total_paid_orders": total_paid_orders, "total_revenue_thb": thb(revenue),
+            "total_paid_orders": total_paid_orders,
+            "total_revenue_thb": thb(revenue_thb),
+            "total_revenue_usd": thb(revenue_usd),
             "active_admin_passes": admin_passes, "admin_test_orders": admin_orders,
-            "admin_test_revenue_thb": thb(admin_revenue),
+            "admin_test_revenue_thb": thb(admin_revenue_thb),
+            "admin_test_revenue_usd": thb(admin_revenue_usd),
             "active_passes": passes.into_iter().map(Value::Object).collect::<Vec<_>>(),
             "recent_orders": recent_orders,
         });

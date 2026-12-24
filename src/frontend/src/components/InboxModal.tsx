@@ -1,4 +1,3 @@
-import { Tabs } from "./ui/Tabs";
 import { IconButton } from "./ui/IconButton";
 import { Mail, MessageSquare, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -24,42 +23,25 @@ interface InboxModalProps {
   onClose: () => void;
 }
 
-type InboxTab = "announcements" | "direct";
-
-const isAnnouncementMessage = (message: InboxMessage) =>
-  message.is_broadcast ?? (message.category === "update" || message.category === "promo");
-
 export function InboxModal({ messages, loading, failed, retry, markRead, onOpenFeedback, onClose }: InboxModalProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
-  const [tabState, setTabState] = useState<{ locked: boolean; value: InboxTab }>(() => ({
-    locked: !loading,
-    value: messages.some((m) => !isAnnouncementMessage(m) && !m.is_read) ? "direct" : "announcements",
-  }));
   const [readFailed, setReadFailed] = useState(false);
   const attempted = useRef<number[]>([]);
-  const announcements = messages.filter(isAnnouncementMessage);
-  const direct = messages.filter((message) => !isAnnouncementMessage(message));
-  const announcementUnread = announcements.filter((message) => !message.is_read).length;
-  const directUnread = direct.filter((message) => !message.is_read).length;
-  if (!tabState.locked && !loading) {
-    setTabState({ locked: true, value: directUnread > 0 ? "direct" : "announcements" });
-  }
-  const activeTab: InboxTab = tabState.value;
-  const visibleMessages = activeTab === "announcements" ? announcements : direct;
-  const unreadIds = visibleMessages.filter((message) => !message.is_read).map((message) => message.id);
+  const unreadIds = messages.filter((message) => !message.is_read).map((message) => message.id);
   const dateFormat = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
   });
 
   useEffect(() => {
-    const ids = visibleMessages.filter((message) => !message.is_read && !attempted.current.includes(message.id))
+    const ids = messages
+      .filter((message) => !message.is_read && !attempted.current.includes(message.id))
       .map((message) => message.id);
     if (ids.length === 0) return;
     attempted.current = [...attempted.current, ...ids];
     void markRead(ids).catch(() => setReadFailed(true));
-  }, [markRead, visibleMessages]);
+  }, [markRead, messages]);
 
   return (
     <Modal labelledBy={titleId} className="max-w-lg" onClose={onClose}>
@@ -74,35 +56,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
               <X className="size-4" aria-hidden="true" />
             </IconButton>
           </header>
-          <Tabs<InboxTab>
-            items={([
-              { id: "announcements", label: "ประกาศ", unread: announcementUnread },
-              { id: "direct", label: "ข้อความส่วนตัว", unread: directUnread },
-            ] as const).map((tab) => ({
-              key: tab.id,
-              id: `${titleId}-${tab.id}-tab`,
-              controls: `${titleId}-panel`,
-              label: (
-                <>
-                  <span>{t(tab.label)}</span>
-                  {tab.unread > 0 && (
-                    <span className="min-w-4 rounded-full bg-red px-1.5 text-center font-mono text-[10px] leading-4 font-bold text-white">
-                      {tab.unread}
-                    </span>
-                  )}
-                </>
-              ),
-            }))}
-            value={activeTab}
-            onChange={(tab) => {
-              setReadFailed(false);
-              setTabState({ locked: true, value: tab });
-            }}
-            label={t("กล่องข้อความ")}
-            className="bg-bg/50 px-4"
-            tabClassName="flex-1 gap-1.5"
-          />
-          <div role="tabpanel" id={`${titleId}-panel`} aria-labelledby={`${titleId}-${activeTab}-tab`} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
             {loading ? (
               <p role="status" className="py-8 text-center text-sm text-muted">{t("กำลังโหลดข้อความ…")}</p>
             ) : failed ? (
@@ -112,13 +66,11 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
                   {t("ลองอีกครั้ง")}
                 </Button>
               </div>
-            ) : visibleMessages.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">
-                {t(activeTab === "announcements" ? "ยังไม่มีประกาศ" : "ยังไม่มีข้อความส่วนตัว")}
-              </p>
+            ) : messages.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted">{t("ยังไม่มีข้อความส่วนตัว")}</p>
             ) : (
               <ol className="space-y-2">
-                {visibleMessages.map((message) => (
+                {messages.map((message) => (
                   <li key={message.id} className="min-w-0 bg-bg px-3 py-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                       <span className={`border px-1.5 py-0.5 font-semibold ${CATEGORY_COLOR[message.category]}`}>
@@ -143,88 +95,22 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
               </ol>
             )}
             {readFailed && unreadIds.length > 0 && (
-              <button type="button" onClick={() => {
-                setReadFailed(false);
-                void markRead(unreadIds).catch(() => setReadFailed(true));
-              }} className="mt-2 min-h-8 px-2 text-sm text-gold">
+              <button
+                type="button"
+                onClick={() => {
+                  setReadFailed(false);
+                  void markRead(unreadIds).catch(() => setReadFailed(true));
+                }}
+                className="mt-2 min-h-8 px-2 text-sm text-gold"
+              >
                 {t("บันทึกว่าอ่านแล้วอีกครั้ง")}
               </button>
             )}
           </div>
           <footer className="flex justify-end border-t border-line px-4 py-3">
-            <Button type="button" onClick={() => close(onOpenFeedback)}
-              size="sm" bold>
+            <Button type="button" onClick={() => close(onOpenFeedback)} size="sm" bold>
               <MessageSquare className="size-4" aria-hidden="true" />
               {t("ส่งความคิดเห็น")}
-            </Button>
-          </footer>
-        </>
-      )}
-    </Modal>
-  );
-}
-
-interface AnnouncementPopupModalProps {
-  message: InboxMessage;
-  onDismiss: () => void;
-  onOpenInbox: () => void;
-}
-
-export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: AnnouncementPopupModalProps) {
-  const { language, t } = useLanguage();
-  const titleId = useId();
-  const dateFormat = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
-  return (
-    <Modal labelledBy={titleId} className="max-w-md" onClose={onDismiss}>
-      {(close) => (
-        <>
-          <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <Mail className="size-4 shrink-0 text-gold" aria-hidden="true" />
-              <h2 id={titleId} className="truncate font-display text-base font-bold text-ink">
-                {t("ประกาศ")}
-              </h2>
-              <span className={`shrink-0 border px-1.5 py-0.5 text-[11px] font-semibold ${CATEGORY_COLOR[message.category]}`}>
-                {t(INBOX_CATEGORY_LABEL[message.category])}
-              </span>
-            </div>
-            <IconButton
-              type="button"
-              aria-label={t("ปิด")}
-              onClick={() => close()}
-            >
-              <X className="size-4" aria-hidden="true" />
-            </IconButton>
-          </header>
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
-            <time dateTime={message.created_at} className="text-[11px] text-muted">
-              {dateFormat.format(new Date(message.created_at))}
-            </time>
-            <h3 className="mt-1 font-display text-base font-bold text-ink wrap-anywhere">
-              {language === "th" ? message.title_th ?? message.title : message.title}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-ink">
-              {language === "th" ? message.body_th ?? message.body : message.body}
-            </p>
-          </div>
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
-            <Button
-              type="button"
-              onClick={() => close(onOpenInbox)}
-              size="sm"
-            >
-              {t("ดูทั้งหมดในกล่องข้อความ")}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => close()}
-              variant="primary" size="sm"
-            >
-              {t("รับทราบ")}
             </Button>
           </footer>
         </>

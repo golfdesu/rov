@@ -6,7 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type SentInboxMessage } from "../types/inbox";
+import type { SiteAnnouncement } from "../types/announcements";
 import { AdminInboxComposer, type InboxComposerPreset } from "./AdminInboxComposer";
+import { AdminAnnouncementsPanel } from "./admin/AdminAnnouncementsPanel";
 import { AdminGrowthSection, PromoWinbackPanel } from "./admin/AdminGrowthSection";
 import { AdminKpiCards } from "./admin/AdminKpiCards";
 import { AdminBillingPanel } from "./admin/AdminBillingPanel";
@@ -70,6 +72,7 @@ export function AdminDashboardView() {
     { id: "features", title: t("การใช้ฟีเจอร์"), available: !!analytics },
     { id: "revenue", title: t("รายได้และแพ็กเกจ"), available: !!stats?.billing || !!growth },
     { id: "members", title: t("สมาชิก") },
+    { id: "announcements", title: t("ป้ายประกาศ") },
     { id: "messages", title: t("ข้อความและฟีดแบ็ก") },
     { id: "history", title: t("ประวัติการแก้เกม") },
     { id: "traffic", title: t("ช่องทางเข้าเว็บ") },
@@ -84,6 +87,7 @@ export function AdminDashboardView() {
   const composerRef = useRef<HTMLElement | null>(null);
   const refreshCtrlRef = useRef<AbortController | null>(null);
   const [feedbackReport, setFeedbackReport] = useState<AdminFeedbackResponse | null>(null);
+  const [announcements, setAnnouncements] = useState<SiteAnnouncement[]>([]);
   const [sentMessages, setSentMessages] = useState<SentInboxMessage[]>([]);
   const [replyId, setReplyId] = useState<number | null>(null);
   const [feedbackQuery, setFeedbackQuery] = useState("");
@@ -101,24 +105,45 @@ export function AdminDashboardView() {
   const [usageTo, setUsageTo] = useState("");
   const [usersLoading, setUsersLoading] = useState(false);
   const usersUrlRef = useRef("/admin/users");
+  const fetchGenRef = useRef(0);
+  const announcementsGenRef = useRef(0);
+  const usersGenRef = useRef(0);
   const usersUrl = buildAdminUsersUrl(usageRange, usageFrom, usageTo);
-  usersUrlRef.current = usersUrl;
+  useEffect(() => {
+    usersUrlRef.current = usersUrl;
+  }, [usersUrl]);
   const [refererRange, setRefererRange] = useState<"today" | "7d">("today");
   const [confirmDeleteInboxId, setConfirmDeleteInboxId] = useState<number | null>(null);
   const [deletingInboxId, setDeletingInboxId] = useState<number | null>(null);
   const [inboxDeleteError, setInboxDeleteError] = useState<string | null>(null);
 
+  const handleAnnouncementsChange = useCallback(
+    (updater: SiteAnnouncement[] | ((prev: SiteAnnouncement[]) => SiteAnnouncement[])) => {
+      announcementsGenRef.current += 1;
+      setAnnouncements(updater);
+    },
+    [],
+  );
+
   const fetchAll = useCallback(async (signal?: AbortSignal) => {
+    const gen = ++fetchGenRef.current;
+    const annGen = ++announcementsGenRef.current;
+    const uGen = ++usersGenRef.current;
+    const isStale = () => Boolean(signal?.aborted) || fetchGenRef.current !== gen;
     const handleFailure = (err: unknown) => {
-      if (signal?.aborted) return;
+      if (isStale()) return;
       if (err instanceof Error && err.name === "AbortError") return;
       if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+        fetchGenRef.current += 1;
+        announcementsGenRef.current += 1;
+        usersGenRef.current += 1;
         setStats(null);
         setUsersReport(null);
         setAnalytics(null);
         setGrowth(null);
         setFeedbackReport(null);
         setSentMessages([]);
+        setAnnouncements([]);
         setReplyId(null);
       }
       setError((prev) => prev ?? (err instanceof Error ? err.message : "ไม่สามารถโหลดข้อมูล Dashboard ได้"));
@@ -128,40 +153,47 @@ export function AdminDashboardView() {
       await Promise.allSettled([
         getJson<AdminStatsResponse>("/admin/stats", signal)
           .then((res) => {
-            if (!signal?.aborted) setStats(res);
+            if (!isStale()) setStats(res);
           })
           .catch(handleFailure),
         getJson<AdminUsersResponse>(usersUrlRef.current, signal)
           .then((res) => {
-            if (!signal?.aborted) setUsersReport(res);
+            if (!isStale() && usersGenRef.current === uGen) setUsersReport(res);
           })
           .catch(handleFailure),
         getJson<AdminAnalyticsResponse>("/admin/analytics", signal)
           .then((res) => {
-            if (!signal?.aborted) setAnalytics(res);
+            if (!isStale()) setAnalytics(res);
           })
           .catch(handleFailure),
         getJson<AdminGrowthResponse>("/admin/growth", signal)
           .then((res) => {
-            if (!signal?.aborted) setGrowth(res);
+            if (!isStale()) setGrowth(res);
           })
           .catch(handleFailure),
         getJson<AdminFeedbackResponse>("/admin/feedback", signal)
           .then((res) => {
-            if (!signal?.aborted) setFeedbackReport(res);
+            if (!isStale()) setFeedbackReport(res);
           })
           .catch(handleFailure),
         getJson<SentInboxMessage[]>("/admin/inbox/messages", signal)
           .then((res) => {
-            if (!signal?.aborted) setSentMessages((prev) => [
-              ...prev.filter((item) => item.id > (res[0]?.id ?? 0)),
-              ...res,
-            ].slice(0, 30));
+            if (!isStale()) {
+              setSentMessages((prev) => [
+                ...prev.filter((item) => item.id > (res[0]?.id ?? 0)),
+                ...res,
+              ].slice(0, 30));
+            }
+          })
+          .catch(handleFailure),
+        getJson<SiteAnnouncement[]>("/admin/announcements", signal)
+          .then((res) => {
+            if (!isStale() && announcementsGenRef.current === annGen) setAnnouncements(res);
           })
           .catch(handleFailure),
       ]);
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal?.aborted && fetchGenRef.current === gen) setLoading(false);
     }
   }, []);
 
@@ -258,18 +290,32 @@ export function AdminDashboardView() {
       return;
     }
     const ctrl = new AbortController();
+    const uGen = ++usersGenRef.current;
     setUsersLoading(true);
     void getJson<AdminUsersResponse>(usersUrl, ctrl.signal)
       .then((res) => {
-        if (!ctrl.signal.aborted) setUsersReport(res);
+        if (!ctrl.signal.aborted && usersGenRef.current === uGen) setUsersReport(res);
       })
       .catch((err: unknown) => {
-        if (ctrl.signal.aborted) return;
+        if (ctrl.signal.aborted || usersGenRef.current !== uGen) return;
         if (err instanceof Error && err.name === "AbortError") return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+          fetchGenRef.current += 1;
+          announcementsGenRef.current += 1;
+          usersGenRef.current += 1;
+          setStats(null);
+          setUsersReport(null);
+          setAnalytics(null);
+          setGrowth(null);
+          setFeedbackReport(null);
+          setSentMessages([]);
+          setAnnouncements([]);
+          setReplyId(null);
+        }
         setError((prev) => prev ?? (err instanceof Error ? err.message : "ไม่สามารถโหลดข้อมูล Dashboard ได้"));
       })
       .finally(() => {
-        if (!ctrl.signal.aborted) setUsersLoading(false);
+        if (!ctrl.signal.aborted && usersGenRef.current === uGen) setUsersLoading(false);
       });
     return () => ctrl.abort();
   }, [usersUrl]);
@@ -441,9 +487,16 @@ export function AdminDashboardView() {
               loading={loading || usersLoading}
             />
           </div>
+          <div data-report="announcements" tabIndex={-1} className="grid min-w-0 scroll-mt-14 gap-4 outline-none xl:scroll-mt-2">
+            <AdminAnnouncementsPanel
+              announcements={announcements}
+              onChange={handleAnnouncementsChange}
+              dateFormat={inboxDates}
+            />
+          </div>
           <div data-report="messages" tabIndex={-1} className="grid min-w-0 scroll-mt-14 gap-4 outline-none xl:scroll-mt-2">
             <section ref={composerRef} className="grid min-w-0 scroll-mt-14 grid-cols-1 gap-3 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
-              <h2 className="font-brand tracking-wide text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
+              <h2 className="font-brand tracking-wide text-base font-bold text-ink">{t("ส่งข้อความส่วนตัว")}</h2>
               <AdminInboxComposer
                 key={composerPreset?.key ?? 0}
                 preset={composerPreset?.preset}

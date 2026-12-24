@@ -122,10 +122,10 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   {
     id: "rose",
     label: "Keera",
-    swatchBg: "#0a0609",
-    swatchPanel: "#140c12",
-    swatchPanel2: "#20131d",
-    themeColor: "#0a0609",
+    swatchBg: "#0b070a",
+    swatchPanel: "#160e14",
+    swatchPanel2: "#22151f",
+    themeColor: "#0b070a",
   },
   {
     id: "ember",

@@ -22,7 +22,7 @@ Use this skill whenever preparing, launching, monitoring, or syncing SLURM jobs 
    ```
 3. **GPU-Resident Training**: use `GPUTensorBatcher` and the vectorized `evaluate_sota_model()`. No per-sample `.item()` loops on GPU.
 4. **Line Endings Must Be LF**: `.gitattributes` forces `eol=lf` for `*.sbatch`, `*.sh`, and `*.py`, so SLURM never sees `\r`. If you write these files from Windows tools, check them with `file <path>` before committing.
-5. **Virtual Environment Resolution**: the `.sbatch` jobs try, in order, `.venv/bin/activate`, `$HOME/project/HPO/.venv/bin/activate`, `../environment/.venv/bin/activate`, `../.venv/bin/activate`.
+5. **Virtual Environment & Native `uv` Resolution**: the login node's `/usr/bin/python3` is Python 3.12.11, whereas `compute4` only has `/usr/bin/python3` = Python 3.6.8. `pyproject.toml` pins `python-preference = "only-managed"` so `.venv/bin/python` always symlinks to uv-managed Python under `~/.local/share/uv/python/`. Both `.sbatch` jobs prepend `$HOME/.local/bin:$HOME/.cargo/bin` to `PATH`, prefer `uv run --offline --no-sync python` when `uv` and `./.venv/bin/python` exist (and abort if `readlink -f .venv/bin/python` points under `/usr/bin/*` or `/bin/*`), and otherwise fall back to `.venv/bin/activate`, `$HOME/project/HPO/.venv/bin/activate`, `../environment/.venv/bin/activate`, `../.venv/bin/activate`.
 
 ---
 
@@ -46,8 +46,14 @@ squeue -j <JOB_ID>
 tail -f logs/rov_hpo_h100_<JOB_ID>.out
 ```
 
-### Experiment Tracking (MLflow)
-`src/ml/train_sota_model.py` logs params, per-epoch metrics, and the checkpoint to the MLflow experiment `RoV_Draft_Intelligence` when `mlflow` is importable (it is in the `train` dependency group in `pyproject.toml`). To install or update the ERAWAN environment with `uv`, run `uv sync --locked --no-default-groups --group train --group cu124` (or `--group cu126` if `nvidia-smi` shows CUDA >= 12.6 / driver >= 560). Never run bare `uv sync` or `uv run` on ERAWAN, because `default-groups` includes `cpu` and would re-sync `.venv` to CPU PyTorch; always use the activated `python` or `uv run --no-sync`. The `.sbatch` scripts prefer `./.venv` and assert `torch.cuda.is_available()`. `mlruns/` and `mlflow.db` are gitignored, so copy them off the cluster yourself if you need the run history; only the checkpoint and `best_params/*.json` travel through Git.
+### Experiment Tracking (MLflow) & ERAWAN `uv` Sync
+`src/ml/train_sota_model.py` logs params, per-epoch metrics, and the checkpoint to the MLflow experiment `RoV_Draft_Intelligence` when `mlflow` is importable (it is in the `train` dependency group in `pyproject.toml`). To install or update the ERAWAN environment on the **login node** with `uv`, run:
+```bash
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+uv sync --locked --reinstall --python 3.12 --python-preference only-managed --no-default-groups --group train --group cu126
+readlink -f .venv/bin/python  # must be ~/.local/share/uv/python/cpython-3.12.*/bin/python3.12, NOT /usr/bin/python3
+```
+Use `--group cu126` on `compute4` (driver 590.44 / CUDA 13.1), or `--group cu124` as fallback. Never run bare `uv sync` or `uv run` on ERAWAN, because `default-groups` includes `cpu` and would re-sync `.venv` to CPU PyTorch; always use `uv run --offline --no-sync python` or activated `python`. The `.sbatch` scripts prefer native `uv run --offline --no-sync python` with `./.venv` and assert `torch.cuda.is_available()`. `mlruns/` and `mlflow.db` are gitignored, so copy them off the cluster yourself if you need the run history; only the checkpoint and `best_params/*.json` travel through Git.
 
 ### Push Trained Artifacts Back from ERAWAN to GitHub
 If `git push` on ERAWAN fails with `gnome-ssh-askpass: cannot open display`, disable GUI askpass first:

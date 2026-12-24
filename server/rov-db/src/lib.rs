@@ -15,6 +15,7 @@ mod admin_reports;
 mod admin_stats;
 mod analytics;
 mod analytics_stats;
+mod announcements;
 mod billing;
 mod clock;
 mod conn;
@@ -40,6 +41,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 pub use admin_reports::UsageDelta;
+pub use announcements::AnnouncementInput;
 pub use billing::{
     AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, bangkok_date, predict_daily_window, quota_week,
     quotas_active,
@@ -109,6 +111,9 @@ pub const TEAM_HERO_POOL_LIMIT: i64 = 50;
 pub use rov_core::predictor::tables::LANE_KEYS as HERO_POOL_LANES;
 pub const INBOX_LIMIT: i64 = 30;
 pub const INBOX_CATEGORIES: [&str; 4] = ["update", "direct", "billing", "promo"];
+pub const ANNOUNCEMENT_LIMIT: i64 = 10;
+pub const ANNOUNCEMENT_TONES: [&str; 4] = ["update", "promo", "warn", "critical"];
+pub const ANNOUNCEMENT_AUDIENCES: [&str; 4] = ["all", "guest", "free", "paid"];
 pub const PASS_REMINDER_SECONDS: i64 = 72 * 60 * 60;
 
 pub fn group_capacity(tier: &str) -> Option<i64> {
@@ -235,7 +240,45 @@ pub const PRICE_SATANG: [((&str, i64), i64); 7] = [
 ];
 
 pub fn price_satang(tier: &str, days: i64) -> Option<i64> {
-    PRICE_SATANG.iter().find(|((t, d), _)| *t == tier && *d == days).map(|(_, p)| *p)
+    billing_package(tier, days, "promptpay").map(|p| p.amount)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BillingPackageSpec {
+    pub tier: &'static str,
+    pub days: i64,
+    pub amount: i64,
+    pub currency: &'static str,
+    pub payment_method: &'static str,
+}
+
+/// Canonical prepaid pass catalog: PromptPay (THB satang) and Card / Apple Pay / Google Pay (USD cents).
+pub const BILLING_PACKAGES: [BillingPackageSpec; 13] = [
+    BillingPackageSpec { tier: "pro", days: 7, amount: 1900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "pro", days: 30, amount: 5900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "pro", days: 90, amount: 13900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "duo", days: 30, amount: 10900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "duo", days: 90, amount: 25900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "business", days: 30, amount: 23900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "business", days: 90, amount: 56900, currency: "thb", payment_method: "promptpay" },
+    BillingPackageSpec { tier: "pro", days: 30, amount: 249, currency: "usd", payment_method: "card" },
+    BillingPackageSpec { tier: "pro", days: 90, amount: 499, currency: "usd", payment_method: "card" },
+    BillingPackageSpec { tier: "duo", days: 30, amount: 399, currency: "usd", payment_method: "card" },
+    BillingPackageSpec { tier: "duo", days: 90, amount: 899, currency: "usd", payment_method: "card" },
+    BillingPackageSpec { tier: "business", days: 30, amount: 799, currency: "usd", payment_method: "card" },
+    BillingPackageSpec { tier: "business", days: 90, amount: 1899, currency: "usd", payment_method: "card" },
+];
+
+pub fn billing_package(tier: &str, days: i64, payment_method: &str) -> Option<BillingPackageSpec> {
+    BILLING_PACKAGES.iter().copied().find(|p| p.tier == tier && p.days == days && p.payment_method == payment_method)
+}
+
+pub fn expected_currency_for_method(payment_method: &str) -> Option<&'static str> {
+    match payment_method {
+        "promptpay" => Some("thb"),
+        "card" => Some("usd"),
+        _ => None,
+    }
 }
 
 /// True for a UNIQUE/CHECK/FOREIGN KEY violation (Python `sqlite3.IntegrityError`).

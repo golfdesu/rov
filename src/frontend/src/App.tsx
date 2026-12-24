@@ -28,14 +28,15 @@ const PricingSurveyModal = lazy(() =>
 const InboxModal = lazy(() =>
   import("./components/InboxModal").then((m) => ({ default: m.InboxModal })),
 );
-const AnnouncementPopupModal = lazy(() =>
-  import("./components/InboxModal").then((m) => ({ default: m.AnnouncementPopupModal })),
+const AnnouncementModal = lazy(() =>
+  import("./components/AnnouncementModal").then((m) => ({ default: m.AnnouncementModal })),
 );
 const UserGuideModal = lazy(() =>
   import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
 );
 import { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
 import { fingerprintGames, mergeSeriesGames } from "./utils/draftSync";
+import { useAnnouncements } from "./hooks/useAnnouncements";
 import { useInbox } from "./hooks/useInbox";
 import type {
   AuthStatusResponse,
@@ -59,9 +60,7 @@ import {
   loadGuestEntered,
   prepareAuthenticatedUser,
   readLocalUserDraft,
-  readPoppedAnnouncementId,
   saveAnnouncementState,
-  writePoppedAnnouncementId,
   type AnnouncementStorage,
   type PendingGuestDraft,
 } from "./utils/appStorage";
@@ -138,25 +137,32 @@ export function App() {
   );
   useDropPrerender(!authLoading && tab !== "tier");
 
-  const inboxScope = authLoading ? null : authUser?.id ?? "guest";
+  const inboxScope = authLoading ? null : authUser?.id ?? null;
   const inbox = useInbox(inboxScope);
   const [openInboxScope, setOpenInboxScope] = useState<typeof inboxScope>(null);
   const inboxOpen = inboxScope !== null && openInboxScope === inboxScope;
   const openInbox = () => {
+    if (inboxScope === null) return;
     if (!inbox.loading) inbox.retry();
     setOpenInboxScope(inboxScope);
   };
-  const [poppedIds, setPoppedIds] = useState<Record<string, number>>({});
-  const announcementScopeKey = inboxScope === null ? null : String(inboxScope);
-  const latestUnreadAnnouncement =
-    !inbox.loading && inboxScope !== null
-      ? inbox.messages.find(
-          (m) => (m.is_broadcast ?? (m.category === "update" || m.category === "promo")) && !m.is_read,
-        ) ?? null
-      : null;
-  const lastPoppedId = announcementScopeKey
-    ? (poppedIds[announcementScopeKey] ?? readPoppedAnnouncementId(announcementScopeKey))
-    : 0;
+  const isAuthLanding = !authLoading && !authUser && !guestEntered && tab !== "rank" && tab !== "tier" && tab !== "room";
+  const announcementStorageScope = authLoading || isAuthLanding ? null : authUser ? `user:${authUser.id}` : "guest";
+  const announcementFetchScope =
+    authLoading || isAuthLanding
+      ? null
+      : authUser
+        ? `user:${authUser.id}:${authUser.is_paid ? "paid" : "free"}`
+        : "guest";
+  const siteAnnouncements = useAnnouncements(announcementFetchScope, announcementStorageScope);
+  const [openAnnouncementsScope, setOpenAnnouncementsScope] = useState<string | null>(null);
+  const manualAnnouncementsOpen =
+    announcementStorageScope !== null && openAnnouncementsScope === announcementStorageScope;
+  const openAnnouncements = () => {
+    if (announcementStorageScope === null) return;
+    if (!siteAnnouncements.loading) siteAnnouncements.retry();
+    setOpenAnnouncementsScope(announcementStorageScope);
+  };
   const surveyScope = authUser ? `user:${authUser.username.toLowerCase()}` : "guest";
   const announcementState = announcementByScope[surveyScope] ?? loadAnnouncementState(surveyScope);
   const feedbackSent = Boolean(announcementState.feedbackSent);
@@ -270,6 +276,7 @@ export function App() {
       setAuthUser(null);
       setMobileDrawerOpen(false);
       setOpenInboxScope(null);
+      setOpenAnnouncementsScope(null);
       setManualSurveyOpen(false);
       setIsAdminUser(false);
       setPricingSurveyChoice(null);
@@ -416,6 +423,7 @@ export function App() {
     setAuthUser(null);
     setMobileDrawerOpen(false);
     setOpenInboxScope(null);
+    setOpenAnnouncementsScope(null);
     setManualSurveyOpen(false);
     setActiveDraftTool(null);
     setIsAdminUser(false);
@@ -457,6 +465,40 @@ export function App() {
     else if (tab === "plans") trackTelemetryEvent("tab_plans");
     else if (tab === "profile") trackTelemetryEvent("tab_profile");
   }, [authLoading, tab]);
+
+  const [hasCompetingDialog, setHasCompetingDialog] = useState(false);
+  const canAutoOpenAnnouncements =
+    !authLoading &&
+    !isAuthLanding &&
+    tab !== "rank" &&
+    tab !== "room" &&
+    !siteAnnouncements.loading &&
+    siteAnnouncements.unseenAnnouncements.length > 0 &&
+    !manualAnnouncementsOpen &&
+    !authModalOpen &&
+    pendingMigration === null &&
+    !donateModalOpen &&
+    !guideModalOpen &&
+    !mobileDrawerOpen &&
+    !inboxOpen &&
+    !manualSurveyOpen &&
+    activeDraftTool === null;
+
+  useEffect(() => {
+    if (!canAutoOpenAnnouncements || typeof document === "undefined") {
+      setHasCompetingDialog(false);
+      return;
+    }
+    const check = () => {
+      setHasCompetingDialog(
+        document.querySelector('[role="dialog"]:not([data-dialog-kind="announcement"])') !== null,
+      );
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [canAutoOpenAnnouncements]);
 
   if (authLoading) {
     return (
@@ -642,27 +684,18 @@ export function App() {
     activeDraftTool === null &&
     manualSurveyOpen;
 
-  const announcementPopupMessage =
-    tab !== "rank" &&
-    latestUnreadAnnouncement &&
-    latestUnreadAnnouncement.id > lastPoppedId &&
-    !authModalOpen &&
-    pendingMigration === null &&
-    !donateModalOpen &&
-    !guideModalOpen &&
-    !mobileDrawerOpen &&
-    !inboxOpen &&
-    !pricingSurveyOpen &&
-    activeDraftTool === null
-      ? latestUnreadAnnouncement
-      : null;
+  const autoAnnouncementsOpen = canAutoOpenAnnouncements && !hasCompetingDialog;
 
-  const dismissAnnouncementPopup = () => {
-    if (!announcementPopupMessage || !announcementScopeKey) return;
-    const { id } = announcementPopupMessage;
-    setPoppedIds((prev) => ({ ...prev, [announcementScopeKey]: id }));
-    writePoppedAnnouncementId(announcementScopeKey, id);
-    void inbox.markRead([id]).catch(() => {});
+  const announcementsModalOpen = manualAnnouncementsOpen || autoAnnouncementsOpen;
+
+  const closeAnnouncementsModal = (dismissedIds: number[]) => {
+    setOpenAnnouncementsScope(null);
+    if (dismissedIds.length > 0) siteAnnouncements.dismissIds(dismissedIds);
+  };
+
+  const openFeedbackModal = () => {
+    setSurveyError(null);
+    setManualSurveyOpen(true);
   };
 
   const openDraftTool = (tool: DraftToolModal) => {
@@ -699,6 +732,8 @@ export function App() {
         onOpenHeroPools={() => openDraftTool("pools")}
         unreadInbox={inbox.unread}
         onOpenInbox={openInbox}
+        unreadAnnouncements={siteAnnouncements.unreadCount}
+        onOpenAnnouncements={openAnnouncements}
         disableShortcuts={
           authModalOpen ||
           pendingMigration !== null ||
@@ -707,7 +742,7 @@ export function App() {
           mobileDrawerOpen ||
           inboxOpen ||
           pricingSurveyOpen ||
-          announcementPopupMessage !== null
+          announcementsModalOpen
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onOpenGuide={() => setGuideModalOpen(true)}
@@ -732,9 +767,12 @@ export function App() {
             billingEnabled={billingEnabled}
             nameFrameColor={activeNameFrameColor}
             unreadInbox={inbox.unread}
+            unreadAnnouncements={siteAnnouncements.unreadCount}
             onSelectTab={(next) => selectTab(next as Tab)}
             onOpenGuide={() => setGuideModalOpen(true)}
+            onOpenAnnouncements={openAnnouncements}
             onOpenInbox={openInbox}
+            onOpenFeedback={openFeedbackModal}
             onOpenDonate={() => setDonateModalOpen(true)}
             onOpenAdminDashboard={() => selectTab("admin")}
             onOpenHeroPools={() => openDraftTool("pools")}
@@ -755,19 +793,20 @@ export function App() {
           <InboxModal
             {...inbox}
             onClose={() => setOpenInboxScope(null)}
-            onOpenFeedback={() => {
-              setSurveyError(null);
-              setManualSurveyOpen(true);
-            }}
+            onOpenFeedback={openFeedbackModal}
           />
         </Suspense>
       )}
-      {announcementPopupMessage && (
+      {announcementsModalOpen && (
         <Suspense fallback={null}>
-          <AnnouncementPopupModal
-            message={announcementPopupMessage}
-            onDismiss={dismissAnnouncementPopup}
-            onOpenInbox={openInbox}
+          <AnnouncementModal
+            announcements={siteAnnouncements.announcements}
+            loading={siteAnnouncements.loading}
+            failed={siteAnnouncements.failed}
+            retry={siteAnnouncements.retry}
+            onNavigate={(path) => navigateTo(path)}
+            onOpenFeedback={openFeedbackModal}
+            onClose={closeAnnouncementsModal}
           />
         </Suspense>
       )}

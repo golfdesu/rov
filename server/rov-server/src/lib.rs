@@ -110,6 +110,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/auth/logout", post(account::logout))
         .route("/inbox", get(account::inbox))
         .route("/inbox/read", post(account::inbox_read))
+        .route("/announcements", get(admin::public_announcements))
         .route(
             "/draft/session",
             get(sync::get_draft_session).put(sync::save_draft_session).delete(sync::clear_draft_session),
@@ -130,6 +131,11 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/admin/feedback", get(admin::admin_feedback))
         .route("/admin/inbox/messages", get(admin::admin_inbox_list).post(admin::admin_inbox_send))
         .route("/admin/inbox/messages/{message_id}", axum::routing::delete(admin::admin_inbox_delete))
+        .route("/admin/announcements", get(admin::admin_announcements_list).post(admin::admin_announcements_create))
+        .route(
+            "/admin/announcements/{announcement_id}",
+            axum::routing::put(admin::admin_announcements_update).delete(admin::admin_announcements_delete),
+        )
         .route("/admin/users", get(admin::admin_users))
         .route("/admin/analytics", get(admin::admin_analytics))
         .route("/admin/history-events", get(admin::admin_history_events))

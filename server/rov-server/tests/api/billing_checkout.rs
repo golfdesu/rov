@@ -239,10 +239,19 @@ fn test_paid_webhook_validates_payment_and_grants_access_once() {
     assert_eq!(completed(&mut client, &complete).status, 204);
     let state = client.get("/billing").json();
     assert_eq!(state["active_pass"]["tier"], "pro");
-    let want: Vec<(String, i64)> = [("duo", 30), ("duo", 90), ("business", 30), ("business", 90)]
-        .iter()
-        .map(|(t, d)| (t.to_string(), *d))
-        .collect();
+    let want: Vec<(String, i64)> = [
+        ("duo", 30),
+        ("duo", 90),
+        ("business", 30),
+        ("business", 90),
+        ("duo", 30),
+        ("duo", 90),
+        ("business", 30),
+        ("business", 90),
+    ]
+    .iter()
+    .map(|(t, d)| (t.to_string(), *d))
+    .collect();
     assert_eq!(tiers(&state["packages"]), want);
     assert_eq!(state["orders"][0]["status"], "paid");
     let expires_at = state["active_pass"]["expires_at"].as_i64().unwrap();
@@ -272,13 +281,53 @@ fn test_paid_webhook_validates_payment_and_grants_access_once() {
     sb.expire_pass(sb.user, now() - 1);
     let state = client.get("/billing").json();
     assert!(state["active_pass"].is_null());
-    assert_eq!(state["packages"].as_array().unwrap().len(), 7);
+    assert_eq!(state["packages"].as_array().unwrap().len(), 13);
     assert_eq!(checkout(&mut client, "pro", 90, json!({})).status, 200);
     let renewal = paid(&sb.session("cs_test_example2"), "pi_example2");
     assert_eq!(completed(&mut client, &renewal).status, 204);
     let state = client.get("/billing").json();
     let renewal_order = state["orders"].as_array().unwrap().iter().find(|o| o["days"] == 90).unwrap().clone();
     assert_eq!(state["active_pass"]["expires_at"], json!(renewal_order["paid_at"].as_i64().unwrap() + 90 * 86400));
+}
+
+#[test]
+fn test_card_usd_checkout_settlement_and_currency_guard() {
+    let sb = Sandbox::new();
+    let mut client = sb.client();
+
+    // 7-day card pass is rejected; 30-day card pass creates a USD Stripe Checkout session.
+    assert_eq!(checkout(&mut client, "pro", 7, json!({"payment_method": "card"})).status, 422);
+    let r = checkout(&mut client, "pro", 30, json!({"payment_method": "card"}));
+    assert_eq!(r.status, 200);
+    let params = sb.last_params();
+    assert!(params.get("allowed_payment_method_types").is_none());
+    assert_eq!(params["locale"], json!("auto"));
+    assert_eq!(params["adaptive_pricing"]["enabled"], json!("false"));
+    assert_eq!(params["line_items"][0]["price_data"]["currency"], json!("usd"));
+    assert_eq!(params["line_items"][0]["price_data"]["unit_amount"], json!(249));
+
+    // Trying to start a PromptPay checkout while a Card order is pending is rejected.
+    let conflict = checkout(&mut client, "pro", 30, json!({"payment_method": "promptpay"}));
+    assert_eq!(conflict.status, 409);
+    assert_eq!(conflict.json()["detail"], "pending_order");
+
+    // Tampered currency webhook (thb/promptpay for a usd/card order) is rejected.
+    let session = sb.session("cs_test_example0");
+    let mut tampered = paid(&session, "pi_card_tampered");
+    tampered["currency"] = json!("thb");
+    tampered["payment_method_types"] = json!(["promptpay"]);
+    assert_eq!(completed(&mut client, &tampered).status, 400);
+
+    // Valid USD card webhook settles the order and activates the pass.
+    let settled = paid(&session, "pi_card_ok");
+    assert_eq!(completed(&mut client, &settled).status, 204);
+    let after = client.get("/billing").json();
+    assert_eq!(after["active_pass"]["tier"], "pro");
+    let order = &after["orders"][0];
+    assert_eq!(order["status"], "paid");
+    assert_eq!(order["amount"], 249);
+    assert_eq!(order["currency"], "usd");
+    assert_eq!(order["payment_method"], "card");
 }
 
 #[test]

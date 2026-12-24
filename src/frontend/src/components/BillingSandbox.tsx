@@ -6,6 +6,15 @@ import type { components } from "../api/generated";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { DAY_MS } from "../utils/bangkokTime";
+import {
+  type BillingPaymentMethod,
+  formatMajorValue,
+  formatOrderMoney,
+  formatPerSeatMoney,
+  formatSavingsMoney,
+  normalizeCurrency,
+  normalizePaymentMethod,
+} from "../utils/billingMoney";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
 import { type PlanLimits, usePlanCatalog } from "../utils/planCatalog";
 import { Alert } from "./Alert";
@@ -17,32 +26,9 @@ import { Button, ButtonLink } from "./ui/Button";
 type Tier = "pro" | "duo" | "business";
 type OrderStatus = "pending" | "paid" | "closed";
 
-interface PrepaidPass {
-  tier: Tier;
-  days: 7 | 30 | 90;
-  amount: number;
-}
-
-interface BillingOrder extends PrepaidPass {
-  id: string;
-  status: OrderStatus;
-  paid_at: number | null;
-}
-
-interface BillingSummary {
-  packages: PrepaidPass[];
-  active_pass: {
-    tier: Tier;
-    expires_at: number;
-    is_owner: boolean;
-    source?: "paid" | "promo_free" | "gift" | "team_member" | "manual" | null;
-  } | null;
-  orders: BillingOrder[];
-  promo_claimable?: boolean;
-  promo_expires_at?: number | null;
-  is_owner_account?: boolean;
-  gift: components["schemas"]["PassGift"] | null;
-}
+type PrepaidPass = components["schemas"]["BillingPackage"];
+type BillingOrder = components["schemas"]["BillingOrder"];
+type BillingSummary = components["schemas"]["BillingSummary"];
 
 interface TierDetails {
   badge?: string;
@@ -136,6 +122,7 @@ export function BillingSandbox({
   const sectionId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
+  const [paymentMethodOverride, setPaymentMethodOverride] = useState<BillingPaymentMethod | null>(null);
   const [duration, setDuration] = useState<PrepaidPass["days"]>(30);
   const [processing, setProcessing] = useState<Tier | "cancel" | "promo" | "gift" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -157,10 +144,13 @@ export function BillingSandbox({
   const showPromoExpiringAlert = promoDaysLeft !== null && promoDaysLeft <= 4;
   const catalog = usePlanCatalog();
   const packages = summary?.packages ?? [];
+  const paymentMethod: BillingPaymentMethod = paymentMethodOverride ?? (language === "th" ? "promptpay" : "card");
   const catalogDisplayPackages: PrepaidPass[] = catalog.packages.map((pkg) => ({
     tier: pkg.tier,
     days: pkg.days,
     amount: pkg.amount,
+    currency: normalizeCurrency(pkg.currency, pkg.payment_method),
+    payment_method: normalizePaymentMethod(pkg.payment_method),
   }));
   const proDisplayPackages: PrepaidPass[] = catalogDisplayPackages.filter((pkg) => pkg.tier === "pro");
   const allDisplayPackages = guest || isOwnerAccount
@@ -168,15 +158,26 @@ export function BillingSandbox({
     : activePass?.tier === "pro" && !packages.some((pass) => pass.tier === "pro")
       ? [...proDisplayPackages, ...packages]
       : packages;
-  const displayPackages = allDisplayPackages.filter((pass) => pass.days === duration);
-  const maxSavingsPct = allDisplayPackages.reduce((best, pass) => {
+  const methodPackages = allDisplayPackages.filter(
+    (pass) => normalizePaymentMethod(pass.payment_method) === paymentMethod,
+  );
+  const activeMethodPackages = methodPackages.length > 0 ? methodPackages : allDisplayPackages;
+  const availableDurations = passDurations.filter((days) => activeMethodPackages.some((pass) => pass.days === days));
+  const effectiveDuration = availableDurations.includes(duration) ? duration : (availableDurations[0] ?? 30);
+  const displayPackages = activeMethodPackages.filter((pass) => pass.days === effectiveDuration);
+  const maxSavingsPct = activeMethodPackages.reduce((best, pass) => {
     if (pass.days !== 90) return best;
-    const monthly = allDisplayPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
+    const monthly = activeMethodPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
     if (!monthly || monthly.amount <= 0) return best;
     const pct = Math.round(((monthly.amount * 3 - pass.amount) / (monthly.amount * 3)) * 100);
     return Math.max(best, pct);
   }, 0);
-  const canResume = pending && packages.some((pass) => pass.tier === pending.tier && pass.days === pending.days);
+  const canResume = pending && packages.some(
+    (pass) =>
+      pass.tier === pending.tier &&
+      pass.days === pending.days &&
+      normalizePaymentMethod(pass.payment_method) === normalizePaymentMethod(pending.payment_method),
+  );
   const dateFormat = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -254,17 +255,22 @@ export function BillingSandbox({
   }, [guest, refresh]);
 
   async function checkout(pass: PrepaidPass) {
+    const method = normalizePaymentMethod(pass.payment_method);
+    const currency = normalizeCurrency(pass.currency, method);
     setProcessing(pass.tier);
     setError(null);
     captureAnalyticsEvent("checkout_started", {
       tier: pass.tier,
       days: pass.days,
       amount: pass.amount,
+      currency,
+      payment_method: method,
     });
     try {
       const { url } = await postJson<{ url: string | null }>("/billing/checkout", {
         tier: pass.tier,
         days: pass.days,
+        payment_method: method,
         expected_username: username,
       });
       if (url) {
@@ -388,7 +394,7 @@ export function BillingSandbox({
       {pending && (
         <div className="space-y-2 bg-bg p-3">
           <p role="status" className="text-sm text-ink">
-            {passLabel(pending)} · {t("{0} บาท", pending.amount / 100)} · {t(statusMessages.pending)}
+            {passLabel(pending)} · {formatOrderMoney(pending.amount, normalizeCurrency(pending.currency, pending.payment_method), t)} · {t(statusMessages.pending)}
           </p>
           <div className="flex flex-wrap gap-2">
             {canResume && (
@@ -431,7 +437,11 @@ export function BillingSandbox({
               {t("เลือกแพ็ก MiniDraft")}
             </h1>
             <p className="flex flex-wrap justify-center gap-x-2 text-sm text-muted sm:text-base">
-              <span>{t("ชำระผ่าน PromptPay · ไม่ต่ออายุอัตโนมัติ")}</span>
+              <span>
+                {paymentMethod === "card"
+                  ? t("ชำระผ่านบัตร / Apple Pay / Google Pay · ไม่ต่ออายุอัตโนมัติ")
+                  : t("ชำระผ่าน PromptPay · ไม่ต่ออายุอัตโนมัติ")}
+              </span>
               {!livemode && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -497,21 +507,54 @@ export function BillingSandbox({
                 </p>
               )}
               <fieldset
-                className="relative mx-auto grid w-full max-w-sm grid-cols-3 bg-bg/75 p-1"
+                className="relative mx-auto grid w-full max-w-md grid-cols-2 bg-bg/75 p-1"
+                disabled={busy}
+              >
+                <legend className="sr-only">{t("ช่องทางชำระเงิน")}</legend>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/2)] bg-gold/15 transition-transform duration-200 motion-reduce:transition-none ${paymentMethod === "promptpay" ? "" : "translate-x-full"}`}
+                />
+                {(["promptpay", "card"] as const).map((method) => (
+                  <label key={method} className="relative min-w-0 cursor-pointer">
+                    <input
+                      className="peer sr-only"
+                      type="radio"
+                      name={`${sectionId}-payment-method`}
+                      checked={paymentMethod === method}
+                      onChange={() => {
+                        setPaymentMethodOverride(method);
+                        if (method === "card" && duration === 7) setDuration(30);
+                      }}
+                    />
+                    <span className="flex min-h-10 items-center justify-center px-2 text-center text-xs font-semibold text-muted hover:text-ink peer-checked:text-gold peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:opacity-50 sm:text-sm">
+                      {method === "promptpay" ? t("PromptPay · THB") : t("บัตร / Apple Pay · USD")}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              {availableDurations.length > 0 && (() => {
+                const durIdx = Math.max(0, availableDurations.indexOf(effectiveDuration));
+                const durCols = availableDurations.length === 2 ? "grid-cols-2" : availableDurations.length === 1 ? "grid-cols-1" : "grid-cols-3";
+                const durWidth = availableDurations.length === 2 ? "w-[calc((100%-0.5rem)/2)]" : availableDurations.length === 1 ? "w-[calc(100%-0.5rem)]" : "w-[calc((100%-0.5rem)/3)]";
+                return (
+              <fieldset
+                className={`relative mx-auto grid w-full max-w-sm ${durCols} bg-bg/75 p-1`}
                 disabled={busy}
               >
                 <legend className="sr-only">{t("ระยะเวลาแพ็ก")}</legend>
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] bg-gold/15 transition-transform duration-200 motion-reduce:transition-none ${duration === 7 ? "" : duration === 30 ? "translate-x-full" : "translate-x-[200%]"}`}
+                  className={`pointer-events-none absolute inset-y-1 left-1 ${durWidth} bg-gold/15 transition-transform duration-200 motion-reduce:transition-none`}
+                  style={{ transform: `translateX(${durIdx * 100}%)` }}
                 />
-                {passDurations.map((days) => (
+                {availableDurations.map((days) => (
                   <label key={days} className="relative min-w-0 cursor-pointer">
                     <input
                       className="peer sr-only"
                       type="radio"
                       name={`${sectionId}-duration`}
-                      checked={duration === days}
+                      checked={effectiveDuration === days}
                       onChange={() => setDuration(days)}
                     />
                     <span className="flex min-h-10 items-center justify-center gap-1.5 px-2 text-sm font-semibold text-muted hover:text-ink peer-checked:text-gold peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:opacity-50">
@@ -525,6 +568,8 @@ export function BillingSandbox({
                   </label>
                 ))}
               </fieldset>
+                );
+              })()}
               <div className={displayPackages.length > 2
                 ? "grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
                 : displayPackages.length === 2 ? "grid gap-3 sm:grid-cols-2 sm:gap-5" : "mx-auto grid max-w-md"}>
@@ -533,17 +578,21 @@ export function BillingSandbox({
                   const details = tierDetails[pass.tier];
                   const copy = tierCopy(pass.tier, catalog.limits);
                   const Icon = details.Icon;
-                  const monthly = allDisplayPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
-                  const savings = monthly && pass.days === 90 ? (monthly.amount * 3 - pass.amount) / 100 : 0;
-                  const perSeatMonthly = copy.seats > 1
-                    ? Math.round(pass.amount / 100 / copy.seats / (pass.days / 30))
-                    : 0;
+                  const method = normalizePaymentMethod(pass.payment_method);
+                  const currency = normalizeCurrency(pass.currency, method);
+                  const monthly = activeMethodPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
+                  const savingsMinor = monthly && pass.days === 90 ? monthly.amount * 3 - pass.amount : 0;
                   const isCurrentTier = !isOwnerAccount && activePass?.tier === pass.tier;
                   const isLockedCurrentTier =
-                    isCurrentTier && !packages.some((candidate) => candidate.tier === pass.tier && candidate.days === pass.days);
+                    isCurrentTier && !packages.some(
+                      (candidate) =>
+                        candidate.tier === pass.tier &&
+                        candidate.days === pass.days &&
+                        normalizePaymentMethod(candidate.payment_method) === method,
+                    );
                   return (
                     <article
-                      key={pass.tier}
+                      key={`${pass.tier}-${method}`}
                       aria-labelledby={`${sectionId}-${pass.tier}`}
                       className={`clip-chamfer surface-card flex min-w-0 flex-col border bg-panel bg-linear-to-b to-transparent p-4 shadow-[0_16px_36px_-24px_#000] sm:p-6 ${details.cardClass}`}
                     >
@@ -571,18 +620,24 @@ export function BillingSandbox({
                         </div>
                       </div>
                       <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:mt-5">
-                        <span className="font-mono text-3xl leading-none font-bold tracking-tight text-ink tabular-nums sm:text-4xl">{pass.amount / 100}</span>
-                        <span className="text-sm text-muted">{t("บาท")} / {t("{0} วัน", pass.days)}</span>
+                        <span className="font-mono text-3xl leading-none font-bold tracking-tight text-ink tabular-nums sm:text-4xl">
+                          {currency === "usd" ? `$${formatMajorValue(pass.amount, currency)}` : formatMajorValue(pass.amount, currency)}
+                        </span>
+                        <span className="text-sm text-muted">
+                          {currency === "usd" ? "USD" : t("บาท")} / {t("{0} วัน", pass.days)}
+                        </span>
                       </p>
                       <p className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-2 text-xs leading-5">
-                        {savings > 0 && (
-                          <span className="font-semibold text-good">{t("ประหยัด {0} บาท", savings)}</span>
+                        {savingsMinor > 0 && (
+                          <span className="font-semibold text-good">{formatSavingsMoney(savingsMinor, currency, t)}</span>
                         )}
-                        {savings > 0 && perSeatMonthly > 0 && (
+                        {savingsMinor > 0 && copy.seats > 1 && (
                           <span aria-hidden="true" className="text-dim">·</span>
                         )}
-                        {perSeatMonthly > 0 && (
-                          <span className="font-mono text-muted">{t("เฉลี่ย ~{0} บาท/คน/30 วัน", perSeatMonthly)}</span>
+                        {copy.seats > 1 && (
+                          <span className="font-mono text-muted">
+                            {formatPerSeatMoney(pass.amount, copy.seats, pass.days, currency, t)}
+                          </span>
                         )}
                       </p>
                       {isLockedCurrentTier ? (
@@ -761,7 +816,9 @@ export function BillingSandbox({
           <ul aria-label={t("รายการล่าสุด")} className="divide-y divide-line">
             {visibleOrders.map((order) => (
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs text-muted">
-                <span className="font-mono tabular-nums">{passLabel(order)} · {t("{0} บาท", order.amount / 100)}</span>
+                <span className="font-mono tabular-nums">
+                  {passLabel(order)} · {formatOrderMoney(order.amount, normalizeCurrency(order.currency, order.payment_method), t)}
+                </span>
                 <span className="flex items-center gap-1.5 font-mono tabular-nums">
                   <span className={`border px-1.5 py-0.5 text-[10px] font-semibold ${order.status === "paid" ? "border-transparent bg-good/10 text-good" : "border-transparent bg-line text-muted"}`}>
                     {t(statusMessages[order.status])}

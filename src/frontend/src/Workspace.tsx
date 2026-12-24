@@ -103,6 +103,8 @@ export interface WorkspaceProps {
   onOpenHeroPools: () => void;
   unreadInbox: number;
   onOpenInbox: () => void;
+  unreadAnnouncements: number;
+  onOpenAnnouncements: () => void;
   disableShortcuts: boolean;
   onOpenAuthModal: () => void;
   onOpenGuide: () => void;
@@ -129,6 +131,8 @@ export function Workspace({
   onOpenHeroPools,
   unreadInbox,
   onOpenInbox,
+  unreadAnnouncements,
+  onOpenAnnouncements,
   disableShortcuts,
   onOpenAuthModal,
   onOpenGuide,
@@ -610,7 +614,7 @@ export function Workspace({
       <AppBottomNav
         tabs={navTabs}
         activeTab={tab}
-        unreadInbox={unreadInbox}
+        unreadInbox={(authUser ? unreadInbox : 0) + unreadAnnouncements}
         onOpenMore={onOpenMobileDrawer}
         floating={tab !== "rank"}
       />
@@ -627,6 +631,7 @@ export function Workspace({
         profileButtonClass={profileButtonClass}
         nameFrameColor={nameFrameColor}
         unreadInbox={unreadInbox}
+        unreadAnnouncements={unreadAnnouncements}
         showFreePromoBadge={showFreePromoBadge}
         showFreePromoExpiryWarning={showFreePromoExpiryWarning}
         freePromoShortDate={freePromoShortDate}
@@ -635,6 +640,7 @@ export function Workspace({
         onOpenAuthModal={onOpenAuthModal}
         onOpenGuide={onOpenGuide}
         onOpenInbox={onOpenInbox}
+        onOpenAnnouncements={onOpenAnnouncements}
         onOpenMobileDrawer={onOpenMobileDrawer}
         onPreloadTab={preloadTab}
       />

@@ -6,10 +6,10 @@ use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, RawQuery, State};
-use rov_db::{DbError, UsageDelta, bangkok_date};
+use rov_db::{ANNOUNCEMENT_LIMIT, AnnouncementInput, DbError, UsageDelta, bangkok_date};
 use serde_json::{Map, Value, json};
 
-use crate::auth::{admin_user, optional_user};
+use crate::auth::{admin_user, optional_user, paid_access};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
 use crate::model::{self, Extra, IntC, Model, StrC, Ty, opt};
@@ -254,6 +254,134 @@ pub async fn admin_inbox_delete(
     .await
 }
 
+static ANNOUNCEMENT_ID_PATH: Model = Model {
+    name: "path",
+    fields: &[crate::model::field(
+        "announcement_id",
+        Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(i64::MAX) }),
+    )],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+fn parse_announcement_input(p: &Value) -> AnnouncementInput<'_> {
+    let s = |k: &str| p[k].as_str().unwrap_or_default();
+    AnnouncementInput {
+        tone: s("tone"),
+        audience: s("audience"),
+        title: s("title"),
+        body: s("body"),
+        cta_label: p["cta_label"].as_str(),
+        cta_url: p["cta_url"].as_str(),
+        is_active: p["is_active"].as_bool().unwrap_or(true),
+        starts_at: p["starts_at"].as_i64(),
+        ends_at: p["ends_at"].as_i64(),
+    }
+}
+
+pub async fn public_announcements(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = optional_user(st, &ctx)?;
+        verify_expected_user(user.as_ref(), &ctx)?;
+        let audience = match user.as_ref() {
+            None => "guest",
+            Some(u) if paid_access(st, Some(u))? => "paid",
+            Some(_) => "free",
+        };
+        let rows = st.db.get_active_announcements(audience, ANNOUNCEMENT_LIMIT)?;
+        let items: Option<Vec<Value>> =
+            rows.into_iter().map(|r| model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(r))).collect();
+        let items = items.ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
+        Ok(PyJson::ok(json!({ "announcements": items })))
+    })
+    .await
+}
+
+pub async fn admin_announcements_list(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    RawQuery(q): RawQuery,
+) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = admin_user(st, &ctx)?;
+        let p = model::query(&INBOX_LIST_QUERY, q.as_deref())?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let rows = st.db.get_admin_announcements(p["limit"].as_i64().unwrap_or(30))?;
+        let items: Option<Vec<Value>> =
+            rows.into_iter().map(|r| model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(r))).collect();
+        items.map(|i| PyJson::ok(Value::Array(i))).ok_or_else(|| ApiError::new(500, "Internal Server Error"))
+    })
+    .await
+}
+
+pub async fn admin_announcements_create(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = admin_user(st, &ctx)?;
+        let p = model::body(&ANNOUNCEMENT_WRITE, read_body(&ctx.headers, &body)?)?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let input = parse_announcement_input(&p);
+        match st.db.create_announcement(Some(user.id), &input) {
+            Ok(row) => {
+                let out = model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(row))
+                    .ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
+                Ok(PyJson(axum::http::StatusCode::CREATED, out))
+            }
+            Err(DbError::Value(msg)) => Err(ApiError::new(422, msg)),
+            Err(e) => Err(e.into()),
+        }
+    })
+    .await
+}
+
+pub async fn admin_announcements_update(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    UrlPath(announcement_id): UrlPath<String>,
+    body: Bytes,
+) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = admin_user(st, &ctx)?;
+        let mut raw = Map::new();
+        raw.insert("announcement_id".into(), Value::String(announcement_id));
+        let (path, p) =
+            model::path_and_body(&ANNOUNCEMENT_ID_PATH, &raw, &ANNOUNCEMENT_WRITE, read_body(&ctx.headers, &body)?)?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let id = path["announcement_id"].as_i64().unwrap_or(0);
+        let input = parse_announcement_input(&p);
+        match st.db.update_announcement(id, &input) {
+            Ok(Some(row)) => {
+                let out = model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(row))
+                    .ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
+                Ok(PyJson::ok(out))
+            }
+            Ok(None) => Err(ApiError::new(404, "announcement_not_found")),
+            Err(DbError::Value(msg)) => Err(ApiError::new(422, msg)),
+            Err(e) => Err(e.into()),
+        }
+    })
+    .await
+}
+
+pub async fn admin_announcements_delete(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    UrlPath(announcement_id): UrlPath<String>,
+) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = admin_user(st, &ctx)?;
+        let mut raw = Map::new();
+        raw.insert("announcement_id".into(), Value::String(announcement_id));
+        let p = model::params(&ANNOUNCEMENT_ID_PATH, &raw, "path")?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let id = p["announcement_id"].as_i64().unwrap_or(0);
+        if !st.db.delete_announcement(id)? {
+            return Err(ApiError::new(404, "announcement_not_found"));
+        }
+        Ok(PyJson::ok(json!({"ok": true, "deleted_id": id})))
+    })
+    .await
+}
+
 static OPT_BKK_DATE: Ty =
     Ty::Str(StrC { min: Some(10), max: Some(10), pattern: Some(r"^\d{4}-\d{2}-\d{2}$"), strip: true });
 
@@ -271,7 +399,19 @@ pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q):
     blocking(&st, move |st| {
         admin_user(st, &ctx)?;
         let p = model::query(&USERS_QUERY, q.as_deref())?;
-        let report = st.db.get_admin_users_report_window(p["from"].as_str(), p["to"].as_str())?;
+        let from_str = p["from"].as_str();
+        let to_str = p["to"].as_str();
+        let parse_date = |s: &str| {
+            chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| ApiError::new(422, "Invalid calendar date"))
+        };
+        let from_d = from_str.map(parse_date).transpose()?;
+        let to_d = to_str.map(parse_date).transpose()?;
+        if let (Some(f), Some(t)) = (from_d, to_d)
+            && f > t
+        {
+            return Err(ApiError::new(422, "from must not be after to"));
+        }
+        let report = st.db.get_admin_users_report_window(from_str, to_str)?;
         model::respond(&ADMIN_USERS_RESP, &Value::Object(report))
     })
     .await

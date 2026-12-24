@@ -86,6 +86,7 @@ export interface AdminActivePassItem {
   is_admin?: boolean;
   paid_orders: number;
   paid_amount_thb: number;
+  paid_amount_usd?: number;
   expires_at: number;
   expires_at_th: string;
   days_left: number;
@@ -102,7 +103,11 @@ export interface AdminBillingOrderItem {
   display_name: string;
   tier: string;
   days: number;
+  amount?: number;
+  currency?: "thb" | "usd";
+  payment_method?: "promptpay" | "card";
   amount_thb: number;
+  amount_usd?: number;
   status: "pending" | "paid" | "closed";
   is_admin?: boolean;
   created_at_th: string;
@@ -121,9 +126,11 @@ export interface AdminBillingSummary {
   total_promo_claims: number;
   total_paid_orders: number;
   total_revenue_thb: number;
+  total_revenue_usd?: number;
   active_admin_passes?: number;
   admin_test_orders?: number;
   admin_test_revenue_thb?: number;
+  admin_test_revenue_usd?: number;
   active_passes: AdminActivePassItem[];
   recent_orders?: AdminBillingOrderItem[];
 }
@@ -318,6 +325,7 @@ export interface AdminGrowthDay {
   orders_created: number;
   orders_paid: number;
   revenue_thb: number;
+  revenue_usd?: number;
 }
 
 export interface AdminPromoExpiredUser {
@@ -346,6 +354,7 @@ export interface AdminGrowthResponse {
     checkout_users: number;
     paid_users: number;
     revenue_thb: number;
+    revenue_usd?: number;
     plans_views: number;
     games_completed: number;
   };

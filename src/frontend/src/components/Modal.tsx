@@ -25,6 +25,8 @@ interface ModalProps {
   dismissDisabled?: boolean;
   /** When true, plays the smooth exit (fade + scale-down) transition before unmounting */
   isClosing?: boolean;
+  /** Optional marker exposed as `data-dialog-kind` on the `[role="dialog"]` element */
+  dialogKind?: string;
   onClose: () => void;
   children: ReactNode | ((requestClose: (afterClose?: () => void) => void) => ReactNode);
 }
@@ -36,6 +38,7 @@ export function Modal({
   initialFocusRef,
   dismissDisabled = false,
   isClosing = false,
+  dialogKind,
   onClose,
   children,
 }: ModalProps) {
@@ -162,6 +165,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        data-dialog-kind={dialogKind}
         tabIndex={-1}
         className={`flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-line-strong/80 bg-panel surface-overlay outline-none transition-all duration-200 ease-out motion-reduce:transition-none clip-chamfer ${
           show ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"

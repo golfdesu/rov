@@ -6,19 +6,11 @@ use super::common::*;
 use super::history::{HISTORY_NAME, RECORDED_GAME, TOURNAMENT_REF};
 use crate::model::*;
 
-/// `(tier, days) -> satang`, in the Python dict's order.
-pub const PRICE_SATANG: [(&str, i64, i64); 7] = [
-    ("pro", 7, 1900),
-    ("pro", 30, 5900),
-    ("pro", 90, 13900),
-    ("duo", 30, 10900),
-    ("duo", 90, 25900),
-    ("business", 30, 23900),
-    ("business", 90, 56900),
-];
+/// Re-export the canonical PromptPay price table from `rov-db`.
+pub use rov_db::{BILLING_PACKAGES, PRICE_SATANG, billing_package};
 
 pub fn price(tier: &str, days: i64) -> Option<i64> {
-    PRICE_SATANG.iter().find(|(t, d, _)| *t == tier && *d == days).map(|(_, _, a)| *a)
+    rov_db::price_satang(tier, days)
 }
 
 static SQLITE_ID: Ty = Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(SQLITE_MAX_INT) });
@@ -38,10 +30,17 @@ pub fn tier_body(model: &Model, mut raw: Option<Value>) -> Result<Value, crate::
     crate::model::body(model, raw)
 }
 
+fn default_promptpay() -> Value {
+    Value::String("promptpay".into())
+}
+
 fn package_supported(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
-    match price(m["tier"].as_str().unwrap_or_default(), m["days"].as_i64().unwrap_or(0)) {
+    let tier = m["tier"].as_str().unwrap_or_default();
+    let days = m["days"].as_i64().unwrap_or(0);
+    let payment_method = m["payment_method"].as_str().unwrap_or("promptpay");
+    match billing_package(tier, days, payment_method) {
         Some(_) => Ok(()),
-        None => Err("Unsupported tier and duration combination".into()),
+        None => Err("Unsupported tier, duration and payment method combination".into()),
     }
 }
 
@@ -51,6 +50,7 @@ pub static CHECKOUT_REQ: Model = Model {
         field("tier", Ty::StrLit(&["pro", "duo", "business"])),
         field("days", Ty::IntLit(&[7, 30, 90])),
         field("expected_username", Ty::Str(str_c(Some(3), Some(32)))),
+        opt("payment_method", Ty::Ref(&PAYMENT_METHOD), default_promptpay),
     ],
     extra: Extra::Ignore,
     after: Some(package_supported),
@@ -229,6 +229,8 @@ pub static HERO_POOL_UPSERT_REQ: Model = Model {
 };
 
 static TIER: Ty = Ty::StrLit(&["pro", "duo", "business"]);
+static CURRENCY: Ty = Ty::StrLit(&["thb", "usd"]);
+static PAYMENT_METHOD: Ty = Ty::StrLit(&["promptpay", "card"]);
 static INT: Ty = Ty::Int(int_c(false, None, None));
 static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "gift", "team_member", "manual"]);
 static STR: Ty = Ty::Str(str_c(None, None));
@@ -237,9 +239,19 @@ fn yes() -> Value {
     Value::Bool(true)
 }
 
+fn default_thb() -> Value {
+    Value::String("thb".into())
+}
+
 pub static BILLING_PACKAGE: Model = Model {
     name: "BillingPackage",
-    fields: &[field("tier", Ty::Ref(&TIER)), field("days", Ty::IntLit(&[7, 30, 90])), field("amount", Ty::Ref(&INT))],
+    fields: &[
+        field("tier", Ty::Ref(&TIER)),
+        field("days", Ty::IntLit(&[7, 30, 90])),
+        field("amount", Ty::Ref(&INT)),
+        opt("currency", Ty::Ref(&CURRENCY), default_thb),
+        opt("payment_method", Ty::Ref(&PAYMENT_METHOD), default_promptpay),
+    ],
     extra: Extra::Ignore,
     after: None,
 };
@@ -250,6 +262,8 @@ pub static BILLING_ORDER: Model = Model {
         field("tier", Ty::Ref(&TIER)),
         field("days", Ty::IntLit(&[7, 30, 90])),
         field("amount", Ty::Ref(&INT)),
+        opt("currency", Ty::Ref(&CURRENCY), default_thb),
+        opt("payment_method", Ty::Ref(&PAYMENT_METHOD), default_promptpay),
         field("id", Ty::Ref(&STR)),
         field("status", Ty::StrLit(&["pending", "paid", "closed"])),
         field("paid_at", Ty::Opt(&INT)),

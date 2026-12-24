@@ -806,6 +806,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -988,7 +994,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -1067,6 +1073,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -1224,6 +1236,7 @@
           "pass_gifts": [],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
+          "site_announcements": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -1689,6 +1702,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -1871,7 +1890,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -1950,6 +1969,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -2052,6 +2077,7 @@
           "pass_gifts": [],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
+          "site_announcements": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -2800,6 +2826,8 @@
           "tier": "pro",
           "days": 30,
           "amount": 5900,
+          "currency": "thb",
+          "payment_method": "promptpay",
           "return_origin": "https://a",
           "created_at": 1765000000,
           "status": "pending",
@@ -2813,6 +2841,8 @@
           "tier": "pro",
           "days": 30,
           "amount": 5900,
+          "currency": "thb",
+          "payment_method": "promptpay",
           "return_origin": "https://a",
           "created_at": 1765000000,
           "status": "pending",
@@ -2835,6 +2865,8 @@
           "tier": "pro",
           "days": 30,
           "amount": 5900,
+          "currency": "thb",
+          "payment_method": "promptpay",
           "return_origin": "https://a",
           "created_at": 1765000000,
           "status": "pending",
@@ -2859,6 +2891,8 @@
               "tier": "pro",
               "days": 30,
               "amount": 5900,
+              "currency": "thb",
+              "payment_method": "promptpay",
               "status": "paid",
               "paid_at": 1765000000
             }
@@ -2887,6 +2921,8 @@
               "tier": "pro",
               "days": 30,
               "amount": 5900,
+              "currency": "thb",
+              "payment_method": "promptpay",
               "status": "paid",
               "paid_at": 1765000000
             }
@@ -2919,6 +2955,8 @@
           "tier": "duo",
           "days": 30,
           "amount": 10900,
+          "currency": "thb",
+          "payment_method": "promptpay",
           "return_origin": "https://b",
           "created_at": 1765000000,
           "status": "pending",
@@ -2938,6 +2976,8 @@
             "tier": "duo",
             "days": 30,
             "amount": 10900,
+            "currency": "thb",
+            "payment_method": "promptpay",
             "status": "closed",
             "created_at": 1765000000,
             "paid_at": null,
@@ -2950,6 +2990,8 @@
             "tier": "pro",
             "days": 30,
             "amount": 5900,
+            "currency": "thb",
+            "payment_method": "promptpay",
             "status": "paid",
             "created_at": 1765000000,
             "paid_at": 1765000000,
@@ -2964,6 +3006,8 @@
             "tier": "pro",
             "days": 30,
             "amount": 5900,
+            "currency": "thb",
+            "payment_method": "promptpay",
             "status": "paid",
             "created_at": 1765000000,
             "paid_at": 1765000000,
@@ -3065,27 +3109,15 @@
           "created_at_th": "2025-12-06 12:46:40"
         },
         {
+          "error": "ValueError",
+          "msg": "inbox_recipient_required"
+        },
+        {
+          "error": "ValueError",
+          "msg": "inbox_recipient_required"
+        },
+        {
           "id": 3,
-          "target_user_id": null,
-          "target_username": null,
-          "reply_to_feedback_id": null,
-          "category": "update",
-          "title": "New patch",
-          "body": "Notes",
-          "created_at": "2025-12-06T05:46:40.250000+00:00"
-        },
-        {
-          "id": 4,
-          "target_user_id": null,
-          "target_username": null,
-          "reply_to_feedback_id": null,
-          "category": "update",
-          "title": "Second",
-          "body": "More",
-          "created_at": "2025-12-06T05:46:45.250000+00:00"
-        },
-        {
-          "id": 5,
           "target_user_id": 2,
           "target_username": "member",
           "reply_to_feedback_id": null,
@@ -3096,7 +3128,7 @@
         },
         {
           "error": "ValueError",
-          "msg": "A direct message or reply requires a recipient"
+          "msg": "inbox_recipient_required"
         },
         {
           "error": "ValueError",
@@ -3111,7 +3143,7 @@
           "msg": "inbox_recipient_not_found"
         },
         {
-          "id": 6,
+          "id": 4,
           "target_user_id": 1,
           "target_username": "buyer",
           "reply_to_feedback_id": 1,
@@ -3125,40 +3157,13 @@
           "msg": "inbox_feedback_recipient_mismatch"
         },
         {
-          "messages": [
-            {
-              "id": 4,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:45.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": false,
-              "is_broadcast": true
-            },
-            {
-              "id": 3,
-              "category": "update",
-              "title": "New patch",
-              "body": "Notes",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:40.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
-            }
-          ],
-          "unread_count": 1
+          "messages": [],
+          "unread_count": 0
         },
         {
           "messages": [
             {
-              "id": 6,
+              "id": 4,
               "category": "direct",
               "title": "Re",
               "body": "Thanks",
@@ -3171,17 +3176,17 @@
               "is_broadcast": false
             },
             {
-              "id": 4,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:45.250000+00:00",
+              "id": 1,
+              "category": "billing",
+              "title": "PromptPay payment confirmed",
+              "body": "Your 30-day Pro pass is active. It expires on 2026-01-05 12:46 (UTC+7).",
+              "title_th": "ชำระเงินผ่าน PromptPay สำเร็จ",
+              "body_th": "เปิดใช้แพ็ก Pro 30 วันแล้ว หมดอายุวันที่ 2026-01-05 12:46 (UTC+7)",
+              "created_at": "2025-12-06T05:46:40.000000+00:00",
               "reply_to_feedback_id": null,
               "quoted_feedback": null,
               "is_read": false,
-              "is_broadcast": true
+              "is_broadcast": false
             }
           ],
           "unread_count": 2
@@ -3190,7 +3195,7 @@
         {
           "messages": [
             {
-              "id": 6,
+              "id": 4,
               "category": "direct",
               "title": "Re",
               "body": "Thanks",
@@ -3201,32 +3206,6 @@
               "quoted_feedback": "ช่วยเพิ่มฮีโร่หน่อย",
               "is_read": false,
               "is_broadcast": false
-            },
-            {
-              "id": 4,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:45.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": false,
-              "is_broadcast": true
-            },
-            {
-              "id": 3,
-              "category": "update",
-              "title": "New patch",
-              "body": "Notes",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:40.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": false,
-              "is_broadcast": true
             },
             {
               "id": 1,
@@ -3242,13 +3221,13 @@
               "is_broadcast": false
             }
           ],
-          "unread_count": 3
+          "unread_count": 1
         },
         null,
         {
           "messages": [
             {
-              "id": 6,
+              "id": 4,
               "category": "direct",
               "title": "Re",
               "body": "Thanks",
@@ -3259,32 +3238,6 @@
               "quoted_feedback": "ช่วยเพิ่มฮีโร่หน่อย",
               "is_read": true,
               "is_broadcast": false
-            },
-            {
-              "id": 4,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:45.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
-            },
-            {
-              "id": 3,
-              "category": "update",
-              "title": "New patch",
-              "body": "Notes",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:40.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
             },
             {
               "id": 1,
@@ -3306,7 +3259,7 @@
         false,
         [
           {
-            "id": 6,
+            "id": 4,
             "target_user_id": 1,
             "target_username": "buyer",
             "reply_to_feedback_id": 1,
@@ -3316,7 +3269,7 @@
             "created_at": "2025-12-06T05:46:45.250000+00:00"
           },
           {
-            "id": 5,
+            "id": 3,
             "target_user_id": 2,
             "target_username": "member",
             "reply_to_feedback_id": null,
@@ -3324,26 +3277,6 @@
             "title": "Hi",
             "body": "Yo",
             "created_at": "2025-12-06T05:46:45.250000+00:00"
-          },
-          {
-            "id": 4,
-            "target_user_id": null,
-            "target_username": null,
-            "reply_to_feedback_id": null,
-            "category": "update",
-            "title": "Second",
-            "body": "More",
-            "created_at": "2025-12-06T05:46:45.250000+00:00"
-          },
-          {
-            "id": 3,
-            "target_user_id": null,
-            "target_username": null,
-            "reply_to_feedback_id": null,
-            "category": "update",
-            "title": "New patch",
-            "body": "Notes",
-            "created_at": "2025-12-06T05:46:40.250000+00:00"
           },
           {
             "id": 1,
@@ -3359,7 +3292,7 @@
         {
           "messages": [
             {
-              "id": 7,
+              "id": 5,
               "category": "billing",
               "title": "Your Pro pass expires soon",
               "body": "It expires on 5 Jan at 12:46 (Thai time). You can renew on the Plans page after it expires. Your saved data stays.",
@@ -3372,7 +3305,7 @@
               "is_broadcast": false
             },
             {
-              "id": 6,
+              "id": 4,
               "category": "direct",
               "title": "Re",
               "body": "Thanks",
@@ -3383,32 +3316,6 @@
               "quoted_feedback": "ช่วยเพิ่มฮีโร่หน่อย",
               "is_read": true,
               "is_broadcast": false
-            },
-            {
-              "id": 4,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:45.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
-            },
-            {
-              "id": 3,
-              "category": "update",
-              "title": "New patch",
-              "body": "Notes",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:40.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
             },
             {
               "id": 1,
@@ -3429,7 +3336,7 @@
         {
           "messages": [
             {
-              "id": 7,
+              "id": 5,
               "category": "billing",
               "title": "Your Pro pass expires soon",
               "body": "It expires on 5 Jan at 12:46 (Thai time). You can renew on the Plans page after it expires. Your saved data stays.",
@@ -3442,7 +3349,7 @@
               "is_broadcast": false
             },
             {
-              "id": 6,
+              "id": 4,
               "category": "direct",
               "title": "Re",
               "body": "Thanks",
@@ -3453,32 +3360,6 @@
               "quoted_feedback": "ช่วยเพิ่มฮีโร่หน่อย",
               "is_read": true,
               "is_broadcast": false
-            },
-            {
-              "id": 4,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:45.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
-            },
-            {
-              "id": 3,
-              "category": "update",
-              "title": "New patch",
-              "body": "Notes",
-              "title_th": null,
-              "body_th": null,
-              "created_at": "2025-12-06T05:46:40.250000+00:00",
-              "reply_to_feedback_id": null,
-              "quoted_feedback": null,
-              "is_read": true,
-              "is_broadcast": true
             },
             {
               "id": 1,
@@ -3669,6 +3550,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -3851,7 +3738,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -3930,6 +3817,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -4025,6 +3918,8 @@
               "tier": "pro",
               "days": 30,
               "amount": 5900,
+              "currency": "thb",
+              "payment_method": "promptpay",
               "return_origin": "https://a",
               "created_at": 1765000000,
               "status": "paid",
@@ -4038,6 +3933,8 @@
               "tier": "duo",
               "days": 30,
               "amount": 10900,
+              "currency": "thb",
+              "payment_method": "promptpay",
               "return_origin": "https://b",
               "created_at": 1765000000,
               "status": "closed",
@@ -4090,32 +3987,6 @@
             },
             {
               "id": 3,
-              "target_user_id": null,
-              "reply_to_feedback_id": null,
-              "category": "update",
-              "title": "New patch",
-              "body": "Notes",
-              "title_th": null,
-              "body_th": null,
-              "dedupe_key": null,
-              "created_by_user_id": 1,
-              "created_at": "2025-12-06T05:46:40.250000+00:00"
-            },
-            {
-              "id": 4,
-              "target_user_id": null,
-              "reply_to_feedback_id": null,
-              "category": "update",
-              "title": "Second",
-              "body": "More",
-              "title_th": null,
-              "body_th": null,
-              "dedupe_key": null,
-              "created_by_user_id": 1,
-              "created_at": "2025-12-06T05:46:45.250000+00:00"
-            },
-            {
-              "id": 5,
               "target_user_id": 2,
               "reply_to_feedback_id": null,
               "category": "direct",
@@ -4128,7 +3999,7 @@
               "created_at": "2025-12-06T05:46:45.250000+00:00"
             },
             {
-              "id": 6,
+              "id": 4,
               "target_user_id": 1,
               "reply_to_feedback_id": 1,
               "category": "direct",
@@ -4141,7 +4012,7 @@
               "created_at": "2025-12-06T05:46:45.250000+00:00"
             },
             {
-              "id": 7,
+              "id": 5,
               "target_user_id": 1,
               "reply_to_feedback_id": null,
               "category": "billing",
@@ -4162,17 +4033,7 @@
             },
             {
               "user_id": 1,
-              "message_id": 6,
-              "read_at": "2025-12-06T05:46:45.250000+00:00"
-            },
-            {
-              "user_id": 1,
               "message_id": 4,
-              "read_at": "2025-12-06T05:46:45.250000+00:00"
-            },
-            {
-              "user_id": 1,
-              "message_id": 3,
               "read_at": "2025-12-06T05:46:45.250000+00:00"
             }
           ],
@@ -4227,6 +4088,7 @@
               "updated_at": 1765000000
             }
           ],
+          "site_announcements": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -6467,6 +6329,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -6649,7 +6517,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -6728,6 +6596,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -7056,6 +6930,7 @@
           ],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
+          "site_announcements": [],
           "site_events_daily": [],
           "team_history": [
             {
@@ -9396,6 +9271,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -9578,7 +9459,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -9657,6 +9538,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -10061,6 +9948,7 @@
           "pass_gifts": [],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
+          "site_announcements": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -10847,6 +10735,8 @@
           "tier": "pro",
           "days": 7,
           "amount": 1900,
+          "currency": "thb",
+          "payment_method": "promptpay",
           "return_origin": "https://a",
           "created_at": 1765000000,
           "status": "pending",
@@ -10861,6 +10751,8 @@
           "tier": "pro",
           "days": 30,
           "amount": 5900,
+          "currency": "thb",
+          "payment_method": "promptpay",
           "return_origin": "https://a",
           "created_at": 1765000000,
           "status": "pending",
@@ -11124,9 +11016,11 @@
             "total_promo_claims": 1,
             "total_paid_orders": 1,
             "total_revenue_thb": 19.0,
+            "total_revenue_usd": 0.0,
             "active_admin_passes": 1,
             "admin_test_orders": 1,
             "admin_test_revenue_thb": 59.0,
+            "admin_test_revenue_usd": 0.0,
             "active_passes": [
               {
                 "user_id": 3,
@@ -11138,6 +11032,7 @@
                 "is_admin": false,
                 "paid_orders": 1,
                 "paid_amount_thb": 19.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1765604800,
                 "expires_at_th": "2025-12-13 12:46",
                 "days_left": 7,
@@ -11157,6 +11052,7 @@
                 "is_admin": false,
                 "paid_orders": 0,
                 "paid_amount_thb": 0.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1765086400,
                 "expires_at_th": "2025-12-07 12:46",
                 "days_left": 1,
@@ -11176,6 +11072,7 @@
                 "is_admin": true,
                 "paid_orders": 1,
                 "paid_amount_thb": 59.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 40,
@@ -11193,7 +11090,11 @@
                 "display_name": "owner_admin",
                 "tier": "pro",
                 "days": 30,
+                "amount": 5900,
+                "currency": "thb",
+                "payment_method": "promptpay",
                 "amount_thb": 59.0,
+                "amount_usd": 0.0,
                 "status": "paid",
                 "is_admin": true,
                 "created_at_th": "2025-12-06 12:46",
@@ -11205,7 +11106,11 @@
                 "display_name": "alice",
                 "tier": "pro",
                 "days": 7,
+                "amount": 1900,
+                "currency": "thb",
+                "payment_method": "promptpay",
                 "amount_thb": 19.0,
+                "amount_usd": 0.0,
                 "status": "paid",
                 "is_admin": false,
                 "created_at_th": "2025-12-06 12:46",
@@ -11332,9 +11237,11 @@
             "total_promo_claims": 1,
             "total_paid_orders": 2,
             "total_revenue_thb": 78.0,
+            "total_revenue_usd": 0.0,
             "active_admin_passes": 0,
             "admin_test_orders": 0,
             "admin_test_revenue_thb": 0.0,
+            "admin_test_revenue_usd": 0.0,
             "active_passes": [
               {
                 "user_id": 3,
@@ -11346,6 +11253,7 @@
                 "is_admin": false,
                 "paid_orders": 1,
                 "paid_amount_thb": 19.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1765604800,
                 "expires_at_th": "2025-12-13 12:46",
                 "days_left": 7,
@@ -11365,6 +11273,7 @@
                 "is_admin": false,
                 "paid_orders": 0,
                 "paid_amount_thb": 0.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 40,
@@ -11384,6 +11293,7 @@
                 "is_admin": false,
                 "paid_orders": 1,
                 "paid_amount_thb": 59.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 40,
@@ -11403,6 +11313,7 @@
                 "is_admin": false,
                 "paid_orders": 0,
                 "paid_amount_thb": 0.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1765086400,
                 "expires_at_th": "2025-12-07 12:46",
                 "days_left": 1,
@@ -11420,7 +11331,11 @@
                 "display_name": "owner_admin",
                 "tier": "pro",
                 "days": 30,
+                "amount": 5900,
+                "currency": "thb",
+                "payment_method": "promptpay",
                 "amount_thb": 59.0,
+                "amount_usd": 0.0,
                 "status": "paid",
                 "is_admin": false,
                 "created_at_th": "2025-12-06 12:46",
@@ -11432,7 +11347,11 @@
                 "display_name": "alice",
                 "tier": "pro",
                 "days": 7,
+                "amount": 1900,
+                "currency": "thb",
+                "payment_method": "promptpay",
                 "amount_thb": 19.0,
+                "amount_usd": 0.0,
                 "status": "paid",
                 "is_admin": false,
                 "created_at_th": "2025-12-06 12:46",
@@ -11494,7 +11413,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-08",
@@ -11509,7 +11429,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-09",
@@ -11524,7 +11445,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-10",
@@ -11539,7 +11461,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-11",
@@ -11554,7 +11477,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-12",
@@ -11569,7 +11493,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-13",
@@ -11584,7 +11509,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-14",
@@ -11599,7 +11525,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-15",
@@ -11614,7 +11541,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-16",
@@ -11629,7 +11557,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-17",
@@ -11644,7 +11573,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-18",
@@ -11659,7 +11589,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-19",
@@ -11674,7 +11605,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-20",
@@ -11689,7 +11621,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-21",
@@ -11704,7 +11637,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-22",
@@ -11719,7 +11653,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-23",
@@ -11734,7 +11669,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-24",
@@ -11749,7 +11685,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-25",
@@ -11764,7 +11701,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-26",
@@ -11779,7 +11717,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-27",
@@ -11794,7 +11733,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-28",
@@ -11809,7 +11749,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-29",
@@ -11824,7 +11765,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-11-30",
@@ -11839,7 +11781,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-01",
@@ -11854,7 +11797,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-02",
@@ -11869,7 +11813,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-03",
@@ -11884,7 +11829,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-04",
@@ -11899,7 +11845,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-05",
@@ -11914,7 +11861,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-06",
@@ -11929,7 +11877,8 @@
               "rank_games": 1,
               "orders_created": 1,
               "orders_paid": 1,
-              "revenue_thb": 19.0
+              "revenue_thb": 19.0,
+              "revenue_usd": 0.0
             }
           ],
           "funnel": {
@@ -11939,6 +11888,7 @@
             "checkout_users": 1,
             "paid_users": 1,
             "revenue_thb": 19.0,
+            "revenue_usd": 0,
             "plans_views": 4,
             "games_completed": 2
           },
@@ -12179,7 +12129,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-05",
@@ -12194,7 +12145,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-06",
@@ -12209,7 +12161,8 @@
               "rank_games": 1,
               "orders_created": 1,
               "orders_paid": 1,
-              "revenue_thb": 19.0
+              "revenue_thb": 19.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-07",
@@ -12224,7 +12177,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-08",
@@ -12239,7 +12193,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             }
           ],
           "funnel": {
@@ -12249,6 +12204,7 @@
             "checkout_users": 1,
             "paid_users": 1,
             "revenue_thb": 19.0,
+            "revenue_usd": 0,
             "plans_views": 4,
             "games_completed": 2
           },
@@ -12316,7 +12272,8 @@
               "rank_games": 1,
               "orders_created": 2,
               "orders_paid": 2,
-              "revenue_thb": 78.0
+              "revenue_thb": 78.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-07",
@@ -12331,7 +12288,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             },
             {
               "date": "2025-12-08",
@@ -12346,7 +12304,8 @@
               "rank_games": 0,
               "orders_created": 0,
               "orders_paid": 0,
-              "revenue_thb": 0.0
+              "revenue_thb": 0.0,
+              "revenue_usd": 0.0
             }
           ],
           "funnel": {
@@ -12356,6 +12315,7 @@
             "checkout_users": 2,
             "paid_users": 2,
             "revenue_thb": 78.0,
+            "revenue_usd": 0,
             "plans_views": 4,
             "games_completed": 2
           },
@@ -12479,9 +12439,11 @@
             "total_promo_claims": 1,
             "total_paid_orders": 1,
             "total_revenue_thb": 19.0,
+            "total_revenue_usd": 0.0,
             "active_admin_passes": 1,
             "admin_test_orders": 1,
             "admin_test_revenue_thb": 59.0,
+            "admin_test_revenue_usd": 0.0,
             "active_passes": [
               {
                 "user_id": 3,
@@ -12493,6 +12455,7 @@
                 "is_admin": false,
                 "paid_orders": 1,
                 "paid_amount_thb": 19.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1765604800,
                 "expires_at_th": "2025-12-13 12:46",
                 "days_left": 5,
@@ -12512,6 +12475,7 @@
                 "is_admin": true,
                 "paid_orders": 1,
                 "paid_amount_thb": 59.0,
+                "paid_amount_usd": 0.0,
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 38,
@@ -12529,7 +12493,11 @@
                 "display_name": "owner_admin",
                 "tier": "pro",
                 "days": 30,
+                "amount": 5900,
+                "currency": "thb",
+                "payment_method": "promptpay",
                 "amount_thb": 59.0,
+                "amount_usd": 0.0,
                 "status": "paid",
                 "is_admin": true,
                 "created_at_th": "2025-12-06 12:46",
@@ -12541,7 +12509,11 @@
                 "display_name": "alice",
                 "tier": "pro",
                 "days": 7,
+                "amount": 1900,
+                "currency": "thb",
+                "payment_method": "promptpay",
                 "amount_thb": 19.0,
+                "amount_usd": 0.0,
                 "status": "paid",
                 "is_admin": false,
                 "created_at_th": "2025-12-06 12:46",
@@ -13137,6 +13109,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -13319,7 +13297,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -13398,6 +13376,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -13506,6 +13490,8 @@
               "tier": "pro",
               "days": 7,
               "amount": 1900,
+              "currency": "thb",
+              "payment_method": "promptpay",
               "return_origin": "https://a",
               "created_at": 1765000000,
               "status": "paid",
@@ -13519,6 +13505,8 @@
               "tier": "pro",
               "days": 30,
               "amount": 5900,
+              "currency": "thb",
+              "payment_method": "promptpay",
               "return_origin": "https://a",
               "created_at": 1765000000,
               "status": "paid",
@@ -13767,6 +13755,7 @@
               "updated_at": 1765000000
             }
           ],
+          "site_announcements": [],
           "site_events_daily": [
             {
               "event_date": "2025-12-06",
@@ -17226,6 +17215,12 @@
           },
           {
             "type": "index",
+            "name": "idx_site_announcements_active",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE INDEX idx_site_announcements_active\n                        ON site_announcements(is_active, id DESC)"
+          },
+          {
+            "type": "index",
             "name": "idx_site_events_daily_key",
             "tbl_name": "site_events_daily",
             "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
@@ -17408,7 +17403,7 @@
             "type": "table",
             "name": "billing_orders",
             "tbl_name": "billing_orders",
-            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+            "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        currency TEXT NOT NULL DEFAULT 'thb' CHECK(currency IN ('thb', 'usd')),\n        payment_method TEXT NOT NULL DEFAULT 'promptpay' CHECK(payment_method IN ('promptpay', 'card')),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER,\n        CHECK((currency = 'thb' AND payment_method = 'promptpay') OR (currency = 'usd' AND payment_method = 'card'))\n    )"
           },
           {
             "type": "table",
@@ -17487,6 +17482,12 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "site_announcements",
+            "tbl_name": "site_announcements",
+            "sql": "CREATE TABLE site_announcements (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        tone TEXT NOT NULL DEFAULT 'update'\n                            CHECK (tone IN ('update', 'promo', 'warn', 'critical')),\n                        audience TEXT NOT NULL DEFAULT 'all'\n                            CHECK (audience IN ('all', 'guest', 'free', 'paid')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        cta_label TEXT,\n                        cta_url TEXT,\n                        is_active INTEGER NOT NULL DEFAULT 1,\n                        starts_at INTEGER,\n                        ends_at INTEGER,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL,\n                        updated_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -18228,6 +18229,7 @@
               "updated_at": 1765950400
             }
           ],
+          "site_announcements": [],
           "site_events_daily": [
             {
               "event_date": "2025-12-06",

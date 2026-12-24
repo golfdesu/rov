@@ -607,14 +607,26 @@ fn test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email() {
 fn test_pro_7_day_pass_checkout_settlement_and_validation() {
     let sb = Sandbox::new();
     let mut client = sb.client();
-    let packages: BTreeMap<(String, i64), Value> = client.get("/billing").json()["packages"]
+    let packages: BTreeMap<(String, i64, String), Value> = client.get("/billing").json()["packages"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|p| ((p["tier"].as_str().unwrap().to_string(), p["days"].as_i64().unwrap()), p["amount"].clone()))
+        .map(|p| {
+            (
+                (
+                    p["tier"].as_str().unwrap().to_string(),
+                    p["days"].as_i64().unwrap(),
+                    p["payment_method"].as_str().unwrap().to_string(),
+                ),
+                p["amount"].clone(),
+            )
+        })
         .collect();
-    assert_eq!(packages[&("pro".to_string(), 7)], json!(1900));
-    assert!(!packages.contains_key(&("duo".to_string(), 7)) && !packages.contains_key(&("business".to_string(), 7)));
+    assert_eq!(packages[&("pro".to_string(), 7, "promptpay".to_string())], json!(1900));
+    assert!(!packages.contains_key(&("pro".to_string(), 7, "card".to_string())));
+    assert!(!packages.contains_key(&("duo".to_string(), 7, "promptpay".to_string())));
+    assert!(!packages.contains_key(&("business".to_string(), 7, "promptpay".to_string())));
+    assert_eq!(checkout(&mut client, "pro", 7, json!({"payment_method": "card"})).status, 422);
     assert_eq!(checkout(&mut client, "duo", 7, json!({})).status, 422);
     assert_eq!(checkout(&mut client, "business", 7, json!({})).status, 422);
     assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
@@ -845,28 +857,32 @@ fn test_plans_page_prices_match_backend_catalog() {
     let sb = Sandbox::new();
     let mut client = sb.client();
     let source = std::fs::read_to_string(repo().join("src/frontend/src/utils/planCatalog.ts")).unwrap();
-    let pattern = regex::Regex::new(r#"\{ tier: "(\w+)", days: (\d+), amount: (\d+) \}"#).unwrap();
-    let shown: BTreeMap<(String, i64), i64> = pattern
+    let pattern = regex::Regex::new(
+        r#"\{ tier: "(\w+)", days: (\d+), amount: (\d+), currency: "(\w+)", payment_method: "(\w+)" \}"#,
+    )
+    .unwrap();
+    let shown: BTreeMap<(String, i64, String, String), i64> = pattern
         .captures_iter(&source)
-        .map(|c| ((c[1].to_string(), c[2].parse().unwrap()), c[3].parse().unwrap()))
+        .map(|c| ((c[1].to_string(), c[2].parse().unwrap(), c[4].to_string(), c[5].to_string()), c[3].parse().unwrap()))
         .collect();
-    let charged: BTreeMap<(String, i64), i64> = client.get("/billing").json()["packages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|p| {
-            ((p["tier"].as_str().unwrap().to_string(), p["days"].as_i64().unwrap()), p["amount"].as_i64().unwrap())
-        })
-        .collect();
-    let from_auth: BTreeMap<(String, i64), i64> = client.get("/auth/me").json()["plan_catalog"]["packages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|p| {
-            ((p["tier"].as_str().unwrap().to_string(), p["days"].as_i64().unwrap()), p["amount"].as_i64().unwrap())
-        })
-        .collect();
-    assert_eq!(charged.len(), 7);
+    let extract_pkgs = |arr: &Vec<Value>| -> BTreeMap<(String, i64, String, String), i64> {
+        arr.iter()
+            .map(|p| {
+                (
+                    (
+                        p["tier"].as_str().unwrap().to_string(),
+                        p["days"].as_i64().unwrap(),
+                        p["currency"].as_str().unwrap().to_string(),
+                        p["payment_method"].as_str().unwrap().to_string(),
+                    ),
+                    p["amount"].as_i64().unwrap(),
+                )
+            })
+            .collect()
+    };
+    let charged = extract_pkgs(client.get("/billing").json()["packages"].as_array().unwrap());
+    let from_auth = extract_pkgs(client.get("/auth/me").json()["plan_catalog"]["packages"].as_array().unwrap());
+    assert_eq!(charged.len(), 13);
     assert_eq!(shown, charged);
     assert_eq!(from_auth, charged);
 

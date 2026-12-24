@@ -41,6 +41,7 @@ const NETWORK_ONLY_PREFIXES = [
   "/survey",
   "/feedback",
   "/inbox",
+  "/announcements",
   "/health",
   "/analytics/",
   "/privacy",

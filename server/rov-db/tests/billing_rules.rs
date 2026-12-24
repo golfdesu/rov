@@ -25,9 +25,10 @@ fn open(path: &PathBuf, max_users: i64, clock: &Arc<TestClock>) -> UserDatabase 
 }
 
 fn pay(db: &UserDatabase, user_id: i64, tier: &str, days: i64) {
-    let order = db.reserve_billing_order(user_id, tier, days, 5900, "http://localhost:3000").unwrap();
+    let order =
+        db.reserve_billing_order(user_id, tier, days, 5900, "thb", "promptpay", "http://localhost:3000").unwrap();
     let id = order["id"].as_str().unwrap().to_string();
-    db.settle_billing_order(&id, &format!("cs_{id}"), 5900, Some(&format!("pi_{id}"))).unwrap();
+    db.settle_billing_order(&id, &format!("cs_{id}"), 5900, "thb", "promptpay", Some(&format!("pi_{id}"))).unwrap();
 }
 
 fn user(db: &UserDatabase, name: &str) -> i64 {
@@ -458,13 +459,17 @@ fn migrates_legacy_business_tier_and_settles_pending_payment() {
     )
     .unwrap();
     conn.execute(
-        "INSERT INTO billing_orders VALUES ('paid-order', ?, 'team_pro', 30, 23900, 'http://localhost:3000', ?, 'paid', 'cs_paid', 'pi_paid', ?)",
+        "INSERT INTO billing_orders (id, user_id, tier, days, amount, return_origin, created_at, status, stripe_session_id, stripe_payment_id, paid_at) \
+         VALUES ('paid-order', ?, 'team_pro', 30, 23900, 'http://localhost:3000', ?, 'paid', 'cs_paid', 'pi_paid', ?)",
         rusqlite::params![owner, now - DAY, now - DAY],
-    ).unwrap();
+    )
+    .unwrap();
     conn.execute(
-        "INSERT INTO billing_orders VALUES ('pending-order', ?, 'team_pro', 90, 56900, 'http://localhost:3000', ?, 'pending', 'cs_pending', NULL, NULL)",
+        "INSERT INTO billing_orders (id, user_id, tier, days, amount, return_origin, created_at, status, stripe_session_id, stripe_payment_id, paid_at) \
+         VALUES ('pending-order', ?, 'team_pro', 90, 56900, 'http://localhost:3000', ?, 'pending', 'cs_pending', NULL, NULL)",
         rusqlite::params![buyer, now],
-    ).unwrap();
+    )
+    .unwrap();
     conn.execute(
         "INSERT INTO pass_gifts (id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at) \
          VALUES (2, ?, 'team_pro', 7, 'unclaimed', ?, ?, ?, NULL)",
@@ -533,8 +538,12 @@ fn migrates_legacy_business_tier_and_settles_pending_payment() {
         upgraded.close();
     }
     let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
-    upgraded.settle_billing_order("pending-order", "cs_pending", 56900, Some("pi_pending")).unwrap();
-    upgraded.settle_billing_order("pending-order", "cs_pending", 56900, Some("pi_pending")).unwrap();
+    upgraded
+        .settle_billing_order("pending-order", "cs_pending", 56900, "thb", "promptpay", Some("pi_pending"))
+        .unwrap();
+    upgraded
+        .settle_billing_order("pending-order", "cs_pending", 56900, "thb", "promptpay", Some("pi_pending"))
+        .unwrap();
     let status = upgraded.user_pass_status(buyer).unwrap().unwrap();
     assert_eq!(status.tier, "business");
     assert_eq!(status.expires_at, now + 90 * DAY);
@@ -554,7 +563,7 @@ fn buying_pro_after_a_duo_expires_releases_the_stale_seat() {
     db.invite_team_member(alice, "bob_member").unwrap();
     db.respond_to_team_invite(bob, alice, true).unwrap();
     assert!(
-        db.reserve_billing_order(bob, "pro", 30, 5900, "http://localhost:3000")
+        db.reserve_billing_order(bob, "pro", 30, 5900, "thb", "promptpay", "http://localhost:3000")
             .unwrap_err()
             .to_string()
             .contains("group_member")
@@ -567,7 +576,7 @@ fn buying_pro_after_a_duo_expires_releases_the_stale_seat() {
     assert_eq!((renewed.tier, renewed.source, renewed.expires_at), ("pro".into(), "paid".into(), own.expires_at));
     let (active, _) = db.billing_summary(bob).unwrap();
     assert_eq!(active.unwrap()["tier"], "pro");
-    db.reserve_billing_order(bob, "duo", 30, 5900, "http://localhost:3000").unwrap();
+    db.reserve_billing_order(bob, "duo", 30, 5900, "thb", "promptpay", "http://localhost:3000").unwrap();
     db.invite_team_member(alice, "new_member").unwrap();
     db.respond_to_team_invite(next, alice, true).unwrap();
 }

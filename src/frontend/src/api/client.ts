@@ -45,6 +45,8 @@ function buildSyncHeaders(url: string, extra?: Record<string, string>): Record<s
       url === "/inbox" ||
       url.startsWith("/inbox/") ||
       url.startsWith("/admin/inbox/") ||
+      url === "/announcements" ||
+      url.startsWith("/admin/announcements") ||
       url === "/billing" ||
       url.startsWith("/billing/"))
   ) {
@@ -79,8 +81,8 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 }
 
 export async function postJson<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {
-  const checkedSession = url === "/inbox/read" || url.startsWith("/admin/inbox/") || url === "/billing/gift/claim" ||
-    url === "/draft/game-plan";
+  const checkedSession = url === "/inbox/read" || url.startsWith("/admin/inbox/") || url === "/admin/announcements" ||
+    url === "/billing/gift/claim" || url === "/draft/game-plan";
   const headers = url.startsWith("/billing/team") || checkedSession
     ? buildSyncHeaders(url, { "Content-Type": "application/json" })
     : { "Content-Type": "application/json" };

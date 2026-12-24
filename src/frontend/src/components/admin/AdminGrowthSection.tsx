@@ -121,7 +121,12 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
           stacked={false}
           ariaLabel={t("กราฟสมัครสมาชิกใหม่ต่อวัน")}
           value={(d) => d.signups}
-          readout={(d) => t("{0} · สมัคร {1} · ซื้อ {2} ({3} บาท)", shortDate(d.date), fmt(d.signups), fmt(d.orders_paid), fmt(d.revenue_thb))}
+          readout={(d) => {
+            const rev = (d.revenue_usd ?? 0) > 0
+              ? `${fmt(d.revenue_thb)} ${t("บาท")} + $${(d.revenue_usd ?? 0).toFixed(2)}`
+              : `${fmt(d.revenue_thb)} ${t("บาท")}`;
+            return t("{0} · สมัคร {1} · ซื้อ {2} ({3})", shortDate(d.date), fmt(d.signups), fmt(d.orders_paid), rev);
+          }}
         />
       </div>
       <details className="min-w-0 border-t border-line pt-2 lg:col-span-2">
@@ -144,6 +149,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
                   t("สั่งซื้อ"),
                   t("จ่ายแล้ว"),
                   t("บาท"),
+                  "USD",
                 ].map((h, i) => (
                   <th key={h} className={`px-2 py-1.5 font-display font-bold ${i === 0 ? "text-left" : ""}`}>{h}</th>
                 ))}
@@ -165,6 +171,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
                   <td className="px-2 py-1">{fmt(d.orders_created)}</td>
                   <td className="px-2 py-1">{fmt(d.orders_paid)}</td>
                   <td className="px-2 py-1">{fmt(d.revenue_thb)}</td>
+                  <td className="px-2 py-1">{(d.revenue_usd ?? 0) > 0 ? `$${(d.revenue_usd ?? 0).toFixed(2)}` : "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -216,7 +223,14 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
           : t("ยังไม่มีบัญชีที่เริ่มชำระเงิน")}
       </p>
       <p className="border-t border-line pt-2 font-mono tabular-nums text-xs text-dim">
-        {t("รายรับที่ชำระในช่วงนี้ {0} บาท · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม", fmt(funnel.revenue_thb), fmt(funnel.plans_views), fmt(funnel.games_completed))}
+        {t(
+          "รายรับที่ชำระในช่วงนี้ {0} · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม",
+          (funnel.revenue_usd ?? 0) > 0
+            ? `${fmt(funnel.revenue_thb)} ${t("บาท")} + $${(funnel.revenue_usd ?? 0).toFixed(2)}`
+            : `${fmt(funnel.revenue_thb)} ${t("บาท")}`,
+          fmt(funnel.plans_views),
+          fmt(funnel.games_completed),
+        )}
       </p>
       <p className="text-xs text-dim">{t("อัตราจ่ายสำเร็จนับเฉพาะบัญชีที่จ่ายออเดอร์ที่สร้างในช่วงนี้ ส่วนรายรับนับทุกออเดอร์ที่ชำระในช่วงนี้")}</p>
     </div>
@@ -441,7 +455,13 @@ export function AdminGrowthSection({ growth }: { growth: AdminGrowthResponse }) 
     {
       label: t("รายรับ"),
       value: total("revenue_thb"),
-      format: (n) => `฿${fmt(Math.round(n * 100) / 100)}`,
+      format: (n) => {
+        const usdTotal = Math.round(total("revenue_usd") * 100) / 100;
+        const thbStr = `฿${fmt(Math.round(n * 100) / 100)}`;
+        if (usdTotal <= 0) return thbStr;
+        const usdStr = `$${usdTotal.toFixed(2)}`;
+        return n > 0 ? `${thbStr} + ${usdStr}` : usdStr;
+      },
     },
   ];
 

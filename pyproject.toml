@@ -46,6 +46,7 @@ tools = [
 
 [tool.uv]
 package = false
+python-preference = "only-managed"
 default-groups = ["dev", "cpu"]
 environments = [
     "sys_platform == 'win32'",

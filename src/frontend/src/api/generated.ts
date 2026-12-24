@@ -21,6 +21,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Admin Announcements */
+        get: operations["list_admin_announcements_admin_announcements_get"];
+        put?: never;
+        /** Create Admin Announcement */
+        post: operations["create_admin_announcement_admin_announcements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/announcements/{announcement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Admin Announcement */
+        put: operations["update_admin_announcement_admin_announcements__announcement_id__put"];
+        post?: never;
+        /** Delete Admin Announcement */
+        delete: operations["delete_admin_announcement_admin_announcements__announcement_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/feedback": {
         parameters: {
             query?: never;
@@ -168,6 +204,23 @@ export interface paths {
          * @description Return aggregated analytics for the RPL 2026 sample datasets without exposing raw drafts.
          */
         get: operations["get_sample_scrim_analytics_analytics_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Announcements */
+        get: operations["get_announcements_announcements_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1686,6 +1739,76 @@ export interface components {
             /** Users */
             users: components["schemas"]["AdminUserActivitySchema"][];
         };
+        /** AnnouncementSchema */
+        AnnouncementSchema: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "all" | "guest" | "free" | "paid";
+            /** Body */
+            body: string;
+            /** Created At */
+            created_at: string;
+            /** Cta Label */
+            cta_label?: string | null;
+            /** Cta Url */
+            cta_url?: string | null;
+            /** Ends At */
+            ends_at?: number | null;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Starts At */
+            starts_at?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "update" | "promo" | "warn" | "critical";
+            /** Updated At */
+            updated_at: string;
+        };
+        /** AnnouncementsResponse */
+        AnnouncementsResponse: {
+            /** Announcements */
+            announcements: components["schemas"]["AnnouncementSchema"][];
+        };
+        /** AnnouncementWrite */
+        AnnouncementWrite: {
+            /**
+             * Audience
+             * @default all
+             * @enum {string}
+             */
+            audience: "all" | "guest" | "free" | "paid";
+            /** Body */
+            body: string;
+            /** Cta Label */
+            cta_label?: string | null;
+            /** Cta Url */
+            cta_url?: string | null;
+            /** Ends At */
+            ends_at?: number | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Starts At */
+            starts_at?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @default update
+             * @enum {string}
+             */
+            tone: "update" | "promo" | "warn" | "critical";
+        };
         /**
          * ArchivedDraftGameSchema
          * @description A saved snapshot whose pick and ban slots are preserved for history sync.
@@ -1929,6 +2052,12 @@ export interface components {
             /** Amount */
             amount: number;
             /**
+             * Currency
+             * @default thb
+             * @enum {string}
+             */
+            currency: "thb" | "usd";
+            /**
              * Days
              * @enum {integer}
              */
@@ -1937,6 +2066,12 @@ export interface components {
             id: string;
             /** Paid At */
             paid_at: number | null;
+            /**
+             * Payment Method
+             * @default promptpay
+             * @enum {string}
+             */
+            payment_method: "promptpay" | "card";
             /**
              * Status
              * @enum {string}
@@ -1953,10 +2088,22 @@ export interface components {
             /** Amount */
             amount: number;
             /**
+             * Currency
+             * @default thb
+             * @enum {string}
+             */
+            currency: "thb" | "usd";
+            /**
              * Days
              * @enum {integer}
              */
             days: 7 | 30 | 90;
+            /**
+             * Payment Method
+             * @default promptpay
+             * @enum {string}
+             */
+            payment_method: "promptpay" | "card";
             /**
              * Tier
              * @enum {string}
@@ -2015,6 +2162,12 @@ export interface components {
             days: 7 | 30 | 90;
             /** Expected Username */
             expected_username: string;
+            /**
+             * Payment Method
+             * @default promptpay
+             * @enum {string}
+             */
+            payment_method: "promptpay" | "card";
             /**
              * Tier
              * @enum {string}
@@ -4373,6 +4526,152 @@ export interface operations {
             };
         };
     };
+    list_admin_announcements_admin_announcements_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementSchema"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_admin_announcement_admin_announcements_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_admin_announcement_admin_announcements__announcement_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path: {
+                announcement_id: number;
+            };
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_admin_announcement_admin_announcements__announcement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path: {
+                announcement_id: number;
+            };
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_admin_feedback_admin_feedback_get: {
         parameters: {
             query?: {
@@ -4612,7 +4911,12 @@ export interface operations {
     };
     get_admin_users_admin_users_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional inclusive Bangkok start date (YYYY-MM-DD). */
+                from?: string | null;
+                /** @description Optional inclusive Bangkok end date (YYYY-MM-DD). */
+                to?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: {
@@ -4663,6 +4967,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_announcements_announcements_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementsResponse"];
                 };
             };
             /** @description Validation Error */

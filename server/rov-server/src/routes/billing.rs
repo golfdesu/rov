@@ -124,6 +124,48 @@ fn attr_str<'a>(session: &'a Value, key: &str) -> Result<&'a str, BillErr> {
     Ok(attr(session, key)?.as_str().unwrap_or_default())
 }
 
+fn session_method_matches(session: &Value, expected_method: &str) -> bool {
+    session
+        .get("payment_method_types")
+        .and_then(Value::as_array)
+        .is_some_and(|arr| arr.iter().any(|m| m.as_str() == Some(expected_method)))
+}
+
+fn session_amount_total(session: &Value) -> Option<i64> {
+    match session.get("amount_total") {
+        Some(Value::Number(n)) if n.is_i64() || n.is_u64() => n.as_i64(),
+        Some(Value::Bool(b)) => Some(*b as i64),
+        _ => None,
+    }
+}
+
+fn validate_session_matches_order(session: &Value, order: &Obj, livemode: bool) -> Result<(), BillErr> {
+    let text = |k: &str| order.get(k).and_then(Value::as_str).unwrap_or_default();
+    let num = |k: &str| order.get(k).and_then(Value::as_i64).unwrap_or(0);
+    let order_id = text("id");
+    let currency = text("currency");
+    let payment_method = text("payment_method");
+    let prefix = if livemode { "cs_live_" } else { "cs_test_" };
+    let sid = session.get("id").and_then(Value::as_str);
+    let meta_order = session
+        .get("metadata")
+        .and_then(Value::as_object)
+        .and_then(|m| m.get("minidraft_order_id"))
+        .and_then(Value::as_str);
+    if session.get("livemode") != Some(&Value::Bool(livemode))
+        || session.get("mode").and_then(Value::as_str) != Some("payment")
+        || session.get("currency").and_then(Value::as_str) != Some(currency)
+        || session_amount_total(session) != Some(num("amount"))
+        || session.get("client_reference_id").and_then(Value::as_str) != Some(order_id)
+        || meta_order != Some(order_id)
+        || !session_method_matches(session, payment_method)
+        || !sid.is_some_and(|i| i.starts_with(prefix))
+    {
+        return Err(BillErr::Value("checkout_session_mismatch".into()));
+    }
+    Ok(())
+}
+
 /// `checkout_session`: the order's Checkout Session, created on first use.
 fn checkout_session(
     st: &AppState,
@@ -137,7 +179,9 @@ fn checkout_session(
     let num = |k: &str| order.get(k).and_then(Value::as_i64).unwrap_or(0);
     let order_id = text("id");
     if let Some(sid) = order.get("stripe_session_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-        return client.retrieve_session(sid).map_err(BillErr::Stripe);
+        let session = client.retrieve_session(sid).map_err(BillErr::Stripe)?;
+        validate_session_matches_order(&session, order, livemode)?;
+        return Ok(session);
     }
     let tier_name = match text("tier").as_str() {
         "pro" => "Pro",
@@ -145,12 +189,17 @@ fn checkout_session(
         "business" => "Business",
         _ => return Err(BillErr::Internal),
     };
+    let currency = text("currency");
+    let payment_method = text("payment_method");
+    if rov_db::expected_currency_for_method(&payment_method) != Some(currency.as_str()) {
+        return Err(BillErr::Internal);
+    }
+    let locale = if payment_method == "promptpay" { "th" } else { "auto" };
     let mode_prefix = if livemode { "live" } else { "sandbox" };
     let origin = text("return_origin");
     let mut params = json!({
         "mode": "payment",
-        "locale": "th",
-        "allowed_payment_method_types": ["promptpay"],
+        "locale": locale,
         "adaptive_pricing": {"enabled": false},
         "client_reference_id": order_id,
         "metadata": {"minidraft_order_id": order_id},
@@ -160,12 +209,17 @@ fn checkout_session(
         "line_items": [{
             "quantity": 1,
             "price_data": {
-                "currency": "thb",
+                "currency": currency,
                 "unit_amount": num("amount"),
                 "product_data": {"name": format!("MiniDraft {tier_name} · {} days", num("days"))},
             },
         }],
     });
+    // Lock THB checkouts strictly to PromptPay; omit on USD card checkouts so Stripe Dashboard
+    // dynamically controls Card, Apple Pay, Google Pay, and Link wallets.
+    if payment_method == "promptpay" {
+        params["allowed_payment_method_types"] = json!(["promptpay"]);
+    }
     let email = customer_email.unwrap_or("").trim();
     if !email.is_empty()
         && email.contains('@')
@@ -191,6 +245,7 @@ fn checkout_session(
             return Err(BillErr::Stripe(e));
         }
     };
+    validate_session_matches_order(&session, order, livemode)?;
     let session_id = attr_str(&session, "id")?.to_string();
     match db.attach_billing_session(&order_id, &session_id) {
         Ok(status) => {
@@ -242,32 +297,33 @@ pub fn apply_checkout_result(
     if !truthy(&order_id) {
         return Ok(());
     }
-    // isinstance(amount_total, int) also accepts a bool.
-    let amount = match data.get("amount_total") {
-        Some(Value::Number(n)) if n.is_i64() || n.is_u64() => n.as_i64(),
-        Some(Value::Bool(b)) => Some(*b as i64),
-        _ => None,
-    };
+    let amount = session_amount_total(session);
     let prefix = if livemode { "cs_live_" } else { "cs_test_" };
     let id = data.get("id").and_then(Value::as_str);
+    let currency = data.get("currency").and_then(Value::as_str);
+    let payment_method = match currency {
+        Some("thb") => Some("promptpay"),
+        Some("usd") => Some("card"),
+        _ => None,
+    };
     if data.get("livemode") != Some(&Value::Bool(livemode))
         || data.get("mode").and_then(Value::as_str) != Some("payment")
-        || data.get("currency").and_then(Value::as_str) != Some("thb")
         || data.get("client_reference_id") != Some(&order_id)
-        || data.get("payment_method_types") != Some(&json!(["promptpay"]))
+        || payment_method.is_none_or(|pm| !session_method_matches(session, pm))
         || amount.is_none()
         || !id.is_some_and(|i| i.starts_with(prefix))
     {
         return Err(BillErr::Value("checkout_session_mismatch".into()));
     }
     let (order_id, id, amount) = (order_id.as_str().unwrap_or_default(), id.unwrap_or_default(), amount.unwrap_or(0));
+    let (currency, payment_method) = (currency.unwrap_or_default(), payment_method.unwrap_or_default());
     let status = data.get("status").and_then(Value::as_str);
     if data.get("payment_status").and_then(Value::as_str) == Some("paid") && status == Some("complete") {
         let payment = data.get("payment_intent").and_then(Value::as_str).filter(|p| p.starts_with("pi_"));
         let Some(payment) = payment else { return Err(BillErr::Value("checkout_payment_mismatch".into())) };
-        db.settle_billing_order(order_id, id, amount, Some(payment))?;
+        db.settle_billing_order(order_id, id, amount, currency, payment_method, Some(payment))?;
     } else if status == Some("expired") || event_type == "checkout.session.async_payment_failed" {
-        db.settle_billing_order(order_id, id, amount, None)?;
+        db.settle_billing_order(order_id, id, amount, currency, payment_method, None)?;
     }
     Ok(())
 }
@@ -292,10 +348,18 @@ pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
         };
         let current_tier = current.as_ref().and_then(|c| c["tier"].as_str());
         let can_buy = current.as_ref().is_none_or(|c| c["is_owner"] == true);
-        let packages: Vec<Value> = PRICE_SATANG
+        let packages: Vec<Value> = BILLING_PACKAGES
             .iter()
-            .filter(|(tier, _, _)| can_buy && rov_db::billing_purchase_block(current_tier, tier).is_none())
-            .map(|(tier, days, amount)| json!({"tier": tier, "days": days, "amount": amount}))
+            .filter(|pkg| can_buy && rov_db::billing_purchase_block(current_tier, pkg.tier).is_none())
+            .map(|pkg| {
+                json!({
+                    "tier": pkg.tier,
+                    "days": pkg.days,
+                    "amount": pkg.amount,
+                    "currency": pkg.currency,
+                    "payment_method": pkg.payment_method,
+                })
+            })
             .collect();
         let mut order_list = Vec::new();
         for o in orders {
@@ -370,10 +434,22 @@ pub async fn start_checkout(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
         verify_expected(Some(&user), p["expected_username"].as_str())?;
         too_many_checkouts(st, &user)?;
         let livemode = st.config.stripe_livemode();
-        let (tier, days) = (p["tier"].as_str().unwrap_or_default(), p["days"].as_i64().unwrap_or(0));
+        let (tier, days, payment_method) = (
+            p["tier"].as_str().unwrap_or_default(),
+            p["days"].as_i64().unwrap_or(0),
+            p["payment_method"].as_str().unwrap_or("promptpay"),
+        );
         let run = || -> Result<Value, BillErr> {
-            let amount = price(tier, days).ok_or(BillErr::Internal)?;
-            let order = st.db.reserve_billing_order(user.id, tier, days, amount, &origin)?;
+            let pkg = billing_package(tier, days, payment_method).ok_or(BillErr::Internal)?;
+            let order = st.db.reserve_billing_order(
+                user.id,
+                pkg.tier,
+                pkg.days,
+                pkg.amount,
+                pkg.currency,
+                pkg.payment_method,
+                &origin,
+            )?;
             let client = stripe(st);
             let session = checkout_session(st, &client, &order, livemode, user.email.as_deref())?;
             if attr_str(&session, "status")? != "open" {

@@ -97,3 +97,56 @@ it.each([
     dateStyle: "medium", timeStyle: "short",
   }).format(pass.expires_at * 1000)))).toBeTruthy();
 });
+
+it("defaults English plans to Card (USD), hides 7-day option, and submits payment_method", async () => {
+  const packages = [
+    { tier: "pro", days: 7, amount: 1900, currency: "thb", payment_method: "promptpay" },
+    { tier: "pro", days: 30, amount: 5900, currency: "thb", payment_method: "promptpay" },
+    { tier: "pro", days: 90, amount: 13900, currency: "thb", payment_method: "promptpay" },
+    { tier: "pro", days: 30, amount: 249, currency: "usd", payment_method: "card" },
+    { tier: "pro", days: 90, amount: 499, currency: "usd", payment_method: "card" },
+  ];
+  const checkoutBodies: unknown[] = [];
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    if (url === "/billing/checkout") {
+      checkoutBodies.push(JSON.parse(String(init?.body)));
+      return Promise.resolve(Response.json({ url: null }));
+    }
+    return Promise.resolve(Response.json({
+      packages, orders: [], active_pass: null, gift: null,
+    }));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const t = createTranslator("en", await loadEnglishMessages());
+  render(
+    <LanguageContext.Provider value={{ language: "en", setLanguage: () => {}, t }}>
+      <BillingSandbox username="vn_player" view="plans" />
+    </LanguageContext.Provider>,
+  );
+
+  // English defaults to Card (USD): 7-day option hidden, $2.49 shown.
+  expect(await screen.findByText("$2.49")).toBeTruthy();
+  expect(screen.queryByText("7 days")).toBeNull();
+
+  // Switch to PromptPay (THB): 7-day option appears, 59 shown.
+  fireEvent.click(screen.getByLabelText("PromptPay · THB"));
+  expect(screen.getByText("7 days")).toBeTruthy();
+  expect(screen.getByText("59")).toBeTruthy();
+
+  // Pick 7 days on PromptPay, then switch back to Card: automatically resets to 30 days ($2.49).
+  fireEvent.click(screen.getByLabelText("7 days"));
+  expect(screen.getByText("19")).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Card / Apple Pay · USD"));
+  expect(screen.queryByText("7 days")).toBeNull();
+  expect(screen.getByText("$2.49")).toBeTruthy();
+
+  // Clicking Choose Pro submits payment_method: "card".
+  fireEvent.click(screen.getByRole("button", { name: "Choose Pro" }));
+  await waitFor(() => expect(checkoutBodies).toHaveLength(1));
+  expect(checkoutBodies[0]).toEqual({
+    tier: "pro",
+    days: 30,
+    payment_method: "card",
+    expected_username: "vn_player",
+  });
+});

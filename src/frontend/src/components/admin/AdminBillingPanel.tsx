@@ -1,6 +1,7 @@
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 import type { AdminBillingSummary } from "../../types/auth";
+import { formatAdminRevenuePair } from "../../utils/billingMoney";
 import { formatPassTierLabel, passSourceBadgeTone, type PassSourceFilter } from "./adminFormat";
 
 interface AdminBillingPanelProps {
@@ -48,11 +49,11 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
             {`Pro ${billing.active_paid_by_tier.pro ?? 0} · Duo ${billing.active_paid_by_tier.duo ?? 0} · Business ${billing.active_paid_by_tier.business ?? 0}`}
           </div>
           <div className="mt-0.5 font-mono tabular-nums text-[11px] text-dim/90">
-            {`ยอดชำระรวม ${billing.total_revenue_thb.toLocaleString()} บาท (${billing.total_paid_orders.toLocaleString()} ออเดอร์)`}
+            {`ยอดชำระรวม ${formatAdminRevenuePair(billing.total_revenue_thb, billing.total_revenue_usd)} (${billing.total_paid_orders.toLocaleString()} ออเดอร์)`}
           </div>
           {(billing.admin_test_orders ?? 0) > 0 && (
             <div className="mt-0.5 font-mono tabular-nums text-[11px] text-dim">
-              {`ไม่รวมทดสอบแอดมิน ${billing.admin_test_orders} รายการ (${(billing.admin_test_revenue_thb ?? 0).toLocaleString()} บ.)`}
+              {`ไม่รวมทดสอบแอดมิน ${billing.admin_test_orders} รายการ (${formatAdminRevenuePair(billing.admin_test_revenue_thb ?? 0, billing.admin_test_revenue_usd, true)})`}
             </div>
           )}
         </div>
@@ -136,7 +137,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                         {item.is_admin
                           ? "Owner / แอดมิน"
                           : item.source === "paid"
-                            ? `เติมเงิน · ${item.paid_amount_thb.toLocaleString()} บ.`
+                            ? `เติมเงิน · ${formatAdminRevenuePair(item.paid_amount_thb, item.paid_amount_usd, true)}`
                             : item.source === "team_member"
                               ? `สมาชิกทีม (@${item.team_owner_username ?? "-"})`
                               : item.source === "promo_free"
@@ -147,7 +148,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                       </span>
                       {item.is_admin && item.paid_orders > 0 && (
                         <span className="text-[11px] text-dim">
-                          {`ทดสอบ · ${item.paid_amount_thb.toLocaleString()} บ.`}
+                          {`ทดสอบ · ${formatAdminRevenuePair(item.paid_amount_thb, item.paid_amount_usd, true)}`}
                         </span>
                       )}
                       {item.source !== "team_member" && item.team_owner_username && (
@@ -209,7 +210,11 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                       )}
                     </td>
                     <td className="px-2.5 py-1.5 text-ink">{`${formatPassTierLabel(order.tier)} · ${order.days} วัน`}</td>
-                    <td className="px-2.5 py-1.5 tabular-nums text-ink">{`${order.amount_thb.toLocaleString()} บ.`}</td>
+                    <td className="px-2.5 py-1.5 tabular-nums text-ink">
+                      {order.currency === "usd"
+                        ? `$${(order.amount_usd ?? (order.amount ?? 0) / 100).toFixed(2)}`
+                        : `${order.amount_thb.toLocaleString()} บ.`}
+                    </td>
                     <td className="px-2.5 py-1.5">
                       <span
                         className={`inline-block clip-chamfer-sm border px-2 py-0.5 font-display text-xs font-bold ${

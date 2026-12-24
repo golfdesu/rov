@@ -18,8 +18,9 @@ This project executes heavy Optuna HPO and full `RoVDraftGNNTransformer` trainin
 5. **Fail fast and keep the CUDA environment**:
    - Every `run_*.sbatch` starts with `set -eo pipefail`, so a failed step (including one piped into `tee`) ends the job instead of training on bad output.
    - Before any work each script asserts `torch.cuda.is_available()` and aborts with a message if PyTorch is the CPU build.
-   - The scripts activate the first virtualenv found: `.venv`, `$HOME/project/HPO/.venv`, `../environment/.venv`, `../.venv`, `$HOME/project/my-model/.venv`, then `$HOME/.venv`; otherwise they warn and use the default `python`.
-   - Never run the local CPU `uv sync` inside the ERAWAN checkout: it replaces the CUDA PyTorch build with the CPU one.
+   - **Managed Python only (`only-managed`)**: the login node's `/usr/bin/python3` is 3.12.11 while `compute4` has `/usr/bin/python3` = 3.6.8. `pyproject.toml` sets `python-preference = "only-managed"` so `.venv/bin/python` symlinks to `~/.local/share/uv/python/cpython-3.12.*` instead of `/usr/bin/python3`. Sync on the login node with `uv sync --locked --reinstall --python 3.12 --python-preference only-managed --no-default-groups --group train --group cu126` (driver 590.44 / CUDA 13.1; or `--group cu124`) and verify `readlink -f .venv/bin/python` before `sbatch`.
+   - The scripts prepend `$HOME/.local/bin:$HOME/.cargo/bin` to `PATH`, prefer `uv run --offline --no-sync python` against `./.venv` (aborting if `.venv/bin/python` points under `/usr/bin/*` or `/bin/*`), and otherwise fall back to `.venv`, `$HOME/project/HPO/.venv`, `../environment/.venv`, `../.venv`, `$HOME/project/my-model/.venv`, then `$HOME/.venv`.
+   - Never run bare `uv sync` or `uv run` inside the ERAWAN checkout: `default-groups` includes `cpu` and would replace CUDA PyTorch with CPU PyTorch.
 
 ---
 

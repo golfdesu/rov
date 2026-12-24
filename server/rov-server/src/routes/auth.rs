@@ -20,9 +20,17 @@ use crate::validate::{Fields, Int, Str, read_body};
 
 /// Plan prices and limits derived directly from the server constants.
 pub fn plan_catalog() -> Value {
-    let packages: Vec<Value> = rov_db::PRICE_SATANG
+    let packages: Vec<Value> = rov_db::BILLING_PACKAGES
         .iter()
-        .map(|&((tier, days), amount)| json!({"tier": tier, "days": days, "amount": amount}))
+        .map(|pkg| {
+            json!({
+                "tier": pkg.tier,
+                "days": pkg.days,
+                "amount": pkg.amount,
+                "currency": pkg.currency,
+                "payment_method": pkg.payment_method,
+            })
+        })
         .collect();
     let seats: serde_json::Map<String, Value> =
         rov_db::GROUP_CAPACITY.iter().map(|&(tier, cap)| (tier.to_string(), json!(cap))).collect();
