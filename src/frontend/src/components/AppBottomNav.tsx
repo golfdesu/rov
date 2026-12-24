@@ -95,7 +95,7 @@ export function AppBottomNav({ tabs, activeTab, unreadInbox, onOpenMore, floatin
   return (
     <div
       data-bottom-nav={minimized ? "minimized" : floating ? (hidden ? "hidden" : "shown") : "docked"}
-      className={`px-3 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:pb-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom)))] lg:hidden ${
+      className={`px-6 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:pb-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom)))] lg:hidden ${
         overlay
           ? `pointer-events-none fixed inset-x-0 bottom-0 z-30 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
               hidden ? "translate-y-[calc(100%+0.5rem)]" : "translate-y-0"
@@ -105,7 +105,7 @@ export function AppBottomNav({ tabs, activeTab, unreadInbox, onOpenMore, floatin
     >
       <div
         inert={hidden || undefined}
-        className="pointer-events-auto relative mx-auto flex w-fit max-w-md items-stretch gap-1 clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
+        className="pointer-events-auto relative mx-auto flex w-fit max-w-[21rem] items-stretch gap-1 clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
       >
         <div className={`grid transition-[grid-template-columns,opacity] ${ease} ${minimized ? "grid-cols-[1fr] opacity-100" : "pointer-events-none grid-cols-[0fr] opacity-0"}`}>
           <div className="min-w-0 overflow-hidden">
@@ -128,7 +128,7 @@ export function AppBottomNav({ tabs, activeTab, unreadInbox, onOpenMore, floatin
         <div className={`grid min-w-0 transition-[grid-template-columns,opacity,visibility] ${ease} ${minimized ? "invisible pointer-events-none grid-cols-[0fr] opacity-0" : "visible grid-cols-[1fr] opacity-100"}`}>
           <div className="min-w-0 overflow-hidden" inert={minimized || undefined} aria-hidden={minimized || undefined}>
             {/* A fixed strip width (the screen minus the side padding, frame and chevron) lets the grid fold it smoothly. */}
-            <nav aria-label={t("เมนูหลัก")} className="w-[calc(min(100vw-1.5rem,28rem)-2.5rem-2px)]">
+            <nav aria-label={t("เมนูหลัก")} className="w-[calc(min(100vw-3rem,21rem)-2.5rem-2px)]">
               <div className="relative grid grid-cols-5 gap-1">
                 <span
                   aria-hidden="true"
