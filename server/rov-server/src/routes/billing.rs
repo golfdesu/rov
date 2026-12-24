@@ -197,9 +197,12 @@ fn checkout_session(
     let locale = if payment_method == "promptpay" { "th" } else { "auto" };
     let mode_prefix = if livemode { "live" } else { "sandbox" };
     let origin = text("return_origin");
+    // Lock THB checkouts strictly to PromptPay; omit on USD card checkouts (Value::Null is dropped
+    // by `stripe::api_encode`) so Stripe Dashboard dynamically controls Card, Apple Pay, Google Pay, and Link.
     let mut params = json!({
         "mode": "payment",
         "locale": locale,
+        "allowed_payment_method_types": if payment_method == "promptpay" { json!(["promptpay"]) } else { Value::Null },
         "adaptive_pricing": {"enabled": false},
         "client_reference_id": order_id,
         "metadata": {"minidraft_order_id": order_id},
@@ -215,11 +218,6 @@ fn checkout_session(
             },
         }],
     });
-    // Lock THB checkouts strictly to PromptPay; omit on USD card checkouts so Stripe Dashboard
-    // dynamically controls Card, Apple Pay, Google Pay, and Link wallets.
-    if payment_method == "promptpay" {
-        params["allowed_payment_method_types"] = json!(["promptpay"]);
-    }
     let email = customer_email.unwrap_or("").trim();
     if !email.is_empty()
         && email.contains('@')
