@@ -574,8 +574,8 @@ ROV/
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
 │   ├── gen_i18n.py                  # add/find/remove English UI copy in englishMessages.ts without opening it (remove refuses keys a source still quotes)
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
-│   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
-│   ├── ship_release.py              # Deploy: --build-on vm (VM pulls and builds) or local (Docker Desktop builds, image streamed over SSH); rollback tag, backup, site check
+│   ├── deploy_prod.py               # Release preflight: dry run by default; --runtime docker|systemd, --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
+│   ├── ship_release.py              # Deploy: --runtime systemd (local build -> /opt/rov/releases/<commit> + atomic symlink) or docker (--build-on vm|local); backup, rollback, site check
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
 │   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator (Rust engine via `rov-cli combat` fast_duel) -> data/mechanical_matchups_130x130.csv
 │   ├── fetch_hero_icons.py          # Square hero icons (rovmeta/Garena TH + Liquipedia overrides)

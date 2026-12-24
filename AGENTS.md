@@ -30,7 +30,7 @@ Items marked (enforced) fail `verify` automatically.
 2. **Billing, owner, secrets, VM**:
    - Live PromptPay tiers `Pro` / `Duo` / `Business`: always say `Business`, never `Team Pro`. Business is `business` in code, data and API; `team_pro` is accepted only as a temporary input alias until 2027-01-01. Free Pro promo `free_pro_1796576400` (Dec 7, 2026).
    - Owner accounts `@chayanin5392` (admin) and `@golfdesu` (test): their orders and feedback are not customers.
-   - Auth/state: SQLite via `server/rov-db` (`data/rov_app.db`, prod `/app/db/rov_app.db`); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
+   - Auth/state: SQLite via `server/rov-db` (`data/rov_app.db`, prod `/var/lib/rov/rov_app.db` on systemd or `/app/db/rov_app.db` in Docker); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
    - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`23` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
 3. **Data provenance**: hero level stats, skills (`data/hero_skills_full.json`, 534) and items (`data/items.json`, 114) come from owner-captured in-game screenshots (`heroes/*/skill/`, `heroes/*/status/`, `item/*/`), not web scrapers; say so truthfully and never alter numbers without screenshot evidence.
 
@@ -91,8 +91,8 @@ python scripts/gen_i18n.py add "<Thai>" "<English>"                           # 
 python scripts/sync_skills.py                                                 # after editing .agents/skills/ (rule 9)
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py      # predictor/combat numbers
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py             # data integrity
-python scripts/deploy_prod.py --live <live commit>                            # release preflight dry run (no network)
-python scripts/ship_release.py --build-on vm|local [--dry-run]               # deploy (owner approval); build on the VM or on this PC
+python scripts/deploy_prod.py --live <live commit> --runtime systemd          # release preflight dry run (no network)
+python scripts/ship_release.py --build-on local --runtime systemd [--dry-run] # deploy (owner approval); local Docker build -> native systemd VM
 cd src/frontend && npm run gen:api && cd ../..                                # after API schema changes
 cd server && cargo run --release -p rov-server                                # backend + built UI on :8000
 cd src/frontend && npm run dev                                                # UI hot reload on :3000

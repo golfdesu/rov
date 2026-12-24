@@ -61,5 +61,5 @@ Development-only combat and screenshot APIs are registered under `/combat/*`. `s
 | Training and HPO (offline) | `src/ml/train_sota_model.py`, `src/ml/hpo_sota_optuna.py`, `src/ml/compare_candidates.py` | `src/ml/sota_common.py`, `src/ml/sota_data.py`, `src/ml/sota_model.py` | `tests/test_model_pipeline.py`, `tests/test_hard_constraints.py` |
 | Training dataset and true pick order | `src/ml/build_training_dataset.py` | `data/matches_training.json`, `data/true_pick_order.json` | `.agents/skills/rov-data-guardian/scripts/audit_rov_data.py` |
 | ONNX export and serving model | `scripts/export_onnx.py` | `models/sota_draft_gnn_transformer.onnx` | `server/rov-server/tests/api/perf.rs` |
-| Release preflight | `scripts/deploy_prod.py` | `deploy/compose.yaml`, `deploy/Caddyfile`, `Dockerfile` | `tests/test_deploy_prod.py` |
+| Release preflight | `scripts/deploy_prod.py`, `scripts/ship_release.py` | `deploy/systemd/rov-server.service`, `deploy/systemd/Caddyfile`, `deploy/compose.yaml`, `Dockerfile` | `tests/test_deploy_prod.py`, `tests/test_ship_release.py` |
 | Agent helper CLIs | `scripts/verify.py`, `scripts/outline.py` | `scripts/gen_changelog.py`, `scripts/gen_i18n.py`, `scripts/sync_skills.py` | `tests/test_helper_scripts.py` |

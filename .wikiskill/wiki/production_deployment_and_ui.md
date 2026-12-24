@@ -4,23 +4,24 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 
 ---
 
-## 1. Production Container Stack & Database Safety
+## 1. Production Runtime Stack & Database Safety
 
-- **Containers (`deploy/compose.yaml`, `deploy/Caddyfile`)**:
-  - `deploy-app-1`: the Rust server `rov-server` (ONNX Runtime linked in, no Python in the image; `rov-cli` alongside for backups and support commands) + `src/frontend/dist-prod` built with **`VITE_DRAFT_ONLY=true`**, Mobile PWA (`sw.js`, `manifest.webmanifest`, `icon-192.png`), and `ROV_ENV=production`. Until the Rust cutover release is deployed, the live VM still runs the previous FastAPI image; the newest entry in `docs/releases/` says which one is live.
-  - `deploy-caddy-1`: TLS reverse proxy with security headers.
-  - `rov-cloudflared`: Cloudflare Tunnel ingress.
+- **Native `systemd` Stack (live since `2026-12-24`, `21b4f65`; `deploy/systemd/rov-server.service`, `deploy/systemd/Caddyfile`)**:
+  - `rov-server.service`: runs `/opt/rov/current/bin/rov-server` as user `rov` on `127.0.0.1:8000` (`ROV_ENV=production`, `ROV_BASE_DIR=/opt/rov/current`, `ROV_DB_PATH=/var/lib/rov/rov_app.db`, `ROV_LOG_DIR=/var/lib/rov/logs`, `ROV_TRUSTED_PROXIES=loopback`, `ROV_DOTENV_DISABLED=1`, `EnvironmentFile=/etc/rov/env`), with ONNX Runtime statically linked and `src/frontend/dist-prod` built with **`VITE_DRAFT_ONLY=true`**.
+  - `caddy.service`: loopback-only reverse proxy (`:80` + `bind 127.0.0.1`, `auto_https off`, `admin off`) forwarding to `127.0.0.1:8000` with `zstd`/`gzip`, `1MB` body limit, security headers, and preserved `CF-Connecting-IP`.
+  - `cloudflared.service`: Cloudflare Tunnel ingress (`/etc/cloudflared/config.yml`) routing `minidraft.app` and `www.minidraft.app` to `http://127.0.0.1:80`.
+  - Docker Compose (`deploy/compose.yaml`, `deploy/Caddyfile`) remains in the repo as a legacy/local container fallback; on `rov-draft-vm`, `docker.service`/`docker.socket`/`containerd.service` are disabled to save ~350 MiB RAM on the 1 GiB free-tier VM.
 - **Rust build profiles**: `Dockerfile` runs `cargo build --profile dist --locked -p rov-server -p rov-cli` and copies executables from `/server/target/dist/`. The `dist` profile retains ThinLTO and one codegen unit. CI runs `cargo test --profile dist --locked` and builds that profile, alongside the local `release` build used by pytest and API generation.
 - **Production vs Dev Feature Scope**:
-  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`, live since the 2026-12-15 release `3d5fc31`), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
+  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Live Draft Room (`/room`), Pro Meta (`/meta`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`), Scrim Analytics (`/analytics`), multi-currency billing (`/plans`), site announcements, profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
   - **Dev-Only Exclusions**: `MetaLab.tsx` and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.
-- **SQLite Persistence (`deploy_rov_db_data` -> `/app/db/rov_app.db`)**:
-  - **NEVER** delete, truncate, or overwrite `deploy_rov_db_data` or `deploy/.env`.
-  - Always create an online SQLite backup inside the volume before any schema migration (e.g., when `user_practice_histories` was added on `2026-11-21`).
+- **SQLite Persistence (`/var/lib/rov/rov_app.db`, owned by `rov:rov`, `0700`/`0600`)**:
+  - **NEVER** delete, truncate, or overwrite `/var/lib/rov/rov_app.db` or `/etc/rov/env` (or the legacy Docker volume `deploy_rov_db_data`, which is stale after the 2026-12-24 systemd cutover).
+  - Always create an online SQLite backup (`sudo -u rov /opt/rov/current/bin/rov-cli backup /var/lib/rov/rov_app.db /var/lib/rov`) before any schema migration.
   - **Lost or deleted games:** `history_events` (90 days) records every added, edited, replaced, removed, refused or restored saved game with its cause, client build and device. `removed` with cause `unknown` means a current client dropped a game without a delete button, so treat it as a bug. `old_client` means the tab ran a version from before the log. The browser names the button in `removedGames` on `PUT /draft/session`. A new way to remove a saved game must add itself to `removedGamesRef`, or it is logged as `unknown`. The owner sees the log on `/admin`.
-  - `deleted_games` keeps a copy for 30 days (`server/rov-db/src/history_log.rs`, CLI `server/rov-cli/src/main.rs`). Users restore from Match History > Manage > Trash (`GET/PUT /draft/session/trash`). The server enforces the rules: an active pass is required, except for games lost with cause `unknown`, which are free for everyone; the history limit still applies; a game number that is in use again is skipped; team members see only games they saved and the team owner sees all. Games that were saved over are not listed. Support can restore for any account inside the container, only when the user asks: `sudo docker compose exec app rov-cli restore-games list <username>`, then `restore <username> <row id> ...`. Other games are not touched. For team history, use the team owner's username.
-  - **Passes and orders (`server/rov-cli/src/subscription.rs`):** run `rov-cli subscription` inside the app container: `inspect`, `orders`, `grant`, `revoke`, `reconcile-order`. Take an online DB backup first and try `--dry-run`, which applies the change to a temporary copy. Grants follow the purchase stacking rules but never count as paid: free days on a bought tier keep its paid date, and a free upgrade clears it (orders and revenue stay). `reconcile-order` settles only what Stripe reports as paid for that order; a `closed` order stays closed, so use `grant`. Every change is added to `/app/db/admin_actions.jsonl` with its reason and the pass before and after.
-  - **Request log (`server/rov-server/src/request_log.rs`):** `ROV_LOG_DIR=/app/db/logs` writes `requests.log` on the DB volume, so a new container keeps it (14 daily files, 50 MB cap per day). It has the time, account id, client build, status and duration, and no IP address or query string. The container's own log is limited to 3 files of 10 MB.
+  - `deleted_games` keeps a copy for 30 days (`server/rov-db/src/history_log.rs`, CLI `server/rov-cli/src/main.rs`). Users restore from Match History > Manage > Trash (`GET/PUT /draft/session/trash`). The server enforces the rules: an active pass is required, except for games lost with cause `unknown`, which are free for everyone; the history limit still applies; a game number that is in use again is skipped; team members see only games they saved and the team owner sees all. Games that were saved over are not listed. Support can restore for any account on the VM, only when the user asks: `sudo -u rov ROV_DB_PATH=/var/lib/rov/rov_app.db /opt/rov/current/bin/rov-cli restore-games list <username>`, then `restore <username> <row id> ...`. Other games are not touched. For team history, use the team owner's username.
+  - **Passes and orders (`server/rov-cli/src/subscription.rs`):** run `sudo -u rov ROV_DB_PATH=/var/lib/rov/rov_app.db /opt/rov/current/bin/rov-cli subscription` on the VM: `inspect`, `orders`, `grant`, `revoke`, `reconcile-order`, `gift`. Take an online DB backup first and try `--dry-run`, which applies the change to a temporary copy. Grants follow the purchase stacking rules but never count as paid: free days on a bought tier keep its paid date, and a free upgrade clears it (orders and revenue stay). `reconcile-order` settles only what Stripe reports as paid for that order; a `closed` order stays closed, so use `grant`. Every change is added to `/var/lib/rov/admin_actions.jsonl` with its reason and the pass before and after.
+  - **Request log (`server/rov-server/src/request_log.rs`):** `ROV_LOG_DIR=/var/lib/rov/logs` writes `requests.log` alongside the DB, so deploys keep it (14 daily files, 50 MB cap per day). It has the time, account id, client build, status and duration, and no IP address or query string. `systemd-journald` is bounded to `50M` (`/etc/systemd/journald.conf.d/rov.conf`).
   - The retention periods are stated in `src/frontend/public/privacy.html`. Change both together.
   - **Billing & Free Pro Promo**: Live PromptPay serves prepaid Pro, Duo, and Business passes. The Free Pro claim window is controlled by `ROV_FREE_PROMO_UNTIL`; use the server-reported eligibility and expiry when checking its status.
   - **Mobile PromptPay is not a conversion blocker (owner-confirmed 2026-12-10)**: Paying by PromptPay QR on mobile works fine. When a heavy mobile-only user has not bought, do not blame or propose reworking the mobile payment flow; look at pricing, feature value (e.g. Ranked Assistant), and reach of in-app notices instead.
@@ -151,12 +152,12 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 
 | Service / Platform | Role in MiniDraft | Key Env Vars / Credentials | Where Stored |
 | :--- | :--- | :--- | :--- |
-| **Azure VM (`rov-draft-vm`, `20.2.210.230`)** | Production server (`deploy-app-1`, `deploy-caddy-1`, persistent SQLite `deploy_rov_db_data`) | SSH key (`rov-draft-vm_key.pem`) | `~/.ssh/` on owner workstation |
-| **Cloudflare (DNS, Tunnel, Web Analytics & API)** | `minidraft.app` DNS, `rov-cloudflared` tunnel, edge Web Analytics, and admin traffic GraphQL API | `ROV_CF_API_TOKEN`, `ROV_CF_ACCOUNT_ID`, `ROV_CF_ZONE_ID` | VM `deploy/.env` |
-| **Google OAuth 2.0 (PKCE)** | User sign-in & account linking (`/auth/google/*`) | `ROV_GOOGLE_CLIENT_ID`, `ROV_GOOGLE_CLIENT_SECRET`, `ROV_GOOGLE_REDIRECT_URI` | Local `.env`, VM `deploy/.env` |
-| **Discord OAuth 2.0 (PKCE)** | User sign-in & account linking (`/auth/discord/*`) | `ROV_DISCORD_CLIENT_ID`, `ROV_DISCORD_CLIENT_SECRET`, `ROV_DISCORD_REDIRECT_URI` | Local `.env`, VM `deploy/.env` |
-| **Stripe Thailand (PromptPay + Webhooks)** | Live PromptPay Checkout (`Pro`, `Duo`, `Business`) & webhook fulfillment (`/billing/webhook`) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ROV_STRIPE_LIVE_ENABLED` | Local `.env` (test), VM `deploy/.env` (live) |
-| **PostHog (US Cloud, Project ID `771611`)** | Client product events, page views, and feature flags (`src/frontend/src/utils/analytics.ts`) | Write token `VITE_POSTHOG_KEY`, host `VITE_POSTHOG_HOST` | Local `.env`, VM `deploy/.env`, optional GH Actions Vars |
+| **Azure VM (`rov-draft-vm`, `20.2.210.230`)** | Production server (`rov-server.service`, `caddy.service`, `cloudflared.service`, persistent SQLite `/var/lib/rov/rov_app.db`) | SSH key (`rov-draft-vm_key.pem`) | `~/.ssh/` on owner workstation |
+| **Cloudflare (DNS, Tunnel, Web Analytics & API)** | `minidraft.app` DNS, native `cloudflared` tunnel (`/etc/cloudflared/config.yml`), edge Web Analytics, and admin traffic GraphQL API | `ROV_CF_API_TOKEN`, `ROV_CF_ACCOUNT_ID`, `ROV_CF_ZONE_ID` | VM `/etc/rov/env` |
+| **Google OAuth 2.0 (PKCE)** | User sign-in & account linking (`/auth/google/*`) | `ROV_GOOGLE_CLIENT_ID`, `ROV_GOOGLE_CLIENT_SECRET`, `ROV_GOOGLE_REDIRECT_URI` | Local `.env`, VM `/etc/rov/env` |
+| **Discord OAuth 2.0 (PKCE)** | User sign-in & account linking (`/auth/discord/*`) | `ROV_DISCORD_CLIENT_ID`, `ROV_DISCORD_CLIENT_SECRET`, `ROV_DISCORD_REDIRECT_URI` | Local `.env`, VM `/etc/rov/env` |
+| **Stripe Thailand (PromptPay + Card/Apple Pay/Google Pay USD + Webhooks)** | Live PromptPay THB & Card/Wallets USD Checkout (`Pro`, `Duo`, `Business`) & webhook fulfillment (`/billing/webhook`) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ROV_STRIPE_LIVE_ENABLED` | Local `.env` (test), VM `/etc/rov/env` (live) |
+| **PostHog (US Cloud, Project ID `771611`)** | Client product events, page views, and feature flags (`src/frontend/src/utils/analytics.ts`) | Write token `VITE_POSTHOG_KEY`, host `VITE_POSTHOG_HOST` | Local `.env`, VM `/etc/rov/env`, optional GH Actions Vars |
 | **PostHog Query API (Read-Only Analytics)** | Ad-hoc HogQL funnel, retention, and error diagnostics queried from workstation via `https://us.posthog.com/api/projects/771611/query/` | `POSTHOG_PERSONAL_API_KEY` (read-only scopes), `POSTHOG_PROJECT_ID=771611` | Local `.env` only (never VM or Git) |
 | **GitHub & GHCR (`golfdesu/rov`)** | Source control, Actions CI (`ruff`, `pytest`, Vite builds, i18n audit), and GHCR image publishing (`.github/workflows/ci.yaml`) | `GITHUB_TOKEN` (automatic in Actions) | GitHub Actions (`ghcr.io/golfdesu/rov`) |
 | **ERAWAN HPC (`compute4`, NVIDIA H100)** | Offline PyTorch SOTA training & Optuna HPO (produces `.pt`; converted locally to `.onnx` + `.meta.npz` via `scripts/export_onnx.py`) | Cluster SSH / SLURM (`gpu-h100`) | Owner workstation / HPC account |
@@ -173,13 +174,13 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 | :--- | :--- |
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
-| **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
-| **Subscription / RG** | Azure for Students (`~100 USD` credit), Resource Group `rov-draft-rg`, Region `East Asia` |
-| **VM Size & CPU** | `Standard_B2als_v2` (`2` vCPU `AMD EPYC 7763`, `3,856 MiB` / `4 GiB` RAM, ~`0.0526 USD/hr`) |
-| **OS Disk & IP** | `30 GB` (`29G` `/dev/root`, `Premium_LRS`), Static Public IP `20.2.210.230` (`rov-draft-vm-ip`) |
-| **Live Host Usage** (2026-12-18 03:24 UTC) | Load `0.12, 0.13, 0.10` \| RAM `1,330 MiB` used / `2,525 MiB` available (`Swap: 0`) \| Disk `9.2G / 29G` (`33%`) |
-| **Container Footprint** | `deploy-app-1` (`1.83%` CPU, `379.3 MiB`), `deploy-caddy-1` (`0.00%` CPU, `60.36 MiB`), `rov-cloudflared` (`1.02%` CPU, `26.16 MiB`) |
+| **Runtime Stack** | Native `systemd`: `rov-server.service` (`/opt/rov/current`, `127.0.0.1:8000`, `VITE_DRAFT_ONLY=true`, `ROV_ENV=production`), `caddy.service` (`:80` + `bind 127.0.0.1`), `cloudflared.service` (`/etc/cloudflared/config.yml` -> `http://127.0.0.1:80`) |
+| **Persistent Database** | `/var/lib/rov/rov_app.db` (`rov:rov`, `0700`/`0600`; **NEVER** delete or overwrite) |
+| **Subscription / RG** | Azure for Students (`~100 USD` credit, expires `2027-11-15`), Resource Group `rov-draft-rg`, Region `East Asia` |
+| **VM Size & CPU** | `Standard_B2ats_v2` (`2` vCPU AMD, `1 GiB` RAM, 20% CPU baseline, **750 free hrs/mo** under Azure for Students) |
+| **OS Disk & IP** | `64 GiB (P6)` (`61G` `/dev/root`, `Premium_LRS`, **free 64 GB x 2** tier), Static Public IP `20.2.210.230` (`rov-draft-vm-ip`, `~$3.70/mo`) |
+| **Live Host Usage** (2026-12-24 13:15 UTC) | RAM `374 MiB` used / `462 MiB` available (`836 MiB` total; `Swap: 2.0 GiB`, `0 B` used, `vm.swappiness=15`) \| Disk `14G / 61G` (`22%`) |
+| **Service Footprint** | `rov-server` (`140 MiB` RSS / `180 MiB` cgroup peak), `caddy` (`48 MiB`), `cloudflared` (`42 MiB`) |
 
 ### Production VM Sparse-Checkout Invariant (NEVER Pull Non-Production Files)
 
@@ -191,14 +192,14 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 
 **One-time migration (done 2026-12-11, release `a927fb6`):** the VM moved from the pre-restructure list (`/src/**`, `/frontend/**`) to this list before that release's `git pull`. `scripts/deploy_prod.py` still checks the list on every release. `/data/hero_tier_overrides.json` left the list on 2026-12-14. The Rust cutover swaps `/src/backend/**`, `/src/__init__.py`, `/requirements.txt` and `/requirements-prod.txt` for `/server/**`; set the new list on the VM (`SPARSE_COMMAND` printed by `deploy_prod.py`) before that release's `git pull`, and take the backup with the old image's command, because `rov-cli backup` only exists in the new image. <!-- docs-sync: ignore -->
 
-From a local checkout, run `python scripts/deploy_prod.py --live <live-commit>` using the release ledger's current commit. It reviews the release diff offline and prints applicable migration, backup and release-log instructions. Use `--sparse-list <file>` to check a captured VM list offline. With separate owner authorization, `--ssh` reads the VM list, and `--ssh --post-deploy --bundle index-<hash>.js` additionally checks the public service and reads recent app logs after a manual release.
+From a local checkout, run `python scripts/deploy_prod.py --live <live-commit> --runtime systemd` using the release ledger's current commit. It reviews the release diff offline and prints applicable migration, backup and release-log instructions. Use `--sparse-list <file>` to check a captured VM list offline. With separate owner authorization, `--ssh` reads the VM list, and `--ssh --post-deploy --runtime systemd --bundle index-<hash>.js` additionally checks the public service and reads recent `journalctl -u rov-server` logs.
 
-**Deploying (`scripts/ship_release.py`, owner approval per release):** the image can be built in one of two places. `--build-on vm` keeps the original flow: the VM fast-forwards its checkout and runs `docker compose build app` (about 7 minutes and 1–3 GB of RAM on the VM, cached rebuilds are faster). `--build-on local` builds on the owner's PC with Docker Desktop from a `git archive` of only the sparse-checkout paths of the commit, reads the `VITE_POSTHOG_*` build args from the VM's `deploy/.env` (never printed), streams the image gzip-compressed over SSH into `docker load`, and stops Docker Desktop and WSL afterwards (`--keep-docker` skips that). Both modes deploy the newest `origin/main` commit with production changes (or `--commit`), refuse a dirty VM checkout or a wrong sparse-list size, run the `rov-cli backup` when `server/rov-db/` changed, tag the running image `deploy-app:rollback-<vm commit>`, fast-forward the VM checkout (so `compose.yaml` and `Caddyfile` match), run `docker compose up -d --no-build app` and check `/health`, `/` and the served bundle. `--dry-run` prints the plan after a read-only SSH preflight.
+**Deploying (`scripts/ship_release.py`, owner approval per release):** production uses `--build-on local --runtime systemd`. It builds a `linux/amd64` Docker image on the owner's PC from a `git archive` of only the 23 sparse-checkout paths (reading `VITE_POSTHOG_*` from `/etc/rov/env`, never printed), runs `rov-cli backup` if `server/rov-db/` changed, extracts `/usr/local/bin/{rov-server,rov-cli}` and `/app/{data,models,configs,src/frontend}` into `/opt/rov/releases/<short>/`, verifies `ldd` and `rov-server --openapi`, fast-forwards `~/rov`, atomically swaps `/opt/rov/current`, restarts `rov-server`, checks `/health`, `/` and the served bundle, and stops Docker Desktop and WSL afterwards (`--keep-docker` skips that). `--runtime systemd --build-on vm` is refused because a 1 GiB VM cannot compile Rust/Node. Legacy `--runtime docker` (`--build-on vm|local`) remains supported for Docker Compose hosts. `--dry-run` prints the plan after a read-only SSH preflight.
 
 **Hard Guardrails for All Agents:**
 1. **NEVER** run `git sparse-checkout disable` or widen the sparse-checkout list on the VM to include `tests/`, `scripts/`, `docs/`, `.wikiskill/`, `.agents/`, `.claude/`, `best_params/`, `models/archive/`, `models/*heuristic*`, `data/draft_screenshots/`, or non-serving `data/*` files.
 2. **NEVER** `scp` or `rsync` non-production files onto the VM.
-3. **NEVER** SSH to run `git pull` on the VM for commits that only touch `docs/`, `.wikiskill/`, `CHANGELOG.md`, `AGENTS.md`, `tests/`, or `scripts/`. Only pull on the VM when deploying changes to the 26 production paths above.
+3. **NEVER** SSH to run `git pull` on the VM for commits that only touch `docs/`, `.wikiskill/`, `CHANGELOG.md`, `AGENTS.md`, `tests/`, or `scripts/`. Only pull on the VM when deploying changes to the 23 production paths above.
 
 ### Active Uncommitted Hotfixes on Production VM (`~/rov`)
 
@@ -206,34 +207,31 @@ None — all previous hotfixes over `4dbc614` were reconciled into `main` during
 
 ### Dev-Only Features (Not Yet Deployed to Production)
 
-These features exist in the local workspace (`main`) and remain **excluded** from `minidraft.app` while `VITE_DRAFT_ONLY=true` (`vite.config.ts` defines `__DRAFT_ONLY__` from it, and `deploy/compose.yaml` sets it to `"true"`):
+These features exist in the local workspace (`main`) and remain **excluded** from `minidraft.app` while `VITE_DRAFT_ONLY=true` (`vite.config.ts` defines `__DRAFT_ONLY__` from it, and `Dockerfile` / `ship_release.py` set it to `"true"`):
 
 - **MetaLab & Combat Lab (`MetaLab.tsx`, `CombatLab.tsx`):** Hidden in production while `VITE_DRAFT_ONLY=true`.
 - **Ranked 10-Ban Mode (`docs/archive/ranked_10_ban_mode/`):** Archived patch; not active in main Draft Board.
-- **Design 2.0 branch (`design-2.0`)**: Live Room 2.0 (single join link, team seats, start countdown, series restart, closing the room for everyone, turn cue) and the frameless redesign are held on the local `design-2.0` branch for a later release. `main` is production; check `docs/releases/` for the live commit before assuming a design-2.0 feature is deployed.
 
 ### VM Specs, Cost & Read-Only Diagnostic Commands
 
 Reference runbook for checking `rov-draft-vm` sizing, live resource utilization, and Azure for Students credit burn (`100 USD` tier).
 
-| Item | Observed Value (`2026-11-19 21:02 UTC+7`) |
+| Item | Observed Value (`2026-12-24 20:15 UTC+7`) |
 | :--- | :--- |
-| **Subscription / RG** | Azure for Students (`~100 USD` credit), Resource Group `rov-draft-rg`, Region `East Asia` |
-| **VM Size & CPU** | `Standard_B2als_v2` (`2` vCPU `AMD EPYC 7763`, `3,856 MiB` / `4 GiB` RAM, ~`0.0526 USD/hr`) |
-| **OS Disk & IP** | `30 GB` (`29G` `/dev/root`, `Premium_LRS`), Static Public IP `20.2.210.230` (`rov-draft-vm-ip`) |
-| **Live Host Usage** (2026-12-18 03:24 UTC) | Load `0.12, 0.13, 0.10` \| RAM `1,330 MiB` used / `2,525 MiB` available (`Swap: 0`) \| Disk `9.2G / 29G` (`33%`) |
-| **Container Footprint** | `deploy-app-1` (`1.83%` CPU, `379.3 MiB`), `deploy-caddy-1` (`0.00%` CPU, `60.36 MiB`), `rov-cloudflared` (`1.02%` CPU, `26.16 MiB`) |
+| **Subscription / RG** | Azure for Students (`~100 USD` credit, expires `2027-11-15`), Resource Group `rov-draft-rg`, Region `East Asia` |
+| **VM Size & CPU** | `Standard_B2ats_v2` (`2` vCPU AMD, `1 GiB` RAM, 20% baseline / 24 credits/hr / 576 max, **750 free hrs/mo**) |
+| **OS Disk & IP** | `64 GiB (P6)` (`61G` `/dev/root`, `Premium_LRS`, **free 64 GB x 2** tier), Static Public IP `20.2.210.230` (`~$3.70/mo`) |
+| **Live Host Usage** | RAM `374 MiB` used / `462 MiB` available (`Swap: 2.0 GiB`, `0 B` used) \| Disk `14G / 61G` (`22%`) |
+| **Service Footprint** | `rov-server` (`140 MiB` RSS / `180 MiB` cgroup peak), `caddy` (`48 MiB`), `cloudflared` (`42 MiB`) |
 
 #### PowerShell Read-Only VM Diagnostics (Run from Windows)
 
 ```powershell
-# 1. Inspect CPU, RAM, Disk, load average, and live Docker container usage
-ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectTimeout=5 azureuser@20.2.210.230 "nproc; lscpu | grep -E 'Model name|Architecture|CPU\(s\)'; free -m; df -h /; uptime; sudo docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}'"
+# 1. Inspect CPU, RAM, swap, disk, and native systemd service status
+ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectTimeout=5 azureuser@20.2.210.230 "nproc; free -h; swapon --show; df -h /; uptime; systemctl is-active rov-server caddy cloudflared; systemctl show rov-server -p MemoryCurrent -p MemoryPeak"
 
-# 2. Check container logs and SQLite DB row counts (read-only). The Python one-liner below works only on the
-#    previous FastAPI image; on the Rust image use the owner dashboard numbers instead:
-#    sudo docker exec -i deploy-app-1 rov-cli db /app/db/rov_app.db <<< '{"method":"get_admin_stats","args":{}}'
-ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectTimeout=5 azureuser@20.2.210.230 "sudo docker ps --format 'table {{.Names}}\t{{.Status}}'; sudo docker exec deploy-app-1 python -c 'import sqlite3; c=sqlite3.connect(\"/app/db/rov_app.db\"); print({t:c.execute(f\"SELECT COUNT(*) FROM {t}\").fetchone()[0] for t in (\"users\",\"user_oauth_accounts\",\"user_draft_states\",\"auth_sessions\")})'"
+# 2. Check recent app logs and read-only SQLite stats via rov-cli
+ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectTimeout=5 azureuser@20.2.210.230 "sudo journalctl -u rov-server -n 40 --no-pager"
 ```
 
 #### Azure Portal Cost & Sizing Checklist
@@ -242,18 +240,26 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Check daily burn & item breakdown:** `Cost Management + Billing` -> `Cost Management` -> `Cost analysis` -> set `Group by: Meter` or `Service name` (splits `Virtual Machines`, `Storage` disk, and `Public IP / Bandwidth`).
 - **Set budget alerts:** `Cost Management` -> `Budgets` -> `Add` (email alerts at 50%, 80%, 90% of credit).
 - **Check live CPU/RAM metrics:** `Virtual machines` -> `rov-draft-vm` -> `Monitoring` -> `Metrics` (`Percentage CPU`, `Available Memory Bytes`, `CPU Credits Remaining`).
-- **Sizing guidance for this stack:** The image has no Python or PyTorch: `rov-server` runs ONNX Runtime and uses about `375–400 MiB`. On 2026-12-18 the whole host used about `1,330 MiB` (app `~375`, `dockerd` `~300` after several image loads, kernel `~120`, journald `~85`, containerd `~50`, Azure agent `~57`, Caddy and cloudflared `~60`). `2 GiB` is comfortable; `1 GiB` SKUs (B2ats_v2, B1s) would need trimming and swap. Build images with `ship_release.py --build-on local`; a VM build needs 1–3 GB. Resizing only works within the same temp-disk class: `B2als_v2` has no temp disk, so Azure refuses a direct move to `B1ms` (needs a new VM from a disk snapshot), while `B2ats_v2` is a direct resize. Azure listed `B2als_v2` at `38.40 USD`, `B1ms` at `21.32 USD` (retiring soon) and `B2ats_v2` at `9.56 USD` a month. If cutting disk cost, `Premium_LRS` can be switched to `StandardSSD_LRS` while VM is deallocated.
+- **Sizing guidance for this stack:** Running natively via `systemd` eliminates ~350 MiB of `dockerd`/`containerd` overhead so `rov-server` + `caddy` + `cloudflared` fit comfortably in `Standard_B2ats_v2` (1 GiB RAM, 750 free hrs/mo) with `2 GiB /swapfile` (`vm.swappiness=15`) and `journald` capped at `50M`. Always build releases locally via `ship_release.py --build-on local --runtime systemd` (never compile on the 1 GiB VM). Keep the Static Public IP (`~$3.70/mo`) for reliable SSH and Azure outbound egress. If CPU credits ever run low under heavy traffic, `Standard_B2ats_v2` -> `Standard_B2als_v2` (4 GiB) is a direct resize.
 - **Full cleanup when retiring:** Delete the entire `rov-draft-rg` Resource Group (`az group delete --name rov-draft-rg --yes --no-wait`) so no orphaned Public IP or Disk keeps consuming credits.
 
 ### Production Safety & Cutover Rules
 
-1. **Database Preservation:** Never run `docker compose down -v`, remove `deploy_rov_db_data`, or overwrite `/app/db/rov_app.db`. Always back up `/app/db/rov_app.db` before any schema change.
-2. **Container Rebuild:** Use `cd ~/rov/deploy && sudo docker compose up -d --build app` so Caddy, Cloudflare Tunnel, and `deploy_rov_db_data` remain intact.
-3. **Dev -> Prod Cutover Checklist:** When ready to ship Dev to Production, commit/push verified Dev changes cleanly, reconcile any VM hotfixes on `~/rov` (all current hotfixes are already in Dev), pull, rebuild `app`, and verify `/health`, CSP headers, `0` console errors, and DB row counts.
+1. **Database Preservation:** Never delete, truncate, or overwrite `/var/lib/rov/rov_app.db` or `/etc/rov/env`. Always run `sudo -u rov /opt/rov/current/bin/rov-cli backup /var/lib/rov/rov_app.db /var/lib/rov` before any schema change. Note: the legacy Docker volume `deploy_rov_db_data` is stale after the 2026-12-24 cutover; never revert to Docker without copying the latest `/var/lib/rov/rov_app.db` back first.
+2. **Release Cutover:** Use `python scripts/ship_release.py --build-on local --runtime systemd` so Caddy, Cloudflare Tunnel, `/var/lib/rov/`, and `/etc/rov/env` remain intact and rollback is a single symlink swap (`sudo ln -sfn <prev> /opt/rov/current && sudo systemctl restart rov-server`).
+3. **Dev -> Prod Cutover Checklist:** Commit/push verified changes cleanly, run `deploy_prod.py --live <live> --runtime systemd`, deploy with `ship_release.py --build-on local --runtime systemd`, and verify `/health`, anonymous `/admin/users` (`404`), served bundle, security headers, and `journalctl -u rov-server`.
 
 ---
 
 ## Decisions & experiments
+
+### Migrate production VM to native systemd on Azure free-tier B2ats_v2 + 64 GiB P6 (2026-12-24)
+
+- **Tried / Considered:** Migrating to Oracle Cloud Always Free (`ap-singapore-1`) without Pay-As-You-Go hit persistent `Out of host capacity` on both `VM.Standard.A1.Flex` and `VM.Standard.E2.1.Micro`. Meanwhile, `rov-draft-vm` on Azure for Students (`Standard_B2als_v2` 4 GiB + `30 GiB P4` disk + Static IP) was burning `~$48.66/mo` (exhausting the remaining `$43` credit in ~1 month despite expiry on `2027-11-15`). Running Docker on a 1 GiB VM was ruled out because `dockerd` + `containerd` alone consumed `~352 MiB`.
+- **Chosen:** In-place cutover on `rov-draft-vm` from Docker Compose to native `systemd` (`rov-server.service`, loopback-only `caddy.service`, `cloudflared.service`), plus resizing the OS disk from `30 GiB P4` (`~$5.80/mo`) to `64 GiB P6` (**free** 64 GB x 2 tier) and resizing the VM directly from `Standard_B2als_v2` (`~$39/mo`) to `Standard_B2ats_v2` (**free** 750 hrs/mo), while retaining the Static Public IP (`~$3.70/mo`) for SSH and outbound egress. `scripts/ship_release.py --build-on local --runtime systemd` extracts binaries + `/app` assets from the local Docker build into `/opt/rov/releases/<short>/` and swaps `/opt/rov/current` atomically.
+- **Result:** Total host RAM dropped from `1.3 GiB` to `374 MiB / 836 MiB` (`462 MiB available`, `0 B` of `2 GiB` swap used), `/dev/root` auto-expanded to `61G` (`48G` free), all public/header checks passed, and projected Azure spend fell from `~$48.66/mo` to `~$3.70/mo` (stretching `$43` to the `2027-11-15` expiration).
+- **Why:** Single-writer in-place migration avoids Cloudflare Tunnel SQLite split-brain, preserves `x86_64` local Docker builds (Ubuntu 24.04 `GLIBC 2.39` / `GLIBCXX 3.4.33` satisfies `rov-server`'s `GLIBC 2.38` / `GLIBCXX 3.4.31`), and leaves `B2als_v2` as a 2-minute direct resize fallback if CPU credits ever tighten.
+- **Sources:** `0df6685`, `21b4f65`; December 24 [release](../../docs/releases/2026-12-20.md); `deploy/systemd/{rov-server.service,Caddyfile}`, `scripts/{deploy_prod.py,ship_release.py}`.
 
 ### Bottom navigation floats over the draft boards on phones (2026-12-20)
 
