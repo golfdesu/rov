@@ -402,7 +402,7 @@ export function LiveRoomBoard({
 
       {/* Confirm sits just above the bottom navigation, where a thumb rests; the chosen hero previews in its slot. */}
       {canAct && !countdownActive && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:bottom-[max(5.5rem,calc(4.5rem+env(safe-area-inset-bottom)))] z-30 flex justify-center px-3">
           <Button
             variant="primary"
             icon={pendingCandidate ? undefined : Lock}

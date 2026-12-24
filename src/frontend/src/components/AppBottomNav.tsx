@@ -95,7 +95,7 @@ export function AppBottomNav({ tabs, activeTab, unreadInbox, onOpenMore, floatin
   return (
     <div
       data-bottom-nav={minimized ? "minimized" : floating ? (hidden ? "hidden" : "shown") : "docked"}
-      className={`px-3 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden ${
+      className={`px-3 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:pb-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom)))] lg:hidden ${
         overlay
           ? `pointer-events-none fixed inset-x-0 bottom-0 z-30 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
               hidden ? "translate-y-[calc(100%+0.5rem)]" : "translate-y-0"

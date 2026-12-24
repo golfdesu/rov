@@ -59,7 +59,7 @@ export function PracticeHeaderBar({
       <div className="shrink-0 border-b border-line bg-panel/60 px-2 py-1 sm:px-3 sm:py-1.5 xl:px-4">
         <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-1 sm:gap-1.5">
           {/* Left: Mode badge + Series BoX selector + Game Status */}
-          <div className="flex min-w-0 items-center gap-1 sm:flex-wrap sm:gap-2">
+          <div className="order-1 flex min-w-0 items-center gap-1 sm:flex-wrap sm:gap-2">
             <div className="hidden items-center gap-1.5 sm:flex">
               <Bot className="size-4 shrink-0 text-gold" aria-hidden="true" />
               <span className="font-brand text-xs font-bold tracking-wide text-ink sm:text-sm">
@@ -123,69 +123,8 @@ export function PracticeHeaderBar({
             )}
           </div>
 
-          {/* Right: Persona + Difficulty + Side switcher + AI Hints + New Round */}
-          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:gap-1.5">
-            <Select
-              size="sm"
-              aria-label={t("สไตล์ AI")}
-              title={t(PRACTICE_PERSONAS.find((p) => p.id === persona)?.description ?? "")}
-              value={persona}
-              onChange={(e) => onUpdateMeta((prev) => ({ ...prev, persona: e.target.value as PracticeBotPersona }))}
-              className="min-h-7 max-w-[116px] shrink-0 border-transparent bg-bg px-1.5 sm:max-w-none sm:px-2"
-            >
-              {PRACTICE_PERSONAS.map((opt) => (
-                <option key={opt.id} value={opt.id} className="bg-panel text-ink">
-                  {t(opt.label)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              size="sm"
-              aria-label={t("ระดับความยาก")}
-              value={difficulty}
-              onChange={(e) => onUpdateMeta((prev) => ({ ...prev, difficulty: e.target.value as PracticeBotDifficulty }))}
-              className="min-h-7 max-w-[88px] shrink-0 border-transparent bg-bg px-1.5 text-gold sm:max-w-none sm:px-2"
-            >
-              {PRACTICE_DIFFICULTIES.map((opt) => (
-                <option key={opt.id} value={opt.id} className="bg-panel text-ink">
-                  {t(opt.label)}
-                </option>
-              ))}
-            </Select>
-            <div className="inline-flex shrink-0 items-center clip-chamfer-sm bg-panel">
-              <SegmentedControl
-                options={[
-                  {
-                    value: "blue",
-                    label: <><span className="sm:hidden">{t("น้ำเงิน")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งน้ำเงิน" /></span></>,
-                    ariaLabel: t("ฝั่งน้ำเงิน"),
-                    title: t("ฝั่งน้ำเงิน"),
-                  },
-                  {
-                    value: "red",
-                    label: <><span className="sm:hidden">{t("แดง")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งแดง" /></span></>,
-                    ariaLabel: t("ฝั่งแดง"),
-                    title: t("ฝั่งแดง"),
-                  },
-                ]}
-                value={playerSide}
-                onChange={requestSwitchSide}
-                ariaLabel={t("เลือกฝั่งที่ต้องการดู")}
-                size="sm"
-                optionClassName="max-sm:px-1.5 first:aria-checked:bg-blue/20 first:aria-checked:text-blue last:aria-checked:bg-red/20 last:aria-checked:text-red"
-              />
-              <button
-                type="button"
-                title={t("สุ่มฝั่ง")}
-                aria-label={t("สุ่มฝั่ง")}
-                onClick={() => requestSwitchSide(Math.random() < 0.5 ? "blue" : "red", true)}
-                className="inline-flex h-7 items-center gap-1 clip-chamfer-sm border-l border-line px-1.5 font-display text-[11px] font-semibold text-muted transition-colors hover:text-gold sm:px-2"
-              >
-                <Shuffle className="size-3 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline"><StableButtonLabel message="สุ่มฝั่ง" /></span>
-              </button>
-            </div>
-
+          {/* Mobile Row 1 Right / Desktop Right: AI Hints + New Round */}
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-1 sm:order-3 sm:ml-0 sm:gap-1.5">
             {currentStep && (
               <ToggleChip
                 active={showHints}
@@ -219,6 +158,72 @@ export function PracticeHeaderBar({
               <span className="sm:hidden"><StableButtonLabel message="รอบใหม่" /></span>
               <span className="hidden sm:inline"><StableButtonLabel message="เริ่มรอบใหม่" /></span>
             </Button>
+          </div>
+
+          {/* Mobile Row 2 / Desktop Middle-Right: Persona + Difficulty + Side switcher */}
+          <div className="order-3 flex w-full min-w-0 items-center justify-between gap-1 sm:order-2 sm:ml-auto sm:w-auto sm:justify-start sm:gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none sm:gap-1.5">
+              <Select
+                size="sm"
+                aria-label={t("สไตล์ AI")}
+                title={t(PRACTICE_PERSONAS.find((p) => p.id === persona)?.description ?? "")}
+                value={persona}
+                onChange={(e) => onUpdateMeta((prev) => ({ ...prev, persona: e.target.value as PracticeBotPersona }))}
+                className="min-h-7 min-w-0 flex-1 border-transparent bg-bg px-1.5 sm:flex-none sm:px-2"
+              >
+                {PRACTICE_PERSONAS.map((opt) => (
+                  <option key={opt.id} value={opt.id} className="bg-panel text-ink">
+                    {t(opt.label)}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                aria-label={t("ระดับความยาก")}
+                value={difficulty}
+                onChange={(e) => onUpdateMeta((prev) => ({ ...prev, difficulty: e.target.value as PracticeBotDifficulty }))}
+                className="min-h-7 shrink-0 border-transparent bg-bg px-1.5 text-gold sm:px-2"
+              >
+                {PRACTICE_DIFFICULTIES.map((opt) => (
+                  <option key={opt.id} value={opt.id} className="bg-panel text-ink">
+                    {t(opt.label)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="inline-flex shrink-0 items-center clip-chamfer-sm bg-panel">
+              <SegmentedControl
+                options={[
+                  {
+                    value: "blue",
+                    label: <><span className="sm:hidden">{t("น้ำเงิน")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งน้ำเงิน" /></span></>,
+                    ariaLabel: t("ฝั่งน้ำเงิน"),
+                    title: t("ฝั่งน้ำเงิน"),
+                  },
+                  {
+                    value: "red",
+                    label: <><span className="sm:hidden">{t("แดง")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งแดง" /></span></>,
+                    ariaLabel: t("ฝั่งแดง"),
+                    title: t("ฝั่งแดง"),
+                  },
+                ]}
+                value={playerSide}
+                onChange={requestSwitchSide}
+                ariaLabel={t("เลือกฝั่งที่ต้องการดู")}
+                size="sm"
+                optionClassName="max-sm:px-1.5 first:aria-checked:bg-blue/20 first:aria-checked:text-blue last:aria-checked:bg-red/20 last:aria-checked:text-red"
+              />
+              <button
+                type="button"
+                title={t("สุ่มฝั่ง")}
+                aria-label={t("สุ่มฝั่ง")}
+                onClick={() => requestSwitchSide(Math.random() < 0.5 ? "blue" : "red", true)}
+                className="inline-flex h-7 items-center gap-1 clip-chamfer-sm border-l border-line px-1.5 font-display text-[11px] font-semibold text-muted transition-colors hover:text-gold sm:px-2"
+              >
+                <Shuffle className="size-3 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline"><StableButtonLabel message="สุ่มฝั่ง" /></span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
