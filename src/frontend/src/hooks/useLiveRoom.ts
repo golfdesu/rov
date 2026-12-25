@@ -20,7 +20,14 @@ import { controlsSide, sideOfSeat } from "../utils/liveRoomPermissions";
 const HOVER_DEBOUNCE_MS = 120;
 const BASE_RECONNECT_MS = 1000;
 const MAX_RECONNECT_MS = 15000;
+const GAME_PLAN_TIMEOUT_MS = 15000;
 const FATAL_ERROR_CODES = new Set(["invalid_token", "room_expired", "room_closed"]);
+
+interface PendingGamePlanEntry {
+  slotKey: string;
+  resolve: (plan: unknown) => void;
+  reject: (err: Error) => void;
+}
 
 export interface UseLiveRoomOptions {
   roomCode: string | null;
@@ -104,10 +111,17 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const reconnectTimerRef = useRef<number | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const displayNameRef = useRef(displayName ?? "");
-  const pendingPlansRef = useRef(
-    new Map<string, { resolve: (plan: unknown) => void; reject: (err: Error) => void }>(),
-  );
+  const nextPlanReqIdRef = useRef(1);
+  const pendingPlansRef = useRef(new Map<string, PendingGamePlanEntry>());
   const bothCoachesRef = useRef(false);
+
+  const rejectAllPendingPlans = useCallback((code: string) => {
+    const entries = Array.from(pendingPlansRef.current.values());
+    pendingPlansRef.current.clear();
+    for (const entry of entries) {
+      entry.reject(new Error(code));
+    }
+  }, []);
 
   useEffect(() => {
     displayNameRef.current = displayName ?? "";
@@ -117,10 +131,16 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     stateRef.current = state;
   }, [state]);
 
-  const sendRaw = useCallback((payload: Record<string, unknown>) => {
+  const sendRaw = useCallback((payload: Record<string, unknown>): boolean => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN && authenticatedRef.current) {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !authenticatedRef.current) {
+      return false;
+    }
+    try {
       ws.send(JSON.stringify(payload));
+      return true;
+    } catch {
+      return false;
     }
   }, []);
 
@@ -240,11 +260,16 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
             setAiLoading(false);
           }
         } else if (msg.type === "game_plan") {
-          const key = `${msg.game_number}:${msg.perspective}:${msg.lang}`;
-          const pending = pendingPlansRef.current.get(key);
-          if (pending) {
-            pendingPlansRef.current.delete(key);
-            pending.resolve(msg.plan);
+          if (msg.request_id) {
+            pendingPlansRef.current.get(msg.request_id)?.resolve(msg.plan);
+          } else {
+            const slotKey = `${msg.game_number}:${msg.perspective}:${msg.lang}`;
+            for (const pending of Array.from(pendingPlansRef.current.values()).reverse()) {
+              if (pending.slotKey === slotKey) {
+                pending.resolve(msg.plan);
+                break;
+              }
+            }
           }
         } else if (msg.type === "hover") {
           setClockOffsetMs(msg.server_now_ms - Date.now());
@@ -258,46 +283,44 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
         } else if (msg.type === "room_closed") {
           fatalRef.current = true;
           setStatus("closed");
+          rejectAllPendingPlans("room_closed");
           ws.close();
+        } else if (msg.type === "error" && msg.request_id) {
+          pendingPlansRef.current.get(msg.request_id)?.reject(new Error(msg.code));
+          if (FATAL_ERROR_CODES.has(msg.code)) {
+            fatalRef.current = true;
+            setLastError({ code: msg.code, message: roomErrorMessageFromCode(msg.code) });
+            setStatus(msg.code === "room_closed" ? "closed" : "error");
+            rejectAllPendingPlans(msg.code);
+            ws.close();
+          }
         } else if (
           msg.type === "error" &&
           (msg.code === "ai_unavailable" || msg.code === "ai_requires_two_coaches" || msg.code === "ai_rate_limited" || msg.code === "ai_busy")
         ) {
           setAiLoading(false);
-          if (msg.code === "ai_busy") {
-            for (const pending of pendingPlansRef.current.values()) {
-              pending.reject(new Error(msg.code));
-            }
-            pendingPlansRef.current.clear();
-          }
         } else if (
           msg.type === "error" &&
           (msg.code === "game_plan_requires_two_coaches" || msg.code === "game_plan_unavailable")
         ) {
-          for (const pending of pendingPlansRef.current.values()) {
-            pending.reject(new Error(msg.code));
-          }
-          pendingPlansRef.current.clear();
+          rejectAllPendingPlans(msg.code);
         } else if (msg.type === "error") {
           setLastError({ code: msg.code, message: roomErrorMessageFromCode(msg.code) });
           if (FATAL_ERROR_CODES.has(msg.code)) {
             fatalRef.current = true;
             setStatus(msg.code === "room_closed" ? "closed" : "error");
+            rejectAllPendingPlans(msg.code);
             ws.close();
           }
         }
       });
 
       ws.addEventListener("close", () => {
-        if (wsRef.current === ws) {
-          wsRef.current = null;
-          authenticatedRef.current = false;
-        }
+        if (wsRef.current !== ws) return;
+        wsRef.current = null;
+        authenticatedRef.current = false;
         setAiLoading(false);
-        for (const pending of pendingPlansRef.current.values()) {
-          pending.reject(new Error("room_disconnected"));
-        }
-        pendingPlansRef.current.clear();
+        rejectAllPendingPlans("room_disconnected");
         if (disposed || fatalRef.current) {
           if (!disposed && fatalRef.current) setStatus((prev) => (prev === "closed" ? prev : "error"));
           return;
@@ -310,7 +333,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
       });
 
       ws.addEventListener("error", () => {
-        if (!disposed && !fatalRef.current) {
+        if (!disposed && !fatalRef.current && wsRef.current === ws) {
           setStatus("reconnecting");
         }
       });
@@ -321,11 +344,13 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     return () => {
       disposed = true;
       clearTimers();
+      authenticatedRef.current = false;
+      rejectAllPendingPlans("room_disconnected");
       const ws = wsRef.current;
       wsRef.current = null;
       if (ws) ws.close();
     };
-  }, [roomCode, token]);
+  }, [roomCode, token, rejectAllPendingPlans]);
 
   // Smooth local countdown synced to server_now_ms while drafting.
   useEffect(() => {
@@ -375,7 +400,9 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
       return;
     }
     setAiLoading(true);
-    sendRaw({ type: "ai_request" });
+    if (!sendRaw({ type: "ai_request" })) {
+      setAiLoading(false);
+    }
   }, [aiStepEligible, aiStepKey, bothCoachesOnline, status, sendRaw]);
 
   const requestGamePlan = useCallback(
@@ -385,23 +412,44 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           reject(new Error("aborted"));
           return;
         }
-        const key = `${gameNumber}:${perspective}:${lang}`;
-        const onAbort = () => {
-          pendingPlansRef.current.delete(key);
-          reject(new Error("aborted"));
+        const slotKey = `${gameNumber}:${perspective}:${lang}`;
+        for (const existing of Array.from(pendingPlansRef.current.values())) {
+          if (existing.slotKey === slotKey) {
+            existing.reject(new Error("superseded"));
+          }
+        }
+        const requestId = String(nextPlanReqIdRef.current++);
+        let settled = false;
+        let timerId: number | null = null;
+        const onAbort = () => entry.reject(new Error("aborted"));
+        const cleanupEntry = () => {
+          if (settled) return false;
+          settled = true;
+          signal?.removeEventListener("abort", onAbort);
+          if (timerId !== null) {
+            window.clearTimeout(timerId);
+            timerId = null;
+          }
+          if (pendingPlansRef.current.get(requestId) === entry) {
+            pendingPlansRef.current.delete(requestId);
+          }
+          return true;
         };
-        signal?.addEventListener("abort", onAbort, { once: true });
-        pendingPlansRef.current.set(key, {
+        const entry: PendingGamePlanEntry = {
+          slotKey,
           resolve: (plan) => {
-            signal?.removeEventListener("abort", onAbort);
-            resolve(plan);
+            if (cleanupEntry()) resolve(plan);
           },
           reject: (err) => {
-            signal?.removeEventListener("abort", onAbort);
-            reject(err);
+            if (cleanupEntry()) reject(err);
           },
-        });
-        sendRaw({ type: "game_plan_request", game_number: gameNumber, perspective, lang });
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
+        timerId = window.setTimeout(() => entry.reject(new Error("game_plan_timeout")), GAME_PLAN_TIMEOUT_MS);
+        pendingPlansRef.current.set(requestId, entry);
+        if (!sendRaw({ type: "game_plan_request", request_id: requestId, game_number: gameNumber, perspective, lang })) {
+          entry.reject(new Error("room_disconnected"));
+        }
       });
     },
     [sendRaw],

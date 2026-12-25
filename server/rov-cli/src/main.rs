@@ -195,6 +195,10 @@ fn main() {
         ["restore-games", action @ ("list" | "restore"), username, ..] => restore_games(action, username, &args[3..]),
         ["subscription", ..] => subscription::main(&args[1..]),
         ["combat"] => combat::main(),
+        ["--help" | "-h"] => {
+            println!("{USAGE}");
+            0
+        }
         _ => {
             eprintln!("{USAGE}");
             2

@@ -206,26 +206,31 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         expires_at,
     };
 
-    let outcome = blocking(&st, move |st| {
-        let res = insert_room_with_retry(&st.db, &new_room, Some(max_rooms), gen_clean_room_code);
-        if matches!(res, Ok(CreateRoomOutcome::Created(_))) && !is_admin {
-            let _ = st.db.record_site_events(&[("room_created".into(), 1)]);
-        }
-        res
-    })
-    .await
-    .map_err(|_| ApiError::new(500, "Could not create room"))?;
+    let outcome =
+        blocking(&st, move |st| insert_room_with_retry(&st.db, &new_room, Some(max_rooms), gen_clean_room_code))
+            .await
+            .map_err(|_| ApiError::new(500, "Could not create room"))?;
     let record = match outcome {
         CreateRoomOutcome::Created(record) => *record,
         CreateRoomOutcome::LimitReached => return Err(ApiError::new(429, "room_limit_reached")),
         CreateRoomOutcome::CodesExhausted => return Err(ApiError::new(503, "room_capacity_full")),
     };
     let room_code = record.room_code.clone();
-    let active = Arc::new(ActiveRoom::from_record(&record).map_err(|_| ApiError::new(500, "Internal Server Error"))?);
+    let active = match ActiveRoom::from_record(&record) {
+        Ok(active) => Arc::new(active),
+        Err(_) => {
+            let orphan_code = room_code.clone();
+            let _ = blocking(&st, move |st| st.db.delete_live_room(&orphan_code)).await;
+            return Err(ApiError::new(500, "Internal Server Error"));
+        }
+    };
     if let Err(code) = st.rooms.insert_room(active).await {
         let orphan_code = room_code.clone();
         let _ = blocking(&st, move |st| st.db.delete_live_room(&orphan_code)).await;
         return Err(ApiError::new(503, code));
+    }
+    if !is_admin {
+        let _ = blocking(&st, move |st| st.db.record_site_events(&[("room_created".into(), 1)])).await;
     }
 
     let resp = json!({
@@ -241,9 +246,19 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
     Ok(PyJson(axum::http::StatusCode::CREATED, dumped))
 }
 
+fn map_room_load(res: Result<Option<Arc<ActiveRoom>>, crate::rooms::hub::RoomLoadError>) -> ApiResult<Arc<ActiveRoom>> {
+    use crate::rooms::hub::RoomLoadError;
+    match res {
+        Ok(Some(room)) => Ok(room),
+        Ok(None) => Err(ApiError::not_found()),
+        Err(RoomLoadError::CapacityFull) => Err(ApiError::new(503, "room_capacity_full")),
+        Err(RoomLoadError::Corrupt | RoomLoadError::Db) => Err(ApiError::new(500, "Internal Server Error")),
+    }
+}
+
 pub async fn get_room(State(st): State<Arc<AppState>>, ctx: Ctx, UrlPath(code): UrlPath<String>) -> ApiResult<PyJson> {
     check_lookup_limit(&st, &client_ip(&st.config, &ctx.headers, &ctx.peer))?;
-    let room = st.rooms.get_or_load(&st.db, &code).await.ok_or_else(ApiError::not_found)?;
+    let room = map_room_load(st.rooms.try_get_or_load(&st, &code).await)?;
     let state = room.state.read().await;
     let config = room.config.read().await;
     let status = state.status.as_str();
@@ -317,7 +332,7 @@ pub async fn room_ws(
 
     let ip = client_ip(&st.config, headers, &peer_addr);
     check_lookup_limit(&st, &ip)?;
-    let room = st.rooms.get_or_load(&st.db, &code).await.ok_or_else(ApiError::not_found)?;
+    let room = map_room_load(st.rooms.try_get_or_load(&st, &code).await)?;
 
     if !st.rooms.try_acquire_ip(&ip) {
         return Err(ApiError::new(429, "Too many WebSocket connections"));
@@ -326,15 +341,17 @@ pub async fn room_ws(
         st.rooms.release_ip(&ip);
         return Err(ApiError::new(429, "Room is full"));
     }
+    // Construct guard immediately so cancelled upgrades or DB errors release both counters.
+    let guard = WsConnGuard { hub: st.rooms.clone(), room: room.clone(), ip };
+
     let session_token = session_cookie(headers).filter(|t| !t.is_empty()).map(str::to_string);
     let authed_user_id = match session_token {
-        Some(token) => {
-            blocking(&st, move |st| st.db.get_user_by_token(Some(&token))).await.ok().flatten().map(|u| u.id)
-        }
+        Some(token) => blocking(&st, move |st| st.db.get_user_by_token(Some(&token)))
+            .await
+            .map_err(|_| ApiError::new(500, "Internal Server Error"))?
+            .map(|u| u.id),
         None => None,
     };
-
-    let guard = WsConnGuard { hub: st.rooms.clone(), room: room.clone(), ip };
 
     Ok(ws
         .max_message_size(MAX_WS_FRAME_BYTES)

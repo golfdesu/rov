@@ -3,4 +3,5 @@
 *.sh text eol=lf
 *.py text eol=lf
 src/frontend/public/*.css text eol=lf
+src/frontend/public/*.js text eol=lf
 tests/fixtures/rust_parity/http_dist/** -text

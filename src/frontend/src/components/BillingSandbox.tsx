@@ -8,6 +8,8 @@ import { captureAnalyticsEvent } from "../utils/analytics";
 import { DAY_MS } from "../utils/bangkokTime";
 import {
   type BillingPaymentMethod,
+  computeMaxQuarterSavingsPct,
+  computeQuarterSavingsMinor,
   formatMajorValue,
   formatOrderMoney,
   formatPerSeatMoney,
@@ -166,13 +168,7 @@ export function BillingSandbox({
   const availableDurations = passDurations.filter((days) => activeMethodPackages.some((pass) => pass.days === days));
   const effectiveDuration = availableDurations.includes(duration) ? duration : (availableDurations[0] ?? 30);
   const displayPackages = activeMethodPackages.filter((pass) => pass.days === effectiveDuration);
-  const maxSavingsPct = activeMethodPackages.reduce((best, pass) => {
-    if (pass.days !== 90) return best;
-    const monthly = activeMethodPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
-    if (!monthly || monthly.amount <= 0) return best;
-    const pct = Math.round(((monthly.amount * 3 - pass.amount) / (monthly.amount * 3)) * 100);
-    return Math.max(best, pct);
-  }, 0);
+  const maxSavingsPct = computeMaxQuarterSavingsPct(activeMethodPackages);
   const canResume = pending && packages.some(
     (pass) =>
       pass.tier === pending.tier &&
@@ -530,8 +526,7 @@ export function BillingSandbox({
                   const Icon = details.Icon;
                   const method = normalizePaymentMethod(pass.payment_method);
                   const currency = normalizeCurrency(pass.currency, method);
-                  const monthly = activeMethodPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
-                  const savingsMinor = monthly && pass.days === 90 ? monthly.amount * 3 - pass.amount : 0;
+                  const savingsMinor = computeQuarterSavingsMinor(pass, activeMethodPackages);
                   const isCurrentTier = !isOwnerAccount && activePass?.tier === pass.tier;
                   const isLockedCurrentTier =
                     isCurrentTier && !packages.some(

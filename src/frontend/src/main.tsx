@@ -16,7 +16,19 @@ initPwaInstallListener()
 registerServiceWorker()
 
 if (readLanguage() === 'en') {
-  await loadEnglishMessages().catch(() => {})
+  let timeoutId: number | undefined
+  try {
+    await Promise.race([
+      loadEnglishMessages(),
+      new Promise<void>((resolve) => {
+        timeoutId = window.setTimeout(resolve, 1500)
+      }),
+    ])
+  } catch {
+    // LanguageProvider retries/hydrates after mounting.
+  } finally {
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

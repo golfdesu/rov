@@ -210,6 +210,7 @@ def _audit_tournament_assignment(page: Page, draft: dict) -> None:
             [session_key, {**draft, "seriesGames": games}, lang],
         )
         page.reload(wait_until="networkidle")
+        expect(page.locator("html")).to_have_attribute("lang", lang)
         page.get_by_role("button", name=history, exact=True).click()
         manage_button = page.get_by_role("button", name=manage, exact=True)
         expect(page.get_by_role("menuitem", name=title, exact=True)).to_have_count(0)
@@ -1774,10 +1775,12 @@ def _audit_seo_pages(browser, base_url: str) -> None:
         server: dict[str, tuple[str, str]] = {}
         for scripts in (False, True):
             with browser.new_context(
-                viewport={"width": w, "height": h}, java_script_enabled=scripts, service_workers="block"
+                viewport={"width": w, "height": h},
+                java_script_enabled=scripts,
+                service_workers="block",
+                locale="th-TH",
+                timezone_id="Asia/Bangkok",
             ) as context:
-                if scripts:
-                    context.add_init_script("localStorage.setItem('minidraft_language', 'th')")
                 context.route(
                     "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
                 )
@@ -2117,8 +2120,9 @@ def main() -> None:
                 _audit_business_guide(browser, base_url)
                 _audit_seo_pages(browser, base_url)
                 _audit_tier_list(browser, base_url)
-                context = browser.new_context(viewport={"width": 390, "height": 844})
-                context.add_init_script("localStorage.setItem('minidraft_language', 'th')")
+                context = browser.new_context(
+                    viewport={"width": 390, "height": 844}, locale="th-TH", timezone_id="Asia/Bangkok"
+                )
                 page = context.new_page()
 
                 errors: list[str] = []

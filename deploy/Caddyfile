@@ -1,7 +1,7 @@
 {$SITE_DOMAIN} {
     encode zstd gzip
     request_body {
-        max_size 1MB
+        max_size 2097152
     }
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"

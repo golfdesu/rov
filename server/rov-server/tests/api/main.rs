@@ -18,6 +18,7 @@ mod common;
 mod history_log;
 mod inbox_game_plan;
 mod live_rooms;
+mod live_rooms_hardening;
 mod perf;
 mod predict_quota;
 mod predictor_golden;

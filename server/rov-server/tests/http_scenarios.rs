@@ -29,7 +29,7 @@ fn config(env: &Value, name: &str, db_path: &Path) -> Config {
     c.draft_session_path = db_path.with_file_name("draft_session_state.json");
     c.request_log_dir = None;
     c.fixed_predict_elapsed_ms = Some(0);
-    c.frontend_dist_override = Some(PathBuf::from(s("ROV_FRONTEND_DIST")));
+    c.frontend_dist_override = Some(base.join("tests/fixtures/rust_parity/http_dist"));
     c.admin_usernames = s("ROV_ADMIN_USERNAMES").split(',').filter(|x| !x.is_empty()).map(String::from).collect();
     c.cors_origins = if name == "production" {
         vec!["https://minidraft.app".into(), "https://www.minidraft.app".into()]

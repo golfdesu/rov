@@ -260,4 +260,106 @@ describe("useLiveRoom", () => {
     act(() => vi.advanceTimersByTime(60_000));
     expect(MockWebSocket.instances).toHaveLength(4);
   });
+
+  it("correlates requestGamePlan by request_id, isolates unrelated errors, and rejects immediately when disconnected", async () => {
+    const { result, socket } = connect();
+
+    // Before snapshot authentication, sendRaw returns false -> rejects immediately with room_disconnected.
+    await expect(result.current.requestGamePlan(1, "blue", "th")).rejects.toThrow("room_disconnected");
+
+    act(() => socket.message(snapshot({ status: "game_complete" })));
+
+    // Overlapping request for the same slot supersedes the first and assigns monotonic request_ids.
+    const first = result.current.requestGamePlan(1, "blue", "en");
+    const second = result.current.requestGamePlan(1, "blue", "en");
+    await expect(first).rejects.toThrow("superseded");
+
+    const third = result.current.requestGamePlan(1, "red", "en");
+    const sentPlans = socket.sent.filter((m) => (m as { type?: string }).type === "game_plan_request") as Array<{
+      request_id: string;
+      perspective: string;
+    }>;
+    expect(sentPlans).toHaveLength(3);
+    const blueReqId = sentPlans[1].request_id;
+    const redReqId = sentPlans[2].request_id;
+
+    // Unrelated private-AI busy error or generic action error without request_id must NOT reject pending Game Plans.
+    act(() => {
+      socket.message({ type: "error", code: "ai_busy", message: "AI busy" });
+      socket.message({ type: "error", code: "invalid_state", message: "Action invalid" });
+    });
+
+    // Late response from the superseded first request is ignored.
+    act(() =>
+      socket.message({
+        type: "game_plan",
+        request_id: sentPlans[0].request_id,
+        game_number: 1,
+        perspective: "blue",
+        lang: "en",
+        plan: { stale: true },
+      }),
+    );
+
+    // Correlated error rejects only the matching request (redReqId), leaving blueReqId alive.
+    act(() =>
+      socket.message({
+        type: "error",
+        request_id: redReqId,
+        code: "rate_limited",
+        message: "Too many requests",
+      }),
+    );
+    await expect(third).rejects.toThrow("rate_limited");
+
+    // Matching response resolves blueReqId.
+    act(() =>
+      socket.message({
+        type: "game_plan",
+        request_id: blueReqId,
+        game_number: 1,
+        perspective: "blue",
+        lang: "en",
+        plan: { ok: true },
+      }),
+    );
+    await expect(second).resolves.toEqual({ ok: true });
+  });
+
+  it("handles requestGamePlan abort, timeout, and ignores stale socket close events", async () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot({ status: "game_complete" })));
+
+    const controller = new AbortController();
+    const abortedPlan = result.current.requestGamePlan(1, "blue", "th", controller.signal);
+    act(() => controller.abort());
+    await expect(abortedPlan).rejects.toThrow("aborted");
+
+    const timedOut = result.current.requestGamePlan(1, "red", "th");
+    act(() => vi.advanceTimersByTime(15_000));
+    await expect(timedOut).rejects.toThrow("game_plan_timeout");
+
+    // Reconnect, start a new plan on socket #2, then fire a late close on socket #1 -> must not kill socket #2's plan.
+    act(() => socket.close());
+    act(() => vi.advanceTimersByTime(1000));
+    const socket2 = MockWebSocket.instances[1];
+    act(() => {
+      socket2.open();
+      socket2.message(snapshot({ status: "game_complete" }));
+    });
+    const activePlan = result.current.requestGamePlan(1, "blue", "th");
+    act(() => socket.dispatchEvent(new Event("close")));
+    const lastSent = socket2.sent.at(-1) as { request_id: string };
+    act(() =>
+      socket2.message({
+        type: "game_plan",
+        request_id: lastSent.request_id,
+        game_number: 1,
+        perspective: "blue",
+        lang: "th",
+        plan: { survived: true },
+      }),
+    );
+    await expect(activePlan).resolves.toEqual({ survived: true });
+  });
 });

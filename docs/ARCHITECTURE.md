@@ -562,6 +562,7 @@ ROV/
 │   │   ├── tests/api/perf.rs        # /predict repeats, /heroes ETag, SPA routes, cached /analytics/sample, ONNX model served, /combat/duel wall scenario
 │   │   ├── tests/api/tier_lists.rs  # Subscriber-gated GET/PUT /tier-lists sync, 401/403/409/422 guards
 │   │   ├── tests/api/live_rooms.rs # Room creation and metadata, role tokens and WebSocket behavior
+│   │   ├── tests/api/live_rooms_hardening.rs # Live room anti-spoof coach identity, spectator Game Plan WS correlation, capacity 503 and timer/guard safety
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
 │   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)

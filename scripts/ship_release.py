@@ -1,19 +1,21 @@
 """Deploy a MiniDraft release, building the image either on the VM (cloud) or on this machine (local).
 
-  python scripts/ship_release.py --build-on vm      # the VM pulls and builds, as before
-  python scripts/ship_release.py --build-on local   # Docker Desktop builds here, the image is streamed over SSH
+  python scripts/ship_release.py --build-on vm      # legacy Docker: the VM pulls and builds
+  python scripts/ship_release.py --build-on local --runtime systemd   # local Docker build -> systemd VM
   add --dry-run to print the plan without touching anything
 
-Both ways deploy the newest origin/main commit that changes production paths (or --commit), tag the running
-image as deploy-app:rollback-<vm commit> first, fast-forward the VM checkout (compose files), start the new
-container and check the public site. A local build packs only the sparse-checkout paths of that commit, so the
-image matches a VM build; the PostHog build args are read from the VM's deploy/.env and never printed.
+Deploys the newest origin/main commit that changes production paths (or --commit). A local build packs only the
+sparse-checkout paths of that commit, reads optional PostHog build args from the VM without printing secrets,
+unpacks into an immutable release directory under /opt/rov/releases/, verifies ldd + binaries, flips
+/opt/rov/current atomically, verifies the live bundle, auto-rolls back on failed healthcheck, and prunes old
+releases keeping the 4 newest plus active/rollback targets.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -23,6 +25,7 @@ import time
 import urllib.error
 import urllib.request
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -36,11 +39,14 @@ from deploy_prod import (
     VM,
     backup_command,
     is_production_path,
+    verify_public,
 )
 
 IMAGE = "deploy-app"
 SYSTEMD_RELEASES = "/opt/rov/releases"
 SYSTEMD_CURRENT = "/opt/rov/current"
+KEEP_RELEASES = 4
+RELEASE_NAME_RE = re.compile(r"^[0-9a-f]{7,40}(?:-[0-9]{8}T[0-9]{6}Z)?$")
 BUILD_ARGS = ("VITE_POSTHOG_KEY", "VITE_POSTHOG_HOST")
 DOCKER_DESKTOP = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Docker" / "Docker" / "Docker Desktop.exe"
 
@@ -117,14 +123,21 @@ def stop_docker() -> None:
     print("WSL is still running; run `wsl --shutdown` by hand.")
 
 
+def vm_posthog_env_command(runtime: str) -> str:
+    """Read optional VITE_POSTHOG_* keys without masking sudo/permission errors or falling back to stale .env."""
+    if runtime == "systemd":
+        return (
+            "if sudo test -f /etc/rov/env; then "
+            "sudo awk '/^(VITE_POSTHOG_KEY|VITE_POSTHOG_HOST)=/' /etc/rov/env; "
+            "elif test -f ~/rov/deploy/.env; then "
+            "awk '/^(VITE_POSTHOG_KEY|VITE_POSTHOG_HOST)=/' ~/rov/deploy/.env; "
+            "fi"
+        )
+    return "if test -f ~/rov/deploy/.env; then awk '/^(VITE_POSTHOG_KEY|VITE_POSTHOG_HOST)=/' ~/rov/deploy/.env; fi"
+
+
 def build_local(commit: str, tag: str, runtime: str = "docker") -> None:
-    env_cmd = (
-        "sudo grep -E '^(VITE_POSTHOG_KEY|VITE_POSTHOG_HOST)=' /etc/rov/env 2>/dev/null "
-        "|| grep -E '^(VITE_POSTHOG_KEY|VITE_POSTHOG_HOST)=' ~/rov/deploy/.env || true"
-        if runtime == "systemd"
-        else "grep -E '^(VITE_POSTHOG_KEY|VITE_POSTHOG_HOST)=' ~/rov/deploy/.env || true"
-    )
-    lines = ssh(env_cmd, quiet=True)
+    lines = ssh(vm_posthog_env_command(runtime), quiet=True)
     env = dict(os.environ)
     for line in lines.splitlines():
         key, _, value = line.partition("=")
@@ -142,57 +155,154 @@ def build_local(commit: str, tag: str, runtime: str = "docker") -> None:
         subprocess.run([*command, context], check=True, env=env)
 
 
+def _stream_pipe(
+    producer: subprocess.Popen[bytes],
+    consumer: subprocess.Popen[bytes],
+    label: str,
+    gzip_stream: bool = False,
+) -> int:
+    """Stream producer stdout -> consumer stdin with safe BrokenPipeError cleanup and independent process waits."""
+    packer = zlib.compressobj(6, zlib.DEFLATED, 31) if gzip_stream else None
+    sent = 0
+    write_error: BaseException | None = None
+    assert producer.stdout and consumer.stdin
+    try:
+        for chunk in iter(lambda: producer.stdout.read(1 << 20), b""):
+            data = packer.compress(chunk) if packer else chunk
+            if data:
+                consumer.stdin.write(data)
+                sent += len(data)
+        if packer:
+            tail = packer.flush()
+            if tail:
+                consumer.stdin.write(tail)
+                sent += len(tail)
+    except (BrokenPipeError, OSError) as exc:
+        write_error = exc
+    finally:
+        try:
+            consumer.stdin.close()
+        except OSError as exc:
+            if write_error is None:
+                write_error = exc
+        if write_error is not None and producer.poll() is None:
+            producer.terminate()
+        try:
+            producer.stdout.close()
+        except OSError:
+            pass
+        prod_rc = producer.wait()
+        cons_rc = consumer.wait()
+    if write_error is not None or prod_rc != 0 or cons_rc != 0:
+        raise RuntimeError(f"{label} failed (producer={prod_rc}, consumer={cons_rc}, error={write_error})")
+    return sent
+
+
 def ship_image(tag: str) -> None:
     """Stream `docker save` gzip-compressed into `docker load` on the VM."""
     save = subprocess.Popen(("docker", "save", tag), stdout=subprocess.PIPE)
     load = subprocess.Popen(ssh_args("gunzip | sudo docker load"), stdin=subprocess.PIPE)
-    packer = zlib.compressobj(6, zlib.DEFLATED, 31)
-    sent = 0
     started = time.monotonic()
-    assert save.stdout and load.stdin
-    for chunk in iter(lambda: save.stdout.read(1 << 20), b""):
-        data = packer.compress(chunk)
-        load.stdin.write(data)
-        sent += len(data)
-    tail = packer.flush()
-    load.stdin.write(tail)
-    load.stdin.close()
-    sent += len(tail)
-    if save.wait() != 0 or load.wait() != 0:
-        raise RuntimeError("image transfer failed")
+    sent = _stream_pipe(save, load, "image transfer", gzip_stream=True)
     print(f"Sent {sent / 1e6:.0f} MB in {time.monotonic() - started:.0f} s")
 
 
-def ship_systemd_release(tag: str, short: str) -> None:
-    """Extract binaries and /app runtime assets from a locally built image and unpack into /opt/rov/releases/<short>."""
-    rel_dir = f"{SYSTEMD_RELEASES}/{short}"
+def choose_release_dir(short: str, existing_dirs: set[str], prev_release: str, stamp: str | None = None) -> str:
+    """Return an unused immutable release directory path under /opt/rov/releases/."""
+    base = f"{SYSTEMD_RELEASES}/{short}"
+    if short not in existing_dirs and prev_release.rstrip("/") != base:
+        return base
+    ts = stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return f"{SYSTEMD_RELEASES}/{short}-{ts}"
+
+
+def select_releases_to_prune(
+    entries_newest_first: list[str],
+    protected_paths: set[str],
+    keep: int = KEEP_RELEASES,
+) -> list[str]:
+    """Select validated older release directories to remove, always preserving `keep` newest + protected targets."""
+    protected_names = {Path(p.rstrip("/")).name for p in protected_paths if p}
+    valid = [name for name in entries_newest_first if RELEASE_NAME_RE.match(name)]
+    kept = set(valid[:keep]) | protected_names
+    return [f"{SYSTEMD_RELEASES}/{name}" for name in valid if name not in kept]
+
+
+def ship_systemd_release(tag: str, short: str, prev_release: str) -> tuple[str, str | None]:
+    """Unpack a locally built image into a hidden staging dir, verify binaries, and move to an immutable release dir."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    existing_out = ssh(
+        f"sudo mkdir -p {shlex.quote(SYSTEMD_RELEASES)} "
+        f"&& find {shlex.quote(SYSTEMD_RELEASES)} -mindepth 1 -maxdepth 1 -printf '%f\\n'",
+        quiet=True,
+    )
+    existing_dirs = {line.strip() for line in existing_out.splitlines() if line.strip()}
+    rel_dir = choose_release_dir(short, existing_dirs, prev_release, stamp=stamp)
+    stage_dir = f"{SYSTEMD_RELEASES}/.staging-{short}-{stamp}"
+
     pack_script = (
         "mkdir -p /tmp/pkg/bin && cp /usr/local/bin/rov-server /usr/local/bin/rov-cli /tmp/pkg/bin/ "
         "&& tar -czf - -C /tmp/pkg bin -C /app data models configs src/frontend"
     )
+    q_stage = shlex.quote(stage_dir)
+    q_rel = shlex.quote(rel_dir)
     unpack_cmd = (
-        f"sudo rm -rf {shlex.quote(rel_dir)} && sudo mkdir -p {shlex.quote(rel_dir)} "
-        f"&& sudo tar -xzf - -C {shlex.quote(rel_dir)} "
-        f"&& sudo chown -R root:root {shlex.quote(rel_dir)} "
-        f"&& sudo chmod 755 {shlex.quote(rel_dir)}/bin/rov-server {shlex.quote(rel_dir)}/bin/rov-cli "
-        f"&& ! ldd {shlex.quote(rel_dir)}/bin/rov-server {shlex.quote(rel_dir)}/bin/rov-cli | grep -q 'not found' "
-        f"&& {shlex.quote(rel_dir)}/bin/rov-server --openapi >/dev/null"
+        f"set -eu; trap 'sudo rm -rf {q_stage}' EXIT; "
+        f"sudo rm -rf {q_stage} && sudo mkdir -p {q_stage} "
+        f"&& sudo tar -xzf - -C {q_stage} "
+        f"&& sudo chown -R root:root {q_stage} "
+        f"&& sudo chmod 755 {q_stage}/bin/rov-server {q_stage}/bin/rov-cli "
+        f'&& ldd_out="$(ldd {q_stage}/bin/rov-server {q_stage}/bin/rov-cli)" '
+        f"&& ! printf '%s\\n' \"$ldd_out\" | grep -q 'not found' "
+        f"&& {q_stage}/bin/rov-server --openapi >/dev/null "
+        f"&& {q_stage}/bin/rov-cli --help >/dev/null "
+        f"&& sudo mv -T {q_stage} {q_rel}"
     )
     pack = subprocess.Popen(
         ("docker", "run", "--rm", "--platform", "linux/amd64", "--entrypoint", "sh", tag, "-c", pack_script),
         stdout=subprocess.PIPE,
     )
     unpack = subprocess.Popen(ssh_args(unpack_cmd), stdin=subprocess.PIPE)
-    sent = 0
     started = time.monotonic()
-    assert pack.stdout and unpack.stdin
-    for chunk in iter(lambda: pack.stdout.read(1 << 20), b""):
-        unpack.stdin.write(chunk)
-        sent += len(chunk)
-    unpack.stdin.close()
-    if pack.wait() != 0 or unpack.wait() != 0:
-        raise RuntimeError("systemd release transfer or binary verification failed")
+    sent = _stream_pipe(pack, unpack, "systemd release transfer or binary verification", gzip_stream=False)
+    html = ssh(f"cat {q_rel}/src/frontend/dist-prod/index.html 2>/dev/null || true", quiet=True)
+    bundles = sorted(set(BUNDLE.findall(html)))
+    expected_bundle = bundles[0] if len(bundles) == 1 else None
     print(f"Shipped and verified {rel_dir} ({sent / 1e6:.1f} MB in {time.monotonic() - started:.0f} s)")
+    return rel_dir, expected_bundle
+
+
+def activate_systemd_release(target_dir: str) -> None:
+    next_link = f"{SYSTEMD_CURRENT}.next.{os.getpid()}"
+    q_target = shlex.quote(target_dir)
+    q_next = shlex.quote(next_link)
+    q_cur = shlex.quote(SYSTEMD_CURRENT)
+    ssh(
+        f"sudo rm -f {q_next} && sudo ln -s {q_target} {q_next} && sudo mv -Tf {q_next} {q_cur} && sudo systemctl restart rov-server"
+    )
+
+
+def prune_systemd_releases(active_dir: str, prev_release: str) -> None:
+    listing = ssh(
+        f"find {shlex.quote(SYSTEMD_RELEASES)} -mindepth 1 -maxdepth 1 -type d -printf '%T@\\t%f\\n' "
+        f"&& find {shlex.quote(SYSTEMD_RELEASES)} -mindepth 1 -maxdepth 1 -type d -name '.staging-*' -mtime +1 -exec sudo rm -rf {{}} +",
+        quiet=True,
+    )
+    rows: list[tuple[float, str]] = []
+    for line in listing.splitlines():
+        ts_str, sep, name = line.partition("\t")
+        if not sep or name.startswith("."):
+            continue
+        try:
+            rows.append((float(ts_str), name.strip()))
+        except ValueError:
+            continue
+    rows.sort(key=lambda item: item[0], reverse=True)
+    to_remove = select_releases_to_prune([name for _, name in rows], {active_dir, prev_release}, keep=KEEP_RELEASES)
+    if to_remove:
+        quoted = " ".join(shlex.quote(path) for path in to_remove)
+        ssh(f"sudo rm -rf -- {quoted}", quiet=True)
+        print(f"Pruned {len(to_remove)} old release(s): {', '.join(Path(p).name for p in to_remove)}")
 
 
 def http_get(path: str) -> tuple[int, str]:
@@ -208,17 +318,23 @@ def http_get(path: str) -> tuple[int, str]:
         return 0, ""
 
 
-def verify_site() -> bool:
+def verify_site(expected_bundle: str | None = None) -> bool:
     for _ in range(30):
         if http_get("/health")[0] == 200:
             break
         time.sleep(2)
+    if expected_bundle:
+        try:
+            return verify_public(expected_bundle)
+        except OSError:
+            return False
     health = http_get("/health")[0]
+    admin = http_get("/admin/users")[0]
     page_status, page = http_get("/")
     bundles = sorted(set(BUNDLE.findall(page)))
     assets = [http_get(f"/assets/{bundle}")[0] for bundle in bundles]
-    print(f"/health {health}; / {page_status}; bundle {', '.join(bundles) or 'none'} {assets}")
-    return health == page_status == 200 and bool(bundles) and all(status == 200 for status in assets)
+    print(f"/health {health}; /admin/users {admin}; / {page_status}; bundle {', '.join(bundles) or 'none'} {assets}")
+    return health == page_status == 200 and admin == 404 and bool(bundles) and all(status == 200 for status in assets)
 
 
 def main() -> int:
@@ -265,9 +381,9 @@ def main() -> int:
         plan = [
             "online SQLite backup (rov-db changed)" if db_changed else None,
             f"local docker build of {short} (sparse paths only)",
-            f"extract binaries + /app assets into {SYSTEMD_RELEASES}/{short} and verify with ldd",
-            f"VM: git merge --ff-only {short}",
-            f"VM: atomically swap {SYSTEMD_CURRENT} -> {SYSTEMD_RELEASES}/{short} and restart rov-server, then check site",
+            f"extract binaries + /app assets into immutable {SYSTEMD_RELEASES}/{short}[...] and verify ldd + binaries",
+            f"VM: atomically swap {SYSTEMD_CURRENT}, restart rov-server, and verify expected bundle (auto-rollback on failure)",
+            f"VM: git merge --ff-only {short} and prune older releases (keep {KEEP_RELEASES} + rollback)",
         ]
     else:
         plan = [
@@ -286,6 +402,8 @@ def main() -> int:
 
     started_docker = False
     prev_release = ""
+    rel_dir = ""
+    expected_bundle: str | None = None
     try:
         if args.build_on == "local":
             step("Local build")
@@ -301,12 +419,8 @@ def main() -> int:
         if args.runtime == "systemd":
             prev_release = ssh(f"readlink -f {shlex.quote(SYSTEMD_CURRENT)} 2>/dev/null || true", quiet=True).strip()
             step("Ship systemd release")
-            ship_systemd_release(f"{IMAGE}:{short}", short)
+            rel_dir, expected_bundle = ship_systemd_release(f"{IMAGE}:{short}", short, prev_release)
             subprocess.run(("docker", "image", "rm", f"{IMAGE}:{short}"), capture_output=True)
-            step("Update VM checkout")
-            ssh(
-                f"cd ~/rov && git fetch -q origin && git merge -q --ff-only {shlex.quote(commit)} && git log -1 --oneline"
-            )
         else:
             step("Rollback tag")
             ssh(f"sudo docker tag {IMAGE}:latest {rollback} && echo tagged {rollback}")
@@ -336,30 +450,54 @@ def main() -> int:
 
     if args.runtime == "systemd":
         step("Swap systemd release")
-        rel_dir = f"{SYSTEMD_RELEASES}/{short}"
-        ssh(
-            f"sudo ln -sfn {shlex.quote(rel_dir)} {shlex.quote(SYSTEMD_CURRENT)}.next "
-            f"&& sudo mv -Tf {shlex.quote(SYSTEMD_CURRENT)}.next {shlex.quote(SYSTEMD_CURRENT)} "
-            f"&& sudo systemctl restart rov-server"
-        )
-        step("Verify")
-        ok = verify_site()
-        print(f"\n{'Deployed' if ok else 'CHECK FAILED for'} {short}.")
-        if prev_release:
+        ok = False
+        try:
+            activate_systemd_release(rel_dir)
+            step("Verify")
+            ok = verify_site(expected_bundle)
+        except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
+            print(f"Activation/verification error: {exc}")
+            ok = False
+
+        if ok:
+            step("Update VM checkout & prune old releases")
+            ssh(
+                f"cd ~/rov && git fetch -q origin && git merge -q --ff-only {shlex.quote(commit)} && git log -1 --oneline"
+            )
+            prune_systemd_releases(rel_dir, prev_release)
+            print(f"\nDeployed {short} ({rel_dir}).")
+            if prev_release and prev_release != rel_dir:
+                print(
+                    f"Rollback on the VM: sudo ln -sfn {shlex.quote(prev_release)} {SYSTEMD_CURRENT} "
+                    f"&& sudo systemctl restart rov-server"
+                )
+            return 0
+
+        print(f"\nCHECK FAILED for {short} ({rel_dir}).")
+        if prev_release and prev_release != rel_dir:
+            if db_changed:
+                print(
+                    "Automatic rollback skipped because rov-db changed in this release; inspect DB schema compatibility before rolling back."
+                )
+            else:
+                print(f"Rolling back {SYSTEMD_CURRENT} -> {prev_release}...")
+                activate_systemd_release(prev_release)
+                verify_site(None)
             print(
-                f"Rollback on the VM: sudo ln -sfn {shlex.quote(prev_release)} {SYSTEMD_CURRENT} "
+                f"Manual rollback command: sudo ln -sfn {shlex.quote(prev_release)} {SYSTEMD_CURRENT} "
                 f"&& sudo systemctl restart rov-server"
             )
-    else:
-        step("Swap container")
-        ssh("cd ~/rov/deploy && sudo docker compose up -d --no-build app 2>&1")
-        step("Verify")
-        ok = verify_site()
-        print(f"\n{'Deployed' if ok else 'CHECK FAILED for'} {short}.")
-        print(
-            f"Rollback on the VM: sudo docker tag {rollback} {IMAGE}:latest && cd ~/rov && git reset -q --keep {vm_head[:7]}"
-        )
-        print("  && cd deploy && sudo docker compose up -d --no-build app")
+        return 1
+
+    step("Swap container")
+    ssh("cd ~/rov/deploy && sudo docker compose up -d --no-build app 2>&1")
+    step("Verify")
+    ok = verify_site()
+    print(f"\n{'Deployed' if ok else 'CHECK FAILED for'} {short}.")
+    print(
+        f"Rollback on the VM: sudo docker tag {rollback} {IMAGE}:latest && cd ~/rov && git reset -q --keep {vm_head[:7]}"
+    )
+    print("  && cd deploy && sudo docker compose up -d --no-build app")
     return 0 if ok else 1
 
 

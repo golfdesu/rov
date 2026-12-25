@@ -184,6 +184,7 @@ export type RoomServerMessage =
     }
   | {
       type: "game_plan";
+      request_id?: string;
       game_number: number;
       perspective: "blue" | "red";
       lang: string;
@@ -205,6 +206,7 @@ export type RoomServerMessage =
     }
   | {
       type: "error";
+      request_id?: string;
       code: string;
       message: string;
     };

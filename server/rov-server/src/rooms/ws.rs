@@ -73,7 +73,24 @@ async fn send_json(socket: &mut WebSocket, value: &Value) -> bool {
 }
 
 async fn send_error(socket: &mut WebSocket, code: &str, message: &str) -> bool {
-    send_json(socket, &json!({ "type": "error", "code": code, "message": message })).await
+    send_error_for(socket, code, message, None).await
+}
+
+async fn send_error_for(socket: &mut WebSocket, code: &str, message: &str, request_id: Option<&str>) -> bool {
+    let mut payload = json!({ "type": "error", "code": code, "message": message });
+    if let Some(id) = request_id {
+        payload["request_id"] = Value::String(id.to_string());
+    }
+    send_json(socket, &payload).await
+}
+
+fn parse_request_id(msg: &Value) -> Option<String> {
+    let raw = msg.get("request_id").and_then(Value::as_str)?.trim();
+    if !raw.is_empty() && raw.len() <= 32 && raw.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        Some(raw.to_string())
+    } else {
+        None
+    }
 }
 
 async fn authenticate(
@@ -151,6 +168,7 @@ async fn authenticate(
         is_owner,
         seat: SeatId::Spectator,
         client_key,
+        user_id: authed_user_id,
     })
 }
 
@@ -313,6 +331,17 @@ async fn handle_client_message(
     if msg_type == "ping" {
         return send_json(socket, &json!({ "type": "pong", "server_now_ms": current_time_ms() })).await;
     }
+    let req_id = if msg_type == "game_plan_request" { parse_request_id(msg) } else { None };
+    if room.is_closed() {
+        let _ = send_error_for(socket, "room_closed", "Room was closed by its owner", req_id.as_deref()).await;
+        let _ = socket.send(Message::Close(None)).await;
+        return false;
+    }
+    if room.is_expired(current_time_secs()) {
+        let _ = send_error_for(socket, "room_expired", "Room has expired", req_id.as_deref()).await;
+        let _ = socket.send(Message::Close(None)).await;
+        return false;
+    }
     if msg_type == "ai_request" {
         // Answered to this socket only; unmetered for all tiers, but requires two distinct seated coaches online.
         let built = {
@@ -376,7 +405,7 @@ async fn handle_client_message(
     }
     if msg_type == "game_plan_request" {
         if !game_plan_limiter.allow() || !st.limiters.game_plan.check_and_record(client_ip) {
-            return send_error(socket, "rate_limited", "Too many requests").await;
+            return send_error_for(socket, "rate_limited", "Too many requests", req_id.as_deref()).await;
         }
         let perspective = match msg.get("perspective").and_then(Value::as_str).unwrap_or("blue") {
             "red" => "red",
@@ -395,14 +424,15 @@ async fn handle_client_message(
                 .unwrap_or(state.game_number);
             let Some(game) = state.games.iter().rev().find(|g| g.game_number == requested_game) else {
                 drop(state);
-                return send_error(socket, "invalid_state", "Game is not complete").await;
+                return send_error_for(socket, "invalid_state", "Game is not complete", req_id.as_deref()).await;
             };
             if !game.unmetered_game_plan {
                 drop(state);
-                return send_error(
+                return send_error_for(
                     socket,
                     "game_plan_requires_two_coaches",
                     "Unmetered room game plan requires both team coaches online when the draft finished",
+                    req_id.as_deref(),
                 )
                 .await;
             }
@@ -423,7 +453,7 @@ async fn handle_client_message(
         };
         let (game_number, req) = plan_req;
         let Ok(_permit) = st.room_ai_permits.try_acquire() else {
-            return send_error(socket, "ai_busy", "AI is busy right now").await;
+            return send_error_for(socket, "ai_busy", "AI is busy right now", req_id.as_deref()).await;
         };
         let host_user_id = room.host_user_id;
         let host_client_id = room.host_client_id.clone();
@@ -446,19 +476,22 @@ async fn handle_client_message(
         .await;
         return match answer {
             Ok(plan) => {
-                send_json(
-                    socket,
-                    &json!({
-                        "type": "game_plan",
-                        "game_number": game_number,
-                        "perspective": perspective,
-                        "lang": lang,
-                        "plan": plan,
-                    }),
-                )
-                .await
+                let mut payload = json!({
+                    "type": "game_plan",
+                    "game_number": game_number,
+                    "perspective": perspective,
+                    "lang": lang,
+                    "plan": plan,
+                });
+                if let Some(id) = req_id {
+                    payload["request_id"] = Value::String(id);
+                }
+                send_json(socket, &payload).await
             }
-            Err(_) => send_error(socket, "game_plan_unavailable", "Game plan is unavailable right now").await,
+            Err(_) => {
+                send_error_for(socket, "game_plan_unavailable", "Game plan is unavailable right now", req_id.as_deref())
+                    .await
+            }
         };
     }
     if msg_type == "hover" {

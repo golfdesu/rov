@@ -20,10 +20,17 @@ EnvironmentFile=/etc/rov/env
 ExecStart=/opt/rov/current/bin/rov-server
 Restart=on-failure
 RestartSec=3
+MemoryAccounting=true
+UMask=0027
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
 ReadWritePaths=/var/lib/rov
 
 [Install]

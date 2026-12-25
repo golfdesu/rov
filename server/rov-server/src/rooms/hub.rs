@@ -63,6 +63,13 @@ fn hide_hovers(msg: &mut Value, state: &RoomState, config: &RoomConfig, actor: A
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoomLoadError {
+    CapacityFull,
+    Corrupt,
+    Db,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct ParticipantInfo {
     pub id: u64,
@@ -72,6 +79,8 @@ pub struct ParticipantInfo {
     pub seat: SeatId,
     #[serde(skip)]
     pub client_key: String,
+    #[serde(skip)]
+    pub user_id: Option<i64>,
 }
 
 impl ParticipantInfo {
@@ -115,6 +124,7 @@ pub struct ActiveRoom {
     pub last_activity_ms: AtomicI64,
     active_conns: Mutex<usize>,
     timer_gen: AtomicU64,
+    timer_abort: Mutex<Option<tokio::task::AbortHandle>>,
     closed: AtomicBool,
 }
 
@@ -153,6 +163,7 @@ impl ActiveRoom {
             last_activity_ms: AtomicI64::new(current_time_ms()),
             active_conns: Mutex::new(0),
             timer_gen: AtomicU64::new(0),
+            timer_abort: Mutex::new(None),
             closed: AtomicBool::new(false),
         })
     }
@@ -165,10 +176,17 @@ impl ActiveRoom {
         self.closed.load(Ordering::Acquire)
     }
 
+    pub fn abort_timer(&self) {
+        self.timer_gen.fetch_add(1, Ordering::AcqRel);
+        if let Some(handle) = self.timer_abort.lock().unwrap_or_else(|p| p.into_inner()).take() {
+            handle.abort();
+        }
+    }
+
     /// Mark the room closed by its owner and tell every connected client to leave.
     pub async fn close(&self) {
         self.closed.store(true, Ordering::Release);
-        self.timer_gen.fetch_add(1, Ordering::AcqRel);
+        self.abort_timer();
         self.broadcast_json(&json!({ "type": "room_closed", "room_code": self.code })).await;
     }
 
@@ -232,7 +250,8 @@ impl ActiveRoom {
         self.snapshot_locked(&state, &config, participant_id).await
     }
 
-    /// True when Team A and Team B seats are held by two distinct `client_key`s and both are currently online.
+    /// True when Team A and Team B seats are held by two distinct non-ephemeral `client_key`s and both are
+    /// currently online without sharing the same authenticated `user_id`.
     pub fn both_coaches_online_in<'a>(
         state: &RoomState,
         participants: impl IntoIterator<Item = &'a ParticipantInfo>,
@@ -240,22 +259,24 @@ impl ActiveRoom {
         let (Some(a), Some(b)) = (state.seats.team_a.as_ref(), state.seats.team_b.as_ref()) else {
             return false;
         };
-        if a.client_key == b.client_key {
+        if a.client_key == b.client_key
+            || a.ephemeral
+            || b.ephemeral
+            || a.client_key.starts_with("conn:")
+            || b.client_key.starts_with("conn:")
+        {
             return false;
         }
-        let mut a_online = false;
-        let mut b_online = false;
+        let mut a_users: Vec<Option<i64>> = Vec::new();
+        let mut b_users: Vec<Option<i64>> = Vec::new();
         for p in participants {
-            if p.client_key == a.client_key {
-                a_online = true;
-            } else if p.client_key == b.client_key {
-                b_online = true;
-            }
-            if a_online && b_online {
-                return true;
+            if p.client_key == a.client_key && !a_users.contains(&p.user_id) {
+                a_users.push(p.user_id);
+            } else if p.client_key == b.client_key && !b_users.contains(&p.user_id) {
+                b_users.push(p.user_id);
             }
         }
-        false
+        a_users.iter().any(|ua| b_users.iter().any(|ub| !matches!((ua, ub), (Some(x), Some(y)) if x == y)))
     }
 
     pub async fn both_coaches_online(&self, state: &RoomState) -> bool {
@@ -386,8 +407,12 @@ impl ActiveRoom {
 
     /// Arm an authoritative server-side timer task matching the current `(status, rev, turn_deadline_ms)`.
     pub fn schedule_timer(self: &Arc<Self>, st: Arc<AppState>, state: &RoomState) {
+        let mut slot = self.timer_abort.lock().unwrap_or_else(|p| p.into_inner());
         let timer_id = self.timer_gen.fetch_add(1, Ordering::AcqRel) + 1;
-        if state.status != RoomStatus::Drafting {
+        if let Some(prev) = slot.take() {
+            prev.abort();
+        }
+        if self.is_closed() || self.is_expired(current_time_secs()) || state.status != RoomStatus::Drafting {
             return;
         }
         let Some(deadline_ms) = state.turn_deadline_ms else {
@@ -395,22 +420,30 @@ impl ActiveRoom {
         };
         let expected_rev = state.rev;
         let room = self.clone();
-        tokio::spawn(async move {
+        let join = tokio::spawn(async move {
             let wait_ms = (deadline_ms - current_time_ms()).max(0) as u64;
             tokio::time::sleep(std::time::Duration::from_millis(wait_ms)).await;
-            if room.timer_gen.load(Ordering::Acquire) != timer_id {
-                return;
-            }
-            if room.is_expired(current_time_secs()) {
+            if room.timer_gen.load(Ordering::Acquire) != timer_id
+                || room.is_closed()
+                || room.is_expired(current_time_secs())
+            {
                 return;
             }
             let mut state = room.state.write().await;
             let config = room.config.read().await;
             if room.timer_gen.load(Ordering::Acquire) != timer_id
+                || room.is_closed()
                 || state.status != RoomStatus::Drafting
                 || state.rev != expected_rev
             {
                 return;
+            }
+            // Clear our own handle before processing & rescheduling so `schedule_timer` below never aborts us.
+            {
+                let mut slot = room.timer_abort.lock().unwrap_or_else(|p| p.into_inner());
+                if room.timer_gen.load(Ordering::Acquire) == timer_id {
+                    let _ = slot.take();
+                }
             }
             let now_ms = current_time_ms();
             let seed = (now_ms as u64) ^ (state.rev.wrapping_mul(0x9E37_79B9_7F4A_7C15));
@@ -434,6 +467,7 @@ impl ActiveRoom {
                 room.schedule_timer(st.clone(), &state);
             }
         });
+        *slot = Some(join.abort_handle());
     }
 }
 
@@ -486,20 +520,67 @@ impl RoomHub {
         }
     }
 
+    fn evict_inactive(rooms: &mut HashMap<String, Arc<ActiveRoom>>, now_secs: i64, now_ms: i64) {
+        rooms.retain(|_, room| {
+            if room.is_closed() || room.is_expired(now_secs) {
+                room.abort_timer();
+                return false;
+            }
+            if room.connection_count() == 0
+                && Arc::strong_count(room) == 1
+                && now_ms - room.last_activity_ms.load(Ordering::Relaxed) > IDLE_EVICT_MS
+            {
+                room.abort_timer();
+                return false;
+            }
+            true
+        });
+    }
+
+    async fn lookup_cached(&self, code: &str, now_secs: i64) -> Option<Arc<ActiveRoom>> {
+        let existing = self.rooms.read().await.get(code).cloned()?;
+        if existing.is_closed() || existing.is_expired(now_secs) {
+            existing.abort_timer();
+            let mut rooms = self.rooms.write().await;
+            if rooms.get(code).is_some_and(|cur| Arc::ptr_eq(cur, &existing)) {
+                rooms.remove(code);
+            }
+            return None;
+        }
+        Some(existing)
+    }
+
+    async fn cache_loaded(&self, code: String, rec: LiveRoomRecord) -> Result<Option<Arc<ActiveRoom>>, RoomLoadError> {
+        let now_secs = current_time_secs();
+        if rec.expires_at <= now_secs {
+            return Ok(None);
+        }
+        let loaded = Arc::new(ActiveRoom::from_record(&rec).map_err(|_| RoomLoadError::Corrupt)?);
+        let mut rooms = self.rooms.write().await;
+        let now_secs = current_time_secs();
+        if let Some(existing) = rooms.get(&code).cloned() {
+            if !existing.is_closed() && !existing.is_expired(now_secs) {
+                return Ok(Some(existing));
+            }
+            existing.abort_timer();
+            rooms.remove(&code);
+        }
+        if rooms.len() >= MAX_ACTIVE_ROOMS {
+            Self::evict_inactive(&mut rooms, now_secs, current_time_ms());
+            if rooms.len() >= MAX_ACTIVE_ROOMS {
+                return Err(RoomLoadError::CapacityFull);
+            }
+        }
+        rooms.insert(code, loaded.clone());
+        Ok(Some(loaded))
+    }
+
     /// Drop expired rooms and idle disconnected rooms from memory to bound RAM usage.
     pub async fn sweep(&self, db: &UserDatabase) {
         let now_secs = current_time_secs();
         let now_ms = current_time_ms();
         let mut rooms = self.rooms.write().await;
-        rooms.retain(|_, room| {
-            if room.is_expired(now_secs) {
-                return false;
-            }
-            if room.connection_count() == 0 && now_ms - room.last_activity_ms.load(Ordering::Relaxed) > IDLE_EVICT_MS {
-                return false;
-            }
-            true
-        });
+        Self::evict_inactive(&mut rooms, now_secs, now_ms);
         drop(rooms);
         let _ = db.purge_expired_live_rooms();
     }
@@ -507,7 +588,10 @@ impl RoomHub {
     pub async fn insert_room(&self, room: Arc<ActiveRoom>) -> Result<(), &'static str> {
         let mut rooms = self.rooms.write().await;
         if rooms.len() >= MAX_ACTIVE_ROOMS {
-            return Err("room_capacity_full");
+            Self::evict_inactive(&mut rooms, current_time_secs(), current_time_ms());
+            if rooms.len() >= MAX_ACTIVE_ROOMS {
+                return Err("room_capacity_full");
+            }
         }
         rooms.insert(room.code.clone(), room);
         Ok(())
@@ -518,30 +602,34 @@ impl RoomHub {
         self.rooms.write().await.remove(&code)
     }
 
+    pub async fn try_get_or_load(
+        &self,
+        st: &Arc<AppState>,
+        raw_code: &str,
+    ) -> Result<Option<Arc<ActiveRoom>>, RoomLoadError> {
+        let Some(code) = normalize_room_code(raw_code) else {
+            return Ok(None);
+        };
+        if let Some(existing) = self.lookup_cached(&code, current_time_secs()).await {
+            return Ok(Some(existing));
+        }
+        let code_for_db = code.clone();
+        let rec = crate::state::blocking(st, move |st| st.db.get_live_room(&code_for_db))
+            .await
+            .map_err(|_| RoomLoadError::Db)?;
+        let Some(rec) = rec else {
+            return Ok(None);
+        };
+        self.cache_loaded(code, rec).await
+    }
+
     pub async fn get_or_load(&self, db: &UserDatabase, raw_code: &str) -> Option<Arc<ActiveRoom>> {
         let code = normalize_room_code(raw_code)?;
-        let now_secs = current_time_secs();
-        let existing = self.rooms.read().await.get(&code).cloned();
-        if let Some(existing) = existing {
-            if existing.is_expired(now_secs) {
-                self.rooms.write().await.remove(&code);
-                return None;
-            }
+        if let Some(existing) = self.lookup_cached(&code, current_time_secs()).await {
             return Some(existing);
         }
         let rec = db.get_live_room(&code).ok().flatten()?;
-        if rec.expires_at <= now_secs {
-            return None;
-        }
-        let loaded = Arc::new(ActiveRoom::from_record(&rec).ok()?);
-        let mut rooms = self.rooms.write().await;
-        if let Some(existing) = rooms.get(&code).cloned() {
-            return Some(existing);
-        }
-        if rooms.len() < MAX_ACTIVE_ROOMS {
-            rooms.insert(code, loaded.clone());
-        }
-        Some(loaded)
+        self.cache_loaded(code, rec).await.ok().flatten()
     }
 }
 

@@ -150,3 +150,21 @@ it("defaults English plans to Card (USD), hides 7-day option, and submits paymen
     expected_username: "vn_player",
   });
 });
+
+it("never computes cross-currency savings when a method lacks a matching 30-day baseline", async () => {
+  const { computeMaxQuarterSavingsPct, computeQuarterSavingsMinor } = await import("../utils/billingMoney");
+  const mixedFallback = [
+    { tier: "pro", days: 30, amount: 5900, currency: "thb", payment_method: "promptpay" },
+    { tier: "pro", days: 90, amount: 499, currency: "usd", payment_method: "card" },
+  ];
+  expect(computeMaxQuarterSavingsPct(mixedFallback)).toBe(0);
+  expect(computeQuarterSavingsMinor(mixedFallback[1], mixedFallback)).toBe(0);
+
+  const matchedUsd = [
+    ...mixedFallback,
+    { tier: "pro", days: 30, amount: 249, currency: "usd", payment_method: "card" },
+  ];
+  // 249 * 3 - 499 = 248 cents ($2.48), round(248 / 747 * 100) = 33%
+  expect(computeQuarterSavingsMinor(matchedUsd[1], matchedUsd)).toBe(248);
+  expect(computeMaxQuarterSavingsPct(matchedUsd)).toBe(33);
+});

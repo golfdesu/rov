@@ -46,3 +46,44 @@ export function formatAdminRevenuePair(thb: number, usd?: number | null, shortBa
   const usdText = `$${usdVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   return thb > 0 ? `${thbText} + ${usdText}` : usdText;
 }
+
+export interface SavingsPassCandidate {
+  tier: string;
+  days: number;
+  amount: number;
+  currency?: string | null;
+  payment_method?: string | null;
+}
+
+export function findMonthlyBaseline<T extends SavingsPassCandidate>(pass: T, candidates: readonly T[]): T | undefined {
+  const method = normalizePaymentMethod(pass.payment_method);
+  const currency = normalizeCurrency(pass.currency, method);
+  return candidates.find(
+    (candidate) =>
+      candidate.days === 30 &&
+      candidate.tier === pass.tier &&
+      normalizePaymentMethod(candidate.payment_method) === method &&
+      normalizeCurrency(candidate.currency, candidate.payment_method) === currency,
+  );
+}
+
+export function computeQuarterSavingsMinor(
+  pass: SavingsPassCandidate,
+  candidates: readonly SavingsPassCandidate[],
+): number {
+  if (pass.days !== 90) return 0;
+  const monthly = findMonthlyBaseline(pass, candidates);
+  if (!monthly || monthly.amount <= 0) return 0;
+  return Math.max(0, monthly.amount * 3 - pass.amount);
+}
+
+export function computeMaxQuarterSavingsPct(candidates: readonly SavingsPassCandidate[]): number {
+  return candidates.reduce((best, pass) => {
+    if (pass.days !== 90) return best;
+    const monthly = findMonthlyBaseline(pass, candidates);
+    if (!monthly || monthly.amount <= 0) return best;
+    const diff = monthly.amount * 3 - pass.amount;
+    if (diff <= 0) return best;
+    return Math.max(best, Math.round((diff / (monthly.amount * 3)) * 100));
+  }, 0);
+}
