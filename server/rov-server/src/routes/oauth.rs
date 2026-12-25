@@ -315,7 +315,11 @@ fn google_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Resul
         return Err(Failure::Unverified);
     }
     let name = py_str(info.get("name"));
-    let user = st.db.upsert_google_user(&py_str(info.get("sub")), &py_str(info.get("email")), Some(&name))?;
+    let (user, is_new) =
+        st.db.upsert_google_user_with_status(&py_str(info.get("sub")), &py_str(info.get("email")), Some(&name))?;
+    if is_new {
+        crate::admin_notify::notify_signup(st, &user, "google");
+    }
     Ok(st.db.create_session(user.id, None)?)
 }
 
@@ -356,7 +360,11 @@ fn discord_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Resu
         Value::Object(o) => !o.is_empty(),
     });
     let email = (!email.is_empty()).then_some(email.as_str());
-    let user = st.db.upsert_oauth_user("discord", &id, email, Some(&username), Some(&display), verified)?;
+    let (user, is_new) =
+        st.db.upsert_oauth_user_with_status("discord", &id, email, Some(&username), Some(&display), verified)?;
+    if is_new {
+        crate::admin_notify::notify_signup(st, &user, "discord");
+    }
     Ok(st.db.create_session(user.id, None)?)
 }
 

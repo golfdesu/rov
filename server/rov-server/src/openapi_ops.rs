@@ -42,6 +42,9 @@ fn d_300() -> Value {
     json!(300)
 }
 
+fn d_50() -> Value {
+    json!(50)
+}
 fn d_30() -> Value {
     json!(30)
 }
@@ -73,7 +76,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 93] = [
+pub static OPS: [Op; 95] = [
     Op {
         method: "get",
         path: "/health",
@@ -970,6 +973,37 @@ pub static OPS: [Op; 93] = [
         resp: Resp::Model(&ADMIN_INBOX_MESSAGE),
         status: 201,
         doc: None,
+    },
+    Op {
+        method: "get",
+        path: "/admin/notifications",
+        func: "list_admin_notifications",
+        params: &[
+            Param {
+                loc: Loc::Query,
+                name: "limit",
+                ty: &Ty::Int(IntC { strict: false, gt: None, ge: Some(1), lt: None, le: Some(100) }),
+                required: false,
+                default: Some(d_50),
+                doc: None,
+            },
+            EXPECTED,
+            SESSION,
+        ],
+        body: None,
+        resp: Resp::Model(&ADMIN_NOTIFICATIONS_RESPONSE),
+        status: 200,
+        doc: Some("Owner-only in-app admin notifications feed (404 for non-admins)."),
+    },
+    Op {
+        method: "post",
+        path: "/admin/notifications/read",
+        func: "mark_admin_notifications_read",
+        params: &[EXPECTED, SESSION],
+        body: Some(&ADMIN_NOTIFICATIONS_READ_REQ),
+        resp: Resp::Empty,
+        status: 204,
+        doc: Some("Mark selected or all admin notifications as read (404 for non-admins)."),
     },
     Op {
         method: "delete",

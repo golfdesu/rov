@@ -285,15 +285,15 @@ pub fn apply_checkout_result(
     session: &Value,
     event_type: &str,
     livemode: bool,
-) -> Result<(), BillErr> {
+) -> Result<Option<rov_db::SettledBillingOrder>, BillErr> {
     let data = session.as_object().ok_or(BillErr::Internal)?;
     let order_id = match data.get("metadata").filter(|m| truthy(m)) {
-        None => return Ok(()),
+        None => return Ok(None),
         Some(Value::Object(m)) => m.get("minidraft_order_id").cloned().unwrap_or(Value::Null),
         Some(_) => return Err(BillErr::Internal),
     };
     if !truthy(&order_id) {
-        return Ok(());
+        return Ok(None);
     }
     let amount = session_amount_total(session);
     let prefix = if livemode { "cs_live_" } else { "cs_test_" };
@@ -319,9 +319,16 @@ pub fn apply_checkout_result(
     if data.get("payment_status").and_then(Value::as_str) == Some("paid") && status == Some("complete") {
         let payment = data.get("payment_intent").and_then(Value::as_str).filter(|p| p.starts_with("pi_"));
         let Some(payment) = payment else { return Err(BillErr::Value("checkout_payment_mismatch".into())) };
-        db.settle_billing_order(order_id, id, amount, currency, payment_method, Some(payment))?;
+        return Ok(db.settle_billing_order_detailed(order_id, id, amount, currency, payment_method, Some(payment))?);
     } else if status == Some("expired") || event_type == "checkout.session.async_payment_failed" {
-        db.settle_billing_order(order_id, id, amount, currency, payment_method, None)?;
+        db.settle_billing_order_detailed(order_id, id, amount, currency, payment_method, None)?;
+    }
+    Ok(None)
+}
+
+fn apply_checkout_and_notify(st: &AppState, session: &Value, event_type: &str, livemode: bool) -> Result<(), BillErr> {
+    if let Some(settled) = apply_checkout_result(&st.db, session, event_type, livemode)? {
+        crate::admin_notify::notify_subscription(st, &settled);
     }
     Ok(())
 }
@@ -389,7 +396,12 @@ pub async fn claim_promo(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         verify_expected(Some(&user), p["expected_username"].as_str())?;
         too_many_checkouts(st, &user)?;
         match st.db.claim_free_pro_promo(user.id, promo_until(st)) {
-            Ok(pass) => model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal),
+            Ok(pass) => {
+                if let Some(expires_at) = pass.get("expires_at").and_then(Value::as_i64) {
+                    crate::admin_notify::notify_promo_claim(st, &user, expires_at);
+                }
+                model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal)
+            }
             Err(DbError::Value(reason)) => Err(ApiError::new(if reason == "promo_ended" { 410 } else { 409 }, reason)),
             Err(e) => Err(e.into()),
         }
@@ -407,7 +419,13 @@ pub async fn claim_gift(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) 
         too_many_checkouts(st, &user)?;
         let gift_id = p["gift_id"].as_i64().unwrap_or_default();
         match st.db.claim_pass_gift(user.id, gift_id) {
-            Ok(pass) => model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal),
+            Ok(pass) => {
+                let tier = pass.get("tier").and_then(Value::as_str).unwrap_or("pro");
+                if let Some(expires_at) = pass.get("expires_at").and_then(Value::as_i64) {
+                    crate::admin_notify::notify_gift_claim(st, &user, gift_id, tier, expires_at);
+                }
+                model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal)
+            }
             Err(DbError::Value(reason)) => {
                 let status = match reason.as_str() {
                     "gift_not_found" => 404,
@@ -451,7 +469,7 @@ pub async fn start_checkout(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
             let client = stripe(st);
             let session = checkout_session(st, &client, &order, livemode, user.email.as_deref())?;
             if attr_str(&session, "status")? != "open" {
-                apply_checkout_result(&st.db, &session, "", livemode)?;
+                apply_checkout_and_notify(st, &session, "", livemode)?;
                 return Ok(json!({"url": null}));
             }
             Ok(json!({"url": hosted_checkout_url(&session, livemode)?}))
@@ -506,7 +524,7 @@ pub async fn cancel_checkout(
                     Err(e) => return Err(BillErr::Stripe(e)),
                 };
             }
-            apply_checkout_result(&st.db, &session, "", livemode)?;
+            apply_checkout_and_notify(st, &session, "", livemode)?;
             Ok(session)
         };
         let session = run().map_err(|e| checkout_error(e, "cancellation"))?;
@@ -541,7 +559,7 @@ pub async fn billing_webhook(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
         let event_type = ev.get("type").ok_or_else(internal)?;
         if let Some(t) = event_type.as_str().filter(|t| BILLING_EVENT_TYPES.contains(t)) {
             let object = ev.get("data").and_then(|d| d.get("object")).ok_or_else(internal)?;
-            match apply_checkout_result(&st.db, object, t, livemode) {
+            match apply_checkout_and_notify(st, object, t, livemode) {
                 Ok(()) => {}
                 Err(BillErr::Value(_)) => return Err(reject("ValueError")),
                 Err(BillErr::Db(e)) if e.is_integrity() => return Err(reject("IntegrityError")),

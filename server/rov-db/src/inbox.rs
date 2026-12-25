@@ -65,6 +65,17 @@ impl UserDatabase {
     }
 
     pub fn record_pricing_survey(&self, user_id: Option<i64>, client_id: Option<&str>, choice: &str) -> DbResult<()> {
+        self.record_pricing_survey_changed(user_id, client_id, choice)?;
+        Ok(())
+    }
+
+    /// Store or update a pricing survey choice; returns `true` when newly recorded or the choice changed.
+    pub fn record_pricing_survey_changed(
+        &self,
+        user_id: Option<i64>,
+        client_id: Option<&str>,
+        choice: &str,
+    ) -> DbResult<bool> {
         if choice != "willing" && choice != "not_willing" {
             return value_err("Invalid survey choice");
         }
@@ -74,18 +85,25 @@ impl UserDatabase {
         let _guard = self.write_lock();
         self.tx(Begin::Immediate, |conn| {
             if let Some(uid) = user_id {
-                if let Some(row) = one_obj(conn, "SELECT id FROM pricing_survey_responses WHERE user_id = ?", [uid])? {
+                if let Some(row) =
+                    one_obj(conn, "SELECT id, choice FROM pricing_survey_responses WHERE user_id = ?", [uid])?
+                {
+                    let changed = get_str(&row, "choice") != choice;
                     conn.execute(
                         "UPDATE pricing_survey_responses SET choice = ?, updated_at = ? WHERE id = ?",
                         params![choice, now, get_i64(&row, "id")],
                     )?;
-                    return Ok(());
+                    return Ok(changed);
                 }
                 if let Some(cid) = &client
-                    && let Some(row) =
-                        one_obj(conn, "SELECT id, user_id FROM pricing_survey_responses WHERE client_id = ?", [cid])?
+                    && let Some(row) = one_obj(
+                        conn,
+                        "SELECT id, user_id, choice FROM pricing_survey_responses WHERE client_id = ?",
+                        [cid],
+                    )?
                 {
                     if row["user_id"].is_null() {
+                        let changed = get_str(&row, "choice") != choice;
                         conn.execute(
                             "
                                 UPDATE pricing_survey_responses
@@ -94,7 +112,7 @@ impl UserDatabase {
                                 ",
                             params![uid, choice, now, get_i64(&row, "id")],
                         )?;
-                        return Ok(());
+                        return Ok(changed);
                     }
                     // Another account already claimed this browser client_id; store this user independently.
                     client = None;
@@ -107,16 +125,18 @@ impl UserDatabase {
                     ",
                     params![uid, client, choice, now, now],
                 )?;
-                return Ok(());
+                return Ok(true);
             }
             if let Some(cid) = &client
-                && let Some(row) = one_obj(conn, "SELECT id FROM pricing_survey_responses WHERE client_id = ?", [cid])?
+                && let Some(row) =
+                    one_obj(conn, "SELECT id, choice FROM pricing_survey_responses WHERE client_id = ?", [cid])?
             {
+                let changed = get_str(&row, "choice") != choice;
                 conn.execute(
                     "UPDATE pricing_survey_responses SET choice = ?, updated_at = ? WHERE id = ?",
                     params![choice, now, get_i64(&row, "id")],
                 )?;
-                return Ok(());
+                return Ok(changed);
             }
             conn.execute(
                 "
@@ -126,7 +146,7 @@ impl UserDatabase {
                 ",
                 params![client, choice, now, now],
             )?;
-            Ok(())
+            Ok(true)
         })
     }
 

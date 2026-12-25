@@ -28,6 +28,20 @@ pub struct PassStatus {
     pub expires_at: i64,
 }
 
+/// Summary returned when a pending billing order transitions to `paid`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SettledBillingOrder {
+    pub order_id: String,
+    pub user_id: i64,
+    pub username: String,
+    pub tier: String,
+    pub days: i64,
+    pub amount: i64,
+    pub currency: String,
+    pub payment_method: String,
+    pub expires_at: i64,
+}
+
 /// Bangkok quota week containing `now`: (start date clamped to `QUOTA_START_DATE`, next Monday midnight Unix).
 pub fn quota_week(now: i64) -> (String, i64) {
     weekly_window(now, QUOTA_START_DATE)
@@ -418,10 +432,23 @@ impl UserDatabase {
         payment_method: &str,
         payment_id: Option<&str>,
     ) -> DbResult<()> {
+        self.settle_billing_order_detailed(order_id, session_id, amount, currency, payment_method, payment_id)?;
+        Ok(())
+    }
+
+    pub fn settle_billing_order_detailed(
+        &self,
+        order_id: &str,
+        session_id: &str,
+        amount: i64,
+        currency: &str,
+        payment_method: &str,
+        payment_id: Option<&str>,
+    ) -> DbResult<Option<SettledBillingOrder>> {
         self.ensure_schema()?;
         self.tx(Begin::Immediate, |conn| {
             let Some(order) = one_obj(conn, "SELECT * FROM billing_orders WHERE id = ?", [order_id])? else {
-                return Ok(()); // The signing endpoint can also receive events from other sandbox apps.
+                return Ok(None); // The signing endpoint can also receive events from other sandbox apps.
             };
             let stored_session = order.get("stripe_session_id").and_then(Value::as_str);
             if get_i64(&order, "amount") != amount
@@ -432,14 +459,14 @@ impl UserDatabase {
                 return value_err("checkout_order_mismatch");
             }
             if get_str(&order, "status") != "pending" {
-                return Ok(());
+                return Ok(None);
             }
             let Some(payment_id) = payment_id else {
                 conn.execute(
                     "UPDATE billing_orders SET status = 'closed', stripe_session_id = ? WHERE id = ?",
                     params![session_id, order_id],
                 )?;
-                return Ok(());
+                return Ok(None);
             };
             let now = self.now();
             let order_tier = crate::normalize_tier(get_str(&order, "tier"));
@@ -468,7 +495,20 @@ impl UserDatabase {
                 (en_title, &format!("Your {days}-day {name} pass is active. It expires on {expiry}.")),
                 (th_title, &format!("เปิดใช้แพ็ก {name} {days} วันแล้ว หมดอายุวันที่ {expiry}")),
             )?;
-            Ok(())
+            let username = one_obj(conn, "SELECT username FROM users WHERE id = ?", [user_id])?
+                .map(|r| get_str(&r, "username").to_string())
+                .unwrap_or_default();
+            Ok(Some(SettledBillingOrder {
+                order_id: order_id.to_string(),
+                user_id,
+                username,
+                tier,
+                days,
+                amount,
+                currency: currency.to_string(),
+                payment_method: payment_method.to_string(),
+                expires_at,
+            }))
         })
     }
 

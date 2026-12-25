@@ -219,6 +219,44 @@ pub static ADMIN_INBOX_MESSAGE: Model = Model {
     after: None,
 };
 
+static ADMIN_NOTIF_ID_LIST: Ty =
+    Ty::List { item: &Ty::Int(int_c(true, Some(1), Some(i64::MAX))), min: None, max: Some(100) };
+
+pub static ADMIN_NOTIFICATION_SCHEMA: Model = Model {
+    name: "AdminNotificationSchema",
+    fields: &[
+        field("id", Ty::Int(int_c(false, None, None))),
+        field("kind", Ty::StrLit(&rov_db::ADMIN_NOTIFICATION_KINDS)),
+        field("title", Ty::Str(str_c(None, None))),
+        field("body", Ty::Str(str_c(None, None))),
+        field("title_th", Ty::Str(str_c(None, None))),
+        field("body_th", Ty::Str(str_c(None, None))),
+        opt("actor_username", Ty::Opt(&STR), null),
+        field("target_section", Ty::StrLit(&rov_db::ADMIN_NOTIFICATION_SECTIONS)),
+        field("created_at", Ty::Str(str_c(None, None))),
+        field("is_read", Ty::Bool),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static ADMIN_NOTIFICATIONS_RESPONSE: Model = Model {
+    name: "AdminNotificationsResponse",
+    fields: &[
+        field("notifications", Ty::List { item: &Ty::Model(&ADMIN_NOTIFICATION_SCHEMA), min: None, max: None }),
+        field("unread_count", Ty::Int(int_c(false, Some(0), None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static ADMIN_NOTIFICATIONS_READ_REQ: Model = Model {
+    name: "AdminNotificationsReadRequest",
+    fields: &[opt("notification_ids", Ty::Opt(&ADMIN_NOTIF_ID_LIST), null)],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 fn d_all() -> Value {
     json!("all")
 }

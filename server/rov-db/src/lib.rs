@@ -11,6 +11,7 @@ macro_rules! team_seat_pass_join {
 }
 
 mod accounts;
+mod admin_notifications;
 mod admin_reports;
 mod admin_stats;
 mod analytics;
@@ -40,11 +41,12 @@ use regex::Regex;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+pub use admin_notifications::AdminNotificationInput;
 pub use admin_reports::UsageDelta;
 pub use announcements::AnnouncementInput;
 pub use billing::{
-    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, bangkok_date, predict_daily_window, quota_week,
-    quotas_active,
+    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, SettledBillingOrder, bangkok_date,
+    predict_daily_window, quota_week, quotas_active,
 };
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;
@@ -111,6 +113,10 @@ pub const TEAM_HERO_POOL_LIMIT: i64 = 50;
 pub use rov_core::predictor::tables::LANE_KEYS as HERO_POOL_LANES;
 pub const INBOX_LIMIT: i64 = 30;
 pub const INBOX_CATEGORIES: [&str; 4] = ["update", "direct", "billing", "promo"];
+pub const ADMIN_NOTIFICATION_LIMIT: i64 = 50;
+pub const ADMIN_NOTIFICATION_RETENTION: i64 = 500;
+pub const ADMIN_NOTIFICATION_KINDS: [&str; 6] = ["feedback", "subscription", "signup", "promo", "gift", "survey"];
+pub const ADMIN_NOTIFICATION_SECTIONS: [&str; 4] = ["overview", "messages", "revenue", "members"];
 pub const ANNOUNCEMENT_LIMIT: i64 = 10;
 pub const ANNOUNCEMENT_TONES: [&str; 4] = ["update", "promo", "warn", "critical"];
 pub const ANNOUNCEMENT_AUDIENCES: [&str; 4] = ["all", "guest", "free", "paid"];

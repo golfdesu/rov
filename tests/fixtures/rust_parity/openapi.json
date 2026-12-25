@@ -4078,6 +4078,147 @@
     }
    }
   },
+  "/admin/notifications": {
+   "get": {
+    "operationId": "list_admin_notifications_admin_notifications_get",
+    "summary": "List Admin Notifications",
+    "description": "Owner-only in-app admin notifications feed (404 for non-admins).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer",
+       "title": "Limit",
+       "default": 50
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminNotificationsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
+  "/admin/notifications/read": {
+   "post": {
+    "operationId": "mark_admin_notifications_read_admin_notifications_read_post",
+    "summary": "Mark Admin Notifications Read",
+    "description": "Mark selected or all admin notifications as read (404 for non-admins).",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminNotificationsReadRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/admin/inbox/messages/{message_id}": {
    "delete": {
     "operationId": "delete_admin_inbox_message_admin_inbox_messages__message_id__delete",
@@ -5976,6 +6117,129 @@
      "title",
      "body",
      "created_at"
+    ]
+   },
+   "AdminNotificationSchema": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "enum": [
+       "feedback",
+       "subscription",
+       "signup",
+       "promo",
+       "gift",
+       "survey"
+      ],
+      "type": "string",
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "title_th": {
+      "type": "string",
+      "title": "Title Th"
+     },
+     "body_th": {
+      "type": "string",
+      "title": "Body Th"
+     },
+     "actor_username": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor Username"
+     },
+     "target_section": {
+      "enum": [
+       "overview",
+       "messages",
+       "revenue",
+       "members"
+      ],
+      "type": "string",
+      "title": "Target Section"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "is_read": {
+      "type": "boolean",
+      "title": "Is Read"
+     }
+    },
+    "title": "AdminNotificationSchema",
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "body",
+     "title_th",
+     "body_th",
+     "target_section",
+     "created_at",
+     "is_read"
+    ]
+   },
+   "AdminNotificationsReadRequest": {
+    "properties": {
+     "notification_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "minimum": 1,
+         "maximum": 9223372036854775807,
+         "type": "integer"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notification Ids"
+     }
+    },
+    "title": "AdminNotificationsReadRequest",
+    "type": "object"
+   },
+   "AdminNotificationsResponse": {
+    "properties": {
+     "notifications": {
+      "items": {
+       "$ref": "#/components/schemas/AdminNotificationSchema"
+      },
+      "type": "array",
+      "title": "Notifications"
+     },
+     "unread_count": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Unread Count"
+     }
+    },
+    "title": "AdminNotificationsResponse",
+    "type": "object",
+    "required": [
+     "notifications",
+     "unread_count"
     ]
    },
    "AdminStatsResponse": {

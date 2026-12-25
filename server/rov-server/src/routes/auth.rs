@@ -285,6 +285,7 @@ pub async fn register(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) ->
     }
     let secure = ctx.is_https(cfg);
     blocking(&st, move |st| {
+        crate::admin_notify::notify_signup(st, &user, "password");
         let token = st.db.create_session(user.id, None)?;
         Ok(with_cookie(
             StatusCode::CREATED,

@@ -152,6 +152,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Admin Notifications
+         * @description Owner-only in-app admin notifications feed (404 for non-admins).
+         */
+        get: operations["list_admin_notifications_admin_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Admin Notifications Read
+         * @description Mark selected or all admin notifications as read (404 for non-admins).
+         */
+        post: operations["mark_admin_notifications_read_admin_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/stats": {
         parameters: {
             query?: never;
@@ -1603,6 +1643,47 @@ export interface components {
             target_username: string | null;
             /** Title */
             title: string;
+        };
+        /** AdminNotificationSchema */
+        AdminNotificationSchema: {
+            /** Actor Username */
+            actor_username?: string | null;
+            /** Body */
+            body: string;
+            /** Body Th */
+            body_th: string;
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Is Read */
+            is_read: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "feedback" | "subscription" | "signup" | "promo" | "gift" | "survey";
+            /**
+             * Target Section
+             * @enum {string}
+             */
+            target_section: "overview" | "messages" | "revenue" | "members";
+            /** Title */
+            title: string;
+            /** Title Th */
+            title_th: string;
+        };
+        /** AdminNotificationsReadRequest */
+        AdminNotificationsReadRequest: {
+            /** Notification Ids */
+            notification_ids?: number[] | null;
+        };
+        /** AdminNotificationsResponse */
+        AdminNotificationsResponse: {
+            /** Notifications */
+            notifications: components["schemas"]["AdminNotificationSchema"][];
+            /** Unread Count */
+            unread_count: number;
         };
         /** AdminStatsResponse */
         AdminStatsResponse: {
@@ -4866,6 +4947,76 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admin_notifications_admin_notifications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminNotificationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_admin_notifications_read_admin_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminNotificationsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

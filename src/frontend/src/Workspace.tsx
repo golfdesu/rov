@@ -9,6 +9,7 @@ import { usePlanCatalog } from "./utils/planCatalog";
 import { useDraft } from "./hooks/useDraft";
 import { useLanguage } from "./i18n/language";
 import type { AuthUser, PricingSurveyChoice } from "./types/auth";
+import type { AdminNotificationSection } from "./types/adminNotifications";
 import type { AppTheme } from "./utils/theme";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
@@ -105,6 +106,9 @@ export interface WorkspaceProps {
   onOpenInbox: () => void;
   unreadAnnouncements: number;
   onOpenAnnouncements: () => void;
+  unreadAdminNotifications: number;
+  onOpenAdminNotifications: () => void;
+  adminSectionJump: { id: AdminNotificationSection; key: number } | null;
   disableShortcuts: boolean;
   onOpenAuthModal: () => void;
   onOpenGuide: () => void;
@@ -134,6 +138,9 @@ export function Workspace({
   onOpenInbox,
   unreadAnnouncements,
   onOpenAnnouncements,
+  unreadAdminNotifications,
+  onOpenAdminNotifications,
+  adminSectionJump,
   disableShortcuts,
   onOpenAuthModal,
   onOpenGuide,
@@ -562,7 +569,11 @@ export function Workspace({
         <div ref={otherPaneRef} className="absolute inset-0 z-10 flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg">
         <Suspense fallback={null}>
         {tab === "admin" && isAdmin ? (
-          <AdminDashboardView />
+          <AdminDashboardView
+            unreadNotifications={unreadAdminNotifications}
+            onOpenNotifications={onOpenAdminNotifications}
+            sectionJumpRequest={adminSectionJump}
+          />
         ) : tab === "analytics" && billingEnabled ? (
           <ScrimDashboardView
             personalGames={draft.seriesGames}
@@ -617,7 +628,7 @@ export function Workspace({
       <AppBottomNav
         tabs={navTabs}
         activeTab={tab}
-        unreadInbox={(authUser ? unreadInbox : 0) + unreadAnnouncements}
+        unreadInbox={(authUser ? unreadInbox : 0) + unreadAnnouncements + (isAdmin ? unreadAdminNotifications : 0)}
         onOpenMore={onOpenMobileDrawer}
         floating={tab !== "rank"}
       />
@@ -635,6 +646,7 @@ export function Workspace({
         nameFrameColor={nameFrameColor}
         unreadInbox={unreadInbox}
         unreadAnnouncements={unreadAnnouncements}
+        unreadAdminNotifications={isAdmin ? unreadAdminNotifications : 0}
         showFreePromoBadge={showFreePromoBadge}
         showFreePromoExpiryWarning={showFreePromoExpiryWarning}
         freePromoShortDate={freePromoShortDate}
@@ -644,6 +656,7 @@ export function Workspace({
         onOpenGuide={onOpenGuide}
         onOpenInbox={onOpenInbox}
         onOpenAnnouncements={onOpenAnnouncements}
+        onOpenAdminNotifications={isAdmin ? onOpenAdminNotifications : undefined}
         onOpenMobileDrawer={onOpenMobileDrawer}
         onPreloadTab={preloadTab}
       />

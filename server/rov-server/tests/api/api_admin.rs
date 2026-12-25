@@ -596,3 +596,146 @@ fn test_admin_users_windowed_usage_filters_and_aggregates_by_date() {
     assert_eq!(rec_all["predict_calls"], json!(57));
     assert!(all_users.iter().any(|x| x["username"] == "old_active"));
 }
+
+#[test]
+fn test_admin_notifications_access_triggers_and_read_flow() {
+    use crate::billing_checkout::{ORIGIN, Sandbox, completed, merged};
+
+    let future_promo = (crate::billing_checkout::now() + 7 * 86_400).to_string();
+    let sb = Sandbox::with(move |c| {
+        c.admin_usernames = vec!["chayanin5392".into()];
+        c.free_promo_until = future_promo;
+    });
+    let mut owner = sb.app.client();
+    let owner_reg = register(&mut owner, "chayanin5392", "owner-secret-pass");
+    let owner_id = owner_reg["user"]["id"].as_i64().unwrap();
+
+    // Non-admin and anonymous requests are hidden with 404.
+    let mut anon = sb.app.client();
+    assert_eq!(anon.get("/admin/notifications").status, 404);
+    assert_eq!(anon.post("/admin/notifications/read", json!({})).status, 404);
+
+    let mut customer = sb.app.client();
+    let cust_reg = register(&mut customer, "notif_customer", "secret-pass-123");
+    let cust_id = cust_reg["user"]["id"].as_i64().unwrap();
+    assert_eq!(customer.get("/admin/notifications").status, 404);
+    assert_eq!(customer.post("/admin/notifications/read", json!({})).status, 404);
+
+    // Owner's own feedback and pricing survey never generate admin notifications.
+    assert_eq!(
+        owner.post("/feedback", json!({"message": "owner internal note", "client_id": "cid_owner_01"})).status,
+        200
+    );
+    assert_eq!(owner.post("/survey/pricing", json!({"choice": "willing", "client_id": "cid_owner_01"})).status, 200);
+
+    // Customer actions across feedback, pricing survey, promo claim, gift claim, and Stripe payment.
+    assert_eq!(
+        customer
+            .post(
+                "/feedback",
+                json!({"message": "Great draft tool!", "client_id": "cid_cust_01", "page_context": "draft"}),
+            )
+            .status,
+        200
+    );
+    // Pricing survey: first answer notifies; identical repeat does not; changed choice notifies.
+    assert_eq!(customer.post("/survey/pricing", json!({"choice": "willing", "client_id": "cid_cust_01"})).status, 200);
+    assert_eq!(customer.post("/survey/pricing", json!({"choice": "willing", "client_id": "cid_cust_01"})).status, 200);
+    assert_eq!(
+        customer.post("/survey/pricing", json!({"choice": "not_willing", "client_id": "cid_cust_01"})).status,
+        200
+    );
+
+    // Claim free Pro promo as a second customer so gift/checkout don't conflict with active promo.
+    let mut promo_user = sb.app.client();
+    register(&mut promo_user, "notif_promo_user", "secret-pass-123");
+    assert_eq!(
+        promo_user
+            .send_json("POST", "/billing/promo/claim", &json!({"expected_username": "notif_promo_user"}), &[ORIGIN])
+            .status,
+        200
+    );
+
+    // Claim a personal gift pass as a third customer.
+    let mut gift_user = sb.app.client();
+    let gift_uid = register(&mut gift_user, "notif_gift_user", "secret-pass-123")["user"]["id"].as_i64().unwrap();
+    let gift = sb.app.call(
+        "create_pass_gift",
+        json!({
+            "created_by_user_id": owner_id,
+            "target_user_id": gift_uid,
+            "tier": "pro",
+            "days": 7,
+            "reason": "thanks",
+        }),
+    );
+    let gift_id = gift["id"].as_i64().unwrap();
+    assert_eq!(
+        gift_user
+            .send_json(
+                "POST",
+                "/billing/gift/claim",
+                &json!({"gift_id": gift_id}),
+                &[ORIGIN, ("X-Expected-User", "notif_gift_user")],
+            )
+            .status,
+        200
+    );
+
+    // Paid PromptPay subscription via Stripe webhook + replay dedupe.
+    let start = customer.send_json(
+        "POST",
+        "/billing/checkout",
+        &json!({"tier": "pro", "days": 30, "expected_username": "notif_customer"}),
+        &[ORIGIN],
+    );
+    assert_eq!(start.status, 200, "{}", start.text());
+    let sid = sb.stripe.state().by_id.keys().next().unwrap().clone();
+    let paid_session = merged(
+        &sb.session(&sid),
+        json!({"status": "complete", "payment_status": "paid", "payment_intent": "pi_notif_1"}),
+    );
+    assert_eq!(completed(&mut anon, &paid_session).status, 204);
+    assert_eq!(completed(&mut anon, &paid_session).status, 204);
+
+    let feed = owner.get("/admin/notifications");
+    assert_eq!(feed.status, 200, "{}", feed.text());
+    let body = feed.json();
+    let items = body["notifications"].as_array().unwrap();
+    let unread = body["unread_count"].as_i64().unwrap();
+    assert_eq!(unread as usize, items.len());
+
+    // Expected notifications:
+    // - 3 signups (notif_customer, notif_promo_user, notif_gift_user; owner excluded)
+    // - 1 feedback
+    // - 2 survey notifications (first + changed; identical repeat skipped)
+    // - 1 promo
+    // - 1 gift
+    // - 1 subscription (webhook replay deduplicated)
+    let count_kind = |k: &str| items.iter().filter(|n| n["kind"] == k).count();
+    assert_eq!(count_kind("signup"), 3, "{items:?}");
+    assert_eq!(count_kind("feedback"), 1, "{items:?}");
+    assert_eq!(count_kind("survey"), 2, "{items:?}");
+    assert_eq!(count_kind("promo"), 1, "{items:?}");
+    assert_eq!(count_kind("gift"), 1, "{items:?}");
+    assert_eq!(count_kind("subscription"), 1, "{items:?}");
+    assert!(!items.iter().any(|n| n["actor_username"] == "chayanin5392"));
+
+    let sub = items.iter().find(|n| n["kind"] == "subscription").unwrap();
+    assert_eq!(sub["target_section"], json!("revenue"));
+    assert_eq!(sub["actor_username"], json!("notif_customer"));
+    assert!(sub["body_th"].as_str().unwrap().contains("@notif_customer"));
+    assert!(cust_id > 0);
+
+    // Mark one notification read, then mark all remaining read.
+    let first_id = items[0]["id"].as_i64().unwrap();
+    assert_eq!(owner.post("/admin/notifications/read", json!({"notification_ids": [first_id]})).status, 204);
+    let after_one = owner.get("/admin/notifications").json();
+    assert_eq!(after_one["unread_count"].as_i64().unwrap(), unread - 1);
+    assert_eq!(after_one["notifications"][0]["is_read"], json!(true));
+
+    assert_eq!(owner.post("/admin/notifications/read", json!({})).status, 204);
+    let after_all = owner.get("/admin/notifications").json();
+    assert_eq!(after_all["unread_count"].as_i64().unwrap(), 0);
+    assert!(after_all["notifications"].as_array().unwrap().iter().all(|n| n["is_read"] == json!(true)));
+}

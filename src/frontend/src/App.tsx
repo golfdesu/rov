@@ -1,43 +1,19 @@
 import { browserStorage } from "./utils/storage";
-import { type Message, translateMessage, useLanguage } from "./i18n/language";
+import { type Message, useLanguage } from "./i18n/language";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, getJson, postJson, putJson, setExpectedAuthUser, setSessionMismatchHandler } from "./api/client";
 import { MiniDraftLogo } from "./components/MiniDraftLogo";
+import { AppOverlays } from "./components/AppOverlays";
 
 const AuthLanding = lazy(() =>
   import("./components/AuthModal").then((m) => ({ default: m.AuthLanding })),
 );
-const AuthModal = lazy(() =>
-  import("./components/AuthModal").then((m) => ({ default: m.AuthModal })),
-);
-const GuestMigrationNotice = lazy(() => import("./components/GuestMigrationNotice"));
-const GuestMigrationConfirmModal = lazy(() =>
-  import("./components/GuestMigrationConfirmModal").then((m) => ({
-    default: m.GuestMigrationConfirmModal,
-  })),
-);
-const DonateModal = lazy(() =>
-  import("./components/DonateModal").then((m) => ({ default: m.DonateModal })),
-);
-const MobileNavDrawer = lazy(() =>
-  import("./components/MobileNavDrawer").then((m) => ({ default: m.MobileNavDrawer })),
-);
-const PricingSurveyModal = lazy(() =>
-  import("./components/PricingSurveyModal").then((m) => ({ default: m.PricingSurveyModal })),
-);
-const InboxModal = lazy(() =>
-  import("./components/InboxModal").then((m) => ({ default: m.InboxModal })),
-);
-const AnnouncementModal = lazy(() =>
-  import("./components/AnnouncementModal").then((m) => ({ default: m.AnnouncementModal })),
-);
-const UserGuideModal = lazy(() =>
-  import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
-);
 import { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
 import { fingerprintGames, mergeSeriesGames } from "./utils/draftSync";
+import { useAdminNotifications } from "./hooks/useAdminNotifications";
 import { useAnnouncements } from "./hooks/useAnnouncements";
 import { useInbox } from "./hooks/useInbox";
+import type { AdminNotificationSection } from "./types/adminNotifications";
 import type {
   AuthStatusResponse,
   AuthUser,
@@ -71,7 +47,7 @@ import { bangkokDate } from "./utils/bangkokTime";
 import { notePageView } from "./utils/pageUsage";
 import { type AppTheme, applyTheme, DEFAULT_THEME, isAppTheme, resolveNameFrameColor, setStoredTheme } from "./utils/theme";
 
-import { initialTab, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
+import { initialTab, tabPath, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { Workspace } from "./Workspace";
 
@@ -145,6 +121,20 @@ export function App() {
     if (inboxScope === null) return;
     if (!inbox.loading) inbox.retry();
     setOpenInboxScope(inboxScope);
+  };
+  const adminNotifScope = authLoading || !isAdminUser ? null : authUser?.id ?? null;
+  const adminNotifications = useAdminNotifications(adminNotifScope);
+  const [openAdminNotifScope, setOpenAdminNotifScope] = useState<number | null>(null);
+  const adminNotificationsOpen = adminNotifScope !== null && openAdminNotifScope === adminNotifScope;
+  const openAdminNotifications = () => {
+    if (adminNotifScope === null) return;
+    if (!adminNotifications.loading) adminNotifications.retry();
+    setOpenAdminNotifScope(adminNotifScope);
+  };
+  const [adminSectionJump, setAdminSectionJump] = useState<{ id: AdminNotificationSection; key: number } | null>(null);
+  const navigateAdminSection = (section: AdminNotificationSection) => {
+    setAdminSectionJump((prev) => ({ id: section, key: (prev?.key ?? 0) + 1 }));
+    selectTab("admin");
   };
   const isAuthLanding = !authLoading && !authUser && !guestEntered && tab !== "rank" && tab !== "tier" && tab !== "room";
   const announcementStorageScope = authLoading || isAuthLanding ? null : authUser ? `user:${authUser.id}` : "guest";
@@ -276,6 +266,7 @@ export function App() {
       setAuthUser(null);
       setMobileDrawerOpen(false);
       setOpenInboxScope(null);
+      setOpenAdminNotifScope(null);
       setOpenAnnouncementsScope(null);
       setManualSurveyOpen(false);
       setIsAdminUser(false);
@@ -481,6 +472,7 @@ export function App() {
     !guideModalOpen &&
     !mobileDrawerOpen &&
     !inboxOpen &&
+    !adminNotificationsOpen &&
     !manualSurveyOpen &&
     activeDraftTool === null;
 
@@ -681,6 +673,7 @@ export function App() {
     !donateModalOpen &&
     !guideModalOpen &&
     !mobileDrawerOpen &&
+    !adminNotificationsOpen &&
     activeDraftTool === null &&
     manualSurveyOpen;
 
@@ -734,6 +727,9 @@ export function App() {
         onOpenInbox={openInbox}
         unreadAnnouncements={siteAnnouncements.unreadCount}
         onOpenAnnouncements={openAnnouncements}
+        unreadAdminNotifications={isAdminUser ? adminNotifications.unread : 0}
+        onOpenAdminNotifications={openAdminNotifications}
+        adminSectionJump={adminSectionJump}
         disableShortcuts={
           authModalOpen ||
           pendingMigration !== null ||
@@ -741,6 +737,7 @@ export function App() {
           guideModalOpen ||
           mobileDrawerOpen ||
           inboxOpen ||
+          adminNotificationsOpen ||
           pricingSurveyOpen ||
           announcementsModalOpen
         }
@@ -753,123 +750,67 @@ export function App() {
         onLogout={() => void handleLogout()}
         nameFrameColor={activeNameFrameColor}
       />
-      {migrationNoticeFor && migrationNoticeFor === authUser?.username && (
-        <Suspense fallback={null}>
-          <GuestMigrationNotice onClose={() => setMigrationNoticeFor(null)} />
-        </Suspense>
-      )}
-      {mobileDrawerOpen && (
-        <Suspense fallback={null}>
-          <MobileNavDrawer
-            tabs={visibleTabs(billingEnabled)}
-            activeTab={tab}
-            authUser={authUser}
-            isAdmin={isAdminUser}
-            billingEnabled={billingEnabled}
-            nameFrameColor={activeNameFrameColor}
-            unreadInbox={inbox.unread}
-            unreadAnnouncements={siteAnnouncements.unreadCount}
-            onSelectTab={(next) => selectTab(next as Tab)}
-            onOpenGuide={() => setGuideModalOpen(true)}
-            onOpenAnnouncements={openAnnouncements}
-            onOpenInbox={openInbox}
-            onOpenFeedback={openFeedbackModal}
-            onOpenDonate={() => setDonateModalOpen(true)}
-            onOpenAdminDashboard={() => selectTab("admin")}
-            onOpenHeroPools={() => openDraftTool("pools")}
-            onOpenPlans={() => {
-              selectTab("plans");
-              // Plans belong to an account: a guest signs in first, then lands on /plans.
-              if (!authUser) setAuthModalOpen(true);
-            }}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onOpenProfile={() => selectTab("profile")}
-            onLogout={() => void handleLogout()}
-            onClose={() => setMobileDrawerOpen(false)}
-          />
-        </Suspense>
-      )}
-      {inboxOpen && (
-        <Suspense fallback={null}>
-          <InboxModal
-            {...inbox}
-            onClose={() => setOpenInboxScope(null)}
-            onOpenFeedback={openFeedbackModal}
-          />
-        </Suspense>
-      )}
-      {announcementsModalOpen && (
-        <Suspense fallback={null}>
-          <AnnouncementModal
-            announcements={siteAnnouncements.announcements}
-            loading={siteAnnouncements.loading}
-            failed={siteAnnouncements.failed}
-            retry={siteAnnouncements.retry}
-            onNavigate={(path) => navigateTo(path)}
-            onOpenFeedback={openFeedbackModal}
-            onClose={closeAnnouncementsModal}
-          />
-        </Suspense>
-      )}
-      {pricingSurveyOpen && (
-        <Suspense fallback={null}>
-          <PricingSurveyModal
-            busy={surveyBusy}
-            error={surveyError && translateMessage(t, surveyError)}
-            feedbackSent={feedbackSent}
-            onSubmitFeedback={handleSubmitFeedback}
-            onAfterSubmit={handleAfterFeedbackSubmit}
-            onAcknowledge={handleAcknowledgeAnnouncement}
-            onSnooze={handleSnoozeSurvey}
-            onOpenAnalytics={billingEnabled ? () => selectTab("analytics") : undefined}
-            freePromoUntil={authUser?.is_paid ? null : freePromoUntil}
-            isAuthenticated={authUser !== null}
-            onOpenPromoProfile={
-              billingEnabled
-                ? (authUser ? () => selectTab("profile") : () => setAuthModalOpen(true))
-                : undefined
-            }
-          />
-        </Suspense>
-      )}
-      {donateModalOpen && (
-        <Suspense fallback={null}>
-          <DonateModal onClose={() => setDonateModalOpen(false)} />
-        </Suspense>
-      )}
-      {guideModalOpen && (
-        <Suspense fallback={null}>
-          <UserGuideModal onClose={() => setGuideModalOpen(false)} />
-        </Suspense>
-      )}
-      {authModalOpen && (
-        <Suspense fallback={null}>
-          <AuthModal
-            googleLoginEnabled={googleLoginEnabled}
-            discordLoginEnabled={discordLoginEnabled}
-            initialError={oauthError}
-            onSuccess={(user, surveyAnswered, surveyChoice, isAdmin) =>
-              applyAuthenticatedUser(user, true, surveyAnswered, surveyChoice ?? null, Boolean(isAdmin))
-            }
-            onClose={() => {
-              setOauthError(null);
-              setAuthModalOpen(false);
-              if (requestedTab === "plans" && !authUser) selectTab("draft");
-            }}
-          />
-        </Suspense>
-      )}
-      {pendingMigration && (
-        <Suspense fallback={null}>
-          <GuestMigrationConfirmModal
-            pendingMigration={pendingMigration}
-            migrationBusy={migrationBusy}
-            migrationError={migrationError}
-            onIgnore={handleIgnoreMigration}
-            onConfirm={handleConfirmMigration}
-          />
-        </Suspense>
-      )}
+      <AppOverlays
+        tab={tab}
+        requestedTab={requestedTab}
+        authUser={authUser}
+        isAdminUser={isAdminUser}
+        billingEnabled={billingEnabled}
+        freePromoUntil={freePromoUntil}
+        activeNameFrameColor={activeNameFrameColor}
+        googleLoginEnabled={googleLoginEnabled}
+        discordLoginEnabled={discordLoginEnabled}
+        oauthError={oauthError}
+        migrationNoticeFor={migrationNoticeFor}
+        onCloseMigrationNotice={() => setMigrationNoticeFor(null)}
+        mobileDrawerOpen={mobileDrawerOpen}
+        onCloseMobileDrawer={() => setMobileDrawerOpen(false)}
+        inboxOpen={inboxOpen}
+        onCloseInbox={() => setOpenInboxScope(null)}
+        inbox={inbox}
+        announcementsModalOpen={announcementsModalOpen}
+        onCloseAnnouncements={closeAnnouncementsModal}
+        siteAnnouncements={siteAnnouncements}
+        adminNotificationsOpen={adminNotificationsOpen}
+        onCloseAdminNotifications={() => setOpenAdminNotifScope(null)}
+        adminNotifications={adminNotifications}
+        pricingSurveyOpen={pricingSurveyOpen}
+        surveyBusy={surveyBusy}
+        surveyError={surveyError}
+        feedbackSent={feedbackSent}
+        donateModalOpen={donateModalOpen}
+        onCloseDonate={() => setDonateModalOpen(false)}
+        guideModalOpen={guideModalOpen}
+        onCloseGuide={() => setGuideModalOpen(false)}
+        authModalOpen={authModalOpen}
+        onCloseAuthModal={() => {
+          setOauthError(null);
+          setAuthModalOpen(false);
+        }}
+        pendingMigration={pendingMigration}
+        migrationBusy={migrationBusy}
+        migrationError={migrationError}
+        onSelectTab={selectTab}
+        onOpenGuide={() => setGuideModalOpen(true)}
+        onOpenAnnouncements={openAnnouncements}
+        onOpenInbox={openInbox}
+        onOpenAdminNotifications={openAdminNotifications}
+        onNavigateAdminSection={navigateAdminSection}
+        onOpenFeedback={openFeedbackModal}
+        onOpenDonate={() => setDonateModalOpen(true)}
+        onOpenDraftTool={openDraftTool}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+        onLogout={() => void handleLogout()}
+        onSubmitFeedback={handleSubmitFeedback}
+        onAfterFeedbackSubmit={handleAfterFeedbackSubmit}
+        onAcknowledgeAnnouncement={handleAcknowledgeAnnouncement}
+        onSnoozeSurvey={handleSnoozeSurvey}
+        onAuthSuccess={(user, surveyAnswered, surveyChoice, isAdmin) =>
+          applyAuthenticatedUser(user, true, surveyAnswered, surveyChoice ?? null, Boolean(isAdmin))
+        }
+        onIgnoreMigration={handleIgnoreMigration}
+        onConfirmMigration={handleConfirmMigration}
+      />
     </>
   );
 }

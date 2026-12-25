@@ -1,5 +1,6 @@
 //! MiniDraft HTTP server.
 
+pub mod admin_notify;
 pub mod answer_cache;
 pub mod auth;
 pub mod config;
@@ -131,6 +132,8 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/admin/feedback", get(admin::admin_feedback))
         .route("/admin/inbox/messages", get(admin::admin_inbox_list).post(admin::admin_inbox_send))
         .route("/admin/inbox/messages/{message_id}", axum::routing::delete(admin::admin_inbox_delete))
+        .route("/admin/notifications", get(admin::admin_notifications_list))
+        .route("/admin/notifications/read", post(admin::admin_notifications_read))
         .route("/admin/announcements", get(admin::admin_announcements_list).post(admin::admin_announcements_create))
         .route(
             "/admin/announcements/{announcement_id}",

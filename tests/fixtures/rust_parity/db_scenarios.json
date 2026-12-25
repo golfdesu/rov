@@ -638,6 +638,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -884,6 +902,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -983,6 +1007,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -1166,6 +1202,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [
             {
               "token_hash": "0979c62cb5d7ad7253863028f233bc7f2ec3d3d3c5d6cd398a1355a96458f466",
@@ -1534,6 +1572,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -1780,6 +1836,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -1879,6 +1941,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -2062,6 +2136,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [],
           "billing_orders": [],
           "billing_passes": [],
@@ -3382,6 +3458,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -3628,6 +3722,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -3727,6 +3827,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -3910,6 +4022,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [],
           "billing_orders": [
             {
@@ -6161,6 +6275,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -6407,6 +6539,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -6506,6 +6644,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -6689,6 +6839,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [],
           "billing_orders": [],
           "billing_passes": [
@@ -9103,6 +9255,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -9349,6 +9519,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -9448,6 +9624,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -9631,6 +9819,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [],
           "billing_orders": [],
           "billing_passes": [],
@@ -12941,6 +13131,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -13187,6 +13395,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -13286,6 +13500,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -13469,6 +13695,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [
             {
               "token_hash": "4a3823dd1b2833570546fcd346525b01409e90b4d56d4dd58b444e5e5333e321",
@@ -17047,6 +17275,24 @@
         "master": [
           {
             "type": "index",
+            "name": "idx_admin_notification_reads_notif",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE INDEX idx_admin_notification_reads_notif\n                        ON admin_notification_reads(notification_id)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_created",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE INDEX idx_admin_notifications_created\n                        ON admin_notifications(created_at DESC, id DESC)"
+          },
+          {
+            "type": "index",
+            "name": "idx_admin_notifications_dedupe",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE UNIQUE INDEX idx_admin_notifications_dedupe\n                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_auth_sessions_expires",
             "tbl_name": "auth_sessions",
             "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
@@ -17293,6 +17539,12 @@
           },
           {
             "type": "index",
+            "name": "sqlite_autoindex_admin_notification_reads_1",
+            "tbl_name": "admin_notification_reads",
+            "sql": null
+          },
+          {
+            "type": "index",
             "name": "sqlite_autoindex_auth_sessions_1",
             "tbl_name": "auth_sessions",
             "sql": null
@@ -17392,6 +17644,18 @@
             "name": "sqlite_autoindex_users_1",
             "tbl_name": "users",
             "sql": null
+          },
+          {
+            "type": "table",
+            "name": "admin_notification_reads",
+            "tbl_name": "admin_notification_reads",
+            "sql": "CREATE TABLE admin_notification_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, notification_id)\n                    )"
+          },
+          {
+            "type": "table",
+            "name": "admin_notifications",
+            "tbl_name": "admin_notifications",
+            "sql": "CREATE TABLE admin_notifications (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        kind TEXT NOT NULL\n                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT NOT NULL,\n                        body_th TEXT NOT NULL,\n                        actor_username TEXT,\n                        target_section TEXT NOT NULL DEFAULT 'overview'\n                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),\n                        dedupe_key TEXT,\n                        created_at TEXT NOT NULL\n                    )"
           },
           {
             "type": "table",
@@ -17575,6 +17839,8 @@
           }
         ],
         "tables": {
+          "admin_notification_reads": [],
+          "admin_notifications": [],
           "auth_sessions": [],
           "billing_orders": [],
           "billing_passes": [],

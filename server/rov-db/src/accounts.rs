@@ -275,6 +275,27 @@ impl UserDatabase {
         display_name: Option<&str>,
         email_verified: bool,
     ) -> DbResult<AuthUser> {
+        self.upsert_oauth_user_with_status(
+            provider,
+            provider_user_id,
+            email,
+            preferred_username,
+            display_name,
+            email_verified,
+        )
+        .map(|(user, _)| user)
+    }
+
+    /// Sign in or create an OAuth account, returning `(user, is_new_account)`.
+    pub fn upsert_oauth_user_with_status(
+        &self,
+        provider: &str,
+        provider_user_id: &str,
+        email: Option<&str>,
+        preferred_username: Option<&str>,
+        display_name: Option<&str>,
+        email_verified: bool,
+    ) -> DbResult<(AuthUser, bool)> {
         let prov = py_strip(provider).to_lowercase();
         if prov != "google" && prov != "discord" {
             return value_err(format!("Unsupported OAuth provider: {provider}"));
@@ -316,7 +337,7 @@ impl UserDatabase {
                         params![v, prov, sub],
                     )?;
                 }
-                return Ok(user);
+                return Ok((user, false));
             }
 
             if let Some(v) = &verified_email {
@@ -340,7 +361,7 @@ impl UserDatabase {
                             params![sub, user.id],
                         )?;
                     }
-                    return Ok(user);
+                    return Ok((user, false));
                 }
             }
 
@@ -388,7 +409,7 @@ impl UserDatabase {
                         let mut user = AuthUser::new(uid, &candidate, &final_disp, now);
                         user.email = verified_email.clone();
                         user.auth_provider = prov.clone();
-                        return Ok(user);
+                        return Ok((user, true));
                     }
                     Err(e) if is_integrity(&e) => {
                         conn.execute_batch(
@@ -404,6 +425,15 @@ impl UserDatabase {
 
     pub fn upsert_google_user(&self, google_sub: &str, email: &str, display_name: Option<&str>) -> DbResult<AuthUser> {
         self.upsert_oauth_user("google", google_sub, Some(email), None, display_name, true)
+    }
+
+    pub fn upsert_google_user_with_status(
+        &self,
+        google_sub: &str,
+        email: &str,
+        display_name: Option<&str>,
+    ) -> DbResult<(AuthUser, bool)> {
+        self.upsert_oauth_user_with_status("google", google_sub, Some(email), None, display_name, true)
     }
 
     pub fn authenticate_user(&self, username: &str, password: &str) -> DbResult<Option<AuthUser>> {

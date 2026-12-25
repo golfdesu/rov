@@ -1,5 +1,5 @@
 import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User } from "@keyline-icons/react/sharp";
-import { Megaphone } from "lucide-react";
+import { Bell, Megaphone } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { DOCK_TAB_CLASS, tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";
@@ -32,6 +32,7 @@ export interface AppDockProps {
   nameFrameColor?: string | null;
   unreadInbox: number;
   unreadAnnouncements: number;
+  unreadAdminNotifications?: number;
   showFreePromoBadge: boolean;
   showFreePromoExpiryWarning: boolean;
   freePromoShortDate: string;
@@ -41,6 +42,7 @@ export interface AppDockProps {
   onOpenGuide: () => void;
   onOpenInbox: () => void;
   onOpenAnnouncements: () => void;
+  onOpenAdminNotifications?: () => void;
   onOpenMobileDrawer: () => void;
   onPreloadTab?: (tab: Tab) => void;
 }
@@ -56,6 +58,7 @@ export function AppDock({
   nameFrameColor,
   unreadInbox,
   unreadAnnouncements,
+  unreadAdminNotifications = 0,
   showFreePromoBadge,
   showFreePromoExpiryWarning,
   freePromoShortDate,
@@ -65,6 +68,7 @@ export function AppDock({
   onOpenGuide,
   onOpenInbox,
   onOpenAnnouncements,
+  onOpenAdminNotifications,
   onOpenMobileDrawer,
   onPreloadTab,
 }: AppDockProps) {
@@ -280,6 +284,30 @@ export function AppDock({
                     </span>
                   )}
                 </button>
+
+                {isAdmin && onOpenAdminNotifications && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdminNotifications}
+                    aria-label={
+                      unreadAdminNotifications > 0
+                        ? t("แจ้งเตือนแอดมิน · ใหม่ {0}", unreadAdminNotifications)
+                        : t("แจ้งเตือนแอดมิน")
+                    }
+                    title={t("แจ้งเตือนแอดมิน")}
+                    className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    <Bell className="size-4 shrink-0" aria-hidden="true" />
+                    {unreadAdminNotifications > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg"
+                      >
+                        {unreadAdminNotifications > 99 ? "99+" : unreadAdminNotifications}
+                      </span>
+                    )}
+                  </button>
+                )}
 
                 {isAuthenticated && (
                   <button

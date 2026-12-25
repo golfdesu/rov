@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::auth::{admin_user, optional_user, paid_access};
 use crate::ctx::Ctx;
-use crate::error::{ApiError, ApiResult, PyJson};
+use crate::error::{ApiError, ApiResult, PyJson, no_content};
 use crate::model::{self, Extra, IntC, Model, StrC, Ty, opt};
 use crate::routes::auth::verify_expected_user;
 use crate::schemas::admin::*;
@@ -99,7 +99,11 @@ pub async fn pricing_survey(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
             return Err(too_many("Too many survey submissions, please try again shortly"));
         }
         let choice = p["choice"].as_str().unwrap_or_default();
-        st.db.record_pricing_survey(user.map(|u| u.id), p["client_id"].as_str(), choice)?;
+        let changed =
+            st.db.record_pricing_survey_changed(user.as_ref().map(|u| u.id), p["client_id"].as_str(), choice)?;
+        if changed {
+            crate::admin_notify::notify_pricing_survey(st, user.as_ref(), p["client_id"].as_str(), choice);
+        }
         Ok(PyJson::ok(json!({"recorded": true, "choice": choice})))
     })
     .await
@@ -112,12 +116,12 @@ pub async fn feedback(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) ->
         if !st.limiters.feedback.check_and_record(&format!("feedback:{}", ctx.client_ip(&st.config))) {
             return Err(too_many("Too many feedback submissions, please try again shortly"));
         }
-        let (id, created) = st.db.record_user_feedback(
-            user.map(|u| u.id),
-            p["client_id"].as_str(),
-            p["message"].as_str().unwrap_or_default(),
-            p["page_context"].as_str(),
-        )?;
+        let message = p["message"].as_str().unwrap_or_default();
+        let page_context = p["page_context"].as_str();
+        let client_id = p["client_id"].as_str();
+        let (id, created) =
+            st.db.record_user_feedback(user.as_ref().map(|u| u.id), client_id, message, page_context)?;
+        crate::admin_notify::notify_feedback(st, user.as_ref(), client_id, id, message, page_context);
         Ok(PyJson::ok(json!({"recorded": true, "id": id, "created_at_th": created})))
     })
     .await
@@ -150,6 +154,9 @@ fn three_hundred() -> Value {
 }
 fn thirty() -> Value {
     json!(30)
+}
+fn fifty() -> Value {
+    json!(50)
 }
 fn hundred() -> Value {
     json!(100)
@@ -233,6 +240,49 @@ static MESSAGE_ID_PATH: Model = Model {
     extra: Extra::Ignore,
     after: None,
 };
+
+static NOTIFICATIONS_LIST_QUERY: Model = Model {
+    name: "query",
+    fields: &[opt("limit", Ty::Int(int_c(false, Some(1), Some(100))), fifty)],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub async fn admin_notifications_list(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    RawQuery(q): RawQuery,
+) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = admin_user(st, &ctx)?;
+        let p = model::query(&NOTIFICATIONS_LIST_QUERY, q.as_deref())?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let (rows, unread) = st.db.get_admin_notifications(user.id, p["limit"].as_i64().unwrap_or(50))?;
+        let notifications: Option<Vec<Value>> =
+            rows.into_iter().map(|r| model::dump(&ADMIN_NOTIFICATION_SCHEMA, &Value::Object(r))).collect();
+        let notifications = notifications.ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
+        let body = json!({ "notifications": notifications, "unread_count": unread });
+        model::respond(&ADMIN_NOTIFICATIONS_RESPONSE, &body)
+    })
+    .await
+}
+
+pub async fn admin_notifications_read(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    body: Bytes,
+) -> ApiResult<axum::response::Response> {
+    blocking(&st, move |st| {
+        let user = admin_user(st, &ctx)?;
+        let p = model::body(&ADMIN_NOTIFICATIONS_READ_REQ, read_body(&ctx.headers, &body)?)?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let ids: Option<Vec<i64>> =
+            p["notification_ids"].as_array().map(|arr| arr.iter().filter_map(Value::as_i64).collect());
+        st.db.mark_admin_notifications_read(user.id, ids.as_deref())?;
+        Ok(no_content())
+    })
+    .await
+}
 
 pub async fn admin_inbox_delete(
     State(st): State<Arc<AppState>>,

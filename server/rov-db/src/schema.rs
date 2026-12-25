@@ -146,6 +146,37 @@ const CREATE_SCRIPT: &str = r#"
 
                     CREATE INDEX IF NOT EXISTS idx_inbox_reads_message ON inbox_reads(message_id);
 
+                    CREATE TABLE IF NOT EXISTS admin_notifications (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        kind TEXT NOT NULL
+                            CHECK (kind IN ('feedback', 'subscription', 'signup', 'promo', 'gift', 'survey')),
+                        title TEXT NOT NULL,
+                        body TEXT NOT NULL,
+                        title_th TEXT NOT NULL,
+                        body_th TEXT NOT NULL,
+                        actor_username TEXT,
+                        target_section TEXT NOT NULL DEFAULT 'overview'
+                            CHECK (target_section IN ('overview', 'messages', 'revenue', 'members')),
+                        dedupe_key TEXT,
+                        created_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_admin_notifications_created
+                        ON admin_notifications(created_at DESC, id DESC);
+
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_notifications_dedupe
+                        ON admin_notifications(dedupe_key) WHERE dedupe_key IS NOT NULL;
+
+                    CREATE TABLE IF NOT EXISTS admin_notification_reads (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        notification_id INTEGER NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,
+                        read_at TEXT NOT NULL,
+                        PRIMARY KEY (user_id, notification_id)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_admin_notification_reads_notif
+                        ON admin_notification_reads(notification_id);
+
                     CREATE TABLE IF NOT EXISTS site_announcements (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         tone TEXT NOT NULL DEFAULT 'update'

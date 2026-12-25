@@ -19,7 +19,7 @@ import {
   X,
   type IconProps,
 } from "@keyline-icons/react/sharp";
-import { Megaphone, MessageSquare } from "lucide-react";
+import { Bell, Megaphone, MessageSquare } from "lucide-react";
 import { type ComponentProps, type ComponentType, useCallback, useEffect, useId, useRef, useState } from "react";
 import { DRAWER_TAB_CLASS, type Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
@@ -61,10 +61,12 @@ interface MobileNavDrawerProps<T extends string> {
   nameFrameColor?: string | null;
   unreadInbox: number;
   unreadAnnouncements: number;
+  unreadAdminNotifications?: number;
   onSelectTab: (tab: T) => void;
   onOpenGuide: () => void;
   onOpenAnnouncements: () => void;
   onOpenInbox: () => void;
+  onOpenAdminNotifications?: () => void;
   onOpenFeedback: () => void;
   onOpenDonate: () => void;
   onOpenAdminDashboard?: () => void;
@@ -86,10 +88,12 @@ export function MobileNavDrawer<T extends string>({
   nameFrameColor,
   unreadInbox,
   unreadAnnouncements,
+  unreadAdminNotifications = 0,
   onSelectTab,
   onOpenGuide,
   onOpenAnnouncements,
   onOpenInbox,
+  onOpenAdminNotifications,
   onOpenFeedback,
   onOpenDonate,
   onOpenAdminDashboard,
@@ -397,6 +401,28 @@ export function MobileNavDrawer<T extends string>({
             <MenuRow className="clip-chamfer-sm" icon={Coffee} onClick={() => requestClose(onOpenDonate)}>
               <StableButtonLabel message="สนับสนุนผู้พัฒนา" className="inline-grid text-left" />
             </MenuRow>
+
+            {isAdmin && onOpenAdminNotifications && (
+              <SharedMenuRow
+                className="clip-chamfer-sm"
+                icon={Bell}
+                aria-label={
+                  unreadAdminNotifications > 0
+                    ? t("แจ้งเตือนแอดมิน · ใหม่ {0}", unreadAdminNotifications)
+                    : undefined
+                }
+                onClick={() => requestClose(onOpenAdminNotifications)}
+                trailing={
+                  unreadAdminNotifications > 0 && (
+                    <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono tabular-nums text-[11px] leading-5 font-bold text-bg">
+                      {unreadAdminNotifications > 99 ? "99+" : unreadAdminNotifications}
+                    </span>
+                  )
+                }
+              >
+                <StableButtonLabel message="แจ้งเตือนแอดมิน" className="inline-grid text-left" />
+              </SharedMenuRow>
+            )}
 
             {isAdmin && onOpenAdminDashboard && (
               <MenuRow className="clip-chamfer-sm" icon={ChartColumn} onClick={() => requestClose(onOpenAdminDashboard)}>

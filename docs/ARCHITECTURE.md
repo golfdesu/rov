@@ -205,7 +205,7 @@ ROV/
 │   │   │   ├── rooms.ts             # Live room HTTP requests, fragment invite links, persistent client identity, stored tokens and recorded-game conversion
 │   │   │   ├── rooms.test.ts        # Room link parsing, storage expiry/cap and history conversion
 │   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
+│   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useAdminNotifications (owner-only /admin/notifications polling and read state), useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── hooks/useAnimatedNumber.ts # Reduced-motion-aware win percentage interpolation with frame cancellation
 │   │   ├── hooks/usePopover.ts      # Shared outside-click and Escape dismissal for menus and popovers
@@ -323,8 +323,9 @@ ROV/
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
 │   │       ├── scrim/               # /analytics state hook (useScrimDashboard: filters, data loading, derived statistics) and results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimSharedSections, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
+│   │       ├── AppOverlays.tsx      # App-level modal stack (drawer, inbox, admin notifications, announcements, feedback, auth, migration)
 │   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, responsive report navigation, toolbar, composer)
-│   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, adminFormat
+│   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, AdminAnnouncementsPanel, AdminNotificationsModal, adminFormat
 │   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryTrash, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── PredictQuotaLock.tsx # Lazy chunk: AI quota lock with sign-in or plans CTA, and the remaining-drafts counter
@@ -481,6 +482,7 @@ ROV/
 │   │   ├── src/usage.rs             # One account's own usage: totals, last 8 Bangkok weeks, Game Plan this week
 │   │   ├── src/rooms.rs             # Live room persistence, token hashes, expiry and creation limits
 │   │   ├── src/telemetry.rs         # Admin feedback list, daily/page visits, site events, predict telemetry
+│   │   ├── src/admin_notifications.rs # In-app admin notifications (dedupe, per-admin reads, 500-row retention cap)
 │   │   ├── src/admin_stats.rs       # Owner dashboard statistics (users, survey, passes, retention)
 │   │   ├── src/admin_reports.rs     # Growth report, per-user usage counters, users report
 │   │   ├── src/analytics.rs         # Owner statistical analytics (retention, survival, willingness to pay, telemetry)
@@ -489,6 +491,7 @@ ROV/
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
+│   │   ├── tests/admin_notifications.rs # Admin notifications deduplication, per-admin reads, retention, OAuth/survey change detection
 │   │   ├── tests/billing_rules.rs   # Gift claims, paid_until backfill, win-back list, prune, weekly quotas (settable clock)
 │   │   ├── tests/hero_pool_rules.rs # Hero pool versions move forward on every save, by id or by team name
 │   │   ├── tests/schema.rs          # SQLite indexes the hot queries need, checked by query plan
@@ -497,6 +500,7 @@ ROV/
 │   ├── rov-server/                  # axum HTTP server: routes, auth, billing, static UI and SEO pages
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
 │   │   ├── src/lib.rs               # build_app: routes and middleware in api.py order
+│   │   ├── src/admin_notify.rs      # Fail-safe event emitters for in-app admin notifications (feedback, subscriptions, signups, promos, gifts, surveys)
 │   │   ├── src/config.rs            # Settings from the environment (config.py)
 │   │   ├── src/state.rs             # AppState: config, database, shared predictor, /heroes bodies, rate limiters
 │   │   ├── src/stripe.rs            # Stripe Checkout calls (form encoding, one retry, error classes) and webhook signatures

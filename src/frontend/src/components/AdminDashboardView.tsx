@@ -1,4 +1,5 @@
 import { RefreshCw } from "@keyline-icons/react/sharp";
+import { Bell } from "lucide-react";
 import { findActiveReportSection, scrollToReportSection, SectionJumpNav } from "./ui/SectionJumpNav";
 import { proStarterBaht, proStarterPackage } from "../utils/planCatalog";
 import { BANGKOK_TIME_ZONE, bangkokDate, currentBangkokWeekKey } from "../utils/bangkokTime";
@@ -25,6 +26,7 @@ import {
   type UsageRange,
   type UserFilterMode,
 } from "./admin/adminFormat";
+import type { AdminNotificationSection } from "../types/adminNotifications";
 import type {
   AdminAnalyticsResponse,
   AdminFeedbackResponse,
@@ -55,7 +57,17 @@ function buildAdminUsersUrl(range: UsageRange, from: string, to: string): string
   return qs ? `/admin/users?${qs}` : "/admin/users";
 }
 
-export function AdminDashboardView() {
+export interface AdminDashboardViewProps {
+  unreadNotifications?: number;
+  onOpenNotifications?: () => void;
+  sectionJumpRequest?: { id: AdminNotificationSection; key: number } | null;
+}
+
+export function AdminDashboardView({
+  unreadNotifications = 0,
+  onOpenNotifications,
+  sectionJumpRequest = null,
+}: AdminDashboardViewProps = {}) {
   const { language, t } = useLanguage();
   const inboxDates = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
     dateStyle: "medium", timeStyle: "short", timeZone: BANGKOK_TIME_ZONE,
@@ -79,10 +91,10 @@ export function AdminDashboardView() {
   ].filter(section => section.available !== false);
   const currentSection = sections.some((section) => section.id === activeSection) ? activeSection : "overview";
 
-  const jumpTo = (id: string) => {
+  const jumpTo = useCallback((id: string) => {
     scrollToReportSection(scrollRoot.current, id);
     setActiveSection(id);
-  };
+  }, []);
 
   const composerRef = useRef<HTMLElement | null>(null);
   const refreshCtrlRef = useRef<AbortController | null>(null);
@@ -93,6 +105,13 @@ export function AdminDashboardView() {
   const [feedbackQuery, setFeedbackQuery] = useState("");
   const [feedbackFilter, setFeedbackFilter] = useState<"all" | "member" | "guest">("all");
   const [loading, setLoading] = useState(true);
+  const appliedJumpKeyRef = useRef<number>(0);
+  useEffect(() => {
+    if (!sectionJumpRequest || loading) return;
+    if (appliedJumpKeyRef.current === sectionJumpRequest.key) return;
+    appliedJumpKeyRef.current = sectionJumpRequest.key;
+    jumpTo(sectionJumpRequest.id);
+  }, [jumpTo, loading, sectionJumpRequest]);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filterMode, setFilterMode] = useState<UserFilterMode>("all");
@@ -414,6 +433,26 @@ export function AdminDashboardView() {
           </div>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {onOpenNotifications && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label={
+                unreadNotifications > 0
+                  ? t("แจ้งเตือนแอดมิน · ใหม่ {0}", unreadNotifications)
+                  : t("แจ้งเตือนแอดมิน")
+              }
+              className="clip-chamfer-sm relative inline-flex h-9 items-center gap-1.5 border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold sm:text-sm"
+            >
+              <Bell className="h-4 w-4 text-gold" aria-hidden="true" />
+              <span>{t("แจ้งเตือน")}</span>
+              {unreadNotifications > 0 && (
+                <span className="min-w-5 rounded-full bg-red px-1.5 text-center font-mono text-[11px] leading-5 font-bold text-bg">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             disabled={loading}
