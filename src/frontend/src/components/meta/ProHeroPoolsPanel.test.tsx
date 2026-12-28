@@ -21,7 +21,10 @@ const DATA: proPoolsApi.ProPoolsResponse = {
   source_updated_at: "2026-12-20",
   total_games: 10,
   tournaments: [{ id: "rpl-2026-winter", league: "RPL", name: "RPL 2026 Winter", games: 10 }],
-  teams: [{ code: "BRU", name: "Buriram United Esports", league: "RPL" }],
+  teams: [
+    { code: "BRU", name: "Buriram United Esports", league: "RPL" },
+    { code: "BOOM", name: "BOOM Esports", league: "AOG" },
+  ],
   team_tournaments: [
     {
       tournament_id: "rpl-2026-winter",
@@ -33,11 +36,22 @@ const DATA: proPoolsApi.ProPoolsResponse = {
       ban_slots_expected: 40,
       opponent_bans: [{ hero: "Tamyn", bans: 4 }],
     },
+    {
+      tournament_id: "rpl-2026-winter",
+      league: "RPL",
+      team: "BOOM",
+      games: 6,
+      wins: 4,
+      ban_slots_recorded: 24,
+      ban_slots_expected: 24,
+      opponent_bans: [],
+    },
   ],
   players: [
     { id: "nunu", name: "NuNu", flag: "th", primary_lane: "Mid", latest_team: "BRU", latest_league: "RPL", teams: ["BRU"] },
     { id: "deawwy", name: "Deawwy", flag: "th", primary_lane: "Roam", latest_team: "BRU", latest_league: "RPL", teams: ["BRU"] },
     { id: "summer", name: "Summer", flag: "th", primary_lane: "Roam", latest_team: "BRU", latest_league: "RPL", teams: ["BRU"] },
+    { id: "ductiep", name: "DucTiep", flag: "vn", primary_lane: "DS_Lane", latest_team: "BOOM", latest_league: "AOG", teams: ["BOOM"] },
   ],
   lane_pools: [
     {
@@ -61,6 +75,17 @@ const DATA: proPoolsApi.ProPoolsResponse = {
       attribution: "shared_lane",
       player_ids: ["deawwy", "summer"],
       heroes: [{ hero: "Tamyn", games: 4, wins: 3 }],
+    },
+    {
+      tournament_id: "rpl-2026-winter",
+      league: "RPL",
+      team: "BOOM",
+      lane: "DS_Lane",
+      games: 6,
+      wins: 4,
+      attribution: "verified",
+      player_ids: ["ductiep"],
+      heroes: [{ hero: "Florentino", games: 6, wins: 4 }],
     },
   ],
 };
@@ -204,5 +229,54 @@ describe("ProHeroPoolsPanel & /pro-pools routing", () => {
     await waitFor(() => expect(poolsSpy).toHaveBeenCalledTimes(1));
     expect(metaSpy).not.toHaveBeenCalled();
     expect(document.querySelector('[data-pro-player="nunu"]')).toBeTruthy();
+  });
+
+  it("filters players via the dedicated player search box and restores team selection when cleared in Team 5-Lane mode", () => {
+    render(
+      <LanguageProvider>
+        <ProHeroPoolsPanel
+          data={DATA}
+          loading={false}
+          error={false}
+          heroes={HEROES}
+          heroMap={HERO_MAP}
+          league="ALL"
+          lane="ALL"
+          query=""
+          authUser={null}
+          billingEnabled={false}
+        />
+      </LanguageProvider>,
+    );
+
+    const searchInput = document.querySelector('input[aria-label="ค้นหาชื่อนักแข่ง"]') as HTMLInputElement;
+    expect(searchInput).toBeTruthy();
+
+    // Accent-insensitive Vietnamese search matches DucTiep.
+    fireEvent.change(searchInput, { target: { value: "ĐứcTiệp" } });
+    expect(document.querySelector('[data-pro-player="ductiep"]')).toBeTruthy();
+    expect(document.querySelector('[data-pro-player="nunu"]')).toBeNull();
+
+    // Zero results state.
+    fireEvent.change(searchInput, { target: { value: "nobody-here" } });
+    expect(document.querySelectorAll("[data-pro-player]").length).toBe(0);
+
+    // Clear search, switch to Team 5-Lane mode, select BRU explicitly, then search DucTiep -> BOOM auto-displays with highlight.
+    fireEvent.change(searchInput, { target: { value: "" } });
+    const teamModeBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("ทีม 5 เลน"),
+    ) as HTMLButtonElement;
+    fireEvent.click(teamModeBtn);
+    fireEvent.click(document.querySelector('[data-pro-team-btn="BRU"]') as HTMLButtonElement);
+    expect(document.querySelector('[data-pro-team-btn="BRU"]')?.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.change(searchInput, { target: { value: "ductiep" } });
+    expect(document.querySelector('[data-pro-team-btn="BOOM"]')).toBeTruthy();
+    expect(document.querySelector('[data-pro-team-btn="BRU"]')).toBeNull();
+    expect(document.querySelector('[data-pro-roster-player="ductiep"]')?.getAttribute("data-matched")).toBe("true");
+
+    // Clearing search restores prior BRU selection.
+    fireEvent.change(searchInput, { target: { value: "" } });
+    expect(document.querySelector('[data-pro-team-btn="BRU"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 });

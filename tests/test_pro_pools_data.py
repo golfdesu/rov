@@ -59,6 +59,13 @@ def test_pro_hero_pools_2026_invariants_and_bru_fixture():
         f"Expected >= 99% verified lane picks, got {verified_picks}/{expected_picks}"
     )
 
+    # Every player display name is normalized to plain ASCII (e.g. Vietnamese diacritics folded).
+    players_by_id = {p["id"]: p for p in doc["players"]}
+    non_ascii_players = [p["name"] for p in doc["players"] if not p["name"].isascii()]
+    assert not non_ascii_players, f"Non-ASCII player display names remain: {non_ascii_players}"
+    assert players_by_id["betroc"]["name"] == "BeTroc"
+    assert players_by_id["ductiep"]["name"] == "DucTiep"
+
     # Every lane_pool's hero games sum to that lane_pool's games, and wins sum to wins.
     canonical_heroes = _load_canonical_heroes()
     player_ids = {p["id"] for p in doc["players"]}

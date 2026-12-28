@@ -249,8 +249,8 @@ export function MetaExplorerView({
               size="sm"
               value={query}
               onChange={setQuery}
-              placeholder={activeTab === "players" ? t("ค้นหานักแข่ง ทีม หรือฮีโร่…") : t("ค้นหาฮีโร่…")}
-              ariaLabel={activeTab === "players" ? t("ค้นหานักแข่ง ทีม หรือฮีโร่") : t("ค้นหาฮีโร่")}
+              placeholder={t("ค้นหาฮีโร่…")}
+              ariaLabel={t("ค้นหาฮีโร่")}
               className="basis-full sm:flex-1 sm:max-w-xs"
               inputClassName="font-display"
             />

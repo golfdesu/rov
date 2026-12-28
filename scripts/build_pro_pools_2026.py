@@ -295,13 +295,17 @@ def parse_bool_flag(raw: str | None) -> bool | None:
     return None
 
 
+def ascii_display_name(raw: str) -> str:
+    """Normalize Latin/Vietnamese diacritics (including đ/Đ) into plain ASCII while keeping casing."""
+    s = clean_text(raw).replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(ch for ch in s if not unicodedata.combining(ch))
+
+
 def slugify_player_key(raw: str) -> str:
     """Create a deterministic canonical ID from Liquipedia link or display name."""
-    s = clean_text(raw)
-    # Strip trailing disambiguator only when building display slug; keep it inside key if present!
-    s = unicodedata.normalize("NFKD", s)
-    ascii_s = "".join(ch for ch in s if not unicodedata.combining(ch))
-    ascii_s = ascii_s.replace("đ", "d").replace("Đ", "D")
+    # Keep disambiguators inside key if present; strip accents via ascii_display_name.
+    ascii_s = ascii_display_name(raw)
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_s.lower()).strip("-")
     return slug or re.sub(r"\s+", "-", clean_text(raw).lower())
 
@@ -464,6 +468,7 @@ def load_canonical_heroes() -> set[str]:
 def resolve_player_identity(entry: dict, team_code: str, home_league: str) -> tuple[str, str, str]:
     """Return (canonical_player_id, display_name, resolution_basis)."""
     raw_name = clean_text(entry["raw_name"])
+    display_name = ascii_display_name(raw_name)
     raw_link = clean_text(entry.get("raw_link", ""))
     if raw_link:
         base_key = slugify_player_key(raw_link)
@@ -474,11 +479,11 @@ def resolve_player_identity(entry: dict, team_code: str, home_league: str) -> tu
     override_key = f"{team_code}:{base_key}"
     if override_key in PLAYER_ID_OVERRIDES:
         pid, display = PLAYER_ID_OVERRIDES[override_key]
-        return pid, display, "override"
+        return pid, ascii_display_name(display), "override"
     if base_key in PLAYER_ID_OVERRIDES:
         pid, display = PLAYER_ID_OVERRIDES[base_key]
-        return pid, display, "override"
-    return base_key, raw_name, basis
+        return pid, ascii_display_name(display), "override"
+    return base_key, display_name, basis
 
 
 def build_pools_from_snapshot(rosters_doc: dict, lineups_doc: dict | None = None) -> dict:

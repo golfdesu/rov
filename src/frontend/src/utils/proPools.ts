@@ -60,6 +60,7 @@ export interface ProPlayerFilterOptions {
   team: string;
   lane: string;
   query: string;
+  playerQuery?: string;
   minGames: number;
   sortBy: ProPlayerSort;
 }
@@ -102,6 +103,76 @@ function pct1(wins: number, games: number): number | null {
   return Math.round((wins / games) * 1000) / 10;
 }
 
+/** Fold case and Latin/Vietnamese diacritics (including đ/Đ) without altering Thai combining marks. */
+export function normalizeProSearchText(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+export function matchesProPlayerQuery(
+  player: Pick<ProPoolsPlayer, "id" | "name">,
+  query: string,
+): boolean {
+  const normQ = normalizeProSearchText(query);
+  if (!normQ) return true;
+  const compactQ = normQ.replace(/\s+/g, "");
+  const normName = normalizeProSearchText(player.name);
+  const normId = normalizeProSearchText(player.id);
+  return (
+    normName.includes(normQ) ||
+    normId.includes(normQ) ||
+    (compactQ.length > 0 &&
+      (normName.replace(/\s+/g, "").includes(compactQ) || normId.replace(/-/g, "").includes(compactQ)))
+  );
+}
+
+export function filterProTeamsByQuery(
+  data: ProPoolsResponse,
+  opts: { league?: ProPoolsLeague; tournamentId?: string; playerQuery?: string } = {},
+): ProPoolsTeam[] {
+  const leagueFilter = opts.league ?? "ALL";
+  const tournamentFilter = opts.tournamentId ?? "ALL";
+  const validCodes = new Set<string>();
+  for (const tt of data.team_tournaments) {
+    if (leagueFilter !== "ALL" && tt.league !== leagueFilter) continue;
+    if (tournamentFilter !== "ALL" && tt.tournament_id !== tournamentFilter) continue;
+    validCodes.add(tt.team);
+  }
+  const baseTeams = data.teams.filter((tm) => validCodes.has(tm.code));
+  const rawPQ = (opts.playerQuery ?? "").trim();
+  const normPQ = normalizeProSearchText(rawPQ);
+  if (!normPQ) return baseTeams;
+
+  const playerById = new Map(data.players.map((p) => [p.id, p]));
+  const matchingCodes = new Set<string>();
+  for (const tm of baseTeams) {
+    if (
+      normalizeProSearchText(tm.code).includes(normPQ) ||
+      normalizeProSearchText(tm.name).includes(normPQ)
+    ) {
+      matchingCodes.add(tm.code);
+    }
+  }
+  for (const lp of data.lane_pools) {
+    if (!validCodes.has(lp.team)) continue;
+    if (leagueFilter !== "ALL" && lp.league !== leagueFilter) continue;
+    if (tournamentFilter !== "ALL" && lp.tournament_id !== tournamentFilter) continue;
+    if (matchingCodes.has(lp.team)) continue;
+    for (const pid of lp.player_ids) {
+      const player = playerById.get(pid);
+      if (player && matchesProPlayerQuery(player, rawPQ)) {
+        matchingCodes.add(lp.team);
+        break;
+      }
+    }
+  }
+  return baseTeams.filter((tm) => matchingCodes.has(tm.code));
+}
+
 export function aggregateProPlayers(
   data: ProPoolsResponse,
   opts: ProPlayerFilterOptions,
@@ -110,7 +181,11 @@ export function aggregateProPlayers(
   const teamByCode = new Map(data.teams.map((t) => [t.code, t]));
   const tourById = new Map(data.tournaments.map((t) => [t.id, t]));
 
-  const q = opts.query.trim().toLowerCase();
+  const rawQ = opts.query.trim();
+  const heroQ = rawQ.toLowerCase();
+  const normQ = normalizeProSearchText(rawQ);
+  const rawPQ = (opts.playerQuery ?? "").trim();
+  const normPQ = normalizeProSearchText(rawPQ);
 
   interface Acc {
     player: ProPoolsPlayer;
@@ -210,17 +285,26 @@ export function aggregateProPlayers(
     const totalObservedGames = acc.inferredGames + acc.sharedGames;
     if (totalObservedGames < opts.minGames) continue;
 
-    const playerNameHit = !q || acc.player.name.toLowerCase().includes(q) || acc.player.id.includes(q);
-    const teamHit =
-      !q ||
+    if (normPQ) {
+      const playerHit = matchesProPlayerQuery(acc.player, rawPQ);
+      const teamHit = Array.from(acc.teams).some((code) => {
+        const full = normalizeProSearchText(teamByCode.get(code)?.name ?? "");
+        return normalizeProSearchText(code).includes(normPQ) || full.includes(normPQ);
+      });
+      if (!playerHit && !teamHit) continue;
+    }
+
+    const fallbackPlayerHit = !rawQ || matchesProPlayerQuery(acc.player, rawQ);
+    const fallbackTeamHit =
+      !rawQ ||
       Array.from(acc.teams).some((code) => {
-        const full = teamByCode.get(code)?.name.toLowerCase() ?? "";
-        return code.toLowerCase().includes(q) || full.includes(q);
+        const full = normalizeProSearchText(teamByCode.get(code)?.name ?? "");
+        return normalizeProSearchText(code).includes(normQ) || full.includes(normQ);
       });
 
     let matchedHeroGames = 0;
     const heroes: ProPlayerHeroRollup[] = Array.from(acc.heroes.entries()).map(([hero, st]) => {
-      const matched = Boolean(q) && matchesHeroQuery(hero, q);
+      const matched = Boolean(heroQ) && matchesHeroQuery(hero, heroQ);
       if (matched) matchedHeroGames += st.games;
       // Only compute solo WR from inferred (unshared) games when present; otherwise null to avoid ambiguous WR.
       const wr = st.inferredGames > 0 && st.sharedGames === 0 ? pct1(st.inferredWins, st.inferredGames) : null;
@@ -236,7 +320,14 @@ export function aggregateProPlayers(
       };
     });
 
-    if (q && !playerNameHit && !teamHit && matchedHeroGames === 0) continue;
+    // When the dedicated player search box is active, Card 1's query filters strictly by hero to avoid overlap.
+    if (rawQ) {
+      if (normPQ) {
+        if (matchedHeroGames === 0) continue;
+      } else if (!fallbackPlayerHit && !fallbackTeamHit && matchedHeroGames === 0) {
+        continue;
+      }
+    }
 
     heroes.sort((a, b) => {
       if (a.matchedQuery !== b.matchedQuery) return a.matchedQuery ? -1 : 1;
@@ -262,7 +353,7 @@ export function aggregateProPlayers(
     });
   }
 
-  const isHeroReverseSearch = Boolean(q) && results.some((r) => r.matchedHeroGames > 0);
+  const isHeroReverseSearch = Boolean(rawQ) && results.some((r) => r.matchedHeroGames > 0);
   results.sort((a, b) => {
     if (isHeroReverseSearch && a.matchedHeroGames !== b.matchedHeroGames) {
       return b.matchedHeroGames - a.matchedHeroGames;

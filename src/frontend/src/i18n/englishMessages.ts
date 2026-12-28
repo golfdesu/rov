@@ -2187,8 +2187,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "กำลังโหลดข้อมูลผู้เล่นโปรปี 2026…": "Loading 2026 pro player pools…",
   "ข้อมูลแยก 5 ตำแหน่งจากแมตช์โปรปี 2026 จับคู่ Roster ประจำทัวร์นาเมนต์": "5-lane stats from 2026 pro matches paired with tournament rosters",
   "ความกว้าง Pool": "Pool Depth",
-  "ค้นหานักแข่ง ทีม หรือฮีโร่": "Search players, teams, or heroes",
-  "ค้นหานักแข่ง ทีม หรือฮีโร่…": "Search players, teams, or heroes…",
   "จำนวนเกมขั้นต่ำ": "Minimum games",
   "ดูทั้งหมด {0} ตัว": "Show all {0} heroes",
   "ดูแยกตามทัวร์นาเมนต์": "Show tournament breakdown",
@@ -2238,4 +2236,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "สไตล์การดราฟต์ · {0}": "Draft style · {0}",
   "แก้ทาง": "Counter",
   "ดราฟต์ตามเมต้าลีกที่เลือกแบบสมดุล": "Follows the selected league meta with balanced priorities",
+  "ค้นหาชื่อนักแข่ง…": "Search player name…",
+  "ค้นหาชื่อนักแข่ง": "Search player name",
 };

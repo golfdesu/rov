@@ -5,6 +5,7 @@ import { useLanguage } from "../../i18n/language";
 import type { AuthUser } from "../../types/auth";
 import type { Hero } from "../../types/draft";
 import { aggregateProPlayers, type ProPlayerSort } from "../../utils/proPools";
+import { SearchField } from "../ui/SearchField";
 import { Spinner } from "../ui/Spinner";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Select } from "../ui/Select";
@@ -43,6 +44,7 @@ export function ProHeroPoolsPanel({
 }: ProHeroPoolsPanelProps) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<ProPoolsMode>("players");
+  const [playerQuery, setPlayerQuery] = useState<string>("");
   const [tournamentId, setTournamentId] = useState<string>("ALL");
   const [team, setTeam] = useState<string>("ALL");
   const [minGames, setMinGames] = useState<number>(0);
@@ -83,11 +85,12 @@ export function ProHeroPoolsPanel({
             team: effectiveTeam,
             lane,
             query,
+            playerQuery,
             minGames,
             sortBy,
           })
         : [],
-    [data, league, effectiveTournamentId, effectiveTeam, lane, query, minGames, sortBy],
+    [data, league, effectiveTournamentId, effectiveTeam, lane, query, playerQuery, minGames, sortBy],
   );
 
   if (loading && !data) {
@@ -109,27 +112,39 @@ export function ProHeroPoolsPanel({
 
   return (
     <div className="min-w-0 space-y-3">
-      {/* Secondary toolbar: Players vs Team 5-Lane + Tournament / Team / Min Games / Sort */}
+      {/* Secondary toolbar: Players vs Team 5-Lane + Player Search + Tournament / Team / Min Games / Sort */}
       <section className="clip-chamfer surface-card border border-line/60 bg-panel p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <SegmentedControl
-            options={[
-              {
-                value: "players" as const,
-                label: t("รายผู้เล่น"),
-                icon: <Users className="size-3.5 shrink-0" aria-hidden="true" />,
-              },
-              {
-                value: "teams" as const,
-                label: t("ทีม 5 เลน"),
-                icon: <Shield className="size-3.5 shrink-0" aria-hidden="true" />,
-              },
-            ]}
-            value={mode}
-            onChange={setMode}
-            ariaLabel={t("มุมมอง Hero Pool โปร")}
-            className="max-w-full"
-          />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <SegmentedControl
+              options={[
+                {
+                  value: "players" as const,
+                  label: t("รายผู้เล่น"),
+                  icon: <Users className="size-3.5 shrink-0" aria-hidden="true" />,
+                },
+                {
+                  value: "teams" as const,
+                  label: t("ทีม 5 เลน"),
+                  icon: <Shield className="size-3.5 shrink-0" aria-hidden="true" />,
+                },
+              ]}
+              value={mode}
+              onChange={setMode}
+              ariaLabel={t("มุมมอง Hero Pool โปร")}
+              className="max-w-full shrink-0"
+            />
+
+            <SearchField
+              size="sm"
+              value={playerQuery}
+              onChange={setPlayerQuery}
+              placeholder={t("ค้นหาชื่อนักแข่ง…")}
+              ariaLabel={t("ค้นหาชื่อนักแข่ง")}
+              className="min-w-0 flex-1 basis-full sm:basis-auto sm:max-w-[240px]"
+              inputClassName="font-display"
+            />
+          </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Select
@@ -238,6 +253,7 @@ export function ProHeroPoolsPanel({
           league={league}
           tournamentId={effectiveTournamentId}
           selectedTeam={effectiveTeam}
+          playerQuery={playerQuery}
           onSelectTeam={setTeam}
           authUser={authUser}
           billingEnabled={billingEnabled}

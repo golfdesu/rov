@@ -21,6 +21,8 @@ import { heroSlug } from "../../utils/heroPages";
 import { handleSpaLinkClick } from "../../utils/navigation";
 import {
   buildTeamLanePools,
+  filterProTeamsByQuery,
+  matchesProPlayerQuery,
   toDraftHeroPoolLanes,
   type AggregatedTeamPool,
   type DraftImportPreview,
@@ -38,6 +40,7 @@ interface ProTeamRosterViewProps {
   league: ProPoolsLeague;
   tournamentId: string;
   selectedTeam: string;
+  playerQuery?: string;
   onSelectTeam: (teamCode: string) => void;
   authUser: AuthUser | null;
   billingEnabled: boolean;
@@ -61,6 +64,7 @@ export function ProTeamRosterView({
   league,
   tournamentId,
   selectedTeam,
+  playerQuery = "",
   onSelectTeam,
   authUser,
   billingEnabled,
@@ -72,15 +76,12 @@ export function ProTeamRosterView({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingImport | null>(null);
 
-  const availableTeams = useMemo(() => {
-    const validCodes = new Set<string>();
-    for (const tt of data.team_tournaments) {
-      if (league !== "ALL" && tt.league !== league) continue;
-      if (tournamentId !== "ALL" && tt.tournament_id !== tournamentId) continue;
-      validCodes.add(tt.team);
-    }
-    return data.teams.filter((tm) => validCodes.has(tm.code));
-  }, [data, league, tournamentId]);
+  const hasPlayerQuery = playerQuery.trim().length > 0;
+
+  const availableTeams = useMemo(
+    () => filterProTeamsByQuery(data, { league, tournamentId, playerQuery }),
+    [data, league, tournamentId, playerQuery],
+  );
 
   const effectiveTeamCode = useMemo(() => {
     if (selectedTeam !== "ALL" && availableTeams.some((tm) => tm.code === selectedTeam)) {
@@ -368,14 +369,23 @@ export function ProTeamRosterView({
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1">
                 {laneSummary.players.length > 0 ? (
-                  laneSummary.players.map((p) => (
-                    <span
-                      key={p.id}
-                      className="clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-brand text-[11px] font-bold text-ink"
-                    >
-                      {p.name}
-                    </span>
-                  ))
+                  laneSummary.players.map((p) => {
+                    const matched = hasPlayerQuery && matchesProPlayerQuery(p, playerQuery);
+                    return (
+                      <span
+                        key={p.id}
+                        data-pro-roster-player={p.id}
+                        data-matched={matched ? "true" : undefined}
+                        className={`clip-chamfer-sm px-1.5 py-0.5 font-brand text-[11px] font-bold ${
+                          matched
+                            ? "border border-gold/60 bg-gold/15 text-gold"
+                            : "bg-panel-2 text-ink"
+                        }`}
+                      >
+                        {p.name}
+                      </span>
+                    );
+                  })
                 ) : (
                   <span className="text-[11px] text-dim">{t("ไม่ระบุชื่อผู้เล่น")}</span>
                 )}
