@@ -52,7 +52,13 @@ Full checkpoint backward compatibility with v1 is preserved via `--legacy-v1` (a
 
 ## Decisions & experiments
 
-<!-- Record new decisions and experiments here using the format in INDEX.md. -->
+### SOTA v2.1 ablation & hygiene pipeline (2026-12-28)
+
+- **Tried / Added:** Split `src/ml/sota_tensors.py` (target-independent 14-input GB encoding matching `src/shared/draft_mcts.py` and `server/rov-core/src/encoding.rs`, propensity Phase-1 ordering, heuristic Phase-2 ban weighting), `src/ml/sota_eval.py` (set-mass loss, 5-group shrunk value calibration, single-sync GPU evaluation with `intermediate_pick_brier`), and `src/ml/sota_refit.py` (matched-step Stage-2 budget, EMA/tail floating-point weight averaging, shared recipe helpers). Added default-`False` architectural flags in `RoVDraftGNNTransformer` (`use_v21_ban2_features`, `use_bipartite_lane_deficit`, `use_channel_gnn_gate`, `omit_dead_value_head`, `use_dueling_centering`, `use_skew_sym_value`, `use_grouped_value_calibration`) plus GPU-side exact simultaneous-pair swaps in `GPUTensorBatcher`, chronological missing-ban slot preservation, `cutoff_ratio`-before-`train_ratio=1.0` scoping, and 2025+ rolling Elo boundaries.
+- **Result:** All new flags preserve `strict=True` loading of the served Trial `#62` checkpoint and the exact 14-input / 2-output ONNX contract verified on a 24-row realistic draft corpus in `scripts/export_onnx.py`. Empirical ablation scores are pending ERAWAN H100 execution via `compare_candidates.py ablate`.
+- **Chosen:** Default to target-independent GB encoding (`target_independent_gb=True`) while keeping every neural/data change opt-in per ablation arm until H100 rolling confirmation promotes winners.
+- **Why:** Isolates causal supervision, feature, and calibration gains cleanly with series-clustered bootstrap CIs and zero serving-runtime changes.
+- **Sources:** `src/ml/sota_data.py`, `src/ml/sota_tensors.py`, `src/ml/sota_model.py`, `src/ml/sota_eval.py`, `src/ml/sota_refit.py`, `src/ml/compare_candidates.py`, `scripts/export_onnx.py`, `tests/test_sota_v21.py`.
 
 ---
 

@@ -74,7 +74,6 @@ export function DraftBoardView({
     toggleRecordedGameLock,
     league,
     setLeague,
-    recommendations,
     blueWinRate,
     isLoading,
     redo,
@@ -362,8 +361,6 @@ export function DraftBoardView({
             mobileView={mobileView}
             setMobileView={setMobileView}
             setIsGamePlanOpen={setIsGamePlanOpen}
-            assistantEnabled={assistantEnabled}
-            topRecommendation={recommendations[0]?.hero_name}
             heroesCount={heroes.length}
             usedBoardCount={bUsed.length + rUsed.length}
           />
@@ -486,7 +483,6 @@ export function DraftBoardView({
         setIsGamePlanOpen={setIsGamePlanOpen}
         hasUnsavedCompleteDraft={hasUnsavedCompleteDraft}
         openFinishOrUpgradeModal={openFinishOrUpgradeModal}
-        onToggleAssistant={onToggleAssistant}
         handleSelectOrLockHero={handleSelectOrLockHero}
         activeAllyPool={activeAllyPool}
         activeAllyPoolHeroes={activeAllyPoolHeroes}

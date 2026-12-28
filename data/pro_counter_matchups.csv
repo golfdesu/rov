@@ -1,301 +1,301 @@
 ﻿Rank,Counter_Hero,Target_Enemy_Hero,Matchup_Games,Wins_vs_Target,Losses_vs_Target,Raw_WR_vs_Target,Expected_BT_WR,Played_Delta2_Lift,Protective_Ban_Lift,Censored_Ban_Equiv,Posterior_EB_WR,Counter_Delta2_Lift,Counter_Z_Score,Same_Lane_Games,Same_Lane_WR,Counter_Mechanism
-1,Florentino,Skud,7,6,1,0.8571,0.4744,0.141,2.1,18.0,0.6928,0.2183,3.0,7,0.8571,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-2,Rouie,Edras,24,20,4,0.8333,0.5366,0.1978,1.14,0.0,0.7344,0.1978,2.7,0,0.0,Support vs Fighter (Teamfight)
-3,Gildur,Capheny,11,10,1,0.9091,0.5012,0.1951,1.39,0.0,0.6963,0.1951,2.32,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-4,Flowborn (Marksman),Ignis,11,10,1,0.9091,0.5048,0.1934,0.83,0.0,0.6981,0.1934,2.3,0,0.0,Hard CC Lockdown vs Mobile Target
-5,Florentino,Zanis,3,3,0,1.0,0.4575,0.1085,1.74,11.5,0.6492,0.1917,2.37,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-6,Yena,Stuart,10,9,1,0.9,0.4795,0.1911,0.65,0.0,0.6707,0.1911,2.25,0,0.0,CC Immunity vs Hard CC
-7,Marja,Florentino,8,6,2,0.75,0.5233,0.0907,1.51,18.0,0.7116,0.1883,2.61,5,0.8,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-8,Rouie,Iggy,4,3,1,0.75,0.5079,0.0605,1.46,18.0,0.6952,0.1873,2.5,4,0.75,High Preemptive Protective Ban Target
-9,Tachi,Thane,35,25,10,0.7143,0.4669,0.1842,0.99,0.0,0.6511,0.1842,2.78,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-10,Florentino,Mina,7,4,3,0.5714,0.4152,0.0576,2.07,18.0,0.5907,0.1755,2.44,1,1.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-11,Florentino,Biron,6,4,2,0.6667,0.5155,0.0504,1.66,18.0,0.6907,0.1752,2.38,6,0.6667,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-12,Zuka,Dolia,11,10,1,0.9091,0.5468,0.1732,0.81,0.0,0.7201,0.1732,2.06,0,0.0,Hard CC Lockdown vs Mobile Target
-13,Enzo,Dolia,24,16,8,0.6667,0.5036,0.1087,2.15,18.0,0.6761,0.1725,2.75,21,0.7143,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-14,Maloch,Biron,19,13,6,0.6842,0.4972,0.1146,1.69,14.0,0.6695,0.1723,2.55,10,0.7,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-15,Enzo,Mganga,19,14,5,0.7368,0.5003,0.145,1.67,6.7,0.6726,0.1723,2.38,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-16,Florentino,Maloch,6,5,1,0.8333,0.5184,0.105,1.28,14.6,0.6905,0.1721,2.26,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-17,Keera,Stuart,34,22,12,0.6471,0.4282,0.1618,1.47,4.8,0.5986,0.1704,2.67,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-18,Ryoma,Alice,21,15,6,0.7143,0.4465,0.1704,1.52,0.0,0.6169,0.1704,2.26,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-19,Ryoma,Enzo,26,21,5,0.8077,0.5593,0.17,1.0,0.0,0.7293,0.17,2.37,0,0.0,Hard CC Lockdown vs Mobile Target
-20,Cresht,Riktor,10,9,1,0.9,0.5374,0.1648,0.99,0.0,0.7022,0.1648,1.94,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-21,Gildur,Enzo,14,11,3,0.7857,0.4824,0.1633,1.05,0.0,0.6457,0.1633,2.0,0,0.0,Hard CC Lockdown vs Mobile Target
-22,Murad,Ryoma,16,11,5,0.6875,0.4025,0.1629,0.54,0.0,0.5653,0.1629,2.07,7,0.7143,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-23,Zanis,Nakroth,7,7,0,1.0,0.5869,0.1522,1.7,2.6,0.7488,0.162,1.92,5,1.0,High Preemptive Protective Ban Target
-24,Marja,Skud,16,10,6,0.625,0.4977,0.0727,1.41,18.0,0.6594,0.1617,2.41,12,0.5833,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-25,Taara,Stuart,26,18,8,0.6923,0.4582,0.1602,1.39,0.0,0.6184,0.1602,2.23,1,0.0,High Preemptive Protective Ban Target
-26,Astrid,Skud,26,19,7,0.7308,0.4975,0.1596,0.9,0.0,0.6571,0.1596,2.21,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-27,Omen,Iggy,10,8,2,0.8,0.4494,0.1594,0.61,0.0,0.6088,0.1594,1.88,0,0.0,Hard CC Lockdown vs Mobile Target
-28,Mina,Yue,9,9,0,1.0,0.6292,0.1589,0.86,0.0,0.7881,0.1589,1.9,0,0.0,Backline Dive vs Immobile Carry
-29,Alice,Capheny,18,16,2,0.8889,0.6291,0.1559,1.15,0.0,0.785,0.1559,2.05,0,0.0,Hard CC Lockdown vs Mobile Target
-30,Florentino,Yue,13,11,2,0.8462,0.5464,0.1559,1.01,0.0,0.7023,0.1559,1.9,0,0.0,CC Immunity vs Hard CC + Backline Dive vs Immobile Carry
-31,Mganga,Baldum,9,8,1,0.8889,0.5273,0.155,0.52,0.0,0.6823,0.155,1.81,0,0.0,Mage vs Tank (Teamfight)
-32,Skud,Yena,37,24,13,0.6486,0.519,0.0979,2.07,18.0,0.6712,0.1522,2.66,37,0.6486,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-33,Ignis,Omen,10,8,2,0.8,0.4655,0.1521,1.02,0.0,0.6175,0.1521,1.79,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-34,Baldum,Volkath,13,9,4,0.6923,0.4425,0.1299,2.06,3.9,0.5945,0.152,1.93,4,0.75,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
-35,Baldum,Yena,10,8,2,0.8,0.4822,0.1445,1.4,2.6,0.6339,0.1517,1.83,0,0.0,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
-36,Qi,Keera,21,17,4,0.8095,0.5731,0.1505,0.72,0.0,0.7235,0.1505,2.0,0,0.0,Hard CC Lockdown vs Mobile Target
-37,Marja,Zanis,3,1,2,0.3333,0.4807,-0.0295,2.68,18.0,0.631,0.1502,1.98,0,0.0,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-38,Airi,Ryoma,31,22,9,0.7097,0.5028,0.1491,0.72,0.0,0.6519,0.1491,2.17,28,0.7143,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-39,Mina,Omen,4,3,1,0.75,0.577,0.0432,2.42,18.0,0.726,0.149,2.01,3,0.6667,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-40,Moren,Violet,10,8,2,0.8,0.4727,0.1488,0.73,0.0,0.6215,0.1488,1.75,10,0.8,Hard CC Lockdown vs Mobile Target
-41,Qi,Murad,13,9,4,0.6923,0.5509,0.0735,1.86,15.6,0.6996,0.1486,2.12,1,1.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-42,Marja,Riktor,2,1,1,0.5,0.5391,-0.0056,1.33,17.1,0.6876,0.1485,1.93,1,1.0,CC Immunity vs Hard CC
-43,Moren,Dolia,14,11,3,0.7857,0.5109,0.148,1.67,0.0,0.6589,0.148,1.81,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-44,Wiro,Enzo,22,14,8,0.6364,0.4711,0.107,2.39,9.0,0.6185,0.1475,2.15,20,0.6,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-45,Stuart,Bolt Baron,16,10,6,0.625,0.3672,0.1473,0.97,0.0,0.5145,0.1473,1.9,4,0.75,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-46,Marja,Mganga,34,24,10,0.7059,0.5072,0.1469,0.89,0.0,0.6541,0.1469,2.19,0,0.0,Mage vs Mage (Teamfight)
-47,Alice,Y'bneth,24,18,6,0.75,0.5296,0.1469,1.16,0.0,0.6765,0.1469,2.0,0,0.0,Hard CC Lockdown vs Mobile Target
-48,Sinestrea,Zuka,5,5,0,1.0,0.5388,0.1356,1.16,4.3,0.685,0.1462,1.71,5,1.0,Hard CC Lockdown vs Mobile Target
-49,Wiro,Mganga,15,11,4,0.7333,0.4714,0.1455,0.89,0.0,0.6169,0.1455,1.81,0,0.0,Hard CC Lockdown vs Mobile Target
-50,Tamyn,Butterfly,1,1,0,1.0,0.5491,0.0347,1.87,11.1,0.6926,0.1435,1.73,1,1.0,High Preemptive Protective Ban Target
-51,Zephys,Murad,14,11,3,0.7857,0.5194,0.1434,1.07,0.0,0.6628,0.1434,1.76,4,0.5,Fighter vs Assassin (Teamfight)
-52,Wiro,Stuart,27,18,9,0.6667,0.4605,0.1427,1.62,0.0,0.6032,0.1427,2.0,1,1.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-53,Murad,Florentino,18,10,8,0.5556,0.4772,0.047,3.44,18.0,0.6191,0.1419,2.16,16,0.625,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-54,Florentino,Omen,2,1,1,0.5,0.492,0.0011,1.5,13.5,0.6337,0.1417,1.76,2,0.5,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-55,Murad,Yena,18,10,8,0.5556,0.4707,0.0509,1.44,17.5,0.6123,0.1416,2.14,15,0.5333,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-56,Rouie,Liliana,5,3,2,0.6,0.5568,0.0127,1.31,18.0,0.6983,0.1415,1.92,5,0.6,Support vs Mage (In-Lane Trade)
-57,Murad,Keera,11,9,2,0.8182,0.5225,0.1414,0.89,0.0,0.6639,0.1414,1.68,1,1.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-58,Zata,Mganga,31,20,11,0.6452,0.5223,0.0886,1.48,14.8,0.6629,0.1406,2.31,31,0.6452,High Preemptive Protective Ban Target
-59,Mganga,Gildur,1,1,0,1.0,0.5172,0.0371,1.94,8.4,0.6576,0.1403,1.64,1,1.0,High Preemptive Protective Ban Target
-60,Maloch,Tachi,38,25,13,0.6579,0.4756,0.1386,1.69,0.0,0.6141,0.1386,2.14,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-61,Volkath,Y'bneth,16,11,5,0.6875,0.4467,0.1376,1.23,0.0,0.5843,0.1376,1.73,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-62,Mganga,Liliana,25,15,10,0.6,0.5065,0.0632,1.53,16.7,0.6433,0.1368,2.17,25,0.6,High Preemptive Protective Ban Target
-63,Wisp,Florentino,25,19,6,0.76,0.5581,0.1364,0.78,0.0,0.6945,0.1364,1.89,0,0.0,Hard CC Lockdown vs Mobile Target
-64,Omen,Airi,20,10,10,0.5,0.4296,0.044,1.7,18.0,0.5658,0.1362,2.12,20,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-65,Astrid,Sinestrea,26,16,10,0.6154,0.425,0.1303,1.18,4.0,0.5609,0.1359,1.98,25,0.6,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-66,Rouie,Yue,6,5,1,0.8333,0.6113,0.074,1.3,14.5,0.7455,0.1342,1.8,6,0.8333,Backline Dive vs Immobile Carry
-67,Fennik,Valhein,33,18,15,0.5455,0.4362,0.0801,2.8,14.6,0.5703,0.1341,2.24,31,0.5484,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-68,Murad,Y'bneth,30,17,13,0.5667,0.3796,0.1336,0.81,0.0,0.5132,0.1336,1.98,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-69,Rouie,Florentino,22,17,5,0.7727,0.5663,0.1336,0.72,0.0,0.6999,0.1336,1.79,0,0.0,Support vs Fighter (Teamfight)
-70,Violet,Edras,22,16,6,0.7273,0.521,0.1335,0.68,0.0,0.6545,0.1335,1.78,6,0.6667,Carry vs Fighter (In-Lane Trade)
-71,Annette,Florentino,9,8,1,0.8889,0.5773,0.1335,0.93,0.0,0.7108,0.1335,1.57,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-72,Fennik,Biron,18,13,5,0.7222,0.4998,0.1334,1.18,0.0,0.6333,0.1334,1.71,0,0.0,Carry vs Fighter (Teamfight)
-73,Fennik,Airi,23,14,9,0.6087,0.4065,0.1328,1.02,0.0,0.5394,0.1328,1.82,0,0.0,CC Immunity vs Hard CC
-74,Keera,Volkath,13,7,6,0.5385,0.4092,0.0672,2.53,9.7,0.5415,0.1323,1.8,12,0.5,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-75,Dolia,Aoi,13,9,4,0.6923,0.4384,0.132,1.12,0.0,0.5704,0.132,1.61,0,0.0,Hard CC Lockdown vs Mobile Target
-76,Baldum,Ignis,10,8,2,0.8,0.5154,0.1294,1.22,1.2,0.6473,0.1319,1.57,0,0.0,Suppress/Taunt Lockdown vs Mobility
-77,Tamyn,Edras,4,3,1,0.75,0.5997,0.0376,1.51,17.1,0.7316,0.1318,1.77,2,0.5,High Preemptive Protective Ban Target
-78,Astrid,Capheny,25,18,7,0.72,0.5254,0.1315,0.92,0.0,0.6569,0.1315,1.81,0,0.0,Hard CC Lockdown vs Mobile Target
-79,Zuka,Enzo,11,9,2,0.8182,0.5433,0.1315,0.85,0.0,0.6747,0.1315,1.57,0,0.0,Hard CC Lockdown vs Mobile Target
-80,Omen,Zephys,10,8,2,0.8,0.5114,0.1312,0.97,0.0,0.6426,0.1312,1.54,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-81,Murad,Iggy,15,7,8,0.4667,0.4192,0.0264,1.59,16.7,0.5503,0.1311,1.94,1,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-82,Alice,Evita,7,6,1,0.8571,0.5942,0.0969,3.06,9.8,0.7252,0.131,1.69,7,0.8571,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-83,Eland'orr,Gildur,17,13,4,0.7647,0.5412,0.131,0.96,0.0,0.6722,0.131,1.66,0,0.0,Carry vs Mage (Teamfight)
-84,Edras,Keera,12,10,2,0.8333,0.5748,0.1293,0.68,0.0,0.704,0.1293,1.56,11,0.8182,Fighter vs Assassin (In-Lane Trade)
-85,Taara,Valhein,22,14,8,0.6364,0.4371,0.129,0.93,0.0,0.566,0.129,1.73,0,0.0,Tank vs Carry (Teamfight)
-86,Mganga,Aya,9,6,3,0.6667,0.5122,0.0662,2.02,7.7,0.6411,0.1289,1.63,5,0.8,High Preemptive Protective Ban Target
-87,Dolia,Airi,47,28,19,0.5957,0.4344,0.1285,1.04,0.0,0.5629,0.1285,2.14,0,0.0,Hard CC Lockdown vs Mobile Target
-88,Florentino,Cresht,9,7,2,0.7778,0.4783,0.1283,0.95,0.0,0.6067,0.1283,1.5,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-89,Annette,Zuka,10,8,2,0.8,0.5181,0.1282,1.03,0.0,0.6462,0.1282,1.51,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-90,Capheny,Keera,32,23,9,0.7188,0.5428,0.128,1.48,0.0,0.6708,0.128,1.88,0,0.0,High Preemptive Protective Ban Target
-91,Valhein,Tachi,38,27,11,0.7105,0.5423,0.1279,0.61,0.0,0.6701,0.1279,1.98,0,0.0,Hard CC Lockdown vs Mobile Target
-92,Enzo,Moren,19,13,6,0.6842,0.4927,0.1174,1.55,2.5,0.6188,0.1261,1.67,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-93,Sinestrea,Wisp,16,10,6,0.625,0.5403,0.0484,1.31,14.1,0.6661,0.1259,1.82,0,0.0,Hard CC Lockdown vs Mobile Target
-94,Alice,Nakroth,17,15,2,0.8824,0.668,0.1256,1.72,0.0,0.7937,0.1256,1.67,0,0.0,High Preemptive Protective Ban Target
-95,Mina,Taara,20,16,4,0.8,0.5991,0.1255,0.8,0.0,0.7247,0.1255,1.67,10,0.8,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-96,Mganga,Sinestrea,23,14,9,0.6087,0.4182,0.1252,0.96,0.0,0.5434,0.1252,1.71,0,0.0,Mage vs Assassin (Teamfight)
-97,Liliana,Omen,12,9,3,0.75,0.5016,0.1242,1.13,0.0,0.6258,0.1242,1.49,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-98,Flowborn (Marksman),Iggy,23,14,9,0.6087,0.4201,0.1239,0.78,0.0,0.544,0.1239,1.69,0,0.0,Hard CC Lockdown vs Mobile Target
-99,Skud,Violet,41,26,15,0.6341,0.4745,0.1235,1.45,0.0,0.598,0.1235,1.95,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-100,Zephys,Stuart,38,24,14,0.6316,0.4696,0.1231,0.85,0.0,0.5927,0.1231,1.9,0,0.0,Fighter vs Carry (Teamfight)
-101,Astrid,TeeMee,27,18,9,0.6667,0.4893,0.1228,0.96,0.0,0.6121,0.1228,1.72,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-102,Nakroth,Tachi,45,24,21,0.5333,0.449,0.0666,2.77,18.0,0.5716,0.1226,2.26,43,0.5116,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-103,Azzen'Ka,Zata,7,5,2,0.7143,0.4793,0.0866,2.08,4.0,0.6018,0.1226,1.46,7,0.7143,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-104,Zephys,Wiro,31,21,10,0.6774,0.5091,0.1213,0.96,0.0,0.6305,0.1213,1.76,1,1.0,Fighter vs Tank (Teamfight)
-105,Y'bneth,Zuka,22,16,6,0.7273,0.5401,0.1211,0.61,0.0,0.6612,0.1211,1.62,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-106,Aya,Iggy,6,3,3,0.5,0.4454,0.0182,1.87,10.4,0.5665,0.1211,1.53,5,0.4,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-107,Florentino,Taara,17,9,8,0.5294,0.5148,0.0086,1.51,18.0,0.635,0.1202,1.81,5,0.8,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-108,Hayate,Zephys,60,42,18,0.7,0.5567,0.1194,1.26,0.0,0.6761,0.1194,2.16,0,0.0,True Damage vs Shield/Sustain
-109,Qi,Ryoma,29,18,11,0.6207,0.4524,0.119,0.85,0.0,0.5714,0.119,1.71,20,0.55,Hard CC Lockdown vs Mobile Target
-110,Omen,Qi,6,4,2,0.6667,0.4797,0.0623,1.16,10.7,0.5986,0.1189,1.5,4,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-111,Toro,Aya,9,7,2,0.7778,0.5015,0.1184,0.55,0.0,0.6199,0.1184,1.38,1,1.0,Hard CC Lockdown vs Mobile Target
-112,Omen,Ryoma,7,2,5,0.2857,0.4324,-0.054,1.8,18.0,0.5506,0.1182,1.64,5,0.4,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-113,Gildur,TeeMee,13,9,4,0.6923,0.4652,0.1181,2.06,0.0,0.5833,0.1181,1.44,1,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-114,Riktor,Biron,22,15,7,0.6818,0.4997,0.1179,0.72,0.0,0.6175,0.1179,1.57,22,0.6818,Damage Block (Retaliate) + Bush Knockup + True Damage vs Shield/Sustain
-115,Mina,Y'bneth,29,16,13,0.5517,0.4856,0.0467,1.32,18.0,0.6034,0.1177,1.95,2,1.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-116,Mina,Alice,11,6,5,0.5455,0.4561,0.0427,1.56,10.5,0.5738,0.1177,1.57,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-117,Mina,Zephys,15,12,3,0.8,0.5881,0.1177,0.63,0.0,0.7058,0.1177,1.48,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-118,Dolia,Alice,37,20,17,0.5405,0.3852,0.1173,1.04,0.0,0.5025,0.1173,1.84,9,0.5556,Hard CC Lockdown vs Mobile Target
-119,Butterfly,Annette,9,7,2,0.7778,0.504,0.1173,0.68,0.0,0.6213,0.1173,1.37,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-120,Taara,Cresht,21,14,7,0.6667,0.4636,0.1292,1.4,0.0,0.5798,0.1163,1.56,2,1.0,High Preemptive Protective Ban Target
-121,Mina,Rouie,32,20,12,0.625,0.519,0.0771,1.4,10.5,0.6351,0.1161,1.86,0,0.0,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
-122,Hayate,Cresht,21,15,6,0.7143,0.5319,0.1161,0.94,0.0,0.6479,0.1161,1.54,0,0.0,True Damage vs Shield/Sustain
-123,Baldum,Y'bneth,67,32,35,0.4776,0.3906,0.0738,2.86,18.0,0.5064,0.1158,2.44,67,0.4776,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
-124,Skud,Murad,19,14,5,0.7368,0.5482,0.1156,0.47,0.0,0.6638,0.1156,1.5,13,0.6923,Hard CC Lockdown vs Mobile Target
-125,Lorion,Nakroth,29,22,7,0.7586,0.5963,0.1148,0.93,0.0,0.7111,0.1148,1.67,0,0.0,Mage vs Assassin (Teamfight)
-126,Sinestrea,Nakroth,30,24,6,0.8,0.64,0.1143,1.09,0.0,0.7543,0.1143,1.71,30,0.8,Assassin vs Assassin (In-Lane Trade)
-127,Thane,Ignis,23,17,6,0.7391,0.5654,0.1142,1.62,0.0,0.6796,0.1142,1.55,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-128,Taara,Iggy,40,23,17,0.575,0.4269,0.1139,1.02,0.0,0.5408,0.1139,1.8,0,0.0,Tank vs Mage (Teamfight)
-129,Wiro,Tamyn,14,8,6,0.5714,0.3602,0.1138,1.0,0.0,0.4739,0.1138,1.44,0,0.0,Hard CC Lockdown vs Mobile Target
-130,Toro,Ryoma,49,28,21,0.5714,0.4298,0.1137,1.0,0.0,0.5436,0.1137,1.92,1,1.0,Hard CC Lockdown vs Mobile Target
-131,Edras,Flowborn (Marksman),25,18,7,0.72,0.5517,0.1137,0.84,0.0,0.6654,0.1137,1.57,7,0.5714,Fighter vs Carry (In-Lane Trade)
-132,Valhein,Yena,30,21,9,0.7,0.5418,0.113,0.8,0.0,0.6548,0.113,1.63,0,0.0,Hard CC Lockdown vs Mobile Target
-133,Chaugnar,Lorion,17,12,5,0.7059,0.5135,0.1128,2.27,0.0,0.6263,0.1128,1.43,0,0.0,High Preemptive Protective Ban Target
-134,Mganga,Violet,34,21,13,0.6176,0.4651,0.1127,1.11,0.0,0.5779,0.1127,1.69,0,0.0,Mage vs Carry (Teamfight)
-135,TeeMee,Mganga,28,19,9,0.6786,0.5176,0.1127,0.65,0.0,0.6303,0.1127,1.59,0,0.0,Hard CC Lockdown vs Mobile Target
-136,Cresht,Airi,21,13,8,0.619,0.4431,0.112,0.91,0.0,0.5551,0.112,1.49,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-137,Violet,Yue,32,24,8,0.75,0.5964,0.1117,0.85,0.0,0.7081,0.1117,1.67,0,0.0,Backline Dive vs Immobile Carry
-138,Rouie,Alice,2,1,1,0.5,0.4373,0.009,1.3,11.0,0.549,0.1117,1.36,1,0.0,Support vs Support (Teamfight)
-139,Zanis,Skud,9,7,2,0.7778,0.517,0.1117,1.0,0.0,0.6288,0.1117,1.3,9,0.7778,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-140,Yue,Zata,45,23,22,0.5111,0.4158,0.0752,1.66,11.0,0.5272,0.1114,1.98,44,0.5,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-141,Mganga,Zephys,28,19,9,0.6786,0.5195,0.1113,1.06,0.0,0.6309,0.1113,1.58,0,0.0,Mage vs Fighter (Teamfight)
-142,Yue,Flowborn (Marksman),25,16,9,0.64,0.4753,0.1113,0.93,0.0,0.5866,0.1113,1.53,0,0.0,Hard CC Lockdown vs Mobile Target
-143,Ryoma,Ignis,22,17,5,0.7727,0.6012,0.111,0.91,0.0,0.7122,0.111,1.51,0,0.0,Hard CC Lockdown vs Mobile Target
-144,Mina,Annette,16,10,6,0.625,0.5077,0.067,1.3,9.7,0.6184,0.1107,1.53,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-145,Iggy,Wiro,23,17,6,0.7391,0.5708,0.1106,1.05,0.0,0.6814,0.1106,1.5,0,0.0,Hard CC Lockdown vs Mobile Target
-146,Marja,Krizzix,14,9,5,0.6429,0.4374,0.1106,1.01,0.0,0.548,0.1106,1.36,0,0.0,CC Immunity vs Hard CC
-147,Volkath,Billow,21,12,9,0.5714,0.5182,0.0339,2.25,18.0,0.6286,0.1104,1.76,19,0.5789,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-148,Qi,Florentino,23,16,7,0.6957,0.5283,0.11,1.02,0.0,0.6383,0.11,1.48,23,0.6957,Hard CC Lockdown vs Mobile Target
-149,Eland'orr,Hayate,22,11,11,0.5,0.4867,0.0086,1.63,18.0,0.5961,0.1095,1.72,15,0.4,High Preemptive Protective Ban Target
-150,TeeMee,Baldum,20,15,5,0.75,0.5449,0.1282,0.72,0.0,0.6542,0.1093,1.46,19,0.7368,Hard CC Lockdown vs Mobile Target
-151,Violet,Sinestrea,44,26,18,0.5909,0.4525,0.1087,0.73,0.0,0.5613,0.1087,1.77,2,0.5,Carry vs Assassin (Teamfight)
-152,Zata,Lorion,33,18,15,0.5455,0.486,0.0436,1.3,17.6,0.5935,0.1075,1.82,33,0.5455,Mage vs Mage (In-Lane Trade)
-153,Zephys,Volkath,14,8,6,0.5714,0.4503,0.0652,1.82,6.3,0.5575,0.1073,1.41,11,0.4545,High Preemptive Protective Ban Target
-154,Omen,Murad,6,3,3,0.5,0.5307,-0.0102,1.37,13.3,0.6381,0.1073,1.39,4,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-155,Murad,TeeMee,14,9,5,0.6429,0.4437,0.1072,0.83,0.0,0.5509,0.1072,1.32,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-156,Zanis,Edras,7,5,2,0.7143,0.5126,0.0743,2.23,5.7,0.6197,0.1071,1.32,1,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-157,Marja,Fennik,29,20,9,0.6897,0.539,0.1066,0.96,0.0,0.6456,0.1066,1.53,1,0.0,Backline Dive vs Immobile Carry
-158,Nakroth,Liliana,31,18,13,0.5806,0.4454,0.0975,1.3,3.5,0.5517,0.1063,1.6,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-159,Hayate,Stuart,46,27,19,0.587,0.5265,0.048,1.74,18.0,0.6326,0.1061,1.96,45,0.6,High Preemptive Protective Ban Target
-160,Violet,Alice,26,15,11,0.5769,0.422,0.106,0.63,0.0,0.528,0.106,1.49,0,0.0,Carry vs Support (Teamfight)
-161,Dolia,Murad,37,25,12,0.6757,0.5356,0.1058,0.89,0.0,0.6414,0.1058,1.62,0,0.0,Hard CC Lockdown vs Mobile Target
-162,Keera,Fennik,13,8,5,0.6154,0.4705,0.0754,1.62,4.8,0.5763,0.1058,1.35,3,0.6667,Backline Dive vs Immobile Carry + High Preemptive Protective Ban Target
-163,Rouie,Astrid,15,11,4,0.7333,0.5435,0.1055,0.96,0.0,0.6489,0.1055,1.31,0,0.0,Support vs Fighter (Teamfight)
-164,Flowborn (Marksman),Taara,38,24,14,0.6316,0.493,0.1053,1.14,0.0,0.5983,0.1053,1.63,1,1.0,Hard CC Lockdown vs Mobile Target
-165,Murad,Eland'orr,41,20,21,0.4878,0.4373,0.039,1.53,18.0,0.5425,0.1052,1.9,1,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-166,Billow,Hayate,72,43,29,0.5972,0.4748,0.1049,1.34,0.0,0.5797,0.1049,2.02,0,0.0,True Damage vs Shield/Sustain
-167,Skud,Mganga,24,16,8,0.6667,0.5094,0.1048,0.89,0.0,0.6143,0.1048,1.43,0,0.0,Hard CC Lockdown vs Mobile Target
-168,Fennik,Mganga,24,15,9,0.625,0.4682,0.1045,1.02,0.0,0.5727,0.1045,1.42,0,0.0,Carry vs Mage (Teamfight)
-169,Ignis,Hayate,30,17,13,0.5667,0.4205,0.1044,0.83,0.0,0.5249,0.1044,1.52,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-170,Skud,Ignis,24,17,7,0.7083,0.552,0.1042,1.03,0.0,0.6562,0.1042,1.42,0,0.0,Hard CC Lockdown vs Mobile Target
-171,Tamyn,Nakroth,4,4,0,1.0,0.6693,0.0827,1.23,7.3,0.7733,0.1039,1.29,3,1.0,Fighter vs Assassin (Teamfight)
-172,Wiro,Murad,11,8,3,0.7273,0.5103,0.1038,1.2,0.0,0.6141,0.1038,1.23,0,0.0,Hard CC Lockdown vs Mobile Target
-173,Astrid,Butterfly,10,5,5,0.5,0.4414,0.0266,2.14,8.5,0.5444,0.103,1.33,10,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-174,Violet,Annette,43,26,17,0.6047,0.4732,0.1028,1.21,0.0,0.576,0.1028,1.65,1,1.0,Carry vs Support (Teamfight)
-175,Zata,Iggy,16,7,9,0.4375,0.4797,-0.0241,1.65,18.0,0.5824,0.1027,1.53,16,0.4375,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-176,Zata,Rouie,17,11,6,0.6471,0.4718,0.1027,0.95,0.0,0.5745,0.1027,1.3,17,0.6471,Mage vs Support (In-Lane Trade)
-177,Edras,Astrid,17,12,5,0.7059,0.5069,0.1166,1.26,4.4,0.6095,0.1025,1.4,12,0.5833,Fighter vs Fighter (In-Lane Trade)
-178,Taara,Astrid,12,8,4,0.6667,0.4621,0.1023,1.06,0.0,0.5644,0.1023,1.23,1,0.0,Tank vs Fighter (Teamfight)
-179,Astrid,Ignis,15,11,4,0.7333,0.5495,0.1021,1.37,0.0,0.6517,0.1021,1.27,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-180,Florentino,Iggy,18,11,7,0.6111,0.4415,0.1018,1.11,0.0,0.5433,0.1018,1.31,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-181,Wiro,Nakroth,17,12,5,0.7059,0.5326,0.1016,0.9,0.0,0.6342,0.1016,1.29,0,0.0,Tank vs Assassin (Teamfight)
-182,Stuart,Nakroth,19,14,5,0.7368,0.5717,0.1012,1.13,0.0,0.6729,0.1012,1.32,0,0.0,CC Immunity vs Hard CC
-183,Lorion,Natalya,11,9,2,0.8182,0.6065,0.1012,0.66,0.0,0.7078,0.1012,1.22,11,0.8182,Mage vs Mage (In-Lane Trade)
-184,Riktor,Rouie,15,9,6,0.6,0.4182,0.101,0.76,0.0,0.5192,0.101,1.26,0,0.0,Damage Block (Retaliate) + Bush Knockup + Hard CC Lockdown vs Mobile Target
-185,Baldum,Lorion,25,13,12,0.52,0.4367,0.0563,1.85,8.3,0.5376,0.1009,1.51,0,0.0,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
-186,Rouie,Moren,9,7,2,0.7778,0.5428,0.1007,0.87,0.0,0.6435,0.1007,1.18,0,0.0,Support vs Carry (Teamfight)
-187,Murad,Flowborn (Marksman),13,9,4,0.6923,0.4991,0.1005,0.55,0.0,0.5996,0.1005,1.22,2,0.5,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-188,Eland'orr,Lorion,83,50,33,0.6024,0.4878,0.1001,0.94,0.0,0.5879,0.1001,2.04,1,1.0,Carry vs Mage (Teamfight)
-189,Murad,Marja,35,17,18,0.4857,0.454,0.0236,1.57,18.0,0.5542,0.1001,1.73,25,0.44,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-190,Butterfly,Taara,7,7,0,1.0,0.5956,0.149,1.19,1.2,0.6957,0.1001,1.21,2,1.0,True Damage vs Shield/Sustain
-191,Eland'orr,Keera,26,19,7,0.7308,0.5847,0.1,1.14,0.0,0.6846,0.1,1.4,6,0.8333,Carry vs Assassin (In-Lane Trade)
-192,Valhein,Violet,65,40,25,0.6154,0.4974,0.0996,0.79,0.0,0.597,0.0996,1.85,61,0.623,Hard CC Lockdown vs Mobile Target
-193,Annette,Taara,33,24,9,0.7273,0.5917,0.0994,0.97,0.0,0.6911,0.0994,1.49,2,0.5,Hard CC Lockdown vs Mobile Target
-194,Zuka,Iggy,13,9,4,0.6923,0.5011,0.0994,0.82,0.0,0.6005,0.0994,1.21,0,0.0,Hard CC Lockdown vs Mobile Target
-195,Florentino,Valhein,16,10,6,0.625,0.4517,0.099,1.19,0.0,0.5507,0.099,1.24,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-196,Krizzix,Dolia,29,18,11,0.6207,0.5729,0.0338,3.59,18.0,0.6718,0.0989,1.65,29,0.6207,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-197,Gildur,Liliana,15,10,5,0.6667,0.4893,0.0986,1.0,0.0,0.5878,0.0986,1.22,14,0.7143,Hard CC Lockdown vs Mobile Target
-198,Butterfly,Eland'orr,22,14,8,0.6364,0.5416,0.0613,1.67,7.0,0.6401,0.0985,1.41,3,1.0,High Preemptive Protective Ban Target
-199,Wisp,Volkath,21,14,7,0.6667,0.5118,0.0985,1.26,0.0,0.6104,0.0985,1.3,0,0.0,Hard CC Lockdown vs Mobile Target
-200,Maloch,Mina,13,4,9,0.3077,0.3975,-0.0467,2.45,18.0,0.4959,0.0984,1.46,9,0.3333,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-201,Omen,Annette,11,7,4,0.6364,0.4305,0.0984,1.13,0.0,0.529,0.0984,1.18,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-202,Zephys,Biron,21,14,7,0.6667,0.5121,0.0983,1.22,0.0,0.6105,0.0983,1.3,0,0.0,Fighter vs Fighter (Teamfight)
-203,Skud,Aya,11,8,3,0.7273,0.5216,0.0983,0.8,0.0,0.62,0.0983,1.17,0,0.0,Hard CC Lockdown vs Mobile Target
-204,Cresht,Stuart,25,16,9,0.64,0.4946,0.0982,0.55,0.0,0.5928,0.0982,1.35,0,0.0,Hard CC Lockdown vs Mobile Target
-205,Cresht,Zephys,27,18,9,0.6667,0.525,0.0981,1.13,0.0,0.6231,0.0981,1.38,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-206,Airi,Riktor,33,24,9,0.7273,0.5936,0.098,1.01,0.0,0.6916,0.098,1.47,32,0.7188,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-207,Airi,Mina,20,13,7,0.65,0.4932,0.098,1.04,0.0,0.5912,0.098,1.28,15,0.5333,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-208,Rouie,Taara,13,10,3,0.7692,0.5808,0.098,1.15,0.0,0.6788,0.098,1.2,0,0.0,Support vs Tank (Teamfight)
-209,Edras,Yue,22,16,6,0.7273,0.576,0.0979,0.63,0.0,0.6739,0.0979,1.32,0,0.0,Backline Dive vs Immobile Carry
-210,Alice,Annette,21,15,6,0.7143,0.5516,0.1035,1.46,5.7,0.6494,0.0978,1.42,20,0.7,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-211,TeeMee,Fennik,26,18,8,0.6923,0.5493,0.0978,1.27,0.0,0.6472,0.0978,1.36,0,0.0,Backline Dive vs Immobile Carry
-212,Yan,Violet,10,7,3,0.7,0.4852,0.0976,0.85,0.0,0.5828,0.0976,1.15,0,0.0,Fighter vs Carry (Teamfight)
-213,Dolia,Liliana,48,30,18,0.625,0.5032,0.0974,1.07,0.0,0.6006,0.0974,1.62,2,0.0,Hard CC Lockdown vs Mobile Target
-214,Keera,Zata,23,13,10,0.5652,0.4171,0.0974,0.51,0.0,0.5144,0.0974,1.33,0,0.0,Hard CC Lockdown vs Mobile Target
-215,Airi,Toro,55,38,17,0.6909,0.5729,0.0968,0.72,0.0,0.6698,0.0968,1.71,3,0.6667,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-216,Zephys,Natalya,9,7,2,0.7778,0.5522,0.0967,1.26,0.0,0.6489,0.0967,1.13,0,0.0,Fighter vs Mage (Teamfight)
-217,Flowborn (Marksman),Wiro,27,17,10,0.6296,0.4907,0.0962,1.19,0.0,0.5869,0.0962,1.35,0,0.0,Hard CC Lockdown vs Mobile Target
-218,Nakroth,Zata,27,15,12,0.5556,0.4172,0.0958,0.4,0.0,0.513,0.0958,1.36,0,0.0,Hard CC Lockdown vs Mobile Target
-219,Enzo,Zephys,42,27,15,0.6429,0.5198,0.0957,1.3,0.0,0.6155,0.0957,1.52,1,1.0,Hard CC Lockdown vs Mobile Target
-220,Zata,Stuart,36,23,13,0.6389,0.5114,0.0956,0.94,0.0,0.607,0.0956,1.45,0,0.0,CC Immunity vs Hard CC
-221,Y'bneth,Cresht,20,14,6,0.7,0.5777,0.0764,1.24,5.5,0.6732,0.0955,1.33,20,0.7,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-222,Zanis,Lorion,10,7,3,0.7,0.4902,0.0954,1.44,0.0,0.5856,0.0954,1.12,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-223,Riktor,Iggy,17,10,7,0.5882,0.4259,0.0951,0.99,0.0,0.5211,0.0951,1.21,0,0.0,Damage Block (Retaliate) + Bush Knockup + CC Immunity vs Hard CC
-224,TeeMee,Yue,25,18,7,0.72,0.5796,0.0949,1.37,0.0,0.6745,0.0949,1.32,0,0.0,Backline Dive vs Immobile Carry + High Preemptive Protective Ban Target
-225,Taara,Murad,23,15,8,0.6522,0.5079,0.0948,0.83,0.0,0.6027,0.0948,1.28,10,0.7,Tank vs Assassin (In-Lane Trade)
-226,Mganga,Thane,19,12,7,0.6316,0.477,0.0948,1.05,0.0,0.5717,0.0948,1.23,0,0.0,Mage vs Tank (Teamfight)
-227,Goverra,Marja,13,8,5,0.6154,0.4335,0.0946,0.51,0.0,0.5281,0.0946,1.15,0,0.0,Hard CC Lockdown vs Mobile Target
-228,Stuart,Tamyn,16,9,7,0.5625,0.3974,0.0944,1.02,0.0,0.4917,0.0944,1.2,0,0.0,Hard CC Lockdown vs Mobile Target
-229,Enzo,Edras,17,11,6,0.6471,0.4864,0.0942,0.92,0.0,0.5806,0.0942,1.19,2,0.5,Hard CC Lockdown vs Mobile Target
-230,TeeMee,Riktor,34,23,11,0.6765,0.5495,0.0939,0.78,0.0,0.6433,0.0939,1.41,0,0.0,Hard CC Lockdown vs Mobile Target
-231,TeeMee,Sinestrea,47,26,21,0.5532,0.4354,0.0938,0.85,0.0,0.5292,0.0938,1.56,0,0.0,Hard CC Lockdown vs Mobile Target
-232,Liliana,Qi,45,27,18,0.6,0.4813,0.0937,0.52,0.0,0.575,0.0937,1.53,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-233,Chaugnar,Yena,9,7,2,0.7778,0.559,0.0937,0.81,0.0,0.6528,0.0937,1.1,0,0.0,Support vs Fighter (Teamfight)
-234,Stuart,Billow,42,26,16,0.619,0.4987,0.0936,1.52,0.0,0.5923,0.0936,1.49,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-235,Marja,Mina,20,9,11,0.45,0.438,0.0075,1.36,15.4,0.5316,0.0936,1.42,14,0.4286,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-236,Edras,Qi,25,16,9,0.64,0.5017,0.0934,0.98,0.0,0.5952,0.0934,1.28,1,1.0,Fighter vs Fighter (Teamfight)
-237,Taara,Moren,16,10,6,0.625,0.4615,0.0934,0.8,0.0,0.5549,0.0934,1.17,1,1.0,Tank vs Carry (Teamfight)
-238,Mganga,Eland'orr,42,25,17,0.5952,0.4759,0.0928,1.17,0.0,0.5687,0.0928,1.48,0,0.0,Mage vs Carry (Teamfight)
-239,Billow,Wisp,46,27,19,0.587,0.47,0.0927,0.97,0.0,0.5628,0.0927,1.52,0,0.0,Fighter vs Carry (Teamfight)
-240,Tamyn,TeeMee,10,8,2,0.8,0.5962,0.0927,1.0,0.0,0.6888,0.0927,1.1,0,0.0,Fighter vs Support (Teamfight)
-241,Mina,Toro,24,15,9,0.625,0.5796,0.0303,1.28,15.2,0.6722,0.0926,1.46,6,0.5,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-242,Zephys,Fennik,18,12,6,0.6667,0.5123,0.0926,1.12,0.0,0.6049,0.0926,1.18,3,0.6667,Backline Dive vs Immobile Carry
-243,Iggy,Hayate,45,28,17,0.6222,0.5052,0.0924,0.88,0.0,0.5976,0.0924,1.5,0,0.0,Hard CC Lockdown vs Mobile Target
-244,Tachi,Alice,21,11,10,0.5238,0.3788,0.0923,1.47,0.0,0.4711,0.0923,1.25,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-245,Astrid,Annette,37,21,16,0.5676,0.4454,0.0922,1.14,0.0,0.5377,0.0922,1.42,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
-246,Riktor,Billow,29,17,12,0.5862,0.4559,0.0921,0.73,0.0,0.5481,0.0921,1.32,0,0.0,Damage Block (Retaliate) + Bush Knockup + True Damage vs Shield/Sustain
-247,Y'bneth,Violet,81,53,28,0.6543,0.5488,0.0919,1.26,0.0,0.6407,0.0919,1.86,0,0.0,Hard CC Lockdown vs Mobile Target
-248,Eland'orr,Yena,43,28,15,0.6512,0.5336,0.0919,0.96,0.0,0.6255,0.0919,1.48,0,0.0,Carry vs Fighter (Teamfight)
-249,Lorion,Gildur,8,5,3,0.625,0.5533,0.0287,1.72,7.2,0.6453,0.0919,1.15,8,0.625,High Preemptive Protective Ban Target
-250,Florentino,Fennik,13,9,4,0.6923,0.5157,0.0918,0.92,0.0,0.6075,0.0918,1.11,0,0.0,Backline Dive vs Immobile Carry
-251,Marja,Airi,46,22,24,0.4783,0.4447,0.0266,1.55,18.0,0.5361,0.0914,1.69,33,0.4848,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
-252,Lorion,Flowborn (Marksman),60,41,19,0.6833,0.5737,0.0914,1.03,0.0,0.6651,0.0914,1.66,0,0.0,Mage vs Carry (Teamfight)
-253,Valhein,Hayate,25,12,13,0.48,0.4949,-0.0101,1.69,18.0,0.5863,0.0914,1.47,25,0.48,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-254,Capheny,Enzo,40,24,16,0.6,0.4812,0.0914,1.03,0.0,0.5726,0.0914,1.43,0,0.0,Carry vs Assassin (Teamfight)
-255,Valhein,Billow,44,28,16,0.6364,0.5201,0.0913,1.22,0.0,0.6115,0.0913,1.48,0,0.0,Hard CC Lockdown vs Mobile Target
-256,Valhein,Murad,21,15,6,0.7143,0.5708,0.0913,1.52,0.0,0.6621,0.0913,1.22,1,1.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-257,Nakroth,Volkath,7,5,2,0.7143,0.4093,0.1123,1.59,3.9,0.5005,0.0912,1.13,5,0.6,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-258,Edras,Mganga,23,15,8,0.6522,0.5139,0.0909,1.48,0.0,0.6048,0.0909,1.22,0,0.0,High Preemptive Protective Ban Target
-259,Wiro,Cresht,16,10,6,0.625,0.4659,0.0909,0.7,0.0,0.5568,0.0909,1.14,16,0.625,Hard CC Lockdown vs Mobile Target
-260,Annette,D'Arcy,4,3,1,0.75,0.5994,0.0376,2.5,6.5,0.6901,0.0906,1.09,3,1.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-261,Flowborn (Marksman),Wisp,34,18,16,0.5294,0.4205,0.0805,1.24,4.2,0.5109,0.0904,1.41,34,0.5294,Hard CC Lockdown vs Mobile Target
-262,Aoi,Yena,9,7,2,0.7778,0.5678,0.09,0.63,0.0,0.6578,0.09,1.06,0,0.0,Hard CC Lockdown vs Mobile Target
-263,Skud,Zata,38,23,15,0.6053,0.4871,0.0898,1.39,0.0,0.5769,0.0898,1.39,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-264,Thane,Butterfly,9,6,3,0.6667,0.4573,0.0897,0.85,0.0,0.5471,0.0897,1.05,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-265,Mina,Sinestrea,55,29,26,0.5273,0.4869,0.0331,2.4,18.0,0.5766,0.0896,1.74,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
-266,Ignis,Tachi,25,15,10,0.6,0.4674,0.0896,0.86,0.0,0.557,0.0896,1.23,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-267,Edras,Thane,24,15,9,0.625,0.4909,0.0894,0.74,0.0,0.5803,0.0894,1.22,0,0.0,Fighter vs Tank (Teamfight)
-268,Stuart,Annette,24,14,10,0.5833,0.4493,0.0893,1.39,0.0,0.5387,0.0893,1.22,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-269,Taara,Enzo,16,10,6,0.625,0.4688,0.0893,0.7,0.0,0.558,0.0893,1.12,3,1.0,Tank vs Assassin (Teamfight)
-270,Wisp,Arduin,11,8,3,0.7273,0.5406,0.0893,1.23,0.0,0.6299,0.0893,1.06,0,0.0,Hard CC Lockdown vs Mobile Target
-271,Edras,Nakroth,21,15,6,0.7143,0.5746,0.0889,0.98,0.0,0.6635,0.0889,1.18,15,0.6667,Fighter vs Assassin (In-Lane Trade)
-272,Rouie,Skud,38,25,13,0.6579,0.541,0.0888,0.97,0.0,0.6298,0.0888,1.38,0,0.0,Support vs Fighter (Teamfight)
-273,Maloch,Wiro,20,12,8,0.6,0.4941,0.0662,1.31,5.6,0.583,0.0888,1.23,6,0.8333,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-274,Natalya,Fennik,9,6,3,0.6667,0.46,0.0886,1.66,0.0,0.5486,0.0886,1.03,0,0.0,Backline Dive vs Immobile Carry + High Preemptive Protective Ban Target
-275,Keera,Biron,16,10,6,0.625,0.4703,0.0884,0.91,0.0,0.5587,0.0884,1.11,0,0.0,Hard CC Lockdown vs Mobile Target
-276,Yue,Stuart,29,16,13,0.5517,0.427,0.0883,1.13,0.0,0.5152,0.0883,1.27,0,0.0,Hard CC Lockdown vs Mobile Target
-277,Biron,Edras,22,13,9,0.5909,0.4545,0.0882,1.01,0.0,0.5428,0.0882,1.18,2,0.5,Fighter vs Fighter (Teamfight)
-278,Maloch,Taara,21,11,10,0.5238,0.4965,0.0174,1.58,11.5,0.5844,0.0879,1.3,6,0.6667,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
-279,Billow,Murad,24,16,8,0.6667,0.5509,0.0772,1.19,3.7,0.6388,0.0878,1.24,4,0.5,True Damage vs Shield/Sustain
-280,Sinestrea,Elsu,24,18,6,0.75,0.6183,0.0878,0.66,0.0,0.7061,0.0878,1.22,0,0.0,Hard CC Lockdown vs Mobile Target
-281,Liliana,Astrid,33,20,13,0.6061,0.4865,0.0877,1.57,0.0,0.5742,0.0877,1.3,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-282,Keera,Tachi,35,16,19,0.4571,0.4488,0.0062,2.1,18.0,0.5364,0.0875,1.51,35,0.4571,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-283,Zuka,Fennik,9,7,2,0.7778,0.575,0.0869,0.87,0.0,0.6619,0.0869,1.02,2,1.0,Backline Dive vs Immobile Carry
-284,Dyadia,Dolia,8,6,2,0.75,0.4779,0.1088,0.86,0.0,0.5648,0.0869,1.02,7,0.7143,Hard CC Lockdown vs Mobile Target
-285,Murad,Ignis,10,6,4,0.6,0.5038,0.0437,1.3,6.3,0.5906,0.0868,1.09,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-286,Elsu,Taara,12,8,4,0.6667,0.493,0.0868,1.17,0.0,0.5798,0.0868,1.04,0,0.0,Carry vs Tank (Teamfight)
-287,Zephys,Riktor,40,25,15,0.625,0.5125,0.0866,0.84,0.0,0.599,0.0866,1.36,0,0.0,Fighter vs Fighter (Teamfight)
-288,Y'bneth,Moren,9,7,2,0.7778,0.5757,0.0866,0.66,0.0,0.6623,0.0866,1.02,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
-289,Zephys,Yue,19,13,6,0.6842,0.543,0.0865,1.23,0.0,0.6296,0.0865,1.12,0,0.0,Backline Dive vs Immobile Carry
-290,Violet,Yena,38,25,13,0.6579,0.5444,0.0863,0.84,0.0,0.6307,0.0863,1.34,0,0.0,Carry vs Fighter (Teamfight)
-291,Iggy,Skud,29,19,10,0.6552,0.5331,0.0863,1.35,0.0,0.6195,0.0863,1.23,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
-292,Ryoma,Butterfly,12,8,4,0.6667,0.4941,0.0863,0.67,0.0,0.5804,0.0863,1.04,1,0.0,Hard CC Lockdown vs Mobile Target
-293,Skud,Dolia,25,16,9,0.64,0.5127,0.086,1.04,0.0,0.5987,0.086,1.18,0,0.0,Hard CC Lockdown vs Mobile Target
-294,Elsu,Qi,13,8,5,0.6154,0.45,0.086,1.46,0.0,0.536,0.086,1.05,0,0.0,High Preemptive Protective Ban Target
-295,Murad,Yue,18,12,6,0.6667,0.5237,0.0858,0.69,0.0,0.6095,0.0858,1.1,0,0.0,CC Immunity vs Hard CC + Backline Dive vs Immobile Carry
-296,Wisp,Y'bneth,79,44,35,0.557,0.4584,0.0856,0.89,0.0,0.544,0.0856,1.71,0,0.0,Hard CC Lockdown vs Mobile Target
-297,Flowborn (Marksman),Marja,61,34,27,0.5574,0.455,0.0856,0.86,0.0,0.5405,0.0856,1.56,0,0.0,Hard CC Lockdown vs Mobile Target
-298,Evita,Iggy,16,10,6,0.625,0.4756,0.0854,0.92,0.0,0.561,0.0854,1.07,16,0.625,Hard CC Lockdown vs Mobile Target
-299,Dyadia,Astrid,9,6,3,0.6667,0.4677,0.0853,1.04,0.0,0.553,0.0853,0.99,0,0.0,Hard CC Lockdown vs Mobile Target
-300,Enzo,Skud,26,16,10,0.6154,0.4909,0.0852,0.7,0.0,0.5761,0.0852,1.18,0,0.0,Hard CC Lockdown vs Mobile Target
+1,Florentino,Skud,7,6,1,0.8571,0.4771,0.14,2.09,18.0,0.695,0.2178,3.0,7,0.8571,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+2,Rouie,Edras,24,20,4,0.8333,0.5349,0.1989,1.14,0.0,0.7339,0.1989,2.71,0,0.0,Support vs Fighter (Teamfight)
+3,Florentino,Maloch,6,5,1,0.8333,0.5111,0.1074,1.33,18.0,0.7051,0.194,2.64,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+4,Flowborn (Marksman),Ignis,11,10,1,0.9091,0.5045,0.1935,0.84,0.0,0.698,0.1935,2.3,0,0.0,Hard CC Lockdown vs Mobile Target
+5,Gildur,Capheny,11,10,1,0.9091,0.5051,0.1932,1.39,0.0,0.6983,0.1932,2.3,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+6,Yena,Stuart,10,9,1,0.9,0.4797,0.1911,0.65,0.0,0.6707,0.1911,2.25,0,0.0,CC Immunity vs Hard CC
+7,Marja,Florentino,8,6,2,0.75,0.5233,0.0907,1.5,18.0,0.7116,0.1882,2.61,5,0.8,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+8,Florentino,Zanis,3,3,0,1.0,0.4649,0.107,1.67,10.9,0.652,0.1871,2.29,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+9,Rouie,Iggy,4,3,1,0.75,0.5153,0.0587,1.46,18.0,0.7017,0.1864,2.49,4,0.75,High Preemptive Protective Ban Target
+10,Tachi,Thane,35,25,10,0.7143,0.4685,0.183,1.01,0.0,0.6515,0.183,2.76,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+11,Keera,Stuart,35,23,12,0.6571,0.4298,0.1693,1.46,4.7,0.6065,0.1767,2.79,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+12,Florentino,Mina,7,4,3,0.5714,0.4093,0.0597,2.07,18.0,0.5859,0.1766,2.46,1,1.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+13,Florentino,Biron,6,4,2,0.6667,0.5198,0.049,1.64,18.0,0.6943,0.1745,2.38,6,0.6667,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+14,Zuka,Dolia,11,10,1,0.9091,0.545,0.1741,0.81,0.0,0.7191,0.1741,2.07,0,0.0,Hard CC Lockdown vs Mobile Target
+15,Enzo,Dolia,24,16,8,0.6667,0.5022,0.1096,2.15,18.0,0.6753,0.1731,2.76,21,0.7143,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+16,Enzo,Mganga,19,14,5,0.7368,0.5002,0.145,1.68,6.7,0.6729,0.1727,2.39,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+17,Ryoma,Enzo,26,21,5,0.8077,0.5614,0.1685,1.0,0.0,0.7299,0.1685,2.35,0,0.0,Hard CC Lockdown vs Mobile Target
+18,Maloch,Biron,19,13,6,0.6842,0.5087,0.1076,1.69,14.2,0.6767,0.168,2.49,10,0.7,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+19,Zanis,Nakroth,7,7,0,1.0,0.5791,0.1551,1.72,3.1,0.7464,0.1672,1.99,5,1.0,High Preemptive Protective Ban Target
+20,Ryoma,Alice,21,15,6,0.7143,0.4518,0.167,1.48,0.0,0.6188,0.167,2.21,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+21,Cresht,Riktor,10,9,1,0.9,0.5368,0.1651,0.98,0.0,0.7019,0.1651,1.94,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+22,Murad,Ryoma,16,11,5,0.6875,0.4004,0.164,0.55,0.0,0.5645,0.164,2.09,7,0.7143,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+23,Gildur,Enzo,14,11,3,0.7857,0.4824,0.1633,1.06,0.0,0.6457,0.1633,2.0,0,0.0,Hard CC Lockdown vs Mobile Target
+24,Alice,Capheny,19,17,2,0.8947,0.6297,0.1625,1.1,0.0,0.7921,0.1625,2.16,0,0.0,Hard CC Lockdown vs Mobile Target
+25,Alice,Evita,7,6,1,0.8571,0.5702,0.1057,3.38,12.0,0.7318,0.1615,2.11,7,0.8571,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+26,Marja,Skud,16,10,6,0.625,0.5005,0.0711,1.39,18.0,0.6612,0.1607,2.4,12,0.5833,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+27,Astrid,Skud,26,19,7,0.7308,0.4968,0.1601,0.89,0.0,0.6569,0.1601,2.22,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+28,Marja,Riktor,2,1,1,0.5,0.5341,-0.0049,1.39,18.0,0.6928,0.1587,2.08,1,1.0,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+29,Qi,Keera,22,18,4,0.8182,0.5738,0.1581,0.7,0.0,0.7319,0.1581,2.13,0,0.0,Hard CC Lockdown vs Mobile Target
+30,Omen,Iggy,10,8,2,0.8,0.4574,0.1557,0.64,0.0,0.6131,0.1557,1.84,0,0.0,Hard CC Lockdown vs Mobile Target
+31,Mganga,Baldum,9,8,1,0.8889,0.5259,0.1556,0.51,0.0,0.6815,0.1556,1.81,0,0.0,Mage vs Tank (Teamfight)
+32,Mina,Yue,9,9,0,1.0,0.638,0.1551,0.85,0.0,0.7932,0.1551,1.86,0,0.0,Backline Dive vs Immobile Carry
+33,Florentino,Yue,13,11,2,0.8462,0.5498,0.1541,1.0,0.0,0.7039,0.1541,1.88,0,0.0,CC Immunity vs Hard CC + Backline Dive vs Immobile Carry
+34,Ignis,Omen,10,8,2,0.8,0.4631,0.1531,1.0,0.0,0.6163,0.1531,1.8,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+35,Airi,Ryoma,31,22,9,0.7097,0.4989,0.1519,0.71,0.0,0.6509,0.1519,2.21,28,0.7143,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+36,Baldum,Volkath,13,9,4,0.6923,0.444,0.1291,2.05,3.8,0.5952,0.1512,1.92,4,0.75,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
+37,Moren,Dolia,14,11,3,0.7857,0.5095,0.1487,1.67,0.0,0.6582,0.1487,1.82,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+38,Wiro,Enzo,22,14,8,0.6364,0.4697,0.1079,2.41,9.1,0.618,0.1483,2.16,20,0.6,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+39,Moren,Violet,10,8,2,0.8,0.476,0.1473,0.73,0.0,0.6233,0.1473,1.73,10,0.8,Hard CC Lockdown vs Mobile Target
+40,Marja,Mganga,34,24,10,0.7059,0.5071,0.1469,0.91,0.0,0.654,0.1469,2.19,0,0.0,Mage vs Mage (Teamfight)
+41,Qi,Murad,13,9,4,0.6923,0.5534,0.0723,1.86,15.6,0.7002,0.1469,2.1,1,1.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+42,Alice,Y'bneth,24,18,6,0.75,0.5303,0.1465,1.13,0.0,0.6768,0.1465,2.0,0,0.0,Hard CC Lockdown vs Mobile Target
+43,Wiro,Mganga,15,11,4,0.7333,0.4699,0.1463,0.89,0.0,0.6163,0.1463,1.82,0,0.0,Hard CC Lockdown vs Mobile Target
+44,Sinestrea,Zuka,5,5,0,1.0,0.5415,0.1348,1.16,4.2,0.6868,0.1453,1.7,5,1.0,Hard CC Lockdown vs Mobile Target
+45,Stuart,Bolt Baron,16,10,6,0.625,0.3717,0.1447,0.94,0.0,0.5164,0.1447,1.86,4,0.75,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+46,Mina,Omen,4,3,1,0.75,0.5823,0.0419,2.34,17.6,0.7268,0.1445,1.94,3,0.6667,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+47,Skud,Yena,38,24,14,0.6316,0.5161,0.0877,2.08,18.0,0.6601,0.1439,2.53,37,0.6486,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+48,Taara,Stuart,27,18,9,0.6667,0.4588,0.1439,1.4,0.0,0.6027,0.1439,2.02,1,0.0,High Preemptive Protective Ban Target
+49,Zephys,Murad,14,11,3,0.7857,0.5185,0.1439,1.08,0.0,0.6624,0.1439,1.76,4,0.5,Fighter vs Assassin (Teamfight)
+50,Wiro,Stuart,27,18,9,0.6667,0.4591,0.1437,1.63,0.0,0.6028,0.1437,2.02,1,1.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+51,Murad,Yena,18,10,8,0.5556,0.4705,0.051,1.44,17.7,0.6137,0.1431,2.17,15,0.5333,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+52,Mina,Alice,13,8,5,0.6154,0.4653,0.0781,1.57,11.1,0.6075,0.1422,1.94,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+53,Murad,Keera,11,9,2,0.8182,0.5208,0.1422,0.88,0.0,0.663,0.1422,1.69,1,1.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+54,Murad,Florentino,18,10,8,0.5556,0.4772,0.047,3.48,18.0,0.6191,0.1419,2.16,16,0.625,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+55,Rouie,Liliana,5,3,2,0.6,0.5566,0.0128,1.32,18.0,0.6983,0.1416,1.92,5,0.6,Support vs Mage (In-Lane Trade)
+56,Tamyn,Butterfly,1,1,0,1.0,0.5558,0.0342,1.88,11.4,0.6974,0.1416,1.71,1,1.0,High Preemptive Protective Ban Target
+57,Mganga,Gildur,1,1,0,1.0,0.5173,0.0371,1.95,8.4,0.658,0.1406,1.65,1,1.0,High Preemptive Protective Ban Target
+58,Zata,Mganga,31,20,11,0.6452,0.5233,0.0878,1.48,14.7,0.6631,0.1398,2.29,31,0.6452,High Preemptive Protective Ban Target
+59,Astrid,Sinestrea,26,16,10,0.6154,0.4194,0.1341,1.17,3.9,0.5584,0.1391,2.02,25,0.6,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+60,Fennik,Biron,19,14,5,0.7368,0.5115,0.1381,1.14,0.0,0.6496,0.1381,1.79,0,0.0,Carry vs Fighter (Teamfight)
+61,Mganga,Liliana,25,15,10,0.6,0.5064,0.0632,1.53,16.6,0.643,0.1366,2.17,25,0.6,High Preemptive Protective Ban Target
+62,Wisp,Florentino,25,19,6,0.76,0.5581,0.1364,0.78,0.0,0.6945,0.1364,1.89,0,0.0,Hard CC Lockdown vs Mobile Target
+63,Volkath,Y'bneth,16,11,5,0.6875,0.4505,0.1354,1.23,0.0,0.5859,0.1354,1.7,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+64,Toro,Aya,10,8,2,0.8,0.5022,0.1354,0.53,0.0,0.6376,0.1354,1.59,1,1.0,Hard CC Lockdown vs Mobile Target
+65,Y'bneth,Yan,9,8,1,0.8889,0.575,0.1345,0.92,0.0,0.7095,0.1345,1.58,0,0.0,Hard CC Lockdown vs Mobile Target
+66,Tamyn,Edras,4,3,1,0.75,0.5995,0.0376,1.52,17.7,0.7331,0.1336,1.81,2,0.5,High Preemptive Protective Ban Target
+67,Rouie,Florentino,22,17,5,0.7727,0.5663,0.1336,0.71,0.0,0.6999,0.1336,1.79,0,0.0,Support vs Fighter (Teamfight)
+68,Maloch,Tachi,38,25,13,0.6579,0.4826,0.1332,1.69,0.0,0.6158,0.1332,2.06,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+69,Rouie,Yue,6,5,1,0.8333,0.6146,0.0729,1.31,15.0,0.7478,0.1332,1.8,6,0.8333,Backline Dive vs Immobile Carry
+70,Flowborn (Marksman),Iggy,24,15,9,0.625,0.4254,0.1331,0.77,0.0,0.5585,0.1331,1.83,0,0.0,Hard CC Lockdown vs Mobile Target
+71,Annette,Florentino,9,8,1,0.8889,0.5783,0.1331,0.94,0.0,0.7114,0.1331,1.56,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+72,Riktor,Biron,24,17,7,0.7083,0.509,0.1329,0.7,0.0,0.6419,0.1329,1.81,24,0.7083,Damage Block (Retaliate) + Bush Knockup + True Damage vs Shield/Sustain
+73,Taara,Valhein,22,14,8,0.6364,0.4311,0.1328,0.92,0.0,0.5639,0.1328,1.79,0,0.0,Tank vs Carry (Teamfight)
+74,Omen,Airi,22,11,11,0.5,0.432,0.044,1.71,18.0,0.5646,0.1326,2.1,22,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+75,Zuka,Enzo,11,9,2,0.8182,0.5428,0.1317,0.85,0.0,0.6745,0.1317,1.57,0,0.0,Hard CC Lockdown vs Mobile Target
+76,Keera,Volkath,13,7,6,0.5385,0.4109,0.0664,2.52,9.7,0.5424,0.1316,1.79,12,0.5,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+77,Florentino,Omen,2,1,1,0.5,0.4914,0.0012,1.45,12.6,0.6226,0.1313,1.62,2,0.5,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+78,Astrid,Capheny,25,18,7,0.72,0.5258,0.1312,0.95,0.0,0.657,0.1312,1.8,0,0.0,Hard CC Lockdown vs Mobile Target
+79,Eland'orr,Gildur,17,13,4,0.7647,0.5411,0.1311,0.96,0.0,0.6722,0.1311,1.66,0,0.0,Carry vs Mage (Teamfight)
+80,Murad,Y'bneth,30,17,13,0.5667,0.3832,0.131,0.81,0.0,0.5143,0.131,1.93,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+81,Marja,Zanis,4,1,3,0.25,0.4882,-0.0595,2.56,18.0,0.619,0.1308,1.74,0,0.0,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+82,Fennik,Valhein,34,18,16,0.5294,0.4369,0.0684,2.98,16.8,0.5674,0.1305,2.23,31,0.5484,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+83,Dolia,Aoi,13,9,4,0.6923,0.4414,0.1305,1.12,0.0,0.5719,0.1305,1.59,0,0.0,Hard CC Lockdown vs Mobile Target
+84,Omen,Zephys,10,8,2,0.8,0.5129,0.1305,0.96,0.0,0.6434,0.1305,1.53,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+85,Baldum,Ignis,10,8,2,0.8,0.5186,0.1279,1.21,1.2,0.649,0.1304,1.55,0,0.0,Suppress/Taunt Lockdown vs Mobility
+86,Florentino,Cresht,9,7,2,0.7778,0.4739,0.1302,0.95,0.0,0.6041,0.1302,1.52,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+87,Valhein,Tachi,39,28,11,0.7179,0.5487,0.1294,0.61,0.0,0.6781,0.1294,2.02,0,0.0,Hard CC Lockdown vs Mobile Target
+88,Edras,Keera,12,10,2,0.8333,0.5747,0.1293,0.66,0.0,0.704,0.1293,1.56,11,0.8182,Fighter vs Assassin (In-Lane Trade)
+89,Murad,Iggy,15,7,8,0.4667,0.4264,0.0224,1.58,16.5,0.5542,0.1278,1.88,1,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+90,Annette,Zuka,10,8,2,0.8,0.5195,0.1275,1.02,0.0,0.647,0.1275,1.5,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+91,Fennik,Airi,23,14,9,0.6087,0.4154,0.127,0.97,0.0,0.5424,0.127,1.73,0,0.0,CC Immunity vs Hard CC
+92,Mganga,Sinestrea,23,14,9,0.6087,0.416,0.1266,0.96,0.0,0.5426,0.1266,1.73,0,0.0,Mage vs Assassin (Teamfight)
+93,Enzo,Moren,19,13,6,0.6842,0.4927,0.1174,1.56,2.5,0.619,0.1263,1.68,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+94,Dolia,Airi,47,28,19,0.5957,0.4375,0.1261,1.07,0.0,0.5636,0.1261,2.1,0,0.0,Hard CC Lockdown vs Mobile Target
+95,Sinestrea,Wisp,16,10,6,0.625,0.5426,0.0471,1.32,14.6,0.6686,0.1261,1.83,0,0.0,Hard CC Lockdown vs Mobile Target
+96,Mganga,Aya,11,7,4,0.6364,0.5112,0.0599,2.12,8.8,0.6373,0.1261,1.64,6,0.6667,High Preemptive Protective Ban Target
+97,Baldum,Yena,11,8,3,0.7273,0.4836,0.1166,1.39,2.5,0.6096,0.126,1.54,0,0.0,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
+98,Astrid,TeeMee,27,18,9,0.6667,0.486,0.1251,0.95,0.0,0.6111,0.1251,1.75,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+99,Liliana,Omen,12,9,3,0.75,0.5012,0.1244,1.11,0.0,0.6256,0.1244,1.49,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+100,Dolia,Alice,38,21,17,0.5526,0.3896,0.1239,1.09,0.0,0.5135,0.1239,1.96,9,0.5556,Hard CC Lockdown vs Mobile Target
+101,Zephys,Stuart,38,24,14,0.6316,0.4687,0.1238,0.85,0.0,0.5925,0.1238,1.91,0,0.0,Fighter vs Carry (Teamfight)
+102,Y'bneth,Zuka,22,16,6,0.7273,0.5367,0.1233,0.6,0.0,0.66,0.1233,1.65,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+103,Azzen'Ka,Zata,7,5,2,0.7143,0.4782,0.087,2.09,4.0,0.6013,0.1231,1.46,7,0.7143,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+104,Skud,Violet,41,26,15,0.6341,0.4751,0.123,1.45,0.0,0.5981,0.123,1.95,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+105,Nakroth,Tachi,45,24,21,0.5333,0.4493,0.0664,2.73,18.0,0.5717,0.1224,2.25,43,0.5116,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+106,Mina,Taara,20,16,4,0.8,0.6044,0.1222,0.78,0.0,0.7267,0.1222,1.63,10,0.8,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+107,Cresht,Airi,22,14,8,0.6364,0.4492,0.1211,0.91,0.0,0.5703,0.1211,1.62,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+108,Zephys,Wiro,31,21,10,0.6774,0.5096,0.121,0.96,0.0,0.6306,0.121,1.76,1,1.0,Fighter vs Tank (Teamfight)
+109,Florentino,Taara,17,9,8,0.5294,0.5143,0.0089,1.51,18.0,0.6346,0.1204,1.81,5,0.8,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+110,Butterfly,Annette,9,7,2,0.7778,0.4976,0.1201,0.68,0.0,0.6177,0.1201,1.4,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+111,Qi,Ryoma,29,18,11,0.6207,0.4528,0.1188,0.84,0.0,0.5715,0.1188,1.7,20,0.55,Hard CC Lockdown vs Mobile Target
+112,Omen,Ryoma,7,2,5,0.2857,0.4309,-0.0535,1.8,18.0,0.5494,0.1185,1.64,5,0.4,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+113,Baldum,Lorion,27,15,12,0.5556,0.4393,0.0805,1.83,8.2,0.5578,0.1184,1.8,0,0.0,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
+114,Hayate,Cresht,21,15,6,0.7143,0.5284,0.1183,0.94,0.0,0.6467,0.1183,1.56,0,0.0,True Damage vs Shield/Sustain
+115,Aya,Iggy,6,3,3,0.5,0.4538,0.0154,1.85,10.2,0.5721,0.1183,1.49,5,0.4,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+116,Gildur,TeeMee,13,9,4,0.6923,0.4652,0.1181,2.05,0.0,0.5833,0.1181,1.43,1,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+117,Violet,Edras,23,16,7,0.6957,0.5161,0.118,0.66,0.0,0.6341,0.118,1.59,7,0.5714,Carry vs Fighter (In-Lane Trade)
+118,Hayate,Zephys,60,42,18,0.7,0.5586,0.1178,1.26,0.0,0.6764,0.1178,2.13,0,0.0,True Damage vs Shield/Sustain
+119,Baldum,Y'bneth,68,33,35,0.4853,0.3957,0.0762,2.91,18.0,0.513,0.1173,2.48,68,0.4853,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
+120,Skud,Murad,19,14,5,0.7368,0.5455,0.1173,0.48,0.0,0.6628,0.1173,1.52,13,0.6923,Hard CC Lockdown vs Mobile Target
+121,Capheny,Keera,33,23,10,0.697,0.5373,0.1171,1.47,0.0,0.6544,0.1171,1.74,0,0.0,High Preemptive Protective Ban Target
+122,Eland'orr,Keera,28,21,7,0.75,0.5829,0.117,1.11,0.0,0.6999,0.117,1.67,8,0.875,Carry vs Assassin (In-Lane Trade)
+123,Taara,Iggy,41,24,17,0.5854,0.4347,0.1165,1.01,0.0,0.5513,0.1165,1.86,0,0.0,Tank vs Mage (Teamfight)
+124,Lorion,Nakroth,29,22,7,0.7586,0.5947,0.1159,0.93,0.0,0.7106,0.1159,1.68,0,0.0,Mage vs Assassin (Teamfight)
+125,Mina,Y'bneth,29,16,13,0.5517,0.4955,0.0397,1.34,18.0,0.6113,0.1157,1.91,2,1.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+126,Omen,Qi,6,4,2,0.6667,0.4779,0.0629,1.15,10.1,0.5934,0.1156,1.45,4,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+127,Wiro,Tamyn,14,8,6,0.5714,0.3576,0.1151,0.99,0.0,0.4727,0.1151,1.46,0,0.0,Hard CC Lockdown vs Mobile Target
+128,Wiro,Nakroth,18,13,5,0.7222,0.5307,0.1149,0.91,0.0,0.6456,0.1149,1.47,0,0.0,Tank vs Assassin (Teamfight)
+129,Iggy,Wiro,23,17,6,0.7391,0.5649,0.1145,1.05,0.0,0.6794,0.1145,1.55,0,0.0,Hard CC Lockdown vs Mobile Target
+130,Toro,Ryoma,49,28,21,0.5714,0.4296,0.114,1.0,0.0,0.5435,0.114,1.93,1,1.0,Hard CC Lockdown vs Mobile Target
+131,Mina,Zephys,15,12,3,0.8,0.5949,0.114,0.65,0.0,0.7088,0.114,1.43,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+132,Thane,Ignis,23,17,6,0.7391,0.5657,0.1139,1.62,0.0,0.6797,0.1139,1.55,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+133,Zanis,Skud,9,7,2,0.7778,0.5123,0.1138,1.07,0.0,0.6261,0.1138,1.33,9,0.7778,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+134,Yue,Zata,45,23,22,0.5111,0.4114,0.0787,1.65,10.9,0.5248,0.1134,2.02,44,0.5,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+135,Sinestrea,Nakroth,30,24,6,0.8,0.6417,0.1131,1.09,0.0,0.7548,0.1131,1.69,30,0.8,Assassin vs Assassin (In-Lane Trade)
+136,TeeMee,Mganga,28,19,9,0.6786,0.5175,0.1128,0.65,0.0,0.6302,0.1128,1.6,0,0.0,Hard CC Lockdown vs Mobile Target
+137,Mina,Annette,16,10,6,0.625,0.5128,0.0641,1.31,10.4,0.6254,0.1126,1.57,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+138,Yue,Flowborn (Marksman),25,16,9,0.64,0.4738,0.1123,1.0,0.0,0.5861,0.1123,1.54,0,0.0,Hard CC Lockdown vs Mobile Target
+139,Chaugnar,Lorion,17,12,5,0.7059,0.5147,0.1121,2.27,0.0,0.6268,0.1121,1.42,0,0.0,High Preemptive Protective Ban Target
+140,TeeMee,Fennik,27,19,8,0.7037,0.5419,0.112,1.25,0.0,0.6539,0.112,1.57,0,0.0,Backline Dive vs Immobile Carry
+141,Violet,Yue,32,24,8,0.75,0.5965,0.1116,0.82,0.0,0.7081,0.1116,1.66,0,0.0,Backline Dive vs Immobile Carry
+142,Edras,Flowborn (Marksman),25,18,7,0.72,0.5553,0.1113,0.82,0.0,0.6666,0.1113,1.54,7,0.5714,Fighter vs Carry (In-Lane Trade)
+143,Fennik,Mganga,25,16,9,0.64,0.4755,0.1112,0.98,0.0,0.5866,0.1112,1.53,0,0.0,Carry vs Mage (Teamfight)
+144,Mina,Rouie,32,20,12,0.625,0.525,0.0727,1.38,10.3,0.6361,0.1111,1.77,0,0.0,Suppress/Taunt Lockdown vs Mobility + High Preemptive Protective Ban Target
+145,Mganga,Zephys,28,19,9,0.6786,0.5205,0.1106,1.06,0.0,0.6312,0.1106,1.57,0,0.0,Mage vs Fighter (Teamfight)
+146,Mganga,Violet,34,21,13,0.6176,0.4685,0.1102,1.11,0.0,0.5787,0.1102,1.65,0,0.0,Mage vs Carry (Teamfight)
+147,Eland'orr,Hayate,22,11,11,0.5,0.4855,0.0094,1.63,18.0,0.5955,0.11,1.72,15,0.4,High Preemptive Protective Ban Target
+148,Volkath,Billow,21,12,9,0.5714,0.5191,0.0333,2.25,18.0,0.6286,0.1095,1.75,19,0.5789,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+149,Omen,Murad,6,3,3,0.5,0.5314,-0.0105,1.38,13.5,0.6404,0.109,1.42,4,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+150,Ryoma,Ignis,22,17,5,0.7727,0.6049,0.1086,0.91,0.0,0.7135,0.1086,1.48,0,0.0,Hard CC Lockdown vs Mobile Target
+151,Qi,Florentino,23,16,7,0.6957,0.5307,0.1084,1.02,0.0,0.6391,0.1084,1.46,23,0.6957,Hard CC Lockdown vs Mobile Target
+152,Zephys,Volkath,14,8,6,0.5714,0.4494,0.0657,1.83,6.3,0.5577,0.1084,1.43,11,0.4545,High Preemptive Protective Ban Target
+153,Murad,TeeMee,14,9,5,0.6429,0.4438,0.1072,0.83,0.0,0.551,0.1072,1.32,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+154,Marja,Krizzix,14,9,5,0.6429,0.4437,0.1072,1.04,0.0,0.5509,0.1072,1.32,0,0.0,CC Immunity vs Hard CC
+155,Skud,Mganga,24,16,8,0.6667,0.5066,0.1067,0.89,0.0,0.6133,0.1067,1.45,0,0.0,Hard CC Lockdown vs Mobile Target
+156,Ignis,Hayate,30,17,13,0.5667,0.4179,0.1063,0.83,0.0,0.5242,0.1063,1.55,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+157,Violet,Annette,43,26,17,0.6047,0.4689,0.1062,1.17,0.0,0.575,0.1062,1.71,1,1.0,Carry vs Support (Teamfight)
+158,Keera,Fennik,13,8,5,0.6154,0.4648,0.0783,1.57,4.6,0.571,0.1062,1.36,3,0.6667,Backline Dive vs Immobile Carry + High Preemptive Protective Ban Target
+159,Nakroth,Liliana,31,18,13,0.5806,0.4458,0.0972,1.28,3.3,0.5512,0.1054,1.59,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+160,Hayate,Stuart,46,27,19,0.587,0.5275,0.0472,1.74,18.0,0.6328,0.1053,1.94,45,0.6,High Preemptive Protective Ban Target
+161,Murad,Eland'orr,41,20,21,0.4878,0.4375,0.0389,1.53,18.0,0.5426,0.1051,1.89,1,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+162,Krizzix,Dolia,29,18,11,0.6207,0.5653,0.0392,3.6,18.0,0.6702,0.1049,1.75,29,0.6207,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+163,Skud,Ignis,24,17,7,0.7083,0.551,0.1049,1.04,0.0,0.6559,0.1049,1.43,0,0.0,Hard CC Lockdown vs Mobile Target
+164,Dolia,Murad,37,25,12,0.6757,0.537,0.1047,0.88,0.0,0.6417,0.1047,1.61,0,0.0,Hard CC Lockdown vs Mobile Target
+165,Alice,Annette,21,15,6,0.7143,0.5474,0.1062,1.49,6.3,0.6518,0.1044,1.52,20,0.7,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+166,Wiro,Murad,11,8,3,0.7273,0.5089,0.1044,1.2,0.0,0.6133,0.1044,1.24,0,0.0,Hard CC Lockdown vs Mobile Target
+167,Zata,Lorion,33,18,15,0.5455,0.4883,0.0419,1.29,17.2,0.5925,0.1042,1.76,33,0.5455,Mage vs Mage (In-Lane Trade)
+168,Rouie,Astrid,15,11,4,0.7333,0.5469,0.1036,0.95,0.0,0.6505,0.1036,1.29,0,0.0,Support vs Fighter (Teamfight)
+169,Eland'orr,Lorion,84,51,33,0.6071,0.4888,0.1035,0.93,0.0,0.5924,0.1035,2.12,1,1.0,Carry vs Mage (Teamfight)
+170,Tamyn,Nakroth,4,4,0,1.0,0.6701,0.0825,1.22,7.2,0.7735,0.1034,1.29,3,1.0,Fighter vs Assassin (Teamfight)
+171,Violet,Sinestrea,45,26,19,0.5778,0.447,0.1033,0.71,0.0,0.5502,0.1033,1.69,2,0.5,Carry vs Assassin (Teamfight)
+172,Yan,Violet,10,7,3,0.7,0.4729,0.1032,0.85,0.0,0.5761,0.1032,1.22,0,0.0,Fighter vs Carry (Teamfight)
+173,TeeMee,Baldum,22,16,6,0.7273,0.5433,0.119,0.7,0.0,0.6465,0.1031,1.41,21,0.7143,Hard CC Lockdown vs Mobile Target
+174,Astrid,Ignis,15,11,4,0.7333,0.5478,0.1031,1.36,0.0,0.6509,0.1031,1.28,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+175,Airi,Riktor,33,24,9,0.7273,0.587,0.1029,1.07,0.0,0.6899,0.1029,1.54,32,0.7188,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+176,Liliana,Qi,46,28,18,0.6087,0.479,0.1028,0.51,0.0,0.5819,0.1028,1.69,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+177,Florentino,Valhein,16,10,6,0.625,0.4451,0.1028,1.18,0.0,0.5479,0.1028,1.29,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+178,Taara,Cresht,22,14,8,0.6364,0.4597,0.1143,1.41,0.0,0.5621,0.1024,1.39,2,1.0,High Preemptive Protective Ban Target
+179,Zata,Rouie,17,11,6,0.6471,0.4729,0.1021,0.96,0.0,0.575,0.1021,1.29,17,0.6471,Mage vs Support (In-Lane Trade)
+180,Astrid,Butterfly,10,5,5,0.5,0.4434,0.0257,2.12,8.5,0.5454,0.102,1.32,10,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+181,Lorion,Natalya,11,9,2,0.8182,0.6054,0.1018,0.66,0.0,0.7072,0.1018,1.23,11,0.8182,Mage vs Mage (In-Lane Trade)
+182,Butterfly,Taara,7,7,0,1.0,0.5898,0.1511,1.19,1.2,0.6915,0.1017,1.22,2,1.0,True Damage vs Shield/Sustain
+183,Stuart,Nakroth,19,14,5,0.7368,0.5712,0.1015,1.12,0.0,0.6727,0.1015,1.32,0,0.0,CC Immunity vs Hard CC
+184,Butterfly,Eland'orr,22,14,8,0.6364,0.5364,0.0647,1.67,7.0,0.6377,0.1013,1.45,3,1.0,High Preemptive Protective Ban Target
+185,Alice,Nakroth,18,15,3,0.8333,0.6647,0.1012,1.66,0.0,0.7659,0.1012,1.36,0,0.0,High Preemptive Protective Ban Target
+186,Edras,Mganga,24,16,8,0.6667,0.5155,0.1008,1.46,0.0,0.6163,0.1008,1.37,0,0.0,High Preemptive Protective Ban Target
+187,Rouie,Moren,9,7,2,0.7778,0.5428,0.1007,0.87,0.0,0.6435,0.1007,1.18,0,0.0,Support vs Carry (Teamfight)
+188,Mganga,Eland'orr,43,26,17,0.6047,0.4762,0.1005,1.16,0.0,0.5766,0.1005,1.61,0,0.0,Mage vs Carry (Teamfight)
+189,Edras,Astrid,18,13,5,0.7222,0.512,0.1261,1.25,4.1,0.6124,0.1004,1.4,13,0.6154,Fighter vs Fighter (In-Lane Trade)
+190,Taara,Astrid,12,8,4,0.6667,0.4661,0.1003,1.07,0.0,0.5664,0.1003,1.21,1,0.0,Tank vs Fighter (Teamfight)
+191,Murad,Marja,35,17,18,0.4857,0.454,0.0236,1.57,18.0,0.5542,0.1002,1.73,25,0.44,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+192,Billow,Hayate,73,43,30,0.589,0.4729,0.0998,1.35,0.0,0.5726,0.0998,1.94,0,0.0,True Damage vs Shield/Sustain
+193,Zata,Iggy,16,7,9,0.4375,0.4882,-0.029,1.63,18.0,0.5879,0.0998,1.49,16,0.4375,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+194,Omen,Lorion,14,9,5,0.6429,0.4575,0.0998,1.54,0.0,0.5573,0.0998,1.23,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+195,Airi,Toro,55,38,17,0.6909,0.5694,0.0997,0.71,0.0,0.6691,0.0997,1.76,3,0.6667,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+196,Murad,Flowborn (Marksman),13,9,4,0.6923,0.501,0.0995,0.55,0.0,0.6005,0.0995,1.21,2,0.5,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+197,Annette,Taara,33,24,9,0.7273,0.5921,0.0991,0.97,0.0,0.6912,0.0991,1.49,2,0.5,Hard CC Lockdown vs Mobile Target
+198,Iggy,Hayate,45,28,17,0.6222,0.4968,0.099,0.89,0.0,0.5958,0.099,1.61,0,0.0,Hard CC Lockdown vs Mobile Target
+199,Edras,Thane,25,16,9,0.64,0.4939,0.0987,0.72,0.0,0.5926,0.0987,1.36,0,0.0,Fighter vs Tank (Teamfight)
+200,Gildur,Liliana,15,10,5,0.6667,0.4891,0.0987,1.0,0.0,0.5877,0.0987,1.22,14,0.7143,Hard CC Lockdown vs Mobile Target
+201,Rouie,Alice,2,1,1,0.5,0.4404,0.0085,1.26,9.7,0.5392,0.0987,1.19,1,0.0,Support vs Support (Teamfight)
+202,Omen,Annette,11,7,4,0.6364,0.4302,0.0986,1.13,0.0,0.5288,0.0986,1.18,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+203,Wisp,Volkath,21,14,7,0.6667,0.5118,0.0985,1.26,0.0,0.6104,0.0985,1.3,0,0.0,Hard CC Lockdown vs Mobile Target
+204,Y'bneth,Cresht,20,14,6,0.7,0.5696,0.0815,1.22,5.2,0.668,0.0984,1.37,20,0.7,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+205,Rouie,Taara,13,10,3,0.7692,0.5802,0.0983,1.15,0.0,0.6785,0.0983,1.2,0,0.0,Support vs Tank (Teamfight)
+206,Riktor,Rouie,15,9,6,0.6,0.4232,0.0982,0.75,0.0,0.5214,0.0982,1.23,0,0.0,Damage Block (Retaliate) + Bush Knockup + Hard CC Lockdown vs Mobile Target
+207,Zanis,Lorion,10,7,3,0.7,0.484,0.0982,1.51,0.0,0.5822,0.0982,1.16,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+208,Florentino,Iggy,18,11,7,0.6111,0.4488,0.0974,1.1,0.0,0.5462,0.0974,1.25,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+209,Zephys,Natalya,9,7,2,0.7778,0.5513,0.0971,1.27,0.0,0.6484,0.0971,1.13,0,0.0,Fighter vs Mage (Teamfight)
+210,Flowborn (Marksman),Wiro,27,17,10,0.6296,0.4901,0.0966,1.19,0.0,0.5867,0.0966,1.35,0,0.0,Hard CC Lockdown vs Mobile Target
+211,Dolia,Liliana,48,30,18,0.625,0.5045,0.0964,1.05,0.0,0.6009,0.0964,1.6,2,0.0,Hard CC Lockdown vs Mobile Target
+212,Marja,Fennik,30,20,10,0.6667,0.5316,0.0964,0.96,0.0,0.6281,0.0964,1.39,1,0.0,Backline Dive vs Immobile Carry
+213,Marja,Airi,47,23,24,0.4894,0.4465,0.0342,1.58,18.0,0.5428,0.0963,1.8,34,0.5,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+214,Nakroth,Zata,27,15,12,0.5556,0.4166,0.0962,0.39,0.0,0.5128,0.0962,1.36,0,0.0,Hard CC Lockdown vs Mobile Target
+215,Zephys,Biron,21,14,7,0.6667,0.5155,0.0962,1.23,0.0,0.6117,0.0962,1.27,0,0.0,Fighter vs Fighter (Teamfight)
+216,Fennik,Nakroth,14,10,4,0.7143,0.5362,0.0959,1.07,0.0,0.6321,0.0959,1.18,0,0.0,CC Immunity vs Hard CC
+217,Zuka,Iggy,13,9,4,0.6923,0.508,0.0958,0.82,0.0,0.6039,0.0958,1.16,0,0.0,Hard CC Lockdown vs Mobile Target
+218,TeeMee,Sinestrea,47,26,21,0.5532,0.4331,0.0957,0.85,0.0,0.5288,0.0957,1.59,0,0.0,Hard CC Lockdown vs Mobile Target
+219,Florentino,Fennik,13,9,4,0.6923,0.5083,0.0957,0.92,0.0,0.604,0.0957,1.16,0,0.0,Backline Dive vs Immobile Carry
+220,Lorion,Flowborn (Marksman),61,42,19,0.6885,0.5744,0.0953,1.02,0.0,0.6698,0.0953,1.74,0,0.0,Mage vs Carry (Teamfight)
+221,Cresht,Stuart,25,16,9,0.64,0.4991,0.0952,0.56,0.0,0.5943,0.0952,1.31,0,0.0,Hard CC Lockdown vs Mobile Target
+222,Stuart,Tamyn,16,9,7,0.5625,0.396,0.0951,1.0,0.0,0.4912,0.0951,1.21,0,0.0,Hard CC Lockdown vs Mobile Target
+223,Enzo,Edras,17,11,6,0.6471,0.4848,0.0951,0.91,0.0,0.5799,0.0951,1.2,2,0.5,Hard CC Lockdown vs Mobile Target
+224,Enzo,Zephys,42,27,15,0.6429,0.5208,0.095,1.3,0.0,0.6157,0.095,1.51,1,1.0,Hard CC Lockdown vs Mobile Target
+225,Zata,Stuart,36,23,13,0.6389,0.5125,0.0948,0.94,0.0,0.6073,0.0948,1.44,0,0.0,CC Immunity vs Hard CC
+226,Edras,Yue,22,16,6,0.7273,0.581,0.0947,0.63,0.0,0.6756,0.0947,1.28,0,0.0,Backline Dive vs Immobile Carry
+227,Goverra,Marja,13,8,5,0.6154,0.4334,0.0946,0.51,0.0,0.5281,0.0946,1.16,0,0.0,Hard CC Lockdown vs Mobile Target
+228,Taara,Murad,23,15,8,0.6522,0.5085,0.0944,0.84,0.0,0.6029,0.0944,1.27,10,0.7,Tank vs Assassin (In-Lane Trade)
+229,Capheny,Enzo,40,24,16,0.6,0.4774,0.0943,1.04,0.0,0.5717,0.0943,1.48,0,0.0,Carry vs Assassin (Teamfight)
+230,Liliana,Astrid,34,21,13,0.6176,0.4901,0.0943,1.58,0.0,0.5844,0.0943,1.41,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+231,Cresht,Zephys,27,18,9,0.6667,0.5304,0.0943,1.14,0.0,0.6247,0.0943,1.32,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+232,Wiro,Cresht,16,10,6,0.625,0.4601,0.0942,0.7,0.0,0.5543,0.0942,1.18,16,0.625,Hard CC Lockdown vs Mobile Target
+233,Edras,Qi,25,16,9,0.64,0.5009,0.094,0.96,0.0,0.5949,0.094,1.29,1,1.0,Fighter vs Fighter (Teamfight)
+234,Mganga,Thane,19,12,7,0.6316,0.4784,0.0939,1.04,0.0,0.5723,0.0939,1.21,0,0.0,Mage vs Tank (Teamfight)
+235,Keera,Tachi,36,17,19,0.4722,0.4503,0.0164,2.07,18.0,0.5441,0.0938,1.63,36,0.4722,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+236,Chaugnar,Yena,9,7,2,0.7778,0.5589,0.0938,0.82,0.0,0.6527,0.0938,1.1,0,0.0,Support vs Fighter (Teamfight)
+237,Billow,Wisp,46,27,19,0.587,0.4691,0.0935,0.97,0.0,0.5626,0.0935,1.54,0,0.0,Fighter vs Carry (Teamfight)
+238,Maloch,Taara,22,12,10,0.5455,0.5031,0.0274,1.58,11.5,0.5966,0.0935,1.39,6,0.6667,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+239,Baldum,Eland'orr,20,12,8,0.6,0.4504,0.0935,0.79,0.0,0.5439,0.0935,1.23,0,0.0,Suppress/Taunt Lockdown vs Mobility
+240,Valhein,Yena,31,21,10,0.6774,0.5483,0.0931,0.8,0.0,0.6414,0.0931,1.36,1,0.0,Hard CC Lockdown vs Mobile Target
+241,Taara,Moren,16,10,6,0.625,0.4621,0.0931,0.81,0.0,0.5552,0.0931,1.17,1,1.0,Tank vs Carry (Teamfight)
+242,Zanis,Edras,8,5,3,0.625,0.5035,0.0486,2.16,6.3,0.5965,0.0931,1.16,1,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+243,Stuart,Billow,42,26,16,0.619,0.4996,0.0929,1.5,0.0,0.5925,0.0929,1.48,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+244,Lorion,Gildur,8,5,3,0.625,0.5522,0.0291,1.72,7.3,0.645,0.0928,1.16,8,0.625,High Preemptive Protective Ban Target
+245,Skud,Zata,38,23,15,0.6053,0.4833,0.0927,1.41,0.0,0.576,0.0927,1.43,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+246,TeeMee,Yue,25,18,7,0.72,0.5829,0.0926,1.37,0.0,0.6755,0.0926,1.29,0,0.0,Backline Dive vs Immobile Carry + High Preemptive Protective Ban Target
+247,Violet,Alice,27,15,12,0.5556,0.4219,0.0925,0.6,0.0,0.5144,0.0925,1.31,0,0.0,Carry vs Support (Teamfight)
+248,Y'bneth,Violet,81,53,28,0.6543,0.5483,0.0924,1.26,0.0,0.6406,0.0924,1.87,0,0.0,Hard CC Lockdown vs Mobile Target
+249,Flowborn (Marksman),Wisp,34,18,16,0.5294,0.4186,0.0819,1.25,4.4,0.5109,0.0922,1.44,34,0.5294,Hard CC Lockdown vs Mobile Target
+250,Eland'orr,Yena,43,28,15,0.6512,0.5333,0.0921,0.96,0.0,0.6254,0.0921,1.48,0,0.0,Carry vs Fighter (Teamfight)
+251,Tachi,Qi,28,17,11,0.6071,0.4755,0.0921,0.79,0.0,0.5677,0.0921,1.3,0,0.0,True Damage vs Shield/Sustain + CC Immunity vs Hard CC
+252,Biron,Edras,22,13,9,0.5909,0.4487,0.092,1.01,0.0,0.5407,0.092,1.23,2,0.5,Fighter vs Fighter (Teamfight)
+253,Tamyn,TeeMee,10,8,2,0.8,0.5976,0.092,1.02,0.0,0.6896,0.092,1.1,0,0.0,Fighter vs Support (Teamfight)
+254,Natalya,Fennik,9,6,3,0.6667,0.4527,0.0917,1.66,0.0,0.5444,0.0917,1.07,0,0.0,Backline Dive vs Immobile Carry + High Preemptive Protective Ban Target
+255,Valhein,Violet,65,40,25,0.6154,0.5073,0.0912,0.79,0.0,0.5985,0.0912,1.69,61,0.623,Hard CC Lockdown vs Mobile Target
+256,Zephys,Riktor,40,25,15,0.625,0.5065,0.0912,0.83,0.0,0.5976,0.0912,1.43,0,0.0,Fighter vs Fighter (Teamfight)
+257,Marja,Mina,20,9,11,0.45,0.4321,0.0112,1.33,14.7,0.5231,0.0911,1.38,14,0.4286,CC Immunity vs Hard CC
+258,Evita,Iggy,20,13,7,0.65,0.5044,0.091,0.86,0.0,0.5954,0.091,1.19,20,0.65,Hard CC Lockdown vs Mobile Target
+259,Ignis,Tachi,25,15,10,0.6,0.4655,0.0909,0.85,0.0,0.5564,0.0909,1.25,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+260,Ignis,Lorion,42,21,21,0.5,0.4211,0.0613,1.59,8.7,0.5118,0.0907,1.56,42,0.5,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+261,Yue,Stuart,29,16,13,0.5517,0.4236,0.0907,1.12,0.0,0.5142,0.0907,1.31,0,0.0,Hard CC Lockdown vs Mobile Target
+262,Nakroth,Volkath,7,5,2,0.7143,0.4099,0.1122,1.59,3.8,0.5002,0.0904,1.12,5,0.6,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+263,Annette,D'Arcy,4,3,1,0.75,0.6004,0.0374,2.52,6.5,0.6907,0.0903,1.08,3,1.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+264,Stuart,Annette,24,14,10,0.5833,0.4483,0.09,1.37,0.0,0.5383,0.09,1.23,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+265,Iggy,Skud,29,19,10,0.6552,0.5285,0.0896,1.36,0.0,0.6181,0.0896,1.28,0,0.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+266,Wisp,Arduin,11,8,3,0.7273,0.5406,0.0893,1.23,0.0,0.6299,0.0893,1.06,0,0.0,Hard CC Lockdown vs Mobile Target
+267,Billow,Murad,24,16,8,0.6667,0.55,0.0778,1.2,3.8,0.639,0.089,1.26,4,0.5,True Damage vs Shield/Sustain
+268,Taara,Enzo,16,10,6,0.625,0.4693,0.089,0.71,0.0,0.5583,0.089,1.12,3,1.0,Tank vs Assassin (Teamfight)
+269,Violet,Yena,38,25,13,0.6579,0.541,0.0889,0.81,0.0,0.6298,0.0889,1.38,0,0.0,Carry vs Fighter (Teamfight)
+270,Valhein,Hayate,25,12,13,0.48,0.5006,-0.0139,1.69,18.0,0.5894,0.0888,1.43,25,0.48,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+271,Skud,Dolia,25,16,9,0.64,0.5086,0.0888,1.04,0.0,0.5974,0.0888,1.22,0,0.0,Hard CC Lockdown vs Mobile Target
+272,Edras,Fennik,19,13,6,0.6842,0.5399,0.0884,0.73,0.0,0.6284,0.0884,1.15,6,0.6667,Backline Dive vs Immobile Carry
+273,Dyadia,Dolia,8,6,2,0.75,0.4765,0.1094,0.86,0.0,0.5649,0.0884,1.04,7,0.7143,Hard CC Lockdown vs Mobile Target
+274,Edras,Nakroth,21,15,6,0.7143,0.5757,0.0882,0.97,0.0,0.6639,0.0882,1.18,15,0.6667,Fighter vs Assassin (In-Lane Trade)
+275,Y'bneth,Moren,9,7,2,0.7778,0.5719,0.0882,0.66,0.0,0.6602,0.0882,1.04,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+276,Riktor,Iggy,17,10,7,0.5882,0.4382,0.088,0.96,0.0,0.5261,0.088,1.12,0,0.0,Damage Block (Retaliate) + Bush Knockup + CC Immunity vs Hard CC
+277,Thane,Butterfly,9,6,3,0.6667,0.4613,0.088,0.84,0.0,0.5493,0.088,1.03,0,0.0,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+278,Riktor,Billow,29,17,12,0.5862,0.4619,0.0879,0.71,0.0,0.5498,0.0879,1.26,0,0.0,Damage Block (Retaliate) + Bush Knockup + True Damage vs Shield/Sustain
+279,Eland'orr,Flowborn (Marksman),49,30,19,0.6122,0.5635,0.0392,1.37,17.5,0.6512,0.0877,1.65,47,0.5957,High Preemptive Protective Ban Target
+280,Murad,Ignis,10,6,4,0.6,0.5055,0.0429,1.31,6.4,0.5931,0.0876,1.1,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+281,Capheny,Mganga,30,18,12,0.6,0.4776,0.0874,0.85,0.0,0.565,0.0874,1.26,0,0.0,Carry vs Mage (Teamfight)
+282,Mina,Sinestrea,55,29,26,0.5273,0.4907,0.03,2.41,18.0,0.5779,0.0872,1.69,0,0.0,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+283,Flowborn (Marksman),Marja,61,34,27,0.5574,0.453,0.0872,0.86,0.0,0.5402,0.0872,1.59,0,0.0,Hard CC Lockdown vs Mobile Target
+284,Valhein,Murad,21,15,6,0.7143,0.5773,0.0872,1.52,0.0,0.6645,0.0872,1.16,1,1.0,Hard CC Lockdown vs Mobile Target + High Preemptive Protective Ban Target
+285,Sinestrea,Elsu,24,18,6,0.75,0.6195,0.087,0.66,0.0,0.7065,0.087,1.21,0,0.0,Hard CC Lockdown vs Mobile Target
+286,Mina,Toro,24,15,9,0.625,0.5837,0.0275,1.26,14.3,0.6706,0.0869,1.36,6,0.5,Suppress/Taunt Lockdown vs Mobility + True Damage vs Shield/Sustain
+287,Rouie,Skud,38,25,13,0.6579,0.5437,0.0868,0.98,0.0,0.6305,0.0868,1.34,0,0.0,Support vs Fighter (Teamfight)
+288,Maloch,Mina,14,4,10,0.2857,0.3986,-0.0608,2.44,18.0,0.4854,0.0868,1.3,10,0.3,True Damage vs Shield/Sustain + Hard CC Lockdown vs Mobile Target
+289,Capheny,Fennik,22,14,8,0.6364,0.5021,0.0868,0.88,0.0,0.589,0.0868,1.16,20,0.6,Backline Dive vs Immobile Carry
+290,Elsu,Qi,13,8,5,0.6154,0.4486,0.0868,1.46,0.0,0.5353,0.0868,1.06,0,0.0,High Preemptive Protective Ban Target
+291,Astrid,Nakroth,20,11,9,0.55,0.5639,-0.0087,2.08,18.0,0.6505,0.0866,1.35,20,0.55,CC Immunity vs Hard CC + High Preemptive Protective Ban Target
+292,Elsu,Taara,12,8,4,0.6667,0.4934,0.0866,1.17,0.0,0.58,0.0866,1.04,0,0.0,Carry vs Tank (Teamfight)
+293,Y'bneth,Liliana,58,40,18,0.6897,0.5855,0.0863,0.78,0.0,0.6718,0.0863,1.56,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+294,Liliana,Thane,34,20,14,0.5882,0.472,0.0859,0.86,0.0,0.5579,0.0859,1.28,0,0.0,CC Immunity vs Hard CC + Hard CC Lockdown vs Mobile Target
+295,Alice,Airi,22,15,7,0.6818,0.5493,0.0858,0.84,0.0,0.635,0.0858,1.15,0,0.0,Hard CC Lockdown vs Mobile Target
+296,Butterfly,Zata,15,9,6,0.6,0.5369,0.035,2.26,6.9,0.6227,0.0858,1.15,0,0.0,High Preemptive Protective Ban Target
+297,Valhein,Billow,44,28,16,0.6364,0.5277,0.0854,1.22,0.0,0.6131,0.0854,1.38,0,0.0,Hard CC Lockdown vs Mobile Target
+298,Capheny,Zata,37,21,16,0.5676,0.4544,0.0854,1.2,0.0,0.5399,0.0854,1.31,0,0.0,Carry vs Mage (Teamfight)
+299,Evita,Lorion,17,12,5,0.7059,0.5046,0.118,0.97,0.0,0.59,0.0854,1.12,17,0.7059,Hard CC Lockdown vs Mobile Target
+300,Yena,Dolia,19,12,7,0.6316,0.4925,0.0853,0.83,0.0,0.5777,0.0853,1.1,0,0.0,CC Immunity vs Hard CC

@@ -35,6 +35,23 @@ async fn main() {
     // The bound address, so ROV_PORT=0 (a free port from the OS, used by the parallel tests) can be read back.
     let bound = listener.local_addr().unwrap_or(addr);
     eprintln!("rov-server listening on http://{bound}");
+    let sweep_state = Arc::clone(&state);
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(600));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        ticker.tick().await; // Skip immediate startup tick.
+        loop {
+            ticker.tick().await;
+            sweep_state.rooms.sweep_memory().await;
+            if let Err(err) = rov_server::state::blocking(&sweep_state, |st| {
+                st.db.purge_expired_live_rooms().map_err(|e| e.to_string())
+            })
+            .await
+            {
+                eprintln!("periodic live room sweep failed: {err}");
+            }
+        }
+    });
     let app = rov_server::build_app(state).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, app).await.expect("server");
 }

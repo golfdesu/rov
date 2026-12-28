@@ -1198,6 +1198,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meta/pro-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pro Pools
+         * @description Precomputed 2026 pro player and team hero pools (lane-first observations, rosters and opponent bans).
+         */
+        get: operations["pro_pools_meta_pro_pools_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice/predict": {
         parameters: {
             query?: never;
@@ -3977,6 +3997,142 @@ export interface components {
         PromoClaimRequest: {
             /** Expected Username */
             expected_username: string;
+        };
+        /** ProPoolsHeroStat */
+        ProPoolsHeroStat: {
+            /** Games */
+            games: number;
+            /** Hero */
+            hero: string;
+            /** Wins */
+            wins: number;
+        };
+        /** ProPoolsLanePool */
+        ProPoolsLanePool: {
+            /**
+             * Attribution
+             * @enum {string}
+             */
+            attribution: "verified" | "inferred" | "shared_lane" | "unknown";
+            /** Games */
+            games: number;
+            /** Heroes */
+            heroes: components["schemas"]["ProPoolsHeroStat"][];
+            /**
+             * Lane
+             * @enum {string}
+             */
+            lane: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            /**
+             * League
+             * @enum {string}
+             */
+            league: "RPL" | "AOG" | "GCS" | "INTL";
+            /** Player Ids */
+            player_ids: string[];
+            /** Team */
+            team: string;
+            /** Tournament Id */
+            tournament_id: string;
+            /** Wins */
+            wins: number;
+        };
+        /** ProPoolsOpponentBan */
+        ProPoolsOpponentBan: {
+            /** Bans */
+            bans: number;
+            /** Hero */
+            hero: string;
+        };
+        /** ProPoolsPlayer */
+        ProPoolsPlayer: {
+            /** Flag */
+            flag: string;
+            /** Id */
+            id: string;
+            /**
+             * Latest League
+             * @enum {string}
+             */
+            latest_league: "RPL" | "AOG" | "GCS" | "INTL";
+            /** Latest Team */
+            latest_team: string;
+            /** Name */
+            name: string;
+            /**
+             * Primary Lane
+             * @enum {string}
+             */
+            primary_lane: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            /** Teams */
+            teams: string[];
+        };
+        /** ProPoolsResponse */
+        ProPoolsResponse: {
+            /** Lane Pools */
+            lane_pools: components["schemas"]["ProPoolsLanePool"][];
+            /** Players */
+            players: components["schemas"]["ProPoolsPlayer"][];
+            /** Season */
+            season: number;
+            /** Source Updated At */
+            source_updated_at: string;
+            /** Team Tournaments */
+            team_tournaments: components["schemas"]["ProPoolsTeamTournament"][];
+            /** Teams */
+            teams: components["schemas"]["ProPoolsTeam"][];
+            /** Total Games */
+            total_games: number;
+            /** Tournaments */
+            tournaments: components["schemas"]["ProPoolsTournament"][];
+        };
+        /** ProPoolsTeam */
+        ProPoolsTeam: {
+            /** Code */
+            code: string;
+            /**
+             * League
+             * @enum {string}
+             */
+            league: "RPL" | "AOG" | "GCS" | "INTL";
+            /** Name */
+            name: string;
+        };
+        /** ProPoolsTeamTournament */
+        ProPoolsTeamTournament: {
+            /** Ban Slots Expected */
+            ban_slots_expected: number;
+            /** Ban Slots Recorded */
+            ban_slots_recorded: number;
+            /** Games */
+            games: number;
+            /**
+             * League
+             * @enum {string}
+             */
+            league: "RPL" | "AOG" | "GCS" | "INTL";
+            /** Opponent Bans */
+            opponent_bans: components["schemas"]["ProPoolsOpponentBan"][];
+            /** Team */
+            team: string;
+            /** Tournament Id */
+            tournament_id: string;
+            /** Wins */
+            wins: number;
+        };
+        /** ProPoolsTournament */
+        ProPoolsTournament: {
+            /** Games */
+            games: number;
+            /** Id */
+            id: string;
+            /**
+             * League
+             * @enum {string}
+             */
+            league: "RPL" | "AOG" | "GCS" | "INTL";
+            /** Name */
+            name: string;
         };
         /** RankedCounterItem */
         RankedCounterItem: {
@@ -7242,6 +7398,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pro_pools_meta_pro_pools_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProPoolsResponse"];
                 };
             };
         };

@@ -5,8 +5,10 @@ import type { DraftStep } from "../types/draft";
 import {
   sanitizePracticeDifficulty,
   sanitizePracticePersona,
+  sanitizePracticeStyle,
   type PracticeBotDifficulty,
   type PracticeBotPersona,
+  type PracticeBotStyle,
 } from "./practicePersona";
 
 export type PracticeSide = DraftStep["side"];
@@ -128,6 +130,7 @@ export interface PracticeRoundMeta {
   gameCount: PracticeGameCount;
   showHints: boolean;
   persona?: PracticeBotPersona;
+  style?: PracticeBotStyle;
   difficulty?: PracticeBotDifficulty;
   previousEstimates: Record<number, number | null>;
   recordedSignatures: string[];
@@ -179,6 +182,7 @@ export function defaultPracticeMeta(): PracticeRoundMeta {
     gameCount: 1,
     showHints: true,
     persona: "global",
+    style: "balanced",
     difficulty: "standard",
     previousEstimates: {},
     recordedSignatures: [],
@@ -200,20 +204,28 @@ export function loadPracticeMeta(scope: string): PracticeRoundMeta {
       savePracticeMeta(scope, fresh);
       return fresh;
     }
-    const parsed = JSON.parse(raw) as Partial<PracticeRoundMeta>;
+    const parsed = JSON.parse(raw) as Omit<Partial<PracticeRoundMeta>, "persona" | "style" | "difficulty"> & {
+      persona?: unknown;
+      style?: unknown;
+      difficulty?: unknown;
+    };
     const hasSessionId = typeof parsed.sessionId === "string" && parsed.sessionId.length > 0;
+    const isLegacyComfortBan = parsed.persona === "comfort_ban";
+    const isLegacyCombo = parsed.persona === "combo";
+    const isLegacyCounter = parsed.persona === "counter" || parsed.persona === "aggressive";
     const resolved: PracticeRoundMeta = {
       sessionId: hasSessionId ? parsed.sessionId! : createPracticeSessionId(),
       startingSide: sanitizeSide(parsed.startingSide),
       gameCount: sanitizeGameCount(parsed.gameCount),
       showHints: parsed.showHints === undefined ? true : Boolean(parsed.showHints),
       persona: sanitizePracticePersona(parsed.persona),
-      difficulty: sanitizePracticeDifficulty(parsed.difficulty),
+      style: isLegacyCombo ? "combo" : isLegacyCounter ? "counter" : sanitizePracticeStyle(parsed.style),
+      difficulty: isLegacyComfortBan ? "conqueror" : sanitizePracticeDifficulty(parsed.difficulty),
       previousEstimates: sanitizePreviousEstimates(parsed.previousEstimates),
       recordedSignatures: sanitizeRecordedSignatures(parsed.recordedSignatures),
       consumedSignatures: sanitizeRecordedSignatures(parsed.consumedSignatures),
     };
-    if (!hasSessionId) savePracticeMeta(scope, resolved);
+    if (!hasSessionId || isLegacyComfortBan || isLegacyCombo || isLegacyCounter) savePracticeMeta(scope, resolved);
     return resolved;
   } catch {
     const fresh = defaultPracticeMeta();
@@ -238,6 +250,7 @@ export function clearPracticeActiveRound(
   showHints: boolean,
   persona: PracticeBotPersona = "global",
   difficulty: PracticeBotDifficulty = "standard",
+  style: PracticeBotStyle = "balanced",
 ): PracticeRoundMeta {
   if (typeof window !== "undefined") {
     try {
@@ -252,6 +265,7 @@ export function clearPracticeActiveRound(
     gameCount,
     showHints,
     persona,
+    style,
     difficulty,
     previousEstimates: {},
     recordedSignatures: [],

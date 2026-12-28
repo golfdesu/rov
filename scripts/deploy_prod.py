@@ -38,6 +38,7 @@ SPARSE_PATHS = (
     "/data/pro_counter_matchups.csv",
     "/data/pro_direct_lane_counters.csv",
     "/data/pro_synergy_combos.csv",
+    "/data/pro_hero_pools_2026.json",
 )
 SPARSE_COMMAND = "cd ~/rov && " + shlex.join(["git", "sparse-checkout", "set", "--no-cone", *SPARSE_PATHS])
 # A release that touches these needs the online SQLite backup first (schema, migrations and SQL live in rov-db).

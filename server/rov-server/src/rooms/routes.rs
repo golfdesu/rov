@@ -168,13 +168,16 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
     let config = parse_config(&validated)?;
     let client_id = guest_client_id(&ctx);
 
-    st.rooms.sweep(&st.db).await;
+    st.rooms.sweep_memory().await;
 
     let (host_user_id, host_client_id, is_paid, max_rooms, is_admin) = blocking(&st, move |st| -> ApiResult<_> {
         let user = optional_user(st, &ctx)?;
         let is_paid = paid_access(st, user.as_ref())?;
         let max_rooms = if is_paid { PAID_MAX_ROOMS } else { FREE_MAX_ROOMS };
         let uid = user.as_ref().map(|u| u.id);
+        if uid.is_none() && !st.limiters.rooms_guest_hourly.check_and_record(&format!("rooms_guest:{ip}")) {
+            return Err(ApiError::new(429, "Too many guest room creation requests"));
+        }
         let fallback_cid =
             if uid.is_none() { Some(client_id.clone().unwrap_or_else(|| format!("ip:{ip}"))) } else { None };
         let is_admin = st.is_admin_activity(user.as_ref(), client_id.as_deref());

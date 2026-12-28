@@ -993,6 +993,25 @@
     }
    }
   },
+  "/meta/pro-pools": {
+   "get": {
+    "operationId": "pro_pools_meta_pro_pools_get",
+    "summary": "Pro Pools",
+    "description": "Precomputed 2026 pro player and team hero pools (lane-first observations, rosters and opponent bans).",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProPoolsResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    }
+   }
+  },
   "/billing": {
    "get": {
     "operationId": "billing_summary_billing_get",
@@ -12516,6 +12535,379 @@
     "required": [
      "recorded",
      "choice"
+    ]
+   },
+   "ProPoolsHeroStat": {
+    "properties": {
+     "hero": {
+      "type": "string",
+      "title": "Hero"
+     },
+     "games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Games"
+     },
+     "wins": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Wins"
+     }
+    },
+    "title": "ProPoolsHeroStat",
+    "type": "object",
+    "required": [
+     "hero",
+     "games",
+     "wins"
+    ]
+   },
+   "ProPoolsLanePool": {
+    "properties": {
+     "tournament_id": {
+      "type": "string",
+      "title": "Tournament Id"
+     },
+     "league": {
+      "enum": [
+       "RPL",
+       "AOG",
+       "GCS",
+       "INTL"
+      ],
+      "type": "string",
+      "title": "League"
+     },
+     "team": {
+      "type": "string",
+      "title": "Team"
+     },
+     "lane": {
+      "enum": [
+       "DS_Lane",
+       "Jungle",
+       "Mid",
+       "Dragon_Lane",
+       "Roam"
+      ],
+      "type": "string",
+      "title": "Lane"
+     },
+     "games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Games"
+     },
+     "wins": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Wins"
+     },
+     "attribution": {
+      "enum": [
+       "verified",
+       "inferred",
+       "shared_lane",
+       "unknown"
+      ],
+      "type": "string",
+      "title": "Attribution"
+     },
+     "player_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Player Ids"
+     },
+     "heroes": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsHeroStat"
+      },
+      "type": "array",
+      "title": "Heroes"
+     }
+    },
+    "title": "ProPoolsLanePool",
+    "type": "object",
+    "required": [
+     "tournament_id",
+     "league",
+     "team",
+     "lane",
+     "games",
+     "wins",
+     "attribution",
+     "player_ids",
+     "heroes"
+    ]
+   },
+   "ProPoolsOpponentBan": {
+    "properties": {
+     "hero": {
+      "type": "string",
+      "title": "Hero"
+     },
+     "bans": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Bans"
+     }
+    },
+    "title": "ProPoolsOpponentBan",
+    "type": "object",
+    "required": [
+     "hero",
+     "bans"
+    ]
+   },
+   "ProPoolsPlayer": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "flag": {
+      "type": "string",
+      "title": "Flag"
+     },
+     "primary_lane": {
+      "enum": [
+       "DS_Lane",
+       "Jungle",
+       "Mid",
+       "Dragon_Lane",
+       "Roam"
+      ],
+      "type": "string",
+      "title": "Primary Lane"
+     },
+     "latest_team": {
+      "type": "string",
+      "title": "Latest Team"
+     },
+     "latest_league": {
+      "enum": [
+       "RPL",
+       "AOG",
+       "GCS",
+       "INTL"
+      ],
+      "type": "string",
+      "title": "Latest League"
+     },
+     "teams": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Teams"
+     }
+    },
+    "title": "ProPoolsPlayer",
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "flag",
+     "primary_lane",
+     "latest_team",
+     "latest_league",
+     "teams"
+    ]
+   },
+   "ProPoolsResponse": {
+    "properties": {
+     "season": {
+      "minimum": 2024,
+      "type": "integer",
+      "title": "Season"
+     },
+     "source_updated_at": {
+      "type": "string",
+      "title": "Source Updated At"
+     },
+     "total_games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Total Games"
+     },
+     "tournaments": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsTournament"
+      },
+      "type": "array",
+      "title": "Tournaments"
+     },
+     "teams": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsTeam"
+      },
+      "type": "array",
+      "title": "Teams"
+     },
+     "team_tournaments": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsTeamTournament"
+      },
+      "type": "array",
+      "title": "Team Tournaments"
+     },
+     "players": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsPlayer"
+      },
+      "type": "array",
+      "title": "Players"
+     },
+     "lane_pools": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsLanePool"
+      },
+      "type": "array",
+      "title": "Lane Pools"
+     }
+    },
+    "title": "ProPoolsResponse",
+    "type": "object",
+    "required": [
+     "season",
+     "source_updated_at",
+     "total_games",
+     "tournaments",
+     "teams",
+     "team_tournaments",
+     "players",
+     "lane_pools"
+    ]
+   },
+   "ProPoolsTeam": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "league": {
+      "enum": [
+       "RPL",
+       "AOG",
+       "GCS",
+       "INTL"
+      ],
+      "type": "string",
+      "title": "League"
+     }
+    },
+    "title": "ProPoolsTeam",
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "league"
+    ]
+   },
+   "ProPoolsTeamTournament": {
+    "properties": {
+     "tournament_id": {
+      "type": "string",
+      "title": "Tournament Id"
+     },
+     "league": {
+      "enum": [
+       "RPL",
+       "AOG",
+       "GCS",
+       "INTL"
+      ],
+      "type": "string",
+      "title": "League"
+     },
+     "team": {
+      "type": "string",
+      "title": "Team"
+     },
+     "games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Games"
+     },
+     "wins": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Wins"
+     },
+     "ban_slots_recorded": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Ban Slots Recorded"
+     },
+     "ban_slots_expected": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Ban Slots Expected"
+     },
+     "opponent_bans": {
+      "items": {
+       "$ref": "#/components/schemas/ProPoolsOpponentBan"
+      },
+      "type": "array",
+      "title": "Opponent Bans"
+     }
+    },
+    "title": "ProPoolsTeamTournament",
+    "type": "object",
+    "required": [
+     "tournament_id",
+     "league",
+     "team",
+     "games",
+     "wins",
+     "ban_slots_recorded",
+     "ban_slots_expected",
+     "opponent_bans"
+    ]
+   },
+   "ProPoolsTournament": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "league": {
+      "enum": [
+       "RPL",
+       "AOG",
+       "GCS",
+       "INTL"
+      ],
+      "type": "string",
+      "title": "League"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Games"
+     }
+    },
+    "title": "ProPoolsTournament",
+    "type": "object",
+    "required": [
+     "id",
+     "league",
+     "name",
+     "games"
     ]
    },
    "PromoClaimRequest": {

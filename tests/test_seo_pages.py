@@ -148,6 +148,8 @@ def test_unknown_hero_is_a_404_page_that_echoes_nothing(client):
         assert (response.status_code, response.headers["location"]) == (301, "/tier")
     meta_redirect = client.get("/meta/")
     assert (meta_redirect.status_code, meta_redirect.headers["location"]) == (301, "/meta")
+    pro_pools_redirect = client.get("/pro-pools/")
+    assert (pro_pools_redirect.status_code, pro_pools_redirect.headers["location"]) == (301, "/pro-pools")
 
 
 def test_meta_explorer_page_and_api(client):
@@ -165,6 +167,24 @@ def test_meta_explorer_page_and_api(client):
     assert client.get("/meta/explorer?league=BAD").status_code == 422
 
 
+def test_pro_pools_page_and_api(client):
+    page = client.get("/pro-pools")
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    assert 'id="prerender"' in page.text
+    assert 'rel="canonical" href="https://minidraft.app/pro-pools"' in page.text
+
+    res = client.get("/meta/pro-pools")
+    assert res.status_code == 200
+    etag = res.headers["etag"]
+    assert client.get("/meta/pro-pools", headers={"If-None-Match": etag}).status_code == 304
+    data = res.json()
+    assert data["season"] == 2026
+    assert data["total_games"] == 1997
+    assert len(data["teams"]) == 28
+    assert len(data["lane_pools"]) >= 435
+
+
 def test_sitemap_lists_exactly_the_indexable_pages(client, hero_names):
     response = client.get("/sitemap.xml")
     assert response.status_code == 200
@@ -179,10 +199,14 @@ def test_sitemap_lists_exactly_the_indexable_pages(client, hero_names):
         if "noindex" not in client.get(f"/counter/{hero_slug(name)}").text
     }
     assert 50 <= len(indexable) <= 130
-    assert set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/tier", f"{base}/meta"} | indexable
+    assert (
+        set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/tier", f"{base}/meta", f"{base}/pro-pools"} | indexable
+    )
     metadata = json.loads((DATA_DIR / "dataset_metadata.json").read_text(encoding="utf-8"))
+    pro_pools_doc = json.loads((DATA_DIR / "pro_hero_pools_2026.json").read_text(encoding="utf-8"))
     assert lastmod[f"{base}/tier"] == metadata["updated_at"][:10]
     assert lastmod[f"{base}/meta"] == metadata["updated_at"][:10]
+    assert lastmod[f"{base}/pro-pools"] == pro_pools_doc["source_updated_at"]
     assert lastmod[f"{base}/privacy"] is None
 
 
@@ -279,12 +303,16 @@ def test_tier_stats_endpoint_serves_cached_draft_stats_with_etag(client):
 
 
 def test_omen_includes_protective_ban_counters(client, counters):
-    """Omen lists Mina and Florentino as counters via protective-ban censorship even with <10 games."""
+    """Low-sample counters still surface via protective-ban censorship (Mina vs Omen, Florentino vs Skud)."""
     response = client.get("/heroes/Omen/counters")
     assert response.status_code == 200
     by_hero = {row["hero"]: row for row in response.json()["counters"]}
     assert "Mina" in by_hero and by_hero["Mina"]["ban_lift"] >= 2.0
-    assert "Florentino" in by_hero and by_hero["Florentino"]["ban_lift"] >= 1.5
     html = client.get("/counter/omen").text
     assert "โปรแบนหนี" in html
     assert "กลับ Tier List" in html
+
+    skud_res = client.get("/heroes/Skud/counters")
+    assert skud_res.status_code == 200
+    skud_by_hero = {row["hero"]: row for row in skud_res.json()["counters"]}
+    assert "Florentino" in skud_by_hero and skud_by_hero["Florentino"]["ban_lift"] >= 1.5

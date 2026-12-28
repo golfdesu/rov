@@ -67,7 +67,11 @@ GCS_FINAL_LANES = {
 # Export-only display stage overrides (keep matches_draft_full.json matching Liquipedia page names
 # so scraper deduplication in src/ml/scrape_matches.py stays intact).
 EXPORT_STAGE_OVERRIDES = {
-    f"Arena_of_Valor_International_Championship_2026_Playoffs_S{s}": "Quarterfinals" for s in range(1160, 1170)
+    **{f"Arena_of_Valor_International_Championship_2026_Playoffs_S{s}": "Quarterfinals" for s in range(1160, 1170)},
+    "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": "Semifinals",
+    "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": "Semifinals",
+    "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": "Semifinals",
+    "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": "Grand Final",
 }
 
 

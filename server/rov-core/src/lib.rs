@@ -13,6 +13,7 @@ pub mod meta;
 pub mod model;
 pub mod npz;
 pub mod predictor;
+pub mod pro_pools;
 pub mod pyfloat;
 pub mod pyjson;
 pub mod ranked;

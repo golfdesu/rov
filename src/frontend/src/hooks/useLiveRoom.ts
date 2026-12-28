@@ -352,12 +352,47 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     };
   }, [roomCode, token, rejectAllPendingPlans]);
 
-  // Smooth local countdown synced to server_now_ms while drafting.
+  // Local countdown synced to server_now_ms while drafting; ticks only when a displayed second changes.
   useEffect(() => {
-    if (state?.status !== "drafting" || (state.turn_deadline_ms === null && !state.countdown_until_ms)) return;
-    const id = window.setInterval(() => setNowTickMs(Date.now()), 200);
+    if (state?.status !== "drafting") return;
+    const deadlineMs = state.turn_deadline_ms;
+    const countdownUntilMs = state.countdown_until_ms;
+    if (deadlineMs === null && !countdownUntilMs) return;
+
+    const bucketFor = (nowMs: number): { active: boolean; key: string } => {
+      const serverNow = nowMs + clockOffsetMs;
+      const cdLeft = countdownUntilMs ? Math.max(0, countdownUntilMs - serverNow) : 0;
+      if (deadlineMs === null) {
+        return { active: cdLeft > 0, key: `c:${Math.ceil(cdLeft / 1000)}` };
+      }
+      const startsAt = Math.max(serverNow, countdownUntilMs ?? 0);
+      const remLeft = Math.max(0, deadlineMs - startsAt);
+      return {
+        active: cdLeft > 0 || remLeft > 0,
+        key: `c:${Math.ceil(cdLeft / 1000)}|r:${Math.ceil(remLeft / 1000)}`,
+      };
+    };
+
+    const initialNow = Date.now();
+    const initial = bucketFor(initialNow);
+    let lastKey = initial.key;
+    if (!initial.active) {
+      return;
+    }
+
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      const next = bucketFor(now);
+      if (next.key !== lastKey) {
+        lastKey = next.key;
+        setNowTickMs(now);
+      }
+      if (!next.active) {
+        window.clearInterval(id);
+      }
+    }, 200);
     return () => window.clearInterval(id);
-  }, [state?.status, state?.turn_deadline_ms, state?.countdown_until_ms]);
+  }, [state?.status, state?.turn_deadline_ms, state?.countdown_until_ms, clockOffsetMs]);
 
   const countdownMs = useMemo(() => {
     if (state?.status !== "drafting" || !state.countdown_until_ms) return null;

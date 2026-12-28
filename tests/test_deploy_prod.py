@@ -11,10 +11,11 @@ from tests.rust_backend import CLI_BIN
 def test_production_paths_match_the_wiki_and_exclude_docs_tests_and_offline_code():
     wiki = (deploy_prod.ROOT / ".wikiskill/wiki/production_deployment_and_ui.md").read_text(encoding="utf-8")
     sparse_section = wiki.split("### Production VM Sparse-Checkout Invariant", 1)[1].split("**One-time migration", 1)[0]
-    assert len(set(deploy_prod.SPARSE_PATHS)) == 23
+    assert len(set(deploy_prod.SPARSE_PATHS)) == 24
     assert all(f"`{pattern}`" in sparse_section for pattern in deploy_prod.SPARSE_PATHS)
     assert deploy_prod.is_production_path("server/rov-db/src/conn.rs")
     assert deploy_prod.is_production_path("src/frontend/src/App.tsx")
+    assert deploy_prod.is_production_path("data/pro_hero_pools_2026.json")
     assert not any(
         deploy_prod.is_production_path(path)
         for path in (
@@ -24,6 +25,7 @@ def test_production_paths_match_the_wiki_and_exclude_docs_tests_and_offline_code
             "server/PORTING.md",
             "src/frontend/AGENTS.md",
             "src/frontend/src/utils/scrimStats.test.ts",
+            "data/pro_rosters_2026.json",
             "data/other.json",
         )
     )

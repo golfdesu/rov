@@ -143,7 +143,15 @@ export function PracticeDraftView({
 
   function startNewRound(nextSide: Side) {
     syncDisplayedQuota();
-    const fresh = clearPracticeActiveRound(scope, nextSide, meta.gameCount, meta.showHints, meta.persona, meta.difficulty);
+    const fresh = clearPracticeActiveRound(
+      scope,
+      nextSide,
+      meta.gameCount,
+      meta.showHints,
+      meta.persona,
+      meta.difficulty,
+      meta.style,
+    );
     setMeta(fresh);
     setRoundId((id) => id + 1);
   }
@@ -205,6 +213,7 @@ function PracticeRound({
   const { t } = useLanguage();
   const { startingSide, gameCount, showHints, previousEstimates } = meta;
   const persona = meta.persona ?? "global";
+  const style = meta.style ?? "balanced";
   const difficulty = meta.difficulty ?? "standard";
   const [confirmAction, setConfirmAction] = useState<"reset" | "restart" | { kind: "switch_side"; side: Side } | null>(
     null,
@@ -268,7 +277,7 @@ function PracticeRound({
     () => mergeComfortHeroes(extractPlayerComfortHeroes(draft.seriesGames, [], playerTeam), comfortCounts, unavailableHeroes),
     [draft.seriesGames, comfortCounts, playerTeam, unavailableHeroes],
   );
-  const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame, { persona, difficulty, playerComfortHeroes });
+  const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame, { persona, style, difficulty, playerComfortHeroes });
   const hintedRanks = useMemo(
     () => new Map(showHints ? recommendations.slice(0, 10).map((hero) => [hero.hero_name, hero.rank]) : []),
     [recommendations, showHints],
@@ -553,6 +562,7 @@ function PracticeRound({
         currentStep={currentStep}
         showHints={showHints}
         persona={persona}
+        style={style}
         difficulty={difficulty}
         hasAnyAction={hasAnyAction}
         onUpdateMeta={onUpdateMeta}
@@ -688,7 +698,7 @@ function PracticeRound({
                         onLockHero={handlePlayerLock}
                       />
                     </div>
-                    <div className="hidden min-h-0 flex-col md:col-span-5 md:flex lg:shrink-0">
+                    <div className="hidden min-h-0 min-w-0 flex-col md:col-span-5 md:flex lg:shrink-0">
                       <AiPanel
                         variant="full"
                         recommendations={recommendations}
@@ -706,7 +716,7 @@ function PracticeRound({
                   </>
                 )}
                   <div
-                    className={`flex min-h-0 flex-1 flex-col gap-1.5 ${
+                    className={`flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 ${
                       showHints ? "md:col-span-7" : "md:col-span-12"
                     }`}
                   >
@@ -728,6 +738,7 @@ function PracticeRound({
                       blueTeamName={blueTeamName}
                       redTeamName={redTeamName}
                       recommendedRanks={hintedRanks}
+                      recommendations={showHints ? recommendations : undefined}
                       missingAllyLanes={showHints ? draft.missingAllyLanes : EMPTY_MISSING_LANES}
                       currentStep={currentStep}
                       allowLock={playerTurn && !quotaBlockedNewGame}
@@ -739,7 +750,7 @@ function PracticeRound({
                   </div>
               </>
             ) : (
-              <div className="min-h-0 flex-1 overflow-y-auto md:col-span-12">
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto md:col-span-12">
                 <PracticeReview
                   draft={draft}
                   playerSide={playerSide}

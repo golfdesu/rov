@@ -111,7 +111,7 @@ impl UserDatabase {
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch(
             "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; \
-             PRAGMA temp_store=MEMORY; PRAGMA cache_size=-16000;",
+             PRAGMA temp_store=MEMORY; PRAGMA cache_size=-4000;",
         )?;
         Ok(conn)
     }
@@ -161,7 +161,7 @@ impl UserDatabase {
         })();
         if conn.is_autocommit() {
             let mut pool = self.pool.lock().unwrap_or_else(|p| p.into_inner());
-            if pool.len() < 16 {
+            if pool.len() < 4 {
                 pool.push(conn);
             }
         }

@@ -121,6 +121,10 @@ describe("analytics identity across page loads", () => {
     before.analytics.setAnalyticsOptOut(true);
     before.analytics.captureAnalyticsEvent("tab_plans");
     await before.loaded();
+    expect(before.ph.init).toHaveBeenCalledWith(
+      "phc_test",
+      expect.objectContaining({ opt_out_capturing_by_default: true }),
+    );
     expect(before.ph.calls).toEqual(["opt_out"]);
 
     const after = await pageLoad(null);

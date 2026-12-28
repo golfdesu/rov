@@ -10,6 +10,7 @@ use regex::Regex;
 use serde_json::{Value, json};
 
 use super::{HeroFacts, ItemTip, MIN_GAMES, Pairing, SeoData, TIERS};
+use crate::pro_pools::ProPoolsSummary;
 use crate::pyfloat::py_fixed;
 use crate::pyjson;
 
@@ -529,6 +530,69 @@ pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str, startup
     )
 }
 
+pub fn render_pro_pools(shell: &str, summary: &ProPoolsSummary, css_href: &str, startup_href: &str) -> Vec<u8> {
+    let title = format!("Hero Pool นักแข่งโปร RoV {} — ค้นหาตามผู้เล่น ทีม 5 เลน และฮีโร่ | MiniDraft", summary.season);
+    let description = format!(
+        "สำรวจ Hero Pool นักแข่งโปรและทีมแข่ง RoV ปี {} จาก {} เกม ({} ทีม · {} ผู้เล่น) แยก 5 ตำแหน่ง พร้อมแบนที่คู่แข่งนิยมแบนใส่และนำเข้า Draft Board",
+        summary.season, summary.total_games, summary.total_teams, summary.total_players
+    );
+    let mut team_rows = String::new();
+    for team in &summary.top_teams {
+        let wr = if team.games > 0 {
+            format!("{:.1}%", (team.wins as f64 / team.games as f64) * 100.0)
+        } else {
+            "—".into()
+        };
+        team_rows.push_str(&format!(
+            r#"<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{wr}</td></tr>"#,
+            esc(&team.code),
+            esc(&team.name),
+            esc(&team.league),
+            team.games,
+        ));
+    }
+    let player_list = summary
+        .sample_players
+        .iter()
+        .map(|p| format!("<li>{} ({} · {})</li>", esc(&p.name), esc(&p.latest_team), esc(&p.primary_lane)))
+        .collect::<Vec<_>>()
+        .join("");
+    let switch = tier_mode_switch("/meta");
+    let disclaimer = format!(
+        "สถิติปี {} จาก {} เกม ยืนยันรายชื่อผู้เล่นและตำแหน่งรายเกมจากหน้าดราฟต์ถ่ายทอดสด ({} พูลยืนยันรายเกม, {} พูลอนุมาน, {} พูลแชร์เลน)",
+        summary.season, summary.total_games, summary.verified_lanes, summary.inferred_lanes, summary.shared_lanes
+    );
+    let body = format!(
+        r#"<div class="tier-head"><h1>Hero Pool นักแข่งโปร {}</h1>{switch}</div><p>{}</p><p>{}</p><table><thead><tr><th>ทีม</th><th>ชื่อเต็ม</th><th>ลีก</th><th>เกม</th><th>WR</th></tr></thead><tbody>{team_rows}</tbody></table><ul>{player_list}</ul>"#,
+        summary.season,
+        esc(&description),
+        esc(&disclaimer),
+    );
+    let page = json!({
+        "@type": "WebPage",
+        "name": title,
+        "url": format!("{SITE}/pro-pools"),
+        "description": description,
+    });
+    layout(
+        shell,
+        Layout {
+            title: &title,
+            description: &description,
+            path: Some("/pro-pools"),
+            body: &body,
+            css_href,
+            image: "/logo.png",
+            index: true,
+            graph: vec![
+                page,
+                breadcrumbs(&[("MiniDraft", "/"), ("Pro Meta", "/meta"), ("Pro Hero Pools", "/pro-pools")]),
+            ],
+            startup_href: Some(startup_href),
+        },
+    )
+}
+
 pub fn render_not_found(shell: &str, css_href: &str) -> Vec<u8> {
     let body = r#"<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p><p><a href="/tier">ดูฮีโร่ทั้งหมด</a></p>"#;
     layout(
@@ -549,12 +613,20 @@ pub fn render_not_found(shell: &str, css_href: &str) -> Vec<u8> {
 
 /// Only pages Google may index: a noindex hero page joins once its data passes the threshold.
 pub fn render_sitemap(data: &SeoData) -> Vec<u8> {
+    render_sitemap_with_pro_pools(data, None)
+}
+
+pub fn render_sitemap_with_pro_pools(data: &SeoData, pro_pools_lastmod: Option<&str>) -> Vec<u8> {
     let lastmod = data.updated.map(|u| format!("<lastmod>{}</lastmod>", u.format("%Y-%m-%d"))).unwrap_or_default();
     let mut urls = vec![format!("<url><loc>{SITE}/</loc></url>"), format!("<url><loc>{SITE}/privacy</loc></url>")];
     let paths = std::iter::once("/tier".to_string())
         .chain(std::iter::once("/meta".to_string()))
         .chain(data.heroes.values().filter(|h| h.indexable).map(counter_path));
     urls.extend(paths.map(|p| format!("<url><loc>{SITE}{p}</loc>{lastmod}</url>")));
+    if let Some(pp_date) = pro_pools_lastmod {
+        let pp_tag = if pp_date.is_empty() { String::new() } else { format!("<lastmod>{}</lastmod>", esc(pp_date)) };
+        urls.insert(4, format!("<url><loc>{SITE}/pro-pools</loc>{pp_tag}</url>"));
+    }
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{}\n</urlset>\n",
         urls.join("\n")

@@ -65,6 +65,14 @@ LEAGUE_LAYOUTS = {
         "y_bottom": 0.90,
         "card_w": 0.071,
     },
+    # Cropped AIC Swiss/Playoffs bottom-bar captures (~1355x275, aspect ratio > 3.5)
+    "aic_bar": {
+        "blue_xs": [0.025, 0.110, 0.194, 0.279, 0.363],
+        "red_xs": [0.923, 0.838, 0.753, 0.669, 0.584],  # Mirrored: right-to-left
+        "y_top": 0.33,
+        "y_bottom": 0.96,
+        "card_w": 0.065,
+    },
 }
 
 LEAGUE_SERIES_PREFIXES = {
@@ -335,15 +343,54 @@ def filter_candidates_for_target(all_matches, existing_keys, league, input_dir: 
     return candidates
 
 
+def select_layout_for_image(im: Image.Image, league: str) -> dict:
+    """Pick cropped bottom-bar coordinates automatically for wide AIC bar screenshots."""
+    if league == "aic" and im.size[1] > 0 and (im.size[0] / im.size[1]) > 3.5:
+        return LEAGUE_LAYOUTS["aic_bar"]
+    return LEAGUE_LAYOUTS[league]
+
+
+def overlay_aic_bar_templates(templates: dict[str, np.ndarray], true_order_data: dict) -> dict[str, np.ndarray]:
+    """Harvest median templates from existing cropped AIC bottom-bar screenshots."""
+    bar_layout = LEAGUE_LAYOUTS["aic_bar"]
+    aic_crops: dict[str, list[np.ndarray]] = {}
+    for g in true_order_data.get("games", []):
+        shot = g.get("screenshot") or ""
+        if "2026_aic/" not in shot or "wildcard" in shot:
+            continue
+        shot_path = DATA_DIR / "draft_screenshots" / shot
+        if not shot_path.exists():
+            continue
+        im = Image.open(shot_path)
+        if im.size[1] == 0 or (im.size[0] / im.size[1]) <= 3.5:
+            continue
+        bc, rc = extract_crops(im, bar_layout)
+        for hero, crop in zip(g.get("blue_picks", []), bc):
+            aic_crops.setdefault(hero, []).append(crop)
+        for hero, crop in zip(g.get("red_picks", []), rc):
+            aic_crops.setdefault(hero, []).append(crop)
+
+    if not aic_crops:
+        return templates
+    merged = dict(templates)
+    for hero, crops in aic_crops.items():
+        merged[hero] = np.median(np.stack(crops, axis=0), axis=0)
+    return merged
+
+
 def process_screenshots(input_files, dry_run=False, league="aog", input_dir: Path | None = None):
     templates = load_templates()
-    layout = LEAGUE_LAYOUTS[league]
 
     with open(MATCHES_PATH, "r", encoding="utf-8") as f:
         all_matches = json.load(f)
 
     with open(TRUE_ORDER_PATH, "r", encoding="utf-8") as f:
         true_order_data = json.load(f)
+
+    if league == "aic":
+        has_bar = any((im.size[1] > 0 and im.size[0] / im.size[1] > 3.5) for f in input_files for im in [Image.open(f)])
+        if has_bar:
+            templates = overlay_aic_bar_templates(templates, true_order_data)
 
     existing_keys = {(g["series_id"], g["game_number"]) for g in true_order_data["games"]}
     candidate_games = filter_candidates_for_target(all_matches, existing_keys, league, input_dir)
@@ -371,6 +418,7 @@ def process_screenshots(input_files, dry_run=False, league="aog", input_dir: Pat
 
     for i, fpath in enumerate(input_files):
         im = Image.open(fpath)
+        layout = select_layout_for_image(im, league)
         b_crops, r_crops = extract_crops(im, layout)
         for j, g in enumerate(candidate_games):
             cost, ab, ar, max_slot_err = score_image_against_game(b_crops, r_crops, g, templates)
@@ -476,6 +524,11 @@ def main():
     parser.add_argument("--dir", dest="dir_opt", default=None, help="Directory containing screenshots to process")
     parser.add_argument("--dry-run", action="store_true", help="Run without moving files or updating JSON")
     parser.add_argument("--league", default=None, choices=["aog", "rpl", "gcs", "apl", "aic"], help="League preset")
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="After ingesting, run scripts/refresh_draft_artifacts.py (training, stats, pro pools, Excel, metadata, audits)",
+    )
     args = parser.parse_args()
 
     target_dir = Path(args.dir_opt or args.path) if (args.dir_opt or args.path) else (DATA_DIR / "draft_screenshots")
@@ -491,6 +544,10 @@ def main():
 
     print(f"Found {len(files)} screenshots in {target_dir} (league={league}).")
     process_screenshots(files, dry_run=args.dry_run, league=league, input_dir=target_dir)
+    if args.refresh and not args.dry_run:
+        from scripts.refresh_draft_artifacts import run_refresh
+
+        run_refresh()
 
 
 if __name__ == "__main__":

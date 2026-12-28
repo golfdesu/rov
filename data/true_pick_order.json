@@ -15436,6 +15436,535 @@
       "screenshot": "2026_aic/playoffs/2026_po_d4_m1_g5_aic_bru_vs_boom.png"
     },
     {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 1,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "ANK",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Alice",
+        "Eland'orr",
+        "Maloch",
+        "Edras",
+        "Qi"
+      ],
+      "red_picks": [
+        "Toro",
+        "Billow",
+        "Aya",
+        "Capheny",
+        "Riktor"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g1_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 2,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "ANK",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Flowborn (Marksman)",
+        "Zuka",
+        "Wiro",
+        "Iggy",
+        "Marja"
+      ],
+      "red_picks": [
+        "Fennik",
+        "Thane",
+        "Lorion",
+        "Zanis",
+        "Taara"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g2_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 3,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "ANK",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Lorion",
+        "Astrid",
+        "Thane",
+        "Capheny",
+        "Airi"
+      ],
+      "red_picks": [
+        "Violet",
+        "Liliana",
+        "Edras",
+        "Cresht",
+        "Marja"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g3_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 4,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "ANK",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Fennik",
+        "Sinestrea",
+        "Krizzix",
+        "Dirak",
+        "Riktor"
+      ],
+      "red_picks": [
+        "Flowborn (Marksman)",
+        "Wiro",
+        "Annette",
+        "Butterfly",
+        "Biron"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g4_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 5,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "FPL",
+      "red_team": "ANK",
+      "blue_picks": [
+        "Tamyn",
+        "TeeMee",
+        "Eland'orr",
+        "Maloch",
+        "Iggy"
+      ],
+      "red_picks": [
+        "Evita",
+        "Aoi",
+        "Baldum",
+        "Mina",
+        "Valhein"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g5_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 6,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "FPL",
+      "red_team": "ANK",
+      "blue_picks": [
+        "Y'bneth",
+        "Airi",
+        "Keera",
+        "Elsu",
+        "Tulen"
+      ],
+      "red_picks": [
+        "Veres",
+        "Yue",
+        "Yan",
+        "Yena",
+        "Omen"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g6_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1170",
+      "game_number": 7,
+      "date": "December 26, 2026 - 12:30",
+      "blue_team": "ANK",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Evita",
+        "Eland'orr",
+        "Baldum",
+        "Bolt Baron",
+        "Qi"
+      ],
+      "red_picks": [
+        "Y'bneth",
+        "Fennik",
+        "Lorion",
+        "Marja",
+        "Keera"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m1_g7_aic_ank_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1171",
+      "game_number": 1,
+      "date": "December 26, 2026 - 17:00",
+      "blue_team": "BRU",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Evita",
+        "Aoi",
+        "Valhein",
+        "Airi",
+        "Thane"
+      ],
+      "red_picks": [
+        "Eland'orr",
+        "Iggy",
+        "Y'bneth",
+        "Zephys",
+        "Bolt Baron"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m2_g1_aic_bru_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1171",
+      "game_number": 2,
+      "date": "December 26, 2026 - 17:00",
+      "blue_team": "TEN",
+      "red_team": "BRU",
+      "blue_picks": [
+        "Alice",
+        "Omega",
+        "Valhein",
+        "Keera",
+        "Riktor"
+      ],
+      "red_picks": [
+        "TeeMee",
+        "Liliana",
+        "Tachi",
+        "Stuart",
+        "Skud"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m2_g2_aic_bru_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1171",
+      "game_number": 3,
+      "date": "December 26, 2026 - 17:00",
+      "blue_team": "TEN",
+      "red_team": "BRU",
+      "blue_picks": [
+        "Tamyn",
+        "Thane",
+        "Annette",
+        "Flowborn (Marksman)",
+        "Ryoma"
+      ],
+      "red_picks": [
+        "Dolia",
+        "Astrid",
+        "Iggy",
+        "Capheny",
+        "Riktor"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m2_g3_aic_bru_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1171",
+      "game_number": 4,
+      "date": "December 26, 2026 - 17:00",
+      "blue_team": "TEN",
+      "red_team": "BRU",
+      "blue_picks": [
+        "Evita",
+        "Baldum",
+        "Hayate",
+        "Taara",
+        "Qi"
+      ],
+      "red_picks": [
+        "Lorion",
+        "Flowborn (Marksman)",
+        "Krizzix",
+        "Billow",
+        "Biron"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m2_g4_aic_bru_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1171",
+      "game_number": 5,
+      "date": "December 26, 2026 - 17:00",
+      "blue_team": "TEN",
+      "red_team": "BRU",
+      "blue_picks": [
+        "Fennik",
+        "Toro",
+        "Aya",
+        "Edras",
+        "Maloch"
+      ],
+      "red_picks": [
+        "Y'bneth",
+        "Violet",
+        "Mganga",
+        "Zanis",
+        "Zephys"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d5_m2_g5_aic_bru_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 1,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "FPL",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Alice",
+        "Keera",
+        "Baldum",
+        "Capheny",
+        "Qi"
+      ],
+      "red_picks": [
+        "TeeMee",
+        "Valhein",
+        "Liliana",
+        "Nakroth",
+        "Mina"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g1_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 2,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "FPL",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Dolia",
+        "Valhein",
+        "Annette",
+        "Billow",
+        "Riktor"
+      ],
+      "red_picks": [
+        "Thane",
+        "Eland'orr",
+        "Yue",
+        "Edras",
+        "Biron"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g2_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 3,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "TEN",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Y'bneth",
+        "Aoi",
+        "Evita",
+        "Elsu",
+        "Airi"
+      ],
+      "red_picks": [
+        "Lorion",
+        "Flowborn (Marksman)",
+        "TeeMee",
+        "Tachi",
+        "Omen"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g3_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 4,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "TEN",
+      "red_team": "FPL",
+      "blue_picks": [
+        "Alice",
+        "Ryoma",
+        "Omega",
+        "Capheny",
+        "Zephys"
+      ],
+      "red_picks": [
+        "Liliana",
+        "Thane",
+        "Maloch",
+        "Violet",
+        "Zanis"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g4_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 5,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "FPL",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Iggy",
+        "Taara",
+        "Aya",
+        "Yan",
+        "Eland'orr"
+      ],
+      "red_picks": [
+        "Toro",
+        "Billow",
+        "Maloch",
+        "Mganga",
+        "Stuart"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g5_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 6,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "FPL",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Fennik",
+        "Sinestrea",
+        "Marja",
+        "Evita",
+        "Cresht"
+      ],
+      "red_picks": [
+        "Baldum",
+        "Violet",
+        "Taara",
+        "Iggy",
+        "Tachi"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g6_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1172",
+      "game_number": 7,
+      "date": "December 27, 2026 - 11:00",
+      "blue_team": "FPL",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Alice",
+        "Keera",
+        "TeeMee",
+        "Flowborn (Marksman)",
+        "Omen"
+      ],
+      "red_picks": [
+        "Maloch",
+        "Eland'orr",
+        "Dolia",
+        "Riktor",
+        "Zata"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m1_g7_aic_fpl_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1173",
+      "game_number": 1,
+      "date": "December 27, 2026 - 18:00",
+      "blue_team": "ANK",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Evita",
+        "Fennik",
+        "Y'bneth",
+        "Edras",
+        "Qi"
+      ],
+      "red_picks": [
+        "Valhein",
+        "TeeMee",
+        "Iggy",
+        "Riktor",
+        "Tachi"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m2_g1_aic_ank_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1173",
+      "game_number": 2,
+      "date": "December 27, 2026 - 18:00",
+      "blue_team": "ANK",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Alice",
+        "Thane",
+        "Billow",
+        "Capheny",
+        "Airi"
+      ],
+      "red_picks": [
+        "Lorion",
+        "Maloch",
+        "Eland'orr",
+        "Keera",
+        "Mina"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m2_g2_aic_ank_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1173",
+      "game_number": 3,
+      "date": "December 27, 2026 - 18:00",
+      "blue_team": "ANK",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Lorion",
+        "Krizzix",
+        "Nakroth",
+        "Violet",
+        "Riktor"
+      ],
+      "red_picks": [
+        "Wiro",
+        "Evita",
+        "Fennik",
+        "Zuka",
+        "Omen"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m2_g3_aic_ank_vs_ten.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1173",
+      "game_number": 4,
+      "date": "December 27, 2026 - 18:00",
+      "blue_team": "TEN",
+      "red_team": "ANK",
+      "blue_picks": [
+        "Tamyn",
+        "Toro",
+        "Aya",
+        "Yena",
+        "Qi"
+      ],
+      "red_picks": [
+        "Baldum",
+        "Aoi",
+        "Valhein",
+        "Ignis",
+        "Skud"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/playoffs/2026_po_d6_m2_g4_aic_ank_vs_ten.png"
+    },
+    {
       "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127",
       "game_number": 1,
       "date": "December 3, 2026 - 13:00",

@@ -5,6 +5,7 @@ import {
   choosePracticeBotCandidate,
   type PracticeBotDifficulty,
   type PracticeBotPersona,
+  type PracticeBotStyle,
 } from "../utils/practicePersona";
 import type { useDraft } from "./useDraft";
 
@@ -51,6 +52,7 @@ type BotDraft = Pick<ReturnType<typeof useDraft>,
 
 export interface PracticeBotOptions {
   persona?: PracticeBotPersona;
+  style?: PracticeBotStyle;
   difficulty?: PracticeBotDifficulty;
   playerComfortHeroes?: readonly string[];
 }
@@ -65,7 +67,7 @@ export function usePracticeBotTurn(
     currentStep, currentStepIndex, heroes, heroMap, unavailableHeroes, recommendations,
     bluePicks, redPicks, displayLanes, isLoading, predictQuotaBlocked, lockHero,
   } = draft;
-  const { persona = "global", difficulty = "standard", playerComfortHeroes } = options;
+  const { persona = "global", style = "balanced", difficulty = "standard", playerComfortHeroes } = options;
   const gameNumber = draft.globalBans.gameNumber;
   const startedAt = useRef(0);
   const restartThinking = useCallback(() => { startedAt.current = performance.now(); }, []);
@@ -83,7 +85,7 @@ export function usePracticeBotTurn(
 
   useEffect(() => {
     if (aiTurn) restartThinking();
-  }, [aiTurn, currentStepIndex, gameNumber, restartThinking]);
+  }, [aiTurn, currentStepIndex, gameNumber, persona, restartThinking]);
 
   useEffect(() => {
     if (quotaBlockedNewGame || !aiTurn || isLoading || !heroMap.size) return;
@@ -95,9 +97,10 @@ export function usePracticeBotTurn(
         return;
       }
       const choice = choosePracticeBotCandidate(
-        persona === "comfort_ban" && currentStep?.action === "ban" ? availableRecommendations : candidates,
+        difficulty === "conqueror" && currentStep?.action === "ban" ? availableRecommendations : candidates,
         {
           persona,
+          style,
           difficulty,
           action: currentStep?.action ?? "pick",
           playerComfortHeroes,
@@ -106,7 +109,7 @@ export function usePracticeBotTurn(
       if (choice) lockHero(choice.hero_name, currentStepIndex);
     }, remainingThinkTime);
     return () => window.clearTimeout(timer);
-  }, [availableRecommendations, candidates, fallback, aiTurn, currentStep, currentStepIndex, heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, predictQuotaBlocked, persona, difficulty, playerComfortHeroes]);
+  }, [availableRecommendations, candidates, fallback, aiTurn, currentStep, currentStepIndex, heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, predictQuotaBlocked, persona, style, difficulty, playerComfortHeroes]);
 
   return { hasCandidate: candidates.length > 0, restartThinking };
 }

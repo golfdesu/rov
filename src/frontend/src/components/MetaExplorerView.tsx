@@ -2,15 +2,21 @@ import { SegmentedControl } from "./ui/SegmentedControl";
 import { SearchField } from "./ui/SearchField";
 import { Spinner } from "./ui/Spinner";
 import { Tabs } from "./ui/Tabs";
-import { Grid2x2, Layers, Swords, Table, TrendingUp, Trophy, Users } from "@keyline-icons/react/sharp";
-import { type RefObject, type UIEvent, useEffect, useMemo, useState } from "react";
+import { Grid2x2, Layers, Shield, Swords, Table, TrendingUp, Trophy, Users } from "@keyline-icons/react/sharp";
+import { type RefObject, type UIEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchMetaExplorer,
   getCachedMetaExplorer,
   type MetaExplorerResponse,
   type MetaLeagueCode,
 } from "../api/metaExplorer";
+import {
+  fetchProPools,
+  getCachedProPools,
+  type ProPoolsResponse,
+} from "../api/proPools";
 import { useLanguage } from "../i18n/language";
+import type { AuthUser } from "../types/auth";
 import type { Hero, LaneKey } from "../types/draft";
 import { displayName } from "../utils/heroNames";
 import { heroSlug } from "../utils/heroPages";
@@ -20,14 +26,16 @@ import {
   filterMetaHeroes,
   type MetaHeroSort,
 } from "../utils/metaExplorer";
-import { handleSpaLinkClick } from "../utils/navigation";
+import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
+import { ProHeroPoolsPanel } from "./meta/ProHeroPoolsPanel";
 import { LaneBar } from "./ui/LaneBar";
 import { ProTierSection } from "./ProTierSection";
 import { wrToneClass } from "./ProTierTable";
 
-export type MetaTab = "tier" | "heroes" | "duos" | "counters" | "flex";
+export type MetaTab = "tier" | "heroes" | "duos" | "counters" | "flex" | "players";
 
 const LEAGUES: readonly MetaLeagueCode[] = ["ALL", "RPL", "GCS", "AOG", "INTL"];
 
@@ -35,9 +43,12 @@ interface MetaExplorerViewProps {
   heroes: Hero[];
   heroMap: Map<string, Hero>;
   initialTab?: MetaTab;
-  canonicalPath?: "/tier" | "/meta";
+  canonicalPath?: "/tier" | "/meta" | "/pro-pools";
   heroesLoading?: boolean;
   heroesUnavailable?: boolean;
+  authUser?: AuthUser | null;
+  billingEnabled?: boolean;
+  onOpenAuthModal?: () => void;
   scrollRef?: RefObject<HTMLElement | null>;
   onScrollCapture?: (event: UIEvent<HTMLElement>) => void;
 }
@@ -49,15 +60,23 @@ export function MetaExplorerView({
   canonicalPath = "/meta",
   heroesLoading = false,
   heroesUnavailable = false,
+  authUser = null,
+  billingEnabled = false,
+  onOpenAuthModal,
   scrollRef,
   onScrollCapture,
 }: MetaExplorerViewProps) {
   const { language, t } = useLanguage();
   const [league, setLeague] = useState<MetaLeagueCode>("ALL");
   const [activeTab, setActiveTab] = useState<MetaTab>(initialTab);
+  const pendingNavTabRef = useRef<MetaTab | null>(null);
   useEffect(() => {
+    if (pendingNavTabRef.current !== null) {
+      pendingNavTabRef.current = null;
+      return;
+    }
     setActiveTab(initialTab);
-  }, [initialTab]);
+  }, [initialTab, canonicalPath]);
   const [proView, setProView] = useState<"grid" | "table">("grid");
   const [lane, setLane] = useState<string>("ALL");
   const [query, setQuery] = useState("");
@@ -65,18 +84,34 @@ export function MetaExplorerView({
   const [data, setData] = useState<MetaExplorerResponse | null>(() => getCachedMetaExplorer("ALL"));
   const [loading, setLoading] = useState(() => !getCachedMetaExplorer("ALL"));
   const [error, setError] = useState(false);
+  const [proPoolsData, setProPoolsData] = useState<ProPoolsResponse | null>(() => getCachedProPools());
+  const [proPoolsLoading, setProPoolsLoading] = useState(() => !getCachedProPools());
+  const [proPoolsError, setProPoolsError] = useState(false);
 
+  const effectiveCanonical = activeTab === "players" ? "/pro-pools" : canonicalPath === "/pro-pools" ? "/meta" : canonicalPath;
   usePageMeta(
-    canonicalPath === "/tier"
-      ? t("Tier List RoV จากเกมโปรลีก | MiniDraft")
-      : language === "en"
-        ? "Pro Meta Explorer — RoV Pick/Ban, Synergy & Counter Matrix | MiniDraft"
-        : "Pro Meta Explorer — สถิติเมต้าโปรลีก คู่หู Synergy & Counter | MiniDraft",
-    canonicalPath,
+    effectiveCanonical === "/pro-pools"
+      ? language === "en"
+        ? "2026 Pro Player & Team Hero Pools — RoV Pro League, AOG, GCS, APL & AIC | MiniDraft"
+        : "Hero Pool นักแข่งโปร RoV 2026 — ค้นหาตามผู้เล่น ทีม 5 เลน และฮีโร่ | MiniDraft"
+      : effectiveCanonical === "/tier"
+        ? t("Tier List RoV จากเกมโปรลีก | MiniDraft")
+        : language === "en"
+          ? "Pro Meta Explorer — RoV Pick/Ban, Synergy & Counter Matrix | MiniDraft"
+          : "Pro Meta Explorer — สถิติเมต้าโปรลีก คู่หู Synergy & Counter | MiniDraft",
+    effectiveCanonical,
   );
-  useDropPrerender(activeTab === "tier" ? !heroesLoading : Boolean(data) || error);
+  useDropPrerender(
+    activeTab === "tier"
+      ? !heroesLoading
+      : activeTab === "players"
+        ? Boolean(proPoolsData) || proPoolsError
+        : Boolean(data) || error,
+  );
 
+  // Skip fetching /meta/explorer when viewing Pro Tier or Pro Players so each tab loads only its own dataset.
   useEffect(() => {
+    if (activeTab === "players" || activeTab === "tier") return;
     const cached = getCachedMetaExplorer(league);
     if (cached) {
       setData(cached);
@@ -101,7 +136,51 @@ export function MetaExplorerView({
         }
       });
     return () => ctrl.abort();
-  }, [league]);
+  }, [league, activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== "players") return;
+    const cached = getCachedProPools();
+    if (cached) {
+      setProPoolsData(cached);
+      setProPoolsLoading(false);
+      setProPoolsError(false);
+      return;
+    }
+    const ctrl = new AbortController();
+    setProPoolsLoading(true);
+    setProPoolsError(false);
+    fetchProPools(ctrl.signal)
+      .then((res) => {
+        if (!ctrl.signal.aborted) {
+          setProPoolsData(res);
+          setProPoolsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) {
+          setProPoolsError(true);
+          setProPoolsLoading(false);
+        }
+      });
+    return () => ctrl.abort();
+  }, [activeTab]);
+
+  const handleSelectMetaTab = (next: MetaTab) => {
+    setActiveTab(next);
+    if (next === "players") {
+      trackTelemetryEvent("feat_meta_explorer");
+      if (canonicalPath !== "/pro-pools") {
+        pendingNavTabRef.current = next;
+        navigateTo("/pro-pools");
+      }
+      return;
+    }
+    if (canonicalPath === "/pro-pools") {
+      pendingNavTabRef.current = next;
+      navigateTo(next === "tier" ? "/tier" : "/meta");
+    }
+  };
 
   const activeData = data && data.league === league ? data : null;
   const heroRows = useMemo(
@@ -133,11 +212,15 @@ export function MetaExplorerView({
           <p className="text-xs text-muted">
             {t("วิเคราะห์อัตราเลือก/แบน คู่หู Synergy ตัวเคาน์เตอร์ และตัว Flex จากการแข่งขันจริง")}
           </p>
-          {activeData && (
+          {activeTab === "players" && proPoolsData ? (
+            <span className="clip-chamfer-sm border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
+              {t("{0} เกม · ปี {1}", proPoolsData.total_games, proPoolsData.season)}
+            </span>
+          ) : activeTab !== "players" && activeData ? (
             <span className="clip-chamfer-sm border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
               {t("{0} เกม · {1}–{2}", activeData.total_games, activeData.years[0], activeData.years[1])}
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Controls: Sub-tabs + Search on fixed Row 1 (zero click shift), filters on Row 2 */}
@@ -150,13 +233,14 @@ export function MetaExplorerView({
                 { id: "duos", label: "คู่หู Synergy", icon: Users },
                 { id: "counters", label: "เคาน์เตอร์", icon: Swords },
                 { id: "flex", label: "ตัว Flex", icon: Layers },
+                { id: "players", label: "ผู้เล่นโปร", icon: Shield },
               ] as const).map(({ id, label, icon: Icon }) => ({
                 value: id,
                 label: t(label),
                 icon: <Icon className="size-3.5 shrink-0" aria-hidden="true" />,
               }))}
               value={activeTab}
-              onChange={setActiveTab}
+              onChange={handleSelectMetaTab}
               ariaLabel={t("มุมมองเมต้า")}
               wrap
               className="max-w-full"
@@ -165,8 +249,8 @@ export function MetaExplorerView({
               size="sm"
               value={query}
               onChange={setQuery}
-              placeholder={t("ค้นหาฮีโร่…")}
-              ariaLabel={t("ค้นหาฮีโร่")}
+              placeholder={activeTab === "players" ? t("ค้นหานักแข่ง ทีม หรือฮีโร่…") : t("ค้นหาฮีโร่…")}
+              ariaLabel={activeTab === "players" ? t("ค้นหานักแข่ง ทีม หรือฮีโร่") : t("ค้นหาฮีโร่")}
               className="basis-full sm:flex-1 sm:max-w-xs"
               inputClassName="font-display"
             />
@@ -196,7 +280,7 @@ export function MetaExplorerView({
               />
             )}
 
-            {(activeTab === "tier" || activeTab === "heroes" || activeTab === "flex") && (
+            {(activeTab === "tier" || activeTab === "heroes" || activeTab === "flex" || activeTab === "players") && (
               <LaneBar value={lane} onChange={setLane} includeAll allValue="ALL" allLabel={t("ทุกเลน")} size="sm" ariaLabel={t("เลน")} />
             )}
           </div>
@@ -210,6 +294,20 @@ export function MetaExplorerView({
             view={proView}
             isLoading={heroesLoading}
             unavailable={heroesUnavailable}
+          />
+        ) : activeTab === "players" ? (
+          <ProHeroPoolsPanel
+            data={proPoolsData}
+            loading={proPoolsLoading}
+            error={proPoolsError}
+            heroes={heroes}
+            heroMap={heroMap}
+            league={league}
+            lane={lane}
+            query={query}
+            authUser={authUser}
+            billingEnabled={billingEnabled}
+            onOpenAuthModal={onOpenAuthModal}
           />
         ) : loading && !activeData ? (
           <div className="flex items-center justify-center clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-8 text-xs text-muted">

@@ -11,8 +11,8 @@ import {
 import { Spinner } from "./ui/Spinner";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
-import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
-import { displayName } from "../utils/heroNames";
+import { LANE_SHORT, missingLaneKeys, selectRecommendationsForLane } from "../utils/draft";
+import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { LaneBar } from "./ui/LaneBar";
@@ -37,6 +37,14 @@ interface AiPanelProps {
   /** `filteredLane` is set when the card was picked under a lane filter. */
   onLockHero: (name: string, filteredLane?: LaneKey) => void;
   variant?: "full" | "ribbon";
+  /** Renders borderless inside HeroGrid's scroll container on mobile without duplicating its lane bar. */
+  embeddedList?: boolean;
+  /** Syncs the lane filter to an external LaneBar (such as HeroGrid). */
+  externalLane?: LaneKey | "ALL";
+  /** Maximum recommendations shown (defaults to 5). */
+  maxItems?: number;
+  /** Optional hero search filter applied after ranking so original ranks and confidence bars are preserved. */
+  searchQuery?: string;
   allyPoolName?: string;
   allyPoolHeroes?: Set<string>;
   allyPoolHeroLanes?: Map<string, Set<LaneKey>>;
@@ -82,6 +90,10 @@ export const AiPanel = memo(function AiPanel({
   allowLock = true,
   onLockHero,
   variant = "full",
+  embeddedList = false,
+  externalLane,
+  maxItems = 5,
+  searchQuery = "",
   allyPoolName,
   allyPoolHeroes,
   allyPoolHeroLanes,
@@ -98,7 +110,12 @@ export const AiPanel = memo(function AiPanel({
     step: currentStep?.step,
     lane: "ALL",
   });
-  const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
+  const selectedLane: LaneFilter =
+    externalLane !== undefined
+      ? externalLane
+      : laneFilterState.step === currentStep?.step
+        ? laneFilterState.lane
+        : "ALL";
   const prevBatchKeysRef = useRef<Set<string> | null>(null);
   const currentBatchKeys = useMemo(
     () => new Set(recommendations.map((r) => `${currentStep?.step}-${selectedLane}-${r.hero_name}`)),
@@ -126,38 +143,18 @@ export const AiPanel = memo(function AiPanel({
     () => (isBan ? new Set<string>() : missingLaneKeys(missingAllyLanes)),
     [isBan, missingAllyLanes],
   );
-  const effectivePickPoolLanes = isBan ? undefined : allyPoolHeroLanes;
-
   const { shown, maxProb } = useMemo(() => {
-    const targetPoolHeroes = isBan ? enemyPoolHeroes : allyPoolHeroes;
-    const poolMatches =
-      filterByAllyPool && targetPoolHeroes && targetPoolHeroes.size > 0
-        ? recommendations.filter((r) => targetPoolHeroes.has(r.hero_name))
-        : [];
-    const poolFiltered = poolMatches.length > 0 ? poolMatches : recommendations;
-    const rankByMissingLane = !isBan && missing.size > 0 && missing.size < 5;
-    let filteredRecs: HeroRecommendation[];
-    if (selectedLane === "ALL") {
-      const missingMatches =
-        rankByMissingLane
-          ? poolFiltered.filter((r) => heroFitsLaneSet(r.hero_name, r.primary_lane, missing, effectivePickPoolLanes, r.flex_lanes))
-          : poolFiltered;
-      filteredRecs = missingMatches.length > 0 ? missingMatches : poolFiltered;
-    } else {
-      const selected = new Set([selectedLane]);
-      filteredRecs = poolFiltered.filter((r) => {
-        const poolLanes = effectivePickPoolLanes?.get(r.hero_name);
-        if (poolLanes?.size) return poolLanes.has(selectedLane);
-        if (heroFitsLaneSet(r.hero_name, r.primary_lane, selected, undefined, r.flex_lanes)) return true;
-        return heroLanes(heroMap.get(r.hero_name)?.lane).includes(selectedLane);
-      });
-    }
-    const nextShown = filteredRecs.slice(0, 5).map((rec, index) => {
-      const neededLane = !isBan && missing.size > 0
-        ? matchingHeroLane(rec.hero_name, rec.primary_lane, missing, effectivePickPoolLanes, rec.flex_lanes)
-        : undefined;
-      const lane = selectedLane === "ALL" ? neededLane ?? laneKey(rec.primary_lane) : selectedLane;
-      return { rec: { ...rec, rank: index + 1 }, lane, fillsLane: rankByMissingLane && lane === neededLane };
+    const nextShown = selectRecommendationsForLane({
+      recommendations,
+      selectedLane,
+      isBan,
+      missingAllyLanes,
+      heroMap,
+      allyPoolHeroes,
+      allyPoolHeroLanes,
+      enemyPoolHeroes,
+      filterByAllyPool,
+      limit: maxItems,
     });
     return {
       shown: nextShown,
@@ -167,13 +164,20 @@ export const AiPanel = memo(function AiPanel({
     isBan,
     enemyPoolHeroes,
     allyPoolHeroes,
+    allyPoolHeroLanes,
     filterByAllyPool,
     recommendations,
     selectedLane,
-    missing,
-    effectivePickPoolLanes,
+    missingAllyLanes,
     heroMap,
+    maxItems,
   ]);
+
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const visibleShown = useMemo(
+    () => (trimmedSearch ? shown.filter(({ rec }) => matchesHeroQuery(rec.hero_name, trimmedSearch)) : shown),
+    [shown, trimmedSearch],
+  );
 
   if (quotaBlocked && quota) {
     return <PredictQuotaNotice quota={quota} onSignIn={onSignIn} />;
@@ -360,41 +364,49 @@ export const AiPanel = memo(function AiPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden clip-chamfer border border-line bg-panel surface-card">
+    <section
+      className={
+        embeddedList
+          ? "flex flex-col pb-24"
+          : "flex min-h-0 flex-col overflow-hidden clip-chamfer border border-line bg-panel surface-card"
+      }
+    >
       {quotaCounter}
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 lg:flex-nowrap xl:px-3.5 xl:py-1.5">
-        <div className="flex min-w-0 items-center gap-2 lg:flex-1">
-          <Sparkles className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-          <h2 className="truncate font-brand text-xs font-bold tracking-wider sm:text-base xl:shrink-0 xl:overflow-visible">
-            {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
-            <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
-          </h2>
-          <span className="hidden min-w-0 truncate text-[11px] text-dim sm:inline">{t("% = ความมั่นใจของ AI")}</span>
-          {isLoading && <Spinner size="sm" className="text-muted" />}
-        </div>
+      {!embeddedList && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 lg:flex-nowrap xl:px-3.5 xl:py-1.5">
+          <div className="flex min-w-0 items-center gap-2 lg:flex-1">
+            <Sparkles className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <h2 className="truncate font-brand text-xs font-bold tracking-wider sm:text-base xl:shrink-0 xl:overflow-visible">
+              {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
+              <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
+            </h2>
+            <span className="hidden min-w-0 truncate text-[11px] text-dim sm:inline">{t("% = ความมั่นใจของ AI")}</span>
+            {isLoading && <Spinner size="sm" className="text-muted" />}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:shrink-0 lg:flex-nowrap">
-          {/* Interactive Lane Filter Tabs */}
-          <LaneBar
-            value={selectedLane}
-            onChange={toggleLane}
-            includeAll
-            allValue="ALL"
-            size="sm"
-            hideTextOnMobile
-            missingLanes={missing.size < 5 ? missing : undefined}
-            ariaLabel={t("กรองตำแหน่งที่แนะนำ")}
-            className="gap-1.5 sm:gap-1 lg:flex-nowrap"
-            buttonClassName="shrink-0 touch-manipulation max-sm:min-h-8 max-sm:px-2.5 max-sm:[&_svg]:size-3.5"
-            getButtonProps={(key) => key === "ALL" ? { title: t("แสดงคำแนะนำทุกตำแหน่ง") } : {}}
-          />
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:shrink-0 lg:flex-nowrap">
+            {/* Interactive Lane Filter Tabs */}
+            <LaneBar
+              value={selectedLane}
+              onChange={toggleLane}
+              includeAll
+              allValue="ALL"
+              size="sm"
+              hideTextOnMobile
+              missingLanes={missing.size < 5 ? missing : undefined}
+              ariaLabel={t("กรองตำแหน่งที่แนะนำ")}
+              className="gap-1.5 sm:gap-1 lg:flex-nowrap"
+              buttonClassName="shrink-0 touch-manipulation max-sm:min-h-8 max-sm:px-2.5 max-sm:[&_svg]:size-3.5"
+              getButtonProps={(key) => key === "ALL" ? { title: t("แสดงคำแนะนำทุกตำแหน่ง") } : {}}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Ban-Unlocked Heroes strip */}
       {/* On desktop the strip keeps its row while empty, so the panel does not change height between steps. */}
-      {banUnlockedHeroes.length === 0 && (
+      {!embeddedList && banUnlockedHeroes.length === 0 && (
         <div aria-hidden="true" className="hidden h-[37px] shrink-0 border-b border-line lg:block" />
       )}
       {banUnlockedHeroes.length > 0 && (
@@ -429,9 +441,11 @@ export const AiPanel = memo(function AiPanel({
 
       {/* Recommendation list: vertical on Mobile/iPad, 5-column horizontal deck on Laptop/Desktop (lg+) */}
       <ol
-        className={`min-h-0 flex-1 divide-y divide-line overflow-y-auto transition-opacity lg:grid lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:overflow-hidden ${
-          isLoading ? "opacity-50" : ""
-        }`}
+        className={`${
+          embeddedList
+            ? "divide-y divide-line transition-opacity"
+            : "min-h-0 flex-1 divide-y divide-line overflow-y-auto transition-opacity lg:grid lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:overflow-hidden"
+        } ${isLoading ? "opacity-50" : ""}`}
       >
         {isLoading && shown.length === 0 &&
           Array.from({ length: 5 }).map((_, i) => (
@@ -440,12 +454,12 @@ export const AiPanel = memo(function AiPanel({
               <div className="h-3.5 w-24 animate-pulse bg-panel-2" />
             </li>
           ))}
-        {!isLoading && shown.length === 0 && (
+        {!isLoading && visibleShown.length === 0 && (
           <li className="col-span-5 flex h-[60px] items-center justify-center p-4 font-mono text-xs text-muted lg:h-[112px] xl:h-[145px]">
-            {t("ไม่มีคำแนะนำสำหรับตำแหน่งนี้")}
+            {trimmedSearch ? t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง") : t("ไม่มีคำแนะนำสำหรับตำแหน่งนี้")}
           </li>
         )}
-        {shown.map(({ rec, lane, fillsLane }, idx) => {
+        {visibleShown.map(({ rec, lane, fillsLane }, idx) => {
           const hero = heroMap.get(rec.hero_name);
           const triggerNames = (rec.triggered_by ?? []).map(displayName);
           const triggerTitle =
@@ -500,7 +514,7 @@ export const AiPanel = memo(function AiPanel({
                   e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
                 }}
                 className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden clip-chamfer-sm px-3 py-2 text-left transition-transform duration-150 motion-safe:enabled:hover:-translate-y-0.5 enabled:hover:bg-panel-2 enabled:hover:surface-spotlight focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
-                  idx === 0 ? "bg-gold/[0.06]" : ""
+                  rec.rank === 1 ? "bg-gold/[0.06]" : ""
                 }`}
               >
                 {/* 1. Desktop Layout (lg+): Vertical Stack, Full-Width Trigger Badge & Probability Bar */}
@@ -566,7 +580,7 @@ export const AiPanel = memo(function AiPanel({
                   <div className="flex w-full items-center gap-1 pt-0.5">
                     <div className="h-1.5 min-w-0 flex-1 overflow-hidden clip-chamfer-sm bg-panel-2" title={confidenceLabel}>
                       <div
-                        className={idx === 0 ? "h-full bg-gold" : "h-full bg-muted/60"}
+                        className={rec.rank === 1 ? "h-full bg-gold" : "h-full bg-muted/60"}
                         style={{ width: `${(rec.probability_pct / maxProb) * 100}%` }}
                       />
                     </div>
@@ -623,6 +637,13 @@ export const AiPanel = memo(function AiPanel({
                             {LANE_SHORT[lane]?.en ?? lane}
                           </span>
                         </span>
+                        <span
+                          className={`ml-auto shrink-0 font-mono text-[11px] font-bold tabular-nums ${
+                            rec.predicted_win_rate_pct >= 50 ? "text-good" : "text-muted"
+                          }`}
+                        >
+                          {rec.predicted_win_rate_pct.toFixed(0)}% WR
+                        </span>
                       </div>
 
                       {/* Trigger badge */}
@@ -643,7 +664,7 @@ export const AiPanel = memo(function AiPanel({
                       <div className="mt-1 flex items-center gap-1.5">
                         <div className="h-1.5 min-w-0 flex-1 overflow-hidden clip-chamfer-sm bg-panel-2" title={confidenceLabel}>
                           <div
-                            className={idx === 0 ? "h-full bg-gold" : "h-full bg-muted/60"}
+                            className={rec.rank === 1 ? "h-full bg-gold" : "h-full bg-muted/60"}
                             style={{ width: `${(rec.probability_pct / maxProb) * 100}%` }}
                           />
                         </div>

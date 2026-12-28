@@ -31,7 +31,7 @@ Items marked (enforced) fail `verify` automatically.
    - Live PromptPay tiers `Pro` / `Duo` / `Business`: always say `Business`, never `Team Pro`. Business is `business` in code, data and API; `team_pro` is accepted only as a temporary input alias until 2027-01-01. Free Pro promo `free_pro_1796576400` (Dec 7, 2026).
    - Owner accounts `@chayanin5392` (admin) and `@golfdesu` (test): their orders and feedback are not customers.
    - Auth/state: SQLite via `server/rov-db` (`data/rov_app.db`, prod `/var/lib/rov/rov_app.db` on systemd or `/app/db/rov_app.db` in Docker); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
-   - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`23` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
+   - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`24` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
    - **Locked 1 GiB RAM production spec**: `rov-draft-vm` runs native `systemd` (`rov-server`, `caddy`, `cloudflared`) on `Standard_B2ats_v2` (2 vCPU, 1 GiB RAM / ~836 MiB usable + 2 GiB swap, 64 GiB P6). Keep `rov-server` lean (observed ~140–180 MiB peak, budget `<= 300 MiB`): never add unbounded in-memory caches/maps, extra resident daemons, on-VM builds, or re-enable Docker on the VM.
 3. **Data provenance**: hero level stats, skills (`data/hero_skills_full.json`, 534) and items (`data/items.json`, 114) come from owner-captured in-game screenshots (`heroes/*/skill/`, `heroes/*/status/`, `item/*/`), not web scrapers; say so truthfully and never alter numbers without screenshot evidence.
 
@@ -55,7 +55,7 @@ Items marked (enforced) fail `verify` automatically.
 ### ML and pro-match data (only when training or updating data)
 
 10. **Liquipedia pick order trap**: `t1b1..t1b4` are chronological bans (Phase 1 = b1,b2; Phase 2 = b3,b4), but `t1h1..t1h5` are lanes (`DS_Lane, Jungle, Mid, Dragon_Lane, Roam`), NOT pick order. Use `order_team_picks_by_draft_logic()` (`src/ml/sota_data.py`, imported from `src/ml/train_sota_model.py`) for Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`).
-11. **Training data**: `data/matches_draft_full.json` (4,493 games, 2024–2026) is archival. Never train production on 2024 data. `data/matches_training.json` (2,784 games, 2025-08-01..2026; 70.9% true pick order) is auto-loaded by `src/ml/train_sota_model.py`; regenerate only via `python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01`.
+11. **Training data**: `data/matches_draft_full.json` (4,516 games, 2024–2026) is archival. Never train production on 2024 data. `data/matches_training.json` (2,807 games, 2025-08-01..2026; 71.1% true pick order) is auto-loaded by `src/ml/train_sota_model.py`; regenerate only via `python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01`.
 12. **`augment_factor`**: never above 2, never shuffle across Phase 1/2 (val loss > 4.30). Production and HPO use 1. (enforced: `tests/test_hard_constraints.py`, CLI choices)
 13. **Locked capacity**: production `d_model=256, num_layers=1, nhead=4` (2.47M params; 3+ layers overfit). Edge CPU candidate `d_model=128` (643K). (enforced)
 14. **CLI flag**: `predict_draft_cli.py --mode pick|ban`. (enforced)
@@ -74,7 +74,7 @@ Items marked (enforced) fail `verify` automatically.
 | :--- | :--- |
 | `server/` | The served backend in Rust: `rov-server` (axum HTTP, routes, auth, billing), `rov-core` (predictor, combat engine, analytics, SEO), `rov-db` (SQLite), `rov-cli` (offline commands: `db`, `combat`, `backup`, `subscription`, `restore-games`) |
 | `src/shared/` | League conditioning and draft encoding shared by `src/ml`, scripts and the ONNX export |
-| `src/ml/` | Offline only: `train_sota_model.py` (+ `sota_common/data/model.py`), `hpo_sota_optuna.py`, dataset builders, scrapers, `predict_draft_cli.py` |
+| `src/ml/` | Offline only: `train_sota_model.py` (+ `sota_common/data/tensors/model/eval/refit.py`), `hpo_sota_optuna.py`, `compare_candidates.py`, dataset builders, scrapers, `predict_draft_cli.py` |
 | `src/frontend/` | React 19 + TS + Vite + Tailwind 4 (scoped rules in `src/frontend/AGENTS.md`) |
 | `data/`, `models/`, `configs/`, `best_params/` | Hero data, pro games, served ONNX model, production params, HPO trials |
 | `.wikiskill/` | LLM wiki (`wiki/INDEX.md`) |

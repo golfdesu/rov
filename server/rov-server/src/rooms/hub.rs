@@ -576,13 +576,12 @@ impl RoomHub {
     }
 
     /// Drop expired rooms and idle disconnected rooms from memory to bound RAM usage.
-    pub async fn sweep(&self, db: &UserDatabase) {
+    /// Does not touch SQLite so async worker threads are never blocked on database locks.
+    pub async fn sweep_memory(&self) {
         let now_secs = current_time_secs();
         let now_ms = current_time_ms();
         let mut rooms = self.rooms.write().await;
         Self::evict_inactive(&mut rooms, now_secs, now_ms);
-        drop(rooms);
-        let _ = db.purge_expired_live_rooms();
     }
 
     pub async fn insert_room(&self, room: Arc<ActiveRoom>) -> Result<(), &'static str> {

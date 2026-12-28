@@ -44,6 +44,7 @@ const NETWORK_ONLY_PREFIXES = [
   "/announcements",
   "/health",
   "/analytics/",
+  "/meta/pro-pools",
   "/privacy",
   "/sitemap.xml",
   "/combat",
@@ -116,8 +117,28 @@ async function reloadLegacyClient(client, force) {
   await client.navigate(client.url).catch(() => {});
 }
 
+async function pruneLegacyClients(windows) {
+  const legacy = await loadLegacyClients();
+  const activeIds = new Set(windows.map((client) => client.id));
+  for (const id of Array.from(reportedClients)) {
+    if (!activeIds.has(id)) reportedClients.delete(id);
+  }
+  if (legacy.size === 0) return legacy;
+  let changed = false;
+  for (const id of Array.from(legacy)) {
+    if (!activeIds.has(id) || reportedClients.has(id)) {
+      legacy.delete(id);
+      changed = true;
+    }
+  }
+  if (changed) await saveLegacyClients();
+  return legacy;
+}
+
 async function sweepHiddenLegacyClients() {
   const windows = await self.clients.matchAll({ type: "window" });
+  const legacy = await pruneLegacyClients(windows);
+  if (legacy.size === 0) return;
   await Promise.all(windows.map((client) => reloadLegacyClient(client, false)));
 }
 
@@ -210,7 +231,7 @@ async function staleWhileRevalidate(request, cacheName) {
 }
 
 // These pages carry their own content and tags, so they never become the shell that other pages start from offline.
-const PRERENDERED_PATH = /^\/(?:tier$|meta$|counter\/)/;
+const PRERENDERED_PATH = /^\/(?:tier$|meta$|pro-pools$|counter\/)/;
 
 async function networkFirstNavigation(request) {
   const cache = await caches.open(STATIC_CACHE);
@@ -246,7 +267,7 @@ async function networkFirstNavigation(request) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (event.clientId && (!legacyClients || legacyClients.size > 0)) {
+  if (event.clientId && !reportedClients.has(event.clientId) && (!legacyClients || legacyClients.has(event.clientId))) {
     const onReturn = request.method === "GET" && url.origin === self.location.origin && url.pathname === "/auth/me";
     event.waitUntil(
       self.clients

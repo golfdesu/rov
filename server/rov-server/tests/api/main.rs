@@ -22,6 +22,7 @@ mod live_rooms_hardening;
 mod perf;
 mod predict_quota;
 mod predictor_golden;
+mod pro_pools;
 mod security;
 mod stripe;
 mod tier_lists;

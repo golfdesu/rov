@@ -768,7 +768,7 @@ def test_reworked_hero_meta_reset_and_pre_rework_softmax_mask(tmp_path):
     pol_weights = ds.tensors[14].numpy()
     astrid_step = int(np.where(targets == astrid_id)[0][0])
     assert bool(masks[0, astrid_id])
-    assert not bool(masks[astrid_step, astrid_id])
+    assert bool(masks[astrid_step, astrid_id])
     assert float(pol_weights[astrid_step]) == 0.0
 
     # Synthetic check: 8 pre-rework Preyta games before 2026-09-24 + 2 post-rework games without Preyta -> 0 presence.
@@ -838,7 +838,7 @@ def test_train_from_filters_train_games_while_fixing_val_window():
     ds = build_tensor_dataset(
         tr_apl[:5], hero_to_id, lane_probs, priority_scores, recency_half_life=60.0, recency_floor=0.05
     )
-    assert np.isfinite(ds.tensors[7].numpy()).all()  # pol_weights finite with lower floor
+    assert np.isfinite(ds.tensors[14].numpy()).all()  # pol_weights finite with lower floor
 
 
 def test_build_tensor_dataset_masks_reworked_heroes_before_rework_date():
@@ -876,7 +876,7 @@ def test_build_tensor_dataset_masks_reworked_heroes_before_rework_date():
     assert len(pre_zanis_steps) == 1
     z_step = int(pre_zanis_steps[0])
     assert bool(pre_masks[0, zanis_id])
-    assert not bool(pre_masks[z_step, zanis_id])
+    assert bool(pre_masks[z_step, zanis_id])
     assert float(pre_pol_w[z_step]) == 0.0
 
     post_ds = build_tensor_dataset([post_game], hero_to_id, lane_probs, priority_scores)

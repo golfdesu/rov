@@ -1,41 +1,61 @@
 import type { HeroRecommendation, LeagueCode, RecordedDraftGame, TeamId } from "../types/draft";
 import { browserStorage } from "./storage";
 
-export type PracticeBotPersona = "global" | "rpl" | "gcs" | "aog" | "comfort_ban" | "aggressive";
-export type PracticeBotDifficulty = "casual" | "standard" | "pro";
+export type PracticeBotPersona = "global" | "rpl" | "gcs" | "aog";
+export type PracticeBotStyle = "balanced" | "combo" | "counter";
+export type PracticeBotDifficulty = "casual" | "standard" | "pro" | "conqueror";
 
 export interface PracticePersonaOption {
   id: PracticeBotPersona;
   label: string;
+  shortLabel: string;
   league: LeagueCode;
+  description: string;
+}
+
+export interface PracticeStyleOption {
+  id: PracticeBotStyle;
+  label: string;
+  shortLabel: string;
   description: string;
 }
 
 export interface PracticeDifficultyOption {
   id: PracticeBotDifficulty;
   label: string;
+  description: string;
 }
 
 export const PRACTICE_PERSONAS: readonly PracticePersonaOption[] = [
-  { id: "global", label: "เมต้าโลก", league: "GLOBAL", description: "ดราฟต์สมดุลตามสถิติโปรรวมทุกโซน" },
-  { id: "rpl", label: "เมต้า RPL", league: "RPL", description: "อิงสไตล์และลำดับความสำคัญของลีกไทย" },
-  { id: "gcs", label: "เมต้า GCS", league: "GCS", description: "อิงสไตล์ลีกไต้หวัน เน้นไฟต์และการหมุนเลน" },
-  { id: "aog", label: "เมต้า AOG", league: "AOG", description: "อิงสไตล์ลีกเวียดนาม เน้นเกมเร็วและจังหวะปะทะ" },
-  { id: "comfort_ban", label: "จ้องแบนตัวถนัด", league: "GLOBAL", description: "เน้นแบนฮีโร่ที่คุณเลือกเล่นบ่อยในซีรีส์นี้" },
-  { id: "aggressive", label: "ดราฟต์บุกจัด", league: "GLOBAL", description: "ให้ความสำคัญกับคอมโบและตัวเคาน์เตอร์มากเป็นพิเศษ" },
+  { id: "global", label: "เมต้า Global", shortLabel: "Global", league: "GLOBAL", description: "ดราฟต์สมดุลตามสถิติโปรรวมทุกโซน" },
+  { id: "rpl", label: "เมต้า RPL", shortLabel: "RPL", league: "RPL", description: "อิงสไตล์และลำดับความสำคัญของลีกไทย" },
+  { id: "gcs", label: "เมต้า GCS", shortLabel: "GCS", league: "GCS", description: "อิงสไตล์ลีกไต้หวัน เน้นไฟต์และการหมุนเลน" },
+  { id: "aog", label: "เมต้า AOG", shortLabel: "AOG", league: "AOG", description: "อิงสไตล์ลีกเวียดนาม เน้นเกมเร็วและจังหวะปะทะ" },
+];
+
+export const PRACTICE_STYLES: readonly PracticeStyleOption[] = [
+  { id: "balanced", label: "สมดุล", shortLabel: "สมดุล", description: "ดราฟต์ตามเมต้าลีกที่เลือกแบบสมดุล" },
+  { id: "combo", label: "สายคอมโบ", shortLabel: "คอมโบ", description: "เน้นหยิบฮีโร่ที่ประสานงานกับทีมตัวเองได้ดีสุด" },
+  { id: "counter", label: "สายแก้ทาง", shortLabel: "แก้ทาง", description: "เน้นหยิบตัวเคาน์เตอร์ตัดเกมฝั่งคุณโดยตรง" },
 ];
 
 export const PRACTICE_DIFFICULTIES: readonly PracticeDifficultyOption[] = [
-  { id: "casual", label: "ผ่อนคลาย" },
-  { id: "standard", label: "มาตรฐาน" },
-  { id: "pro", label: "โปร" },
+  { id: "casual", label: "Gold", description: "สุ่มเลือกจาก Top 5 เปิดช่องให้ลองแผนได้หลากหลาย" },
+  { id: "standard", label: "Platinum", description: "เน้นตัวท็อป 3 ของเมต้า มีจังหวะเปลี่ยนแผนบ้าง" },
+  { id: "pro", label: "Diamond", description: "เลือกตัวที่ดีที่สุดอันดับ 1 เสมอทุกเทิร์น" },
+  { id: "conqueror", label: "Conqueror", description: "เลือกอันดับ 1 เสมอ และแบนตัดฮีโร่ที่คุณหยิบบ่อย" },
 ];
 
 const VALID_PERSONAS = new Set<string>(PRACTICE_PERSONAS.map((p) => p.id));
+const VALID_STYLES = new Set<string>(PRACTICE_STYLES.map((s) => s.id));
 const VALID_DIFFICULTIES = new Set<string>(PRACTICE_DIFFICULTIES.map((d) => d.id));
 
 export function sanitizePracticePersona(raw: unknown): PracticeBotPersona {
   return typeof raw === "string" && VALID_PERSONAS.has(raw) ? (raw as PracticeBotPersona) : "global";
+}
+
+export function sanitizePracticeStyle(raw: unknown): PracticeBotStyle {
+  return typeof raw === "string" && VALID_STYLES.has(raw) ? (raw as PracticeBotStyle) : "balanced";
 }
 
 export function sanitizePracticeDifficulty(raw: unknown): PracticeBotDifficulty {
@@ -140,13 +160,14 @@ export function mergeComfortHeroes(
 export function choosePracticeBotCandidate(
   candidates: readonly HeroRecommendation[],
   {
-    persona,
+    style = "balanced",
     difficulty,
     action,
     playerComfortHeroes = [],
     roll = Math.random(),
   }: {
-    persona: PracticeBotPersona;
+    persona?: PracticeBotPersona;
+    style?: PracticeBotStyle;
     difficulty: PracticeBotDifficulty;
     action: "pick" | "ban";
     playerComfortHeroes?: readonly string[];
@@ -156,25 +177,29 @@ export function choosePracticeBotCandidate(
   if (candidates.length === 0) return undefined;
   let ordered: HeroRecommendation[];
 
-  if (persona === "comfort_ban" && action === "ban" && playerComfortHeroes.length > 0) {
-    const comfortSet = new Set(playerComfortHeroes.map((h) => h.trim().toLowerCase()));
-    const matched = candidates.filter((c) => comfortSet.has(c.hero_name.trim().toLowerCase()));
-    if (matched.length > 0) {
-      const rest = candidates.slice(0, 6).filter((c) => !comfortSet.has(c.hero_name.trim().toLowerCase()));
-      ordered = [...matched, ...rest].slice(0, 6);
-    } else {
-      ordered = candidates.slice(0, 6);
-    }
-  } else if (persona === "aggressive") {
+  if (action === "pick" && style === "combo") {
     ordered = [...candidates.slice(0, 6)].sort((a, b) => {
-      const aBonus = a.trigger_reason === "counter" || a.trigger_reason === "combo" ? 1.5 : 0;
-      const bBonus = b.trigger_reason === "counter" || b.trigger_reason === "combo" ? 1.5 : 0;
-      const aScore = a.synergy_edge_pct + a.counter_edge_pct + aBonus;
-      const bScore = b.synergy_edge_pct + b.counter_edge_pct + bBonus;
+      const aScore = a.synergy_edge_pct + (a.trigger_reason === "combo" ? 1.5 : 0);
+      const bScore = b.synergy_edge_pct + (b.trigger_reason === "combo" ? 1.5 : 0);
+      return bScore - aScore || a.rank - b.rank;
+    });
+  } else if (action === "pick" && style === "counter") {
+    ordered = [...candidates.slice(0, 6)].sort((a, b) => {
+      const aScore = a.counter_edge_pct + (a.trigger_reason === "counter" ? 1.5 : 0);
+      const bScore = b.counter_edge_pct + (b.trigger_reason === "counter" ? 1.5 : 0);
       return bScore - aScore || a.rank - b.rank;
     });
   } else {
     ordered = candidates.slice(0, 6);
+  }
+
+  if (difficulty === "conqueror" && action === "ban" && playerComfortHeroes.length > 0) {
+    const comfortSet = new Set(playerComfortHeroes.map((h) => h.trim().toLowerCase()));
+    const matched = candidates.filter((c) => comfortSet.has(c.hero_name.trim().toLowerCase()));
+    if (matched.length > 0) {
+      const rest = ordered.filter((c) => !comfortSet.has(c.hero_name.trim().toLowerCase()));
+      ordered = [...matched, ...rest].slice(0, 6);
+    }
   }
 
   let index = 0;

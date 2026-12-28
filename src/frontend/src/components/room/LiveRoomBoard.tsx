@@ -46,6 +46,8 @@ interface LiveRoomBoardProps {
   onOpenAuthModal: () => void;
 }
 
+const EMPTY_MISSING_LANES: string[] = [];
+
 function formatTimer(ms: number | null): string {
   if (ms === null) return "--";
   return String(Math.ceil(ms / 1000)).padStart(2, "0");
@@ -138,11 +140,14 @@ export function LiveRoomBoard({
   const showPlanTab = state.status === "game_complete" || state.status === "series_complete";
   const progressPct = Math.min(100, Math.round((state.step_index / 18) * 100));
 
-  function handleSelectHero(hero: string) {
-    if (!canAct || unavailableHeroes.has(hero)) return;
-    setSelection({ hero, rev: state.rev });
-    onHover(hero);
-  }
+  const handleSelectHero = useCallback(
+    (hero: string) => {
+      if (!canAct || unavailableHeroes.has(hero)) return;
+      setSelection({ hero, rev: state.rev });
+      onHover(hero);
+    },
+    [canAct, unavailableHeroes, state.rev, onHover],
+  );
 
   function handleConfirmLock() {
     if (!canAct || !pendingCandidate) return;
@@ -388,7 +393,7 @@ export function LiveRoomBoard({
                   blueTeamName={blueTeamName}
                   redTeamName={redTeamName}
                   recommendedRanks={recommendedRanks}
-                  missingAllyLanes={[]}
+                  missingAllyLanes={EMPTY_MISSING_LANES}
                   currentStep={currentStep}
                   allowLock={canAct}
                   isHeroesLoading={isHeroesLoading}

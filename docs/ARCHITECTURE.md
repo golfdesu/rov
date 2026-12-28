@@ -123,7 +123,7 @@ ROV/
 ├── run_sota_rov_h100.sbatch         # SLURM job: Direct SOTA training on ERAWAN H100
 ├── .agents/
 │   └── skills/                      # Progressive-disclosure workspace skills (SOURCE OF TRUTH)
-│       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,493 matches, true_pick_order.json & tier overrides audit
+│       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,516 matches, true_pick_order.json & tier overrides audit
 │       ├── hpo-parsimony-selector/  # Top-5 HPO parsimony selector + served-checkpoint vs config check
 │       ├── erawan-hpc-ops/          # ERAWAN HPC H100 SLURM, MLflow & Git sync runbook
 │       ├── rov-draft-serving/       # CLI, rov-server + web UI, golden test & pytest runbook
@@ -166,15 +166,15 @@ ROV/
 │   ├── dataset_metadata.json        # Auto-generated SSOT metrics (matches, heroes, skills, true order %)
 │   ├── heroes_130_full.json         # Full 130 RoV heroes + skills + capability flags
 │   ├── heroes_130_summary.csv       # Tabular summary of all 130 heroes
-│   ├── matches_training.json        # Curated training set: 2,784 games (2025–2026 only, 2024 excluded, 70.9% true order)
+│   ├── matches_training.json        # Curated training set: 2,807 games (2025–2026 only, 2024 excluded, 71.1% true order)
 │   ├── matches_training_heuristic.json # 0% true pick order experiment set (3,483 games, lane-heuristic order only)
-│   ├── matches_draft_full.json      # Full historical archive: 4,493 pro tournament draft games (2024–2026)
+│   ├── matches_draft_full.json      # Full historical archive: 4,516 pro tournament draft games (2024–2026)
 │   ├── matches_draft_flat.csv       # Flattened match draft table
-│   ├── true_pick_order.json         # 1,974 screenshot-verified chronological pick orders (draft-screenshot-reader)
+│   ├── true_pick_order.json         # 1,997 screenshot-verified chronological pick orders (draft-screenshot-reader)
 │   ├── screenshots_manifest.json    # Hero skill/status & item card screenshot manifest (scripts/build_screenshots_manifest.py)
 │   ├── hero_draft_stats.csv         # 5-lane distributions, pick/ban/win/presence rates
-│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,410 pairs)
-│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (5,650 pairs)
+│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,416 pairs)
+│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (5,664 pairs)
 │   ├── mechanical_matchups_130x130.csv # 16,770 directional 1v1 combat matchups across Lv.4, Lv.10, Lv.15
 │   ├── counter_item_flips.csv       # 235 Lv.15 single-item adaptation matchup reversals
 │   ├── mechanical_matchup_summary.json # Structured summary of same-lane, cross-lane, hidden gems & item flips
@@ -314,8 +314,9 @@ ROV/
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── ranked/              # RankedSuggestionStrip (horizontal suggestion cards, card reason lines and scroll fade)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
-│   │       ├── TierListView.tsx     # /tier & /meta shell (Pro Meta | Custom switcher), tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
-│   │       ├── MetaExplorerView.tsx # Unified Pro Meta view: Pro Tier (ProTierSection.tsx), hero overview, duos, counters, and flex picks
+│   │       ├── TierListView.tsx     # /tier, /meta & /pro-pools shell (Pro Meta | Custom switcher), tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
+│   │       ├── MetaExplorerView.tsx # Unified Pro Meta view: Pro Tier (ProTierSection.tsx), hero overview, duos, counters, flex picks, and 2026 Pro Hero Pools (meta/ProHeroPoolsPanel.tsx)
+│   │       ├── meta/                # 2026 Pro Hero Pools UI: ProHeroPoolsPanel.tsx, ProPlayerCard.tsx, ProTeamRosterView.tsx (safe Merge/Replace import into Draft Board Hero Pools)
 │   │       ├── ProTierSection.tsx   # Pro Tier grid & ProTierTable view embedded as the first sub-tab of MetaExplorerView
 │   │       ├── TierListBuilder.tsx  # Custom Tier List with drag previews, tap placement, and Hero Pool filtering (hooks/useTierListDrag.ts and hooks/useTierListCardMotion.ts)
 │   │       ├── TierShareModal.tsx   # Lazy share modal exporting custom Tier Lists as PNG cards
@@ -371,12 +372,15 @@ ROV/
 │   │   ├── draft_mcts.py            # DRAFT_STEPS, ModelInput/encode_batch/run_model, find_matching_step
 │   │   └── tiers.py                 # tier_for: hero tier from pro presence (S+ 45, S 25, A 12, B 4), as the server shows it
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
-│       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the three modules below
+│       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the modules below
 │       ├── sota_common.py           # MLflow probe, repo paths, global seed, DRAFT_STEPS, league helpers
-│       ├── sota_data.py             # Graph adjacency, team Elo, recency weights, hero features, dataset loading, order_team_picks_by_draft_logic, tensor dataset
-│       ├── sota_model.py            # GPUTensorBatcher, relational hero GNN, RoVDraftGNNTransformer, policy loss, temperature calibration, vectorized evaluation
-│       ├── hpo_sota_optuna.py       # GPU-resident Optuna HPO engine (saves Top 5 trials)
-│       ├── compare_candidates.py    # Decides if new HPO settings beat production on new seeds; scores a checkpoint on unseen games
+│       ├── sota_data.py             # Graph adjacency, protective/exposure priors, team Elo (2025+), recency weights, hero features, dataset loading
+│       ├── sota_tensors.py          # Target-independent 14-input tensor builder, pick ordering (legacy + propensity), simultaneous-pair metadata
+│       ├── sota_model.py            # Relational hero GNN and RoVDraftGNNTransformer (v2 + v2.1 flags; re-exports GPUTensorBatcher/eval from sota_eval.py)
+│       ├── sota_eval.py             # GPUTensorBatcher (with GPU sim-swap), CleanMultiheadAttention, policy loss, global/grouped calibration, single-sync GPU eval
+│       ├── sota_refit.py            # Stage-2 matched-step budget, EMA/tail floating-point weight averager, shared v2.1 recipe helpers
+│       ├── hpo_sota_optuna.py       # GPU-resident Optuna HPO engine (45d default, recipe-aware, saves Top 5 trials)
+│       ├── compare_candidates.py    # Ablation matrix (`ablate`), rolling-fold selection (`select`, series bootstrap CI), unseen scoring (`score`)
 │       ├── predict_draft_cli.py     # CLI draft simulator & tournament scenario runner (--mode pick|ban)
 │       ├── build_training_dataset.py # Builds data/matches_training.json (2025+ filter, true pick order merge)
 │       ├── build_draft_stats.py     # Lane distribution & synergy/counter matrix builder
@@ -432,6 +436,7 @@ ROV/
 │   │   ├── src/draft_steps.rs       # 18 tournament draft steps, find_matching_step and last_action (the step that placed the last hero)
 │   │   ├── src/draft_room.rs        # Authoritative live room draft state machine, revision, role permissions, timers, series score and the Free room rule (`paid_feature_required`)
 │   │   ├── src/meta.rs              # Pro Meta Explorer aggregations from match and pro CSV datasets
+│   │   ├── src/pro_pools.rs         # Precomputed 2026 Pro Player & Team Hero Pools artifact loader and compact SSR summary
 │   │   ├── src/draft_room/flow.rs   # Ready-up, five-second start countdown, next game and owner series restart
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
@@ -482,6 +487,7 @@ ROV/
 │   │   ├── src/usage.rs             # One account's own usage: totals, last 8 Bangkok weeks, Game Plan this week
 │   │   ├── src/rooms.rs             # Live room persistence, token hashes, expiry and creation limits
 │   │   ├── src/telemetry.rs         # Admin feedback list, daily/page visits, site events, predict telemetry
+│   │   ├── src/announcements.rs     # Broadcast announcements persistence, active list and per-user read state
 │   │   ├── src/admin_notifications.rs # In-app admin notifications (dedupe, per-admin reads, 500-row retention cap)
 │   │   ├── src/admin_stats.rs       # Owner dashboard statistics (users, survey, passes, retention)
 │   │   ├── src/admin_reports.rs     # Growth report, per-user usage counters, users report
@@ -531,7 +537,8 @@ ROV/
 │   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds (schemas_combat.py)
 │   │   ├── src/schemas/spec_only.rs # Models only the OpenAPI spec needs (responses built inline, Fields-checked bodies)
 │   │   ├── src/openapi.rs           # OpenAPI 3.1 spec built like FastAPI/pydantic; `rov-server --openapi` prints it
-│   │   ├── src/openapi_ops.rs       # One entry per route (params, body, response) for the spec
+│   │   ├── src/openapi_ops.rs     # Route entries for the OpenAPI spec (re-exporting openapi_ops/core_ops.rs and app_ops.rs)
+│   │   ├── src/schemas/pro_pools.rs # Typed OpenAPI response models for GET /meta/pro-pools
 │   │   ├── src/schemas/predict.rs   # Draft, Ranked Helper, game plan and saved-game lane requests with their validators
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
 │   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read
@@ -592,7 +599,8 @@ ROV/
 │   ├── download_rov_apk.py          # Garena RoV TH official APK/XAPK inspector & downloader
 │   ├── build_hero_skills_catalog.py # Multi-source scraper/parser for 534 numerical hero skills, cooldowns & scalings
 │   ├── fetch_arcana_and_enchantments.py # Scrapes Arcana & 33 Enchantments from Garena TW & MediaWiki
-│   ├── process_draft_screenshots.py # Hungarian-matching screenshot reader -> data/true_pick_order.json
+│   ├── process_draft_screenshots.py # Hungarian-matching screenshot reader -> data/true_pick_order.json (`--refresh` chains full artifact refresh)
+│   ├── refresh_draft_artifacts.py   # Unified post-ingest refresh: training set, draft stats, macro config, incremental pro pools, Master/Sample Excel + ZIP, SEO CSVs, metadata/skills & audits
 │   ├── build_screenshots_manifest.py # Hero skill/status + item card screenshots -> data/screenshots_manifest.json
 │   ├── normalize_team_names.py      # Team abbreviation normalization across datasets
 │   ├── export_commercial_package.py # 2026 analytics bundle export
@@ -607,12 +615,17 @@ ROV/
 │   ├── classify_items.py / make_item_groups.py # Item categories & screenshot groups -> scripts/item_categories.json, item_groups.json
 │   ├── crop_all_item_panels.py / crop_enchantments_circle.py # Crop item card panels & circular enchantment icons
 │   ├── merge_and_apply_items.py     # Merge extracted item cards into data/items.json (+ items_overrides.json)
+│   ├── build_pro_pools_2026.py      # Offline 2026 Pro Player & Team Hero Pool builder (rosters + verified lineups + 2026 matches -> data/pro_hero_pools_2026.json)
+│   ├── extract_pro_lineups_2026.py  # Offline 2026 per-game broadcast screenshot lineup extractor (WinRT OCR + NCC cluster verification -> data/pro_lineups_2026.json)
 │   └── update_lv15_status.py        # Apply level-15 status panels -> data/hero_status_lv15.json
 └── tests/
-    ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,493 match mappings, and item catalog
+    ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,516 match mappings, and item catalog
+    ├── test_pro_pools_data.py       # Archive invariants, verified lineup attribution, BRU/TEN fixtures & offline determinism for data/pro_hero_pools_2026.json
+    ├── test_refresh_draft_artifacts.py # Post-ingest refresh step ordering, CLI flags & incremental lineup preservation
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Training code, the PyTorch checkpoint, the draft CLI, and the served predictor over HTTP
-    ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
+    ├── test_compare_candidates.py   # Rules for replacing production hyperparameters/recipes, bootstrap CIs, overlap guard, and mocked ablate
+    ├── test_sota_v21.py             # SOTA v2.1 target independence, missing-ban slots, cutoff scoping, GPU sim-swap, neural invariants, ONNX 24-row parity, refit averager
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server; identical answers across two server starts; Google sign-in with signed ID tokens

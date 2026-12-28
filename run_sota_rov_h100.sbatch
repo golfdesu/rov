@@ -3,7 +3,7 @@
 # SLURM Job Script: SOTA RoVDraftGNNTransformer Training on ERAWAN HPC
 # Architecture   : Multi-Relational Hero GNN + Sequence Transformer + Dual Policy-Value
 # Target Hardware: compute4 node (NVIDIA H100 80GB HBM3) on 'gpu-h100'
-# Dataset        : 130 RoV Heroes (up to Evita) + 3,512 Curated 2025-2026 Drafts (from 4,329 Pro Archive)
+# Dataset        : Curated 2025-2026 Pro Drafts (data/matches_training.json)
 # Output Target  : models/sota_draft_gnn_transformer.pt & logs/
 # ==============================================================================
 #SBATCH --job-name=rov_sota_h100
@@ -42,7 +42,6 @@ fi
 
 ERAWAN_SYNC_CMD="uv sync --locked --reinstall --python 3.12 --python-preference only-managed --no-default-groups --group train --group cu126"
 
-# Prefer native uv against local .venv (offline + no-sync so CUDA torch is never replaced)
 if command -v uv &> /dev/null && [ -x ".venv/bin/python" ]; then
     VENV_PY_TARGET="$(readlink -f .venv/bin/python || true)"
     echo "uv Executable       : $(command -v uv) ($(uv --version))"
@@ -56,7 +55,6 @@ if command -v uv &> /dev/null && [ -x ".venv/bin/python" ]; then
     esac
     PY_RUNNER=(uv run --offline --no-sync python)
 else
-    # Fallback: activate Virtual Environment
     if [ -f ".venv/bin/activate" ]; then
         source .venv/bin/activate
     elif [ -f "$HOME/project/HPO/.venv/bin/activate" ]; then
@@ -77,6 +75,7 @@ fi
 
 echo "Python Runner       : ${PY_RUNNER[*]}"
 "${PY_RUNNER[@]}" -c "import sys; print(f'Python Executable   : {sys.executable} ({sys.version.split()[0]})')"
+"${PY_RUNNER[@]}" -c "import src.ml.sota_data, src.ml.sota_tensors, src.ml.sota_model, src.ml.sota_eval, src.ml.sota_refit; print('Pre-flight ML module imports: OK')"
 
 # 2. Strict Hardware Assertion: NVIDIA H100 Verification
 echo "------------------------------------------------------------------------------"
@@ -86,12 +85,10 @@ GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head 
 echo "Detected Primary GPU: ${GPU_NAME}"
 
 if [[ "${GPU_NAME}" != *"H100"* ]]; then
-    echo "❌ FATAL ERROR: Detected GPU '${GPU_NAME}' is NOT an NVIDIA H100!"
-    echo "The job configuration strictly enforces execution on an H100 node (compute4)."
-    echo "Aborting job to maintain benchmark fidelity."
+    echo "FATAL ERROR: Detected GPU '${GPU_NAME}' is NOT an NVIDIA H100! Aborting." >&2
     exit 1
 fi
-echo "✅ Confirmed: Running strictly on NVIDIA H100 80GB HBM3."
+echo "Confirmed: Running strictly on NVIDIA H100 80GB HBM3."
 echo "------------------------------------------------------------------------------"
 
 # 3. High-Performance Hopper & H100 Settings
@@ -111,7 +108,12 @@ echo "==========================================================================
 echo ">>> [STARTED] Training SOTA RoVDraftGNNTransformer (--preset h100)..."
 echo "=============================================================================="
 
-"${PY_RUNNER[@]}" -u src/ml/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
+# Only forward an explicit RECIPE_JSON if the operator opts in; never auto-load experimental cand_* files.
+RECIPE_ARGS=()
+if [ -n "${RECIPE_JSON:-}" ]; then
+    RECIPE_ARGS=(--recipe-json "$RECIPE_JSON")
+fi
+"${PY_RUNNER[@]}" -u src/ml/train_sota_model.py --preset h100 --use-safest "${RECIPE_ARGS[@]}" --ablate-half-life 45 60 90 --refit-full
 
 echo ""
 echo "=============================================================================="

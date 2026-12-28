@@ -127,23 +127,53 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
     if !st.limiters.replay_review.check_and_record(&ctx.client_ip(&st.config)) {
         return Err(ApiError::new(429, "Too many requests"));
     }
-    let _permit = st.replay_review_permits.acquire().await.map_err(|_| ApiError::new(503, "Service unavailable"))?;
+    let payload = model::body(&REPLAY_REVIEW_REQ, read_body(&ctx.headers, &body)?)?;
+    let list = |k: &str| -> Vec<String> { from_value(&payload[k]).unwrap_or_default() };
+    let full_bb = list("blue_bans");
+    let full_rb = list("red_bans");
+    let full_bp = list("blue_picks");
+    let full_rp = list("red_picks");
+    let global_bans = list("global_bans");
+    let blue_global_bans = list("blue_global_bans");
+    let red_global_bans = list("red_global_bans");
+    let league = payload["league"].as_str().unwrap_or("GLOBAL").to_string();
+    let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id).map(str::to_owned);
+
+    // Authenticate, enforce paid access, and validate every supplied hero name BEFORE acquiring an inference permit.
+    let (user, full_bb, full_rb, full_bp, full_rp, global_bans, blue_global_bans, red_global_bans) =
+        blocking(&st, move |st| {
+            let user = optional_user(st, &ctx)?;
+            verify_expected_user(user.as_ref(), &ctx)?;
+            if rov_db::quotas_active(st.db.now()) && !paid_access(st, user.as_ref())? {
+                return Err(ApiError::new(403, if user.is_none() { "sign_in" } else { "pro_required" }));
+            }
+            let invalid_hero = |e: _| {
+                ApiError::new(
+                    422,
+                    if st.config.is_production() {
+                        "Invalid draft request or unknown hero name".to_string()
+                    } else {
+                        format!("{e}")
+                    },
+                )
+            };
+            for names in [&full_bp, &full_rp, &full_bb, &full_rb, &global_bans, &blue_global_bans, &red_global_bans] {
+                st.predictor.resolve_heroes(names).map_err(&invalid_hero)?;
+            }
+            Ok((user, full_bb, full_rb, full_bp, full_rp, global_bans, blue_global_bans, red_global_bans))
+        })
+        .await?;
+
+    let permit =
+        match tokio::time::timeout(std::time::Duration::from_secs(2), st.replay_review_permits.clone().acquire_owned())
+            .await
+        {
+            Ok(Ok(p)) => p,
+            _ => return Err(ApiError::new(503, "Replay review service busy, please try again shortly")),
+        };
+
     blocking(&st, move |st| {
-        let user = optional_user(st, &ctx)?;
-        let payload = model::body(&REPLAY_REVIEW_REQ, read_body(&ctx.headers, &body)?)?;
-        verify_expected_user(user.as_ref(), &ctx)?;
-        if rov_db::quotas_active(st.db.now()) && !paid_access(st, user.as_ref())? {
-            return Err(ApiError::new(403, if user.is_none() { "sign_in" } else { "pro_required" }));
-        }
-        let list = |k: &str| -> Vec<String> { from_value(&payload[k]).unwrap_or_default() };
-        let full_bb = list("blue_bans");
-        let full_rb = list("red_bans");
-        let full_bp = list("blue_picks");
-        let full_rp = list("red_picks");
-        let global_bans = list("global_bans");
-        let blue_global_bans = list("blue_global_bans");
-        let red_global_bans = list("red_global_bans");
-        let league = payload["league"].as_str().unwrap_or("GLOBAL").to_string();
+        let _permit = permit;
 
         let (mut cur_bp, mut cur_rp, mut cur_bb, mut cur_rb) =
             (Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new());
@@ -315,8 +345,7 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
         turning_points.sort_by(|a, b| b.0.total_cmp(&a.0));
         let top_turning: Vec<Value> = turning_points.into_iter().take(3).map(|(_, v)| v).collect();
 
-        let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
-        if !st.is_admin_activity(user.as_ref(), client_id) {
+        if !st.is_admin_activity(user.as_ref(), client_id.as_deref()) {
             let _ = st.db.record_site_events(&[("feat_replay_review_ai".into(), 1)]);
         }
 

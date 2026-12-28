@@ -14,6 +14,8 @@ def test_local_build_context_is_exactly_the_vm_sparse_checkout():
     specs = ship_release.pathspecs()
     assert len(specs) == len(ship_release.SPARSE_PATHS)
     assert "server" in specs and "src/frontend" in specs and "Dockerfile" in specs
+    assert "data/pro_hero_pools_2026.json" in specs
+    assert "data/pro_rosters_2026.json" not in specs
     assert all(not spec.startswith("/") and not spec.endswith("**") for spec in specs)
     assert not any(spec.startswith(("src/ml", "tests", "docs", "scripts")) for spec in specs)
 

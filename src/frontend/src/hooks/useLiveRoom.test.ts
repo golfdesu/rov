@@ -362,4 +362,20 @@ describe("useLiveRoom", () => {
     );
     await expect(activePlan).resolves.toEqual({ survived: true });
   });
+
+  it("stops the countdown interval once an untimed room finishes its start countdown", () => {
+    const { result, socket } = connect();
+    act(() =>
+      socket.message(
+        snapshot({ countdown_until_ms: now + 4_000, turn_deadline_ms: null }),
+      ),
+    );
+    expect(result.current.countdownMs).toBe(2_000);
+    expect(result.current.remainingMs).toBeNull();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    act(() => vi.advanceTimersByTime(2_200));
+    expect(result.current.countdownMs).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

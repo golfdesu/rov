@@ -150,6 +150,7 @@ TEAM_ALIASES = {
     "SOLYX": "SLX",
     "SLX": "SLX",
     "HYDRA": "HD",
+    "HYDRA ESPORTS": "HD",
     "HD": "HD",
     "FULL SENSE": "FS",
     "FS": "FS",
@@ -190,15 +191,18 @@ TEAM_ALIASES = {
     "TEAM SECRET": "TS",
     "TS": "TS",
     "BOOM ESPORTS VN": "BOOM",
+    "BOOM ESPORTS V": "BOOM",
     "BOOM ESPORTS": "BOOM",
     "BOOM VN": "BOOM",
     "BOOM": "BOOM",
+    "REX REGUM QEON VN": "RRQ",
     "RRQ VN": "RRQ",
     "RRQ": "RRQ",
     "BOX GAMING": "BOX",
     "BOX": "BOX",
     "TDT ESPORTS": "TDT",
     "TDT": "TDT",
+    "SUPER NOVA": "SPN",
     "SUPERNOVA": "SPN",
     "SPN": "SPN",
     "BLACK SENSE": "BSS",
@@ -206,6 +210,7 @@ TEAM_ALIASES = {
     "TT GAMING VN": "TTVN",
     "TTVN": "TTVN",
     # GCS (Taiwan)
+    "WANIN FLASH WOLVES": "FW",
     "FLASH WOLVES": "FW",
     "FW": "FW",
     "ONE TEAM": "ONE",
@@ -230,6 +235,92 @@ TEAM_ALIASES = {
 MANUAL_LENGTH_OVERRIDES = {
     ("Arena of Glory", "2026/Spring/Group Stage 1", "April 10, 2026 - 19:30", frozenset({"GAM", "BOX"}), 4): "21:25",
 }
+
+# Verified hero-pick corrections from official broadcast draft screenshots when Liquipedia has a typo.
+# Key: (league, f"{year}/{stage}", date_day, frozenset({team1, team2}), game_num, team_code) -> {lane_idx: hero}
+MANUAL_PICK_OVERRIDES = {
+    (
+        "Arena of Valor International Championship",
+        "2026/Playoffs",
+        "December 27, 2026",
+        frozenset({"FPL", "TEN"}),
+        2,
+        "FPL",
+    ): {0: "Riktor"},  # Liquipedia listed Marja (violates GBP with FPL's G6 Marja); broadcast B5 is Riktor
+}
+
+
+def _apply_pick_overrides(
+    picks: list[str],
+    league: str,
+    year: str,
+    stage: str,
+    match_date: str,
+    teams: frozenset[str],
+    game_num: int,
+    team_code: str,
+) -> list[str]:
+    date_day = normalize_match_date((match_date or "").split(" - ")[0])
+    key = (league, f"{year}/{stage}" if year else stage, date_day, teams, game_num, team_code)
+    overrides = MANUAL_PICK_OVERRIDES.get(key)
+    if not overrides:
+        return picks
+    out = list(picks)
+    for idx, hero in overrides.items():
+        if 0 <= idx < len(out):
+            out[idx] = hero
+    return out
+
+
+def apply_manual_pick_overrides_to_archive(all_games: list[dict]) -> int:
+    """Apply MANUAL_PICK_OVERRIDES to existing game records and recompute series global bans."""
+    by_series: dict[str, list[dict]] = {}
+    for g in all_games:
+        by_series.setdefault(g.get("series_id", ""), []).append(g)
+
+    patched_games = 0
+    for games in by_series.values():
+        games_sorted = sorted(games, key=lambda x: x.get("game_number", 0))
+        series_changed = False
+        for g in games_sorted:
+            teams = frozenset({g.get("blue_team", ""), g.get("red_team", "")})
+            new_b = _apply_pick_overrides(
+                g["blue_picks"],
+                g.get("league", ""),
+                str(g.get("year", "")),
+                g.get("stage", ""),
+                g.get("date", ""),
+                teams,
+                int(g.get("game_number", 0)),
+                g.get("blue_team", ""),
+            )
+            new_r = _apply_pick_overrides(
+                g["red_picks"],
+                g.get("league", ""),
+                str(g.get("year", "")),
+                g.get("stage", ""),
+                g.get("date", ""),
+                teams,
+                int(g.get("game_number", 0)),
+                g.get("red_team", ""),
+            )
+            if new_b != g["blue_picks"] or new_r != g["red_picks"]:
+                g["blue_picks"] = new_b
+                g["red_picks"] = new_r
+                series_changed = True
+                patched_games += 1
+        if series_changed:
+            used_by_team: dict[str, list[str]] = {}
+            for g in games_sorted:
+                is_ub = bool(g.get("is_ultimate_battle")) or (
+                    int(g.get("bestof", 0)) == 7 and int(g.get("game_number", 0)) == 7
+                )
+                bt, rt = g["blue_team"], g["red_team"]
+                g["blue_global_bans"] = [] if is_ub else list(used_by_team.get(bt, []))
+                g["red_global_bans"] = [] if is_ub else list(used_by_team.get(rt, []))
+                used_by_team.setdefault(bt, []).extend(g["blue_picks"])
+                used_by_team.setdefault(rt, []).extend(g["red_picks"])
+    return patched_games
 
 
 _ABBR_MONTHS = {
@@ -266,6 +357,15 @@ def normalize_team(raw_team: str) -> str:
         return ""
     s = raw_team.strip().upper()
     return TEAM_ALIASES.get(s, s)
+
+
+def normalize_team_for_year(raw_team: str, year: str | int) -> str:
+    """Normalize team name with year-aware Liquipedia aliases (FL -> FPT for 2025+)."""
+    code = normalize_team(raw_team)
+    year_str = str(year).strip()
+    if year_str.isdigit() and int(year_str) >= 2025 and code == "FL":
+        return "FPT"
+    return code
 
 
 def extract_balanced_templates(text: str, template_prefix: str):
@@ -337,14 +437,8 @@ def parse_match_block(match_wt: str, tournament_page: str, series_idx: int, norm
 
     opp1_m = re.search(r"\|\s*opponent1\s*=\s*\{\{(?:TeamOpponent|LiteralOpponent)\|([^|\n}]+)", match_wt)
     opp2_m = re.search(r"\|\s*opponent2\s*=\s*\{\{(?:TeamOpponent|LiteralOpponent)\|([^|\n}]+)", match_wt)
-    team1 = normalize_team(opp1_m.group(1)) if opp1_m else "TEAM1"
-    team2 = normalize_team(opp2_m.group(1)) if opp2_m else "TEAM2"
-    # Liquipedia still uses {{TeamOpponent|fl}} for FPT x Flash on 2025+ tournament pages.
-    if year.isdigit() and int(year) >= 2025:
-        if team1 == "FL":
-            team1 = "FPT"
-        if team2 == "FL":
-            team2 = "FPT"
+    team1 = normalize_team_for_year(opp1_m.group(1), year) if opp1_m else "TEAM1"
+    team2 = normalize_team_for_year(opp2_m.group(1), year) if opp2_m else "TEAM2"
 
     # Find all |mapX={{Map ... }} blocks in order
     map_entries = []
@@ -420,6 +514,10 @@ def parse_match_block(match_wt: str, tournament_page: str, series_idx: int, norm
         # Require complete 5v5 picks to include in draft dataset
         if len(t1_picks) < 5 or len(t2_picks) < 5:
             continue
+
+        teams_pair = frozenset({team1, team2})
+        t1_picks = _apply_pick_overrides(t1_picks, league, year, stage, match_date, teams_pair, game_num, team1)
+        t2_picks = _apply_pick_overrides(t2_picks, league, year, stage, match_date, teams_pair, game_num, team2)
 
         # In Game 7 of BO7 (Ultimate Battle), Global Ban Pick resets
         is_ultimate_battle = bestof == 7 and game_num == 7
@@ -596,6 +694,10 @@ def main():
 
         if page_new_count > 0:
             print(f"  {page_title}: added {page_new_count} new draft games")
+
+    patched = apply_manual_pick_overrides_to_archive(all_games)
+    if patched:
+        print(f"Applied MANUAL_PICK_OVERRIDES to {patched} game(s) and recomputed series global bans.")
 
     flat_rows = [format_flat_row(g) for g in all_games]
 

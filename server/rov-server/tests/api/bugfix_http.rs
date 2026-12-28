@@ -662,3 +662,44 @@ fn test_replay_review_carries_no_store_header() {
     let r = app.client().post("/draft/replay-review", json!({}));
     assert_eq!(r.header("cache-control"), Some("no-store"));
 }
+
+#[test]
+fn test_replay_review_validates_all_heroes_before_permit_and_returns_503_when_saturated() {
+    let app = TestApp::with(|c| {
+        c.free_promo_until = "off".into();
+        c.stripe_secret_key = "sk_test_fixture".into();
+    });
+    let (mut client, _) = signed_in(&app, "replay_validator", Some("pro"));
+
+    // Hold all replay-review permits so any call that tries to acquire a permit hits 503.
+    let permits = crate::common::RT.block_on(async {
+        let p1 = app.st.replay_review_permits.clone().acquire_owned().await.unwrap();
+        let p2 = app.st.replay_review_permits.clone().acquire_owned().await.unwrap();
+        (p1, p2)
+    });
+
+    // Unknown hero in the final pick slot must fail immediately with 422 BEFORE waiting for a permit.
+    let bad_body = json!({
+        "blue_bans": ["Toro", "Zip", "Rouie", "Helen"],
+        "red_bans": ["Aya", "Dolia", "Krixi", "Tulen"],
+        "blue_picks": ["Valhein", "Violet", "Thane", "Fennik", "Alice"],
+        "red_picks": ["Lumburr", "Nakroth", "Zephys", "Yena", "DefinitelyNotAHero"],
+        "league": "GLOBAL",
+    });
+    let started = std::time::Instant::now();
+    let invalid = send(&mut client, "POST", "/draft/replay-review", bad_body);
+    assert_eq!(invalid.status, 422, "{}", invalid.text());
+    assert!(started.elapsed() < std::time::Duration::from_millis(1500), "should reject before 2s permit wait");
+
+    // Valid hero names while both permits are held hit the 2s saturation timeout with 503.
+    let valid_body = json!({
+        "blue_bans": ["Toro", "Zip", "Rouie", "Helen"],
+        "red_bans": ["Aya", "Dolia", "Krixi", "Tulen"],
+        "blue_picks": ["Valhein", "Violet", "Thane", "Fennik", "Alice"],
+        "red_picks": ["Lumburr", "Nakroth", "Zephys", "Yena", "Murad"],
+        "league": "GLOBAL",
+    });
+    let busy = send(&mut client, "POST", "/draft/replay-review", valid_body);
+    assert_eq!(busy.status, 503, "{}", busy.text());
+    drop(permits);
+}

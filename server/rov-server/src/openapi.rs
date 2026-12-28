@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 
 use crate::model::{Extra, Model, Ty};
-pub use crate::openapi_ops::OPS;
+pub use crate::openapi_ops::all_ops;
 
 pub enum Loc {
     Query,
@@ -336,7 +336,7 @@ fn validation_error_schemas() -> [(&'static str, Value); 2] {
 pub fn spec() -> Value {
     let mut g = Gen::default();
     let mut paths = Map::new();
-    for op in &OPS {
+    for op in all_ops() {
         let item = g.op(op);
         let entry = paths.entry(op.path).or_insert_with(|| json!({}));
         entry[op.method] = item;

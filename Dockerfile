@@ -53,6 +53,7 @@ COPY \
     data/pro_counter_matchups.csv \
     data/pro_direct_lane_counters.csv \
     data/pro_synergy_combos.csv \
+    data/pro_hero_pools_2026.json \
     ./data/
 COPY models/sota_draft_gnn_transformer.onnx models/sota_draft_gnn_transformer.meta.npz ./models/
 COPY configs/ ./configs/

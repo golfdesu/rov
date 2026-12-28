@@ -26,7 +26,7 @@ export const ROLE_LABELS: Record<RoleType, string> = {
 
 export {
   buildPoolHeroLaneMap, formatPickLaneLabel, heroFitsLaneSet, heroLanes, heroMainLane, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
-  prioritizeMissingLanes,
+  prioritizeMissingLanes, selectRecommendationsForLane, type RankedRecommendationItem, type SelectRecommendationsOptions,
 } from "./draftLanes";
 
 export {

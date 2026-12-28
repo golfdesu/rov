@@ -21,7 +21,7 @@ import type {
   PricingSurveyChoice,
 } from "./types/auth";
 import type { DraftSessionPayload } from "./types/draft";
-import { identifyAnalyticsUser, resetAnalyticsUser, setAnalyticsOptOut } from "./utils/analytics";
+import { identifyAnalyticsUser, initAnalytics, resetAnalyticsUser, setAnalyticsOptOut } from "./utils/analytics";
 import {
   ANNOUNCEMENT_VERSION,
   AUTH_SYNC_STORAGE_KEY,
@@ -184,7 +184,7 @@ export function App() {
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
   const trackedPage =
     tab === "tier"
-      ? normalizedPath === "/meta"
+      ? normalizedPath === "/meta" || normalizedPath === "/pro-pools"
         ? "meta"
         : normalizedPath.startsWith("/counter/")
           ? "counter"
@@ -430,6 +430,7 @@ export function App() {
       return;
     }
     setAnalyticsOptOut(false);
+    initAnalytics();
     if (authUser) {
       identifyAnalyticsUser(authUser.username, {
         plan_tier: authUser.pass_tier ?? "free",

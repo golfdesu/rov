@@ -56,7 +56,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 55,Jinnar,Mage,,,Long Range,C,45.5,0.6,0.1,4,False,False,True,False,True,False,True,False,False,False,Passive: Battering Beads | Skill 1: Nirvana | Skill 2: Samsara | Ultimate: Sutra of Pain
 56,Kahlii,Mage,,Harass,Long Range,C,36.4,0.6,0.1,4,False,False,True,False,True,False,True,False,False,True,Passive: Ethereal Pulse | Skill 1: Spiritual Blessing | Skill 2: Soul Summoning | Ultimate: Powerful Hymns
 57,Kaine,Assassin,,Jungle/Slayer,Melee,C,0.0,0.0,0.0,4,False,True,False,True,True,False,True,True,False,False,Passive: Wanted | Skill 1: Whirlwind Of Blood | Skill 2: Bloodied Judgement | Ultimate: Sanguinary End
-58,Keera,Assassin,Mage,,Melee,B,40.9,12.7,6.1,4,False,True,True,True,False,False,True,True,True,False,Passive: Dark Tides | Skill 1: Umbra Dream | Skill 2: Triangle Maze | Ultimate: Fading Phantom
+58,Keera,Assassin,Mage,,Melee,A,40.9,12.7,6.1,4,False,True,True,True,False,False,True,True,True,False,Passive: Dark Tides | Skill 1: Umbra Dream | Skill 2: Triangle Maze | Ultimate: Fading Phantom
 59,Kil'Groth,Fighter,,,Melee,C,50.0,0.2,0.0,4,False,True,False,False,True,False,False,False,True,False,Passive: The Fanatic (Passive) | Skill 1: Sea Spear | Skill 2: Enraged Spear | Ultimate: Gore Lord
 60,Kriknak,Assassin,Fighter,,Melee,C,72.7,0.6,0.1,4,False,True,False,True,False,False,True,False,True,False,Passive: Bite | Skill 1: Drone Drop | Skill 2: Horn Rush | Ultimate: Terrifying Plague
 61,Krixi,Mage,,,Long Range,C,0.0,0.2,0.0,4,False,False,True,False,False,False,True,False,False,False,Passive: Flutter | Skill 1: Mischief | Skill 2: Moonfall | Ultimate: Nature's Wrath
@@ -113,8 +113,8 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 112,Veres,Fighter,Assassin,Warrior / Mobility,Melee,C,80.0,0.3,0.0,4,True,True,False,True,True,False,True,False,True,False,Passive: Passive | Skill 1: First Skill | Skill 2: Second Skill | Ultimate: Ultimate
 113,Violet,Carry,,Dragon Lane,Ranged,S,52.8,23.3,8.0,4,False,True,False,False,True,False,True,False,False,False,Passive: Reload | Skill 1: Tactical Fire | Skill 2: Fire In The Hole | Ultimate: Concussive Rounds
 114,Volkath,Fighter,,Mobility,Melee,C,52.0,5.5,6.0,4,True,True,False,True,True,False,True,False,False,True,Passive: Doom Lord | Skill 1: Death Sweep | Skill 2: Execution | Ultimate: Ultima
-115,Wiro,Tank,Fighter,Control,Melee,S,45.6,11.9,2.4,4,False,True,True,True,True,False,True,False,True,False,Passive: 212 Nirvana | Skill 1: Shockwave Pummel | Skill 2: Malestorm Punch | Ultimate: Landslide Hack
-116,Wisp,Carry,,Finisher / Control,Ranged,A,53.1,22.5,2.9,4,False,True,False,True,True,False,True,False,False,False,Passive: Shock and Awe | Skill 1: Barrel Bomb | Skill 2: Loose Cannon | Ultimate: Ignite
+115,Wiro,Tank,Fighter,Control,Melee,A,45.6,11.9,2.4,4,False,True,True,True,True,False,True,False,True,False,Passive: 212 Nirvana | Skill 1: Shockwave Pummel | Skill 2: Malestorm Punch | Ultimate: Landslide Hack
+116,Wisp,Carry,,Finisher / Control,Ranged,B,53.1,22.5,2.9,4,False,True,False,True,True,False,True,False,False,False,Passive: Shock and Awe | Skill 1: Barrel Bomb | Skill 2: Loose Cannon | Ultimate: Ignite
 117,Wonder Woman,Fighter,,,Melee,C,63.6,1.2,0.2,4,True,True,False,True,True,False,True,False,True,True,Passive: Bracelets of Submission | Skill 1: Lasso of Truth | Skill 2: Sword & Shield | Ultimate: Amazon Shield
 118,Wukong,Assassin,Fighter,,Melee,C,100.0,0.1,0.0,4,False,True,False,True,False,False,True,False,False,False,Passive: Monkey Business | Skill 1: Great Sage | Skill 2: Shadow Clone | Ultimate: God Of War
 119,Xeniel,Tank,Support,,Melee,C,47.1,0.9,0.1,4,False,False,True,True,False,False,True,False,False,False,Passive: Angelic Splendor | Skill 1: Malleus | Skill 2: Divine Protection | Ultimate: Holy Brand

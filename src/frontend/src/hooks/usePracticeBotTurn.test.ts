@@ -84,7 +84,7 @@ describe("practice bot prediction quota fallback", () => {
     expect(new Set(Object.values(draft.displayLanes)).size).toBe(5);
   });
 
-  it("uses comfort_ban persona on pro difficulty to ban player comfort heroes", async () => {
+  it("uses conqueror difficulty to ban player comfort heroes with any persona", async () => {
     vi.useFakeTimers();
     const heroes = [makeHero(1, "Mid"), makeHero(2, "Jungle"), makeHero(3, "Roam")];
     const lockHero = vi.fn();
@@ -118,12 +118,57 @@ describe("practice bot prediction quota fallback", () => {
     };
     renderHook(() =>
       usePracticeBotTurn(draft, true, false, {
-        persona: "comfort_ban",
-        difficulty: "pro",
+        persona: "rpl",
+        style: "combo",
+        difficulty: "conqueror",
         playerComfortHeroes: ["Hero 3"],
       }),
     );
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(lockHero).toHaveBeenCalledWith("Hero 3", 0);
+  });
+
+  it("applies combo pick style on top of a chosen league without overriding bans", async () => {
+    vi.useFakeTimers();
+    const heroes = [makeHero(1, "Mid"), makeHero(2, "Jungle"), makeHero(3, "Roam")];
+    const lockHero = vi.fn();
+    const pickStep = CANONICAL_DRAFT_STEPS.find((s) => s.action === "pick")!;
+    const draft = {
+      heroes,
+      heroMap: new Map(heroes.map((h) => [h.name, h])),
+      globalBans: {
+        teamAName: "A", teamBName: "B", blueSideTeam: "A" as const,
+        teamAUsed: [], teamBUsed: [], universalBans: [], gameNumber: 1,
+      },
+      recommendations: [
+        {
+          rank: 1, hero_name: "Hero 1", probability_pct: 30, predicted_win_rate_pct: 52,
+          primary_lane: "Mid" as const, primary_role: "Fighter", synergy_edge_pct: 0.2, counter_edge_pct: 2.0, capabilities: [],
+        },
+        {
+          rank: 2, hero_name: "Hero 2", probability_pct: 25, predicted_win_rate_pct: 52,
+          primary_lane: "Jungle" as const, primary_role: "Fighter", synergy_edge_pct: 2.8, counter_edge_pct: 0.1,
+          trigger_reason: "combo" as const, capabilities: [],
+        },
+      ],
+      currentStep: pickStep,
+      currentStepIndex: pickStep.step,
+      unavailableHeroes: new Set<string>(),
+      bluePicks: [] as string[],
+      redPicks: [] as string[],
+      displayLanes: {} as Record<string, LaneKey>,
+      isLoading: false,
+      predictQuotaBlocked: false,
+      lockHero,
+    };
+    renderHook(() =>
+      usePracticeBotTurn(draft, true, false, {
+        persona: "rpl",
+        style: "combo",
+        difficulty: "pro",
+      }),
+    );
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(lockHero).toHaveBeenCalledWith("Hero 2", pickStep.step);
   });
 });

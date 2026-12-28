@@ -9,6 +9,7 @@ import {
   EMPTY_GLOBAL_BANS,
   INITIAL_DRAFT_STATE,
   laneBoardKey,
+  selectRecommendationsForLane,
 } from "./draft";
 import { initMachineState, normalizeSessionPayload } from "./draftSession";
 
@@ -134,4 +135,48 @@ test("predicted action stores autoFlexLanes alongside autoLanes", () => {
     autoLanesBoard: "board-17",
   });
   expect(predicted.autoFlexLanes).toEqual({ Zanis: ["Jungle", "DS_Lane"] });
+});
+
+test("selectRecommendationsForLane returns top 10 per lane using the same logic as AiPanel", () => {
+  const recs = Array.from({ length: 14 }, (_, i) => ({
+    hero_name: i < 2 ? `JglHero${i + 1}` : `MidHero${i - 1}`,
+    rank: i + 1,
+    probability_pct: 40 - i,
+    predicted_win_rate_pct: 55 - i * 0.5,
+    primary_lane: i < 2 ? "Jungle" : "Mid",
+    primary_role: i < 2 ? "Assassin" : "Mage",
+    synergy_edge_pct: 0,
+    counter_edge_pct: 0,
+    capabilities: [] as string[],
+    flex_lanes: i === 0 ? ["Mid"] : [],
+  }));
+  const heroMap = new Map(recs.map((r) => [r.hero_name, { lane: r.primary_lane }]));
+
+  const allTop10 = selectRecommendationsForLane({
+    recommendations: recs,
+    selectedLane: "ALL",
+    isBan: false,
+    missingAllyLanes: [],
+    heroMap,
+    limit: 10,
+  });
+  expect(allTop10).toHaveLength(10);
+  expect(allTop10[0].rec.hero_name).toBe("JglHero1");
+  expect(allTop10[9].rec.rank).toBe(10);
+
+  // Filtering Mid picks up flex Mid hero (JglHero1) plus the next 9 Mid heroes -> 10 ranked #1..#10.
+  const midTop10 = selectRecommendationsForLane({
+    recommendations: recs,
+    selectedLane: "Mid",
+    isBan: false,
+    missingAllyLanes: ["Mid"],
+    heroMap,
+    limit: 10,
+  });
+  expect(midTop10).toHaveLength(10);
+  expect(midTop10[0].rec.hero_name).toBe("JglHero1");
+  expect(midTop10[0].lane).toBe("Mid");
+  expect(midTop10[1].rec.hero_name).toBe("MidHero1");
+  expect(midTop10[9].rec.hero_name).toBe("MidHero9");
+  expect(midTop10.map((x) => x.rec.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 });

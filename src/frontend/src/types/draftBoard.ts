@@ -26,4 +26,4 @@ export interface BoardConfirm {
   onConfirm: () => void;
 }
 
-export type MobileDraftView = "draft" | "ai" | "teams";
+export type MobileDraftView = "draft" | "teams";

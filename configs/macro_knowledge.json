@@ -1,14 +1,14 @@
 {
   "meta": {
-    "source_games": 2784,
+    "source_games": 2807,
     "early_max_min": 13,
     "mid_max_min": 18,
     "prior_n": 12,
     "heroes_covered": 130,
     "profiled_heroes": 130,
     "playbooks_count": 47,
-    "lane_matchups_count": 584,
-    "duo_tempo_pairs_count": 1263,
+    "lane_matchups_count": 586,
+    "duo_tempo_pairs_count": 1272,
     "lv4_power_heroes": 130
   },
   "patch_rules": {
@@ -20,10 +20,10 @@
   },
   "hero_tempo_curves": {
     "Airi": {
-      "games": 510,
-      "early_wr": 0.4909,
-      "mid_wr": 0.5721,
-      "late_wr": 0.5667
+      "games": 515,
+      "early_wr": 0.494,
+      "mid_wr": 0.5693,
+      "late_wr": 0.5628
     },
     "Aleister": {
       "games": 8,
@@ -32,10 +32,10 @@
       "late_wr": 0.5385
     },
     "Alice": {
-      "games": 183,
-      "early_wr": 0.5513,
-      "mid_wr": 0.6494,
-      "late_wr": 0.5312
+      "games": 189,
+      "early_wr": 0.557,
+      "mid_wr": 0.6456,
+      "late_wr": 0.5224
     },
     "Allain": {
       "games": 2,
@@ -50,15 +50,15 @@
       "late_wr": 0.5
     },
     "Annette": {
-      "games": 480,
+      "games": 483,
       "early_wr": 0.4578,
-      "mid_wr": 0.5781,
-      "late_wr": 0.5633
+      "mid_wr": 0.5773,
+      "late_wr": 0.566
     },
     "Aoi": {
-      "games": 135,
-      "early_wr": 0.5,
-      "mid_wr": 0.5405,
+      "games": 139,
+      "early_wr": 0.5111,
+      "mid_wr": 0.5325,
       "late_wr": 0.4906
     },
     "Arduin": {
@@ -74,10 +74,10 @@
       "late_wr": 0.5714
     },
     "Astrid": {
-      "games": 278,
+      "games": 280,
       "early_wr": 0.505,
       "mid_wr": 0.5273,
-      "late_wr": 0.4563
+      "late_wr": 0.4476
     },
     "Ata": {
       "games": 76,
@@ -86,10 +86,10 @@
       "late_wr": 0.4848
     },
     "Aya": {
-      "games": 94,
+      "games": 98,
       "early_wr": 0.3235,
-      "mid_wr": 0.5088,
-      "late_wr": 0.4872
+      "mid_wr": 0.5085,
+      "late_wr": 0.4878
     },
     "Azzen'Ka": {
       "games": 41,
@@ -98,9 +98,9 @@
       "late_wr": 0.4688
     },
     "Baldum": {
-      "games": 167,
-      "early_wr": 0.4839,
-      "mid_wr": 0.5349,
+      "games": 173,
+      "early_wr": 0.4844,
+      "mid_wr": 0.5333,
       "late_wr": 0.4364
     },
     "Bijan": {
@@ -110,21 +110,21 @@
       "late_wr": 0.5714
     },
     "Billow": {
-      "games": 779,
-      "early_wr": 0.4327,
-      "mid_wr": 0.5184,
-      "late_wr": 0.524
+      "games": 784,
+      "early_wr": 0.4309,
+      "mid_wr": 0.5216,
+      "late_wr": 0.5201
     },
     "Biron": {
-      "games": 477,
-      "early_wr": 0.4805,
-      "mid_wr": 0.4667,
+      "games": 480,
+      "early_wr": 0.4774,
+      "mid_wr": 0.4619,
       "late_wr": 0.4512
     },
     "Bolt Baron": {
-      "games": 142,
-      "early_wr": 0.5294,
-      "mid_wr": 0.5333,
+      "games": 144,
+      "early_wr": 0.5217,
+      "mid_wr": 0.541,
       "late_wr": 0.52
     },
     "Bonnie": {
@@ -140,16 +140,16 @@
       "late_wr": 0.5333
     },
     "Butterfly": {
-      "games": 100,
+      "games": 101,
       "early_wr": 0.5862,
-      "mid_wr": 0.4524,
+      "mid_wr": 0.4419,
       "late_wr": 0.5556
     },
     "Capheny": {
-      "games": 709,
-      "early_wr": 0.509,
-      "mid_wr": 0.4227,
-      "late_wr": 0.4612
+      "games": 715,
+      "early_wr": 0.5112,
+      "mid_wr": 0.4212,
+      "late_wr": 0.4534
     },
     "Celica": {
       "games": 2,
@@ -170,10 +170,10 @@
       "late_wr": 0.5556
     },
     "Cresht": {
-      "games": 235,
-      "early_wr": 0.4767,
+      "games": 237,
+      "early_wr": 0.4828,
       "mid_wr": 0.5146,
-      "late_wr": 0.4756
+      "late_wr": 0.4819
     },
     "D'Arcy": {
       "games": 39,
@@ -194,16 +194,16 @@
       "late_wr": 0.4667
     },
     "Dirak": {
-      "games": 4,
+      "games": 5,
       "early_wr": 0.5,
-      "mid_wr": 0.4615,
+      "mid_wr": 0.5,
       "late_wr": 0.4667
     },
     "Dolia": {
-      "games": 444,
+      "games": 447,
       "early_wr": 0.4914,
-      "mid_wr": 0.454,
-      "late_wr": 0.5115
+      "mid_wr": 0.4571,
+      "late_wr": 0.5113
     },
     "Dyadia": {
       "games": 70,
@@ -212,22 +212,22 @@
       "late_wr": 0.6071
     },
     "Edras": {
-      "games": 281,
+      "games": 286,
       "early_wr": 0.5952,
-      "mid_wr": 0.5,
-      "late_wr": 0.4272
+      "mid_wr": 0.4962,
+      "late_wr": 0.4393
     },
     "Eland'orr": {
-      "games": 772,
-      "early_wr": 0.5609,
-      "mid_wr": 0.5,
-      "late_wr": 0.4556
+      "games": 780,
+      "early_wr": 0.5588,
+      "mid_wr": 0.4965,
+      "late_wr": 0.4618
     },
     "Elsu": {
-      "games": 300,
+      "games": 302,
       "early_wr": 0.3261,
-      "mid_wr": 0.5607,
-      "late_wr": 0.5985
+      "mid_wr": 0.5556,
+      "late_wr": 0.6014
     },
     "Enzo": {
       "games": 517,
@@ -248,16 +248,16 @@
       "late_wr": 0.5
     },
     "Evita": {
-      "games": 73,
-      "early_wr": 0.3667,
-      "mid_wr": 0.5581,
-      "late_wr": 0.5556
+      "games": 81,
+      "early_wr": 0.4242,
+      "mid_wr": 0.5745,
+      "late_wr": 0.5405
     },
     "Fennik": {
-      "games": 373,
-      "early_wr": 0.4954,
-      "mid_wr": 0.4331,
-      "late_wr": 0.4196
+      "games": 380,
+      "early_wr": 0.5,
+      "mid_wr": 0.441,
+      "late_wr": 0.4207
     },
     "Florentino": {
       "games": 321,
@@ -272,10 +272,10 @@
       "late_wr": 0.4286
     },
     "Flowborn (Marksman)": {
-      "games": 350,
-      "early_wr": 0.5104,
-      "mid_wr": 0.4324,
-      "late_wr": 0.4366
+      "games": 356,
+      "early_wr": 0.5052,
+      "mid_wr": 0.4305,
+      "late_wr": 0.4375
     },
     "Gildur": {
       "games": 108,
@@ -296,8 +296,8 @@
       "late_wr": 0.4762
     },
     "Hayate": {
-      "games": 706,
-      "early_wr": 0.4684,
+      "games": 707,
+      "early_wr": 0.4706,
       "mid_wr": 0.5651,
       "late_wr": 0.5042
     },
@@ -314,15 +314,15 @@
       "late_wr": 0.5882
     },
     "Iggy": {
-      "games": 469,
-      "early_wr": 0.5676,
-      "mid_wr": 0.5087,
-      "late_wr": 0.4728
+      "games": 476,
+      "early_wr": 0.56,
+      "mid_wr": 0.5,
+      "late_wr": 0.4731
     },
     "Ignis": {
-      "games": 444,
+      "games": 445,
       "early_wr": 0.4173,
-      "mid_wr": 0.5056,
+      "mid_wr": 0.5028,
       "late_wr": 0.4571
     },
     "Ilumia": {
@@ -356,10 +356,10 @@
       "late_wr": 0.5
     },
     "Keera": {
-      "games": 511,
+      "games": 517,
       "early_wr": 0.4161,
-      "mid_wr": 0.4417,
-      "late_wr": 0.5
+      "mid_wr": 0.4402,
+      "late_wr": 0.5027
     },
     "Kil'Groth": {
       "games": 17,
@@ -380,9 +380,9 @@
       "late_wr": 0.5385
     },
     "Krizzix": {
-      "games": 127,
-      "early_wr": 0.5106,
-      "mid_wr": 0.5077,
+      "games": 130,
+      "early_wr": 0.5,
+      "mid_wr": 0.5075,
       "late_wr": 0.5686
     },
     "Lauriel": {
@@ -398,10 +398,10 @@
       "late_wr": 0.4667
     },
     "Liliana": {
-      "games": 519,
-      "early_wr": 0.4207,
+      "games": 523,
+      "early_wr": 0.4178,
       "mid_wr": 0.5047,
-      "late_wr": 0.4495
+      "late_wr": 0.4523
     },
     "Lindis": {
       "games": 0,
@@ -410,10 +410,10 @@
       "late_wr": 0.5
     },
     "Lorion": {
-      "games": 805,
-      "early_wr": 0.5113,
-      "mid_wr": 0.5432,
-      "late_wr": 0.5458
+      "games": 812,
+      "early_wr": 0.5094,
+      "mid_wr": 0.5427,
+      "late_wr": 0.5455
     },
     "Lu Bu": {
       "games": 7,
@@ -428,16 +428,16 @@
       "late_wr": 0.5
     },
     "Maloch": {
-      "games": 396,
-      "early_wr": 0.4,
-      "mid_wr": 0.462,
-      "late_wr": 0.5441
+      "games": 403,
+      "early_wr": 0.3968,
+      "mid_wr": 0.4624,
+      "late_wr": 0.5571
     },
     "Marja": {
-      "games": 842,
-      "early_wr": 0.5388,
-      "mid_wr": 0.5028,
-      "late_wr": 0.485
+      "games": 846,
+      "early_wr": 0.5405,
+      "mid_wr": 0.5,
+      "late_wr": 0.4869
     },
     "Max": {
       "games": 14,
@@ -446,16 +446,16 @@
       "late_wr": 0.5556
     },
     "Mganga": {
-      "games": 447,
+      "games": 449,
       "early_wr": 0.5353,
-      "mid_wr": 0.4807,
-      "late_wr": 0.5682
+      "mid_wr": 0.4835,
+      "late_wr": 0.5639
     },
     "Mina": {
-      "games": 303,
+      "games": 306,
       "early_wr": 0.5512,
-      "mid_wr": 0.5804,
-      "late_wr": 0.49
+      "mid_wr": 0.5877,
+      "late_wr": 0.495
     },
     "Ming": {
       "games": 54,
@@ -482,9 +482,9 @@
       "late_wr": 0.5049
     },
     "Nakroth": {
-      "games": 344,
+      "games": 346,
       "early_wr": 0.3894,
-      "mid_wr": 0.4627,
+      "mid_wr": 0.4632,
       "late_wr": 0.4737
     },
     "Natalya": {
@@ -494,16 +494,16 @@
       "late_wr": 0.3571
     },
     "Omega": {
-      "games": 28,
-      "early_wr": 0.381,
-      "mid_wr": 0.5,
+      "games": 30,
+      "early_wr": 0.4091,
+      "mid_wr": 0.5217,
       "late_wr": 0.381
     },
     "Omen": {
-      "games": 141,
+      "games": 145,
       "early_wr": 0.5088,
-      "mid_wr": 0.4474,
-      "late_wr": 0.5227
+      "mid_wr": 0.4615,
+      "late_wr": 0.5
     },
     "Ormarr": {
       "games": 9,
@@ -524,10 +524,10 @@
       "late_wr": 0.5455
     },
     "Qi": {
-      "games": 606,
-      "early_wr": 0.5152,
-      "mid_wr": 0.5447,
-      "late_wr": 0.4646
+      "games": 612,
+      "early_wr": 0.5176,
+      "mid_wr": 0.5462,
+      "late_wr": 0.465
     },
     "Quillen": {
       "games": 1,
@@ -542,10 +542,10 @@
       "late_wr": 0.4915
     },
     "Riktor": {
-      "games": 379,
+      "games": 387,
       "early_wr": 0.4609,
-      "mid_wr": 0.4706,
-      "late_wr": 0.5238
+      "mid_wr": 0.4777,
+      "late_wr": 0.5232
     },
     "Rouie": {
       "games": 561,
@@ -566,10 +566,10 @@
       "late_wr": 0.5217
     },
     "Ryoma": {
-      "games": 537,
-      "early_wr": 0.5145,
+      "games": 539,
+      "early_wr": 0.5172,
       "mid_wr": 0.512,
-      "late_wr": 0.5654
+      "late_wr": 0.5677
     },
     "Sephera": {
       "games": 13,
@@ -578,15 +578,15 @@
       "late_wr": 0.5294
     },
     "Sinestrea": {
-      "games": 518,
-      "early_wr": 0.5906,
-      "mid_wr": 0.628,
+      "games": 520,
+      "early_wr": 0.593,
+      "mid_wr": 0.6298,
       "late_wr": 0.4886
     },
     "Skud": {
-      "games": 564,
+      "games": 566,
       "early_wr": 0.5632,
-      "mid_wr": 0.4955,
+      "mid_wr": 0.491,
       "late_wr": 0.4175
     },
     "Slimz": {
@@ -596,9 +596,9 @@
       "late_wr": 0.5357
     },
     "Stuart": {
-      "games": 581,
+      "games": 583,
       "early_wr": 0.4944,
-      "mid_wr": 0.4835,
+      "mid_wr": 0.4836,
       "late_wr": 0.5179
     },
     "Superman": {
@@ -608,27 +608,27 @@
       "late_wr": 0.5
     },
     "Taara": {
-      "games": 330,
-      "early_wr": 0.4239,
-      "mid_wr": 0.4133,
+      "games": 334,
+      "early_wr": 0.4255,
+      "mid_wr": 0.4145,
       "late_wr": 0.5
     },
     "Tachi": {
-      "games": 647,
-      "early_wr": 0.5397,
-      "mid_wr": 0.4926,
-      "late_wr": 0.5315
+      "games": 651,
+      "early_wr": 0.5368,
+      "mid_wr": 0.4927,
+      "late_wr": 0.5336
     },
     "Tamyn": {
-      "games": 133,
+      "games": 136,
       "early_wr": 0.6607,
-      "mid_wr": 0.5167,
-      "late_wr": 0.5849
+      "mid_wr": 0.5161,
+      "late_wr": 0.5926
     },
     "TeeMee": {
-      "games": 684,
+      "games": 690,
       "early_wr": 0.4928,
-      "mid_wr": 0.5224,
+      "mid_wr": 0.5221,
       "late_wr": 0.498
     },
     "Teeri": {
@@ -644,10 +644,10 @@
       "late_wr": 0.52
     },
     "Thane": {
-      "games": 583,
+      "games": 590,
       "early_wr": 0.5,
-      "mid_wr": 0.5789,
-      "late_wr": 0.4777
+      "mid_wr": 0.5782,
+      "late_wr": 0.4758
     },
     "The Flash": {
       "games": 0,
@@ -662,22 +662,22 @@
       "late_wr": 0.55
     },
     "Toro": {
-      "games": 866,
+      "games": 870,
       "early_wr": 0.4856,
-      "mid_wr": 0.4809,
-      "late_wr": 0.4686
+      "mid_wr": 0.484,
+      "late_wr": 0.4688
     },
     "Tulen": {
-      "games": 37,
+      "games": 38,
       "early_wr": 0.4615,
       "mid_wr": 0.3846,
-      "late_wr": 0.619
+      "late_wr": 0.6364
     },
     "Valhein": {
-      "games": 574,
-      "early_wr": 0.6078,
-      "mid_wr": 0.5204,
-      "late_wr": 0.4649
+      "games": 581,
+      "early_wr": 0.6098,
+      "mid_wr": 0.5265,
+      "late_wr": 0.4677
     },
     "Veera": {
       "games": 0,
@@ -686,16 +686,16 @@
       "late_wr": 0.5
     },
     "Veres": {
-      "games": 19,
+      "games": 20,
       "early_wr": 0.5,
       "mid_wr": 0.5909,
-      "late_wr": 0.5882
+      "late_wr": 0.5556
     },
     "Violet": {
-      "games": 532,
-      "early_wr": 0.487,
-      "mid_wr": 0.493,
-      "late_wr": 0.5622
+      "games": 537,
+      "early_wr": 0.4808,
+      "mid_wr": 0.4907,
+      "late_wr": 0.5616
     },
     "Volkath": {
       "games": 104,
@@ -704,9 +704,9 @@
       "late_wr": 0.5588
     },
     "Wiro": {
-      "games": 299,
+      "games": 302,
       "early_wr": 0.5114,
-      "mid_wr": 0.4643,
+      "mid_wr": 0.4615,
       "late_wr": 0.4579
     },
     "Wisp": {
@@ -734,22 +734,22 @@
       "late_wr": 0.55
     },
     "Y'bneth": {
-      "games": 738,
-      "early_wr": 0.6316,
-      "mid_wr": 0.5524,
-      "late_wr": 0.5627
+      "games": 744,
+      "early_wr": 0.6286,
+      "mid_wr": 0.5486,
+      "late_wr": 0.5603
     },
     "Yan": {
-      "games": 81,
+      "games": 83,
       "early_wr": 0.4118,
-      "mid_wr": 0.5238,
-      "late_wr": 0.561
+      "mid_wr": 0.5116,
+      "late_wr": 0.5476
     },
     "Yena": {
-      "games": 439,
+      "games": 441,
       "early_wr": 0.4769,
-      "mid_wr": 0.5091,
-      "late_wr": 0.4778
+      "mid_wr": 0.512,
+      "late_wr": 0.4751
     },
     "Yorn": {
       "games": 2,
@@ -758,28 +758,28 @@
       "late_wr": 0.5
     },
     "Yue": {
-      "games": 249,
+      "games": 251,
       "early_wr": 0.36,
-      "mid_wr": 0.4312,
-      "late_wr": 0.4851
+      "mid_wr": 0.4273,
+      "late_wr": 0.4804
     },
     "Zanis": {
-      "games": 61,
-      "early_wr": 0.4615,
-      "mid_wr": 0.4865,
-      "late_wr": 0.5588
+      "games": 64,
+      "early_wr": 0.4444,
+      "mid_wr": 0.5,
+      "late_wr": 0.5429
     },
     "Zata": {
-      "games": 445,
+      "games": 446,
       "early_wr": 0.6154,
       "mid_wr": 0.4398,
-      "late_wr": 0.4776
+      "late_wr": 0.4815
     },
     "Zephys": {
-      "games": 622,
-      "early_wr": 0.427,
+      "games": 625,
+      "early_wr": 0.4278,
       "mid_wr": 0.4421,
-      "late_wr": 0.5142
+      "late_wr": 0.5121
     },
     "Zill": {
       "games": 2,
@@ -794,9 +794,9 @@
       "late_wr": 0.5556
     },
     "Zuka": {
-      "games": 151,
+      "games": 153,
       "early_wr": 0.4815,
-      "mid_wr": 0.4627,
+      "mid_wr": 0.4638,
       "late_wr": 0.5909
     }
   },
@@ -939,8 +939,8 @@
         "wr": 0.4894
       },
       "Airi|Bolt Baron": {
-        "games": 10,
-        "wr": 0.4545
+        "games": 11,
+        "wr": 0.4783
       },
       "Airi|Florentino": {
         "games": 95,
@@ -951,20 +951,20 @@
         "wr": 0.45
       },
       "Airi|Marja": {
-        "games": 34,
-        "wr": 0.5217
+        "games": 35,
+        "wr": 0.5106
       },
       "Airi|Mina": {
-        "games": 18,
-        "wr": 0.5
+        "games": 19,
+        "wr": 0.4839
       },
       "Airi|Murad": {
         "games": 36,
         "wr": 0.5625
       },
       "Airi|Omen": {
-        "games": 24,
-        "wr": 0.5556
+        "games": 26,
+        "wr": 0.5526
       },
       "Airi|Qi": {
         "games": 85,
@@ -1043,12 +1043,12 @@
         "wr": 0.6087
       },
       "Biron|Qi": {
-        "games": 54,
-        "wr": 0.4091
+        "games": 55,
+        "wr": 0.403
       },
       "Biron|Riktor": {
-        "games": 59,
-        "wr": 0.4085
+        "games": 61,
+        "wr": 0.3973
       },
       "Biron|Ryoma": {
         "games": 17,
@@ -1159,8 +1159,8 @@
         "wr": 0.4118
       },
       "Maloch|Mina": {
-        "games": 11,
-        "wr": 0.4783
+        "games": 12,
+        "wr": 0.4583
       },
       "Maloch|Murad": {
         "games": 7,
@@ -1179,8 +1179,8 @@
         "wr": 0.4
       },
       "Maloch|Ryoma": {
-        "games": 11,
-        "wr": 0.4783
+        "games": 12,
+        "wr": 0.4583
       },
       "Maloch|Skud": {
         "games": 36,
@@ -1203,8 +1203,8 @@
         "wr": 0.4783
       },
       "Marja|Qi": {
-        "games": 135,
-        "wr": 0.5306
+        "games": 136,
+        "wr": 0.527
       },
       "Marja|Riktor": {
         "games": 9,
@@ -1219,8 +1219,8 @@
         "wr": 0.6341
       },
       "Marja|Taara": {
-        "games": 59,
-        "wr": 0.5493
+        "games": 61,
+        "wr": 0.5479
       },
       "Marja|Toro": {
         "games": 9,
@@ -1235,8 +1235,8 @@
         "wr": 0.5385
       },
       "Mina|Qi": {
-        "games": 50,
-        "wr": 0.5484
+        "games": 51,
+        "wr": 0.5556
       },
       "Mina|Riktor": {
         "games": 25,
@@ -1287,8 +1287,8 @@
         "wr": 0.5769
       },
       "Omen|Riktor": {
-        "games": 11,
-        "wr": 0.3913
+        "games": 13,
+        "wr": 0.4
       },
       "Omen|Ryoma": {
         "games": 11,
@@ -1311,8 +1311,8 @@
         "wr": 0.4762
       },
       "Qi|Riktor": {
-        "games": 55,
-        "wr": 0.5373
+        "games": 57,
+        "wr": 0.5362
       },
       "Qi|Roxie": {
         "games": 8,
@@ -1323,8 +1323,8 @@
         "wr": 0.5932
       },
       "Qi|Skud": {
-        "games": 152,
-        "wr": 0.5061
+        "games": 153,
+        "wr": 0.5091
       },
       "Qi|Toro": {
         "games": 16,
@@ -1335,12 +1335,12 @@
         "wr": 0.4778
       },
       "Riktor|Ryoma": {
-        "games": 69,
-        "wr": 0.4444
+        "games": 70,
+        "wr": 0.439
       },
       "Riktor|Skud": {
-        "games": 50,
-        "wr": 0.4677
+        "games": 51,
+        "wr": 0.4762
       },
       "Riktor|Taara": {
         "games": 11,
@@ -1433,8 +1433,8 @@
         "wr": 0.3929
       },
       "Aoi|Tachi": {
-        "games": 24,
-        "wr": 0.5556
+        "games": 25,
+        "wr": 0.5405
       },
       "Aoi|Volkath": {
         "games": 7,
@@ -1449,8 +1449,8 @@
         "wr": 0.5455
       },
       "Aoi|Zephys": {
-        "games": 14,
-        "wr": 0.6154
+        "games": 15,
+        "wr": 0.6296
       },
       "Aoi|Zuka": {
         "games": 22,
@@ -1465,8 +1465,8 @@
         "wr": 0.5
       },
       "Astrid|Edras": {
-        "games": 12,
-        "wr": 0.4583
+        "games": 13,
+        "wr": 0.44
       },
       "Astrid|Eland'orr": {
         "games": 6,
@@ -1489,8 +1489,8 @@
         "wr": 0.449
       },
       "Astrid|Tamyn": {
-        "games": 35,
-        "wr": 0.4468
+        "games": 36,
+        "wr": 0.4375
       },
       "Astrid|Zephys": {
         "games": 24,
@@ -1513,12 +1513,12 @@
         "wr": 0.5897
       },
       "Billow|Edras": {
-        "games": 34,
-        "wr": 0.587
+        "games": 35,
+        "wr": 0.5957
       },
       "Billow|Eland'orr": {
-        "games": 67,
-        "wr": 0.4937
+        "games": 69,
+        "wr": 0.4938
       },
       "Billow|Enzo": {
         "games": 8,
@@ -1533,8 +1533,8 @@
         "wr": 0.5769
       },
       "Billow|Keera": {
-        "games": 143,
-        "wr": 0.5419
+        "games": 144,
+        "wr": 0.5385
       },
       "Billow|Marja": {
         "games": 37,
@@ -1561,8 +1561,8 @@
         "wr": 0.3396
       },
       "Billow|Taara": {
-        "games": 11,
-        "wr": 0.5217
+        "games": 12,
+        "wr": 0.5
       },
       "Billow|Tachi": {
         "games": 124,
@@ -1641,8 +1641,8 @@
         "wr": 0.56
       },
       "Butterfly|Sinestrea": {
-        "games": 9,
-        "wr": 0.5238
+        "games": 10,
+        "wr": 0.5
       },
       "Butterfly|Tachi": {
         "games": 9,
@@ -1681,8 +1681,8 @@
         "wr": 0.55
       },
       "Eland'orr|Keera": {
-        "games": 51,
-        "wr": 0.5397
+        "games": 53,
+        "wr": 0.5538
       },
       "Eland'orr|Kriknak": {
         "games": 17,
@@ -1753,20 +1753,20 @@
         "wr": 0.32
       },
       "Fennik|Tachi": {
-        "games": 11,
-        "wr": 0.3913
+        "games": 12,
+        "wr": 0.375
       },
       "Fennik|Zephys": {
-        "games": 7,
-        "wr": 0.4737
+        "games": 8,
+        "wr": 0.5
       },
       "Keera|Marja": {
         "games": 58,
         "wr": 0.4143
       },
       "Keera|Nakroth": {
-        "games": 33,
-        "wr": 0.5111
+        "games": 34,
+        "wr": 0.5
       },
       "Keera|Ryoma": {
         "games": 10,
@@ -1781,16 +1781,16 @@
         "wr": 0.5385
       },
       "Keera|Tachi": {
-        "games": 106,
-        "wr": 0.3983
+        "games": 107,
+        "wr": 0.4034
       },
       "Keera|Volkath": {
         "games": 12,
         "wr": 0.5
       },
       "Keera|Yan": {
-        "games": 9,
-        "wr": 0.381
+        "games": 10,
+        "wr": 0.4091
       },
       "Keera|Zanis": {
         "games": 5,
@@ -1877,8 +1877,8 @@
         "wr": 0.4906
       },
       "Nakroth|Zuka": {
-        "games": 26,
-        "wr": 0.5263
+        "games": 27,
+        "wr": 0.5128
       },
       "Ryoma|Tachi": {
         "games": 8,
@@ -1897,8 +1897,8 @@
         "wr": 0.5429
       },
       "Sinestrea|Tachi": {
-        "games": 52,
-        "wr": 0.5156
+        "games": 53,
+        "wr": 0.5231
       },
       "Sinestrea|Tamyn": {
         "games": 28,
@@ -1983,12 +1983,12 @@
         "wr": 0.5217
       },
       "Alice|Liliana": {
-        "games": 19,
-        "wr": 0.5806
+        "games": 22,
+        "wr": 0.5882
       },
       "Alice|Lorion": {
-        "games": 30,
-        "wr": 0.5238
+        "games": 31,
+        "wr": 0.5116
       },
       "Alice|Mganga": {
         "games": 7,
@@ -2003,8 +2003,8 @@
         "wr": 0.5
       },
       "Alice|Zata": {
-        "games": 42,
-        "wr": 0.5556
+        "games": 43,
+        "wr": 0.5455
       },
       "Annette|Evita": {
         "games": 10,
@@ -2023,8 +2023,8 @@
         "wr": 0.5556
       },
       "Annette|Iggy": {
-        "games": 53,
-        "wr": 0.5538
+        "games": 54,
+        "wr": 0.5606
       },
       "Annette|Ignis": {
         "games": 24,
@@ -2051,8 +2051,8 @@
         "wr": 0.5106
       },
       "Annette|Yue": {
-        "games": 22,
-        "wr": 0.5588
+        "games": 23,
+        "wr": 0.5714
       },
       "Annette|Zata": {
         "games": 97,
@@ -2062,9 +2062,13 @@
         "games": 7,
         "wr": 0.5263
       },
-      "Aya|Mganga": {
+      "Aya|Ignis": {
         "games": 5,
-        "wr": 0.4118
+        "wr": 0.5294
+      },
+      "Aya|Mganga": {
+        "games": 6,
+        "wr": 0.4444
       },
       "Aya|Zata": {
         "games": 17,
@@ -2103,16 +2107,16 @@
         "wr": 0.44
       },
       "Evita|Iggy": {
-        "games": 16,
-        "wr": 0.5714
+        "games": 20,
+        "wr": 0.5938
       },
       "Evita|Liliana": {
         "games": 6,
         "wr": 0.5
       },
       "Evita|Lorion": {
-        "games": 13,
-        "wr": 0.6
+        "games": 17,
+        "wr": 0.6207
       },
       "Evita|Yue": {
         "games": 9,
@@ -2235,12 +2239,12 @@
         "wr": 0.5286
       },
       "Iggy|Lorion": {
-        "games": 56,
-        "wr": 0.5294
+        "games": 57,
+        "wr": 0.5217
       },
       "Iggy|Mganga": {
-        "games": 83,
-        "wr": 0.5158
+        "games": 84,
+        "wr": 0.5104
       },
       "Iggy|Natalya": {
         "games": 18,
@@ -2323,8 +2327,8 @@
         "wr": 0.4706
       },
       "Liliana|Lorion": {
-        "games": 82,
-        "wr": 0.4255
+        "games": 83,
+        "wr": 0.4316
       },
       "Liliana|Maloch": {
         "games": 18,
@@ -2477,8 +2481,8 @@
         "wr": 0.5294
       },
       "Capheny|Eland'orr": {
-        "games": 102,
-        "wr": 0.4825
+        "games": 103,
+        "wr": 0.4783
       },
       "Capheny|Elsu": {
         "games": 61,
@@ -2489,8 +2493,8 @@
         "wr": 0.4571
       },
       "Capheny|Flowborn (Marksman)": {
-        "games": 40,
-        "wr": 0.5
+        "games": 41,
+        "wr": 0.4906
       },
       "Capheny|Hayate": {
         "games": 234,
@@ -2529,12 +2533,12 @@
         "wr": 0.4062
       },
       "Capheny|Valhein": {
-        "games": 70,
-        "wr": 0.5244
+        "games": 71,
+        "wr": 0.5181
       },
       "Capheny|Violet": {
-        "games": 92,
-        "wr": 0.4519
+        "games": 94,
+        "wr": 0.4528
       },
       "Capheny|Wisp": {
         "games": 164,
@@ -2553,12 +2557,12 @@
         "wr": 0.6111
       },
       "Edras|Valhein": {
-        "games": 9,
-        "wr": 0.4762
+        "games": 10,
+        "wr": 0.4545
       },
       "Edras|Violet": {
-        "games": 5,
-        "wr": 0.4706
+        "games": 6,
+        "wr": 0.5
       },
       "Eland'orr|Elsu": {
         "games": 10,
@@ -2585,8 +2589,8 @@
         "wr": 0.5263
       },
       "Eland'orr|Valhein": {
-        "games": 58,
-        "wr": 0.5571
+        "games": 61,
+        "wr": 0.5342
       },
       "Eland'orr|Violet": {
         "games": 106,
@@ -2601,8 +2605,8 @@
         "wr": 0.5588
       },
       "Elsu|Flowborn (Marksman)": {
-        "games": 21,
-        "wr": 0.5152
+        "games": 22,
+        "wr": 0.5
       },
       "Elsu|Hayate": {
         "games": 50,
@@ -2641,8 +2645,8 @@
         "wr": 0.3
       },
       "Fennik|Flowborn (Marksman)": {
-        "games": 8,
-        "wr": 0.55
+        "games": 10,
+        "wr": 0.5909
       },
       "Fennik|Hayate": {
         "games": 73,
@@ -2665,16 +2669,16 @@
         "wr": 0.4892
       },
       "Fennik|Violet": {
-        "games": 27,
-        "wr": 0.3846
+        "games": 29,
+        "wr": 0.4146
       },
       "Fennik|Wisp": {
         "games": 41,
         "wr": 0.4151
       },
       "Flowborn (Marksman)|Hayate": {
-        "games": 78,
-        "wr": 0.4444
+        "games": 79,
+        "wr": 0.4396
       },
       "Flowborn (Marksman)|Stuart": {
         "games": 24,
@@ -2761,8 +2765,8 @@
         "wr": 0.4
       },
       "Stuart|Valhein": {
-        "games": 137,
-        "wr": 0.4765
+        "games": 138,
+        "wr": 0.4733
       },
       "Stuart|Violet": {
         "games": 123,
@@ -2863,8 +2867,8 @@
         "wr": 0.4706
       },
       "Baldum|Cresht": {
-        "games": 6,
-        "wr": 0.3889
+        "games": 7,
+        "wr": 0.3684
       },
       "Baldum|Dolia": {
         "games": 12,
@@ -2879,24 +2883,24 @@
         "wr": 0.4737
       },
       "Baldum|TeeMee": {
-        "games": 46,
-        "wr": 0.4655
+        "games": 48,
+        "wr": 0.4667
       },
       "Baldum|Thane": {
         "games": 10,
         "wr": 0.5
       },
       "Baldum|Toro": {
-        "games": 7,
-        "wr": 0.5263
+        "games": 8,
+        "wr": 0.5
       },
       "Baldum|Wiro": {
         "games": 8,
         "wr": 0.5
       },
       "Baldum|Y'bneth": {
-        "games": 74,
-        "wr": 0.4651
+        "games": 75,
+        "wr": 0.4713
       },
       "Chaugnar|Toro": {
         "games": 12,
@@ -2931,8 +2935,8 @@
         "wr": 0.5714
       },
       "Cresht|Thane": {
-        "games": 31,
-        "wr": 0.4651
+        "games": 32,
+        "wr": 0.4773
       },
       "Cresht|Toro": {
         "games": 49,
@@ -2983,12 +2987,12 @@
         "wr": 0.6
       },
       "Dolia|TeeMee": {
-        "games": 66,
-        "wr": 0.5256
+        "games": 67,
+        "wr": 0.5316
       },
       "Dolia|Thane": {
-        "games": 64,
-        "wr": 0.5658
+        "games": 66,
+        "wr": 0.5641
       },
       "Dolia|Toro": {
         "games": 81,
@@ -3115,8 +3119,8 @@
         "wr": 0.5833
       },
       "Krizzix|Wiro": {
-        "games": 6,
-        "wr": 0.4444
+        "games": 8,
+        "wr": 0.45
       },
       "Krizzix|Y'bneth": {
         "games": 12,
@@ -3135,12 +3139,12 @@
         "wr": 0.5185
       },
       "Maloch|Thane": {
-        "games": 24,
-        "wr": 0.4444
+        "games": 25,
+        "wr": 0.4595
       },
       "Maloch|Toro": {
-        "games": 64,
-        "wr": 0.5526
+        "games": 65,
+        "wr": 0.5584
       },
       "Maloch|Wiro": {
         "games": 9,
@@ -3187,12 +3191,12 @@
         "wr": 0.5417
       },
       "Omega|TeeMee": {
-        "games": 8,
-        "wr": 0.4
+        "games": 9,
+        "wr": 0.4286
       },
       "Omega|Thane": {
-        "games": 15,
-        "wr": 0.5185
+        "games": 16,
+        "wr": 0.5357
       },
       "Rouie|TeeMee": {
         "games": 8,
@@ -3207,8 +3211,8 @@
         "wr": 0.45
       },
       "Taara|Toro": {
-        "games": 9,
-        "wr": 0.5238
+        "games": 10,
+        "wr": 0.5
       },
       "TeeMee|Thane": {
         "games": 102,
@@ -3227,8 +3231,8 @@
         "wr": 0.5714
       },
       "TeeMee|Y'bneth": {
-        "games": 138,
-        "wr": 0.4933
+        "games": 140,
+        "wr": 0.5
       },
       "TeeMee|Zip": {
         "games": 13,
@@ -3239,16 +3243,16 @@
         "wr": 0.5616
       },
       "Thane|Wiro": {
-        "games": 46,
-        "wr": 0.569
+        "games": 47,
+        "wr": 0.5763
       },
       "Thane|Xeniel": {
         "games": 7,
         "wr": 0.5789
       },
       "Thane|Y'bneth": {
-        "games": 87,
-        "wr": 0.4343
+        "games": 88,
+        "wr": 0.44
       },
       "Thane|Zip": {
         "games": 5,
@@ -3263,12 +3267,16 @@
         "wr": 0.5
       },
       "Toro|Y'bneth": {
-        "games": 147,
-        "wr": 0.4214
+        "games": 148,
+        "wr": 0.425
       },
       "Toro|Zip": {
         "games": 11,
         "wr": 0.5217
+      },
+      "Veres|Y'bneth": {
+        "games": 5,
+        "wr": 0.4706
       },
       "Wiro|Y'bneth": {
         "games": 51,
@@ -3282,10 +3290,10 @@
   },
   "duo_tempo_curves": {
     "Airi|Alice": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.4583,
       "mid_wr": 0.5789,
-      "late_wr": 0.5625
+      "late_wr": 0.5294
     },
     "Airi|Annette": {
       "games": 60,
@@ -3294,9 +3302,9 @@
       "late_wr": 0.5455
     },
     "Airi|Aoi": {
-      "games": 17,
-      "early_wr": 0.4375,
-      "mid_wr": 0.6667,
+      "games": 19,
+      "early_wr": 0.4706,
+      "mid_wr": 0.6316,
       "late_wr": 0.5789
     },
     "Airi|Arduin": {
@@ -3306,10 +3314,10 @@
       "late_wr": 0.6
     },
     "Airi|Astrid": {
-      "games": 33,
+      "games": 34,
       "early_wr": 0.55,
       "mid_wr": 0.4783,
-      "late_wr": 0.3462
+      "late_wr": 0.3333
     },
     "Airi|Aya": {
       "games": 13,
@@ -3324,10 +3332,10 @@
       "late_wr": 0.5333
     },
     "Airi|Billow": {
-      "games": 79,
+      "games": 80,
       "early_wr": 0.4054,
       "mid_wr": 0.4419,
-      "late_wr": 0.6
+      "late_wr": 0.5833
     },
     "Airi|Butterfly": {
       "games": 14,
@@ -3336,10 +3344,10 @@
       "late_wr": 0.5714
     },
     "Airi|Capheny": {
-      "games": 59,
+      "games": 61,
       "early_wr": 0.5455,
       "mid_wr": 0.5676,
-      "late_wr": 0.52
+      "late_wr": 0.4815
     },
     "Airi|Cresht": {
       "games": 28,
@@ -3366,10 +3374,10 @@
       "late_wr": 0.5625
     },
     "Airi|Elsu": {
-      "games": 22,
+      "games": 24,
       "early_wr": 0.375,
-      "mid_wr": 0.5882,
-      "late_wr": 0.6
+      "mid_wr": 0.5556,
+      "late_wr": 0.6154
     },
     "Airi|Enzo": {
       "games": 32,
@@ -3414,10 +3422,10 @@
       "late_wr": 0.5833
     },
     "Airi|Keera": {
-      "games": 41,
+      "games": 42,
       "early_wr": 0.5,
       "mid_wr": 0.5455,
-      "late_wr": 0.5484
+      "late_wr": 0.5625
     },
     "Airi|Liliana": {
       "games": 55,
@@ -3426,10 +3434,10 @@
       "late_wr": 0.4545
     },
     "Airi|Lorion": {
-      "games": 71,
+      "games": 72,
       "early_wr": 0.4333,
       "mid_wr": 0.5814,
-      "late_wr": 0.6176
+      "late_wr": 0.6
     },
     "Airi|Maloch": {
       "games": 22,
@@ -3498,10 +3506,10 @@
       "late_wr": 0.5
     },
     "Airi|Thane": {
-      "games": 67,
-      "early_wr": 0.4634,
+      "games": 70,
+      "early_wr": 0.4762,
       "mid_wr": 0.5625,
-      "late_wr": 0.5667
+      "late_wr": 0.5312
     },
     "Airi|Toro": {
       "games": 82,
@@ -3510,8 +3518,8 @@
       "late_wr": 0.5116
     },
     "Airi|Valhein": {
-      "games": 60,
-      "early_wr": 0.6429,
+      "games": 61,
+      "early_wr": 0.6552,
       "mid_wr": 0.5357,
       "late_wr": 0.5
     },
@@ -3540,10 +3548,10 @@
       "late_wr": 0.5455
     },
     "Airi|Y'bneth": {
-      "games": 90,
+      "games": 92,
       "early_wr": 0.6486,
-      "mid_wr": 0.6364,
-      "late_wr": 0.6889
+      "mid_wr": 0.6222,
+      "late_wr": 0.6957
     },
     "Airi|Yue": {
       "games": 19,
@@ -3569,11 +3577,17 @@
       "mid_wr": 0.55,
       "late_wr": 0.5238
     },
+    "Alice|Baldum": {
+      "games": 12,
+      "early_wr": 0.5333,
+      "mid_wr": 0.55,
+      "late_wr": 0.4615
+    },
     "Alice|Billow": {
-      "games": 20,
+      "games": 21,
       "early_wr": 0.45,
       "mid_wr": 0.5294,
-      "late_wr": 0.5263
+      "late_wr": 0.5
     },
     "Alice|Biron": {
       "games": 12,
@@ -3588,10 +3602,10 @@
       "late_wr": 0.5
     },
     "Alice|Capheny": {
-      "games": 23,
-      "early_wr": 0.4706,
-      "mid_wr": 0.5833,
-      "late_wr": 0.4444
+      "games": 26,
+      "early_wr": 0.5,
+      "mid_wr": 0.56,
+      "late_wr": 0.4211
     },
     "Alice|Cresht": {
       "games": 17,
@@ -3605,17 +3619,23 @@
       "mid_wr": 0.6111,
       "late_wr": 0.4615
     },
+    "Alice|Edras": {
+      "games": 12,
+      "early_wr": 0.5625,
+      "mid_wr": 0.5294,
+      "late_wr": 0.6
+    },
     "Alice|Eland'orr": {
-      "games": 40,
+      "games": 41,
       "early_wr": 0.5667,
       "mid_wr": 0.6522,
-      "late_wr": 0.4783
+      "late_wr": 0.5
     },
     "Alice|Flowborn (Marksman)": {
-      "games": 22,
+      "games": 23,
       "early_wr": 0.55,
       "mid_wr": 0.6,
-      "late_wr": 0.5217
+      "late_wr": 0.5
     },
     "Alice|Hayate": {
       "games": 18,
@@ -3624,16 +3644,16 @@
       "late_wr": 0.5333
     },
     "Alice|Keera": {
-      "games": 21,
+      "games": 24,
       "early_wr": 0.6111,
-      "mid_wr": 0.5714,
-      "late_wr": 0.4444
+      "mid_wr": 0.5652,
+      "late_wr": 0.4211
     },
     "Alice|Maloch": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.4706,
       "mid_wr": 0.4706,
-      "late_wr": 0.5714
+      "late_wr": 0.6
     },
     "Alice|Marja": {
       "games": 20,
@@ -3648,20 +3668,20 @@
       "late_wr": 0.5
     },
     "Alice|Qi": {
-      "games": 19,
+      "games": 21,
       "early_wr": 0.5714,
-      "mid_wr": 0.5789,
-      "late_wr": 0.4667
+      "mid_wr": 0.55,
+      "late_wr": 0.5
     },
     "Alice|Riktor": {
-      "games": 20,
+      "games": 21,
       "early_wr": 0.4706,
-      "mid_wr": 0.5238,
+      "mid_wr": 0.5455,
       "late_wr": 0.4444
     },
     "Alice|Ryoma": {
-      "games": 17,
-      "early_wr": 0.4706,
+      "games": 18,
+      "early_wr": 0.5,
       "mid_wr": 0.5,
       "late_wr": 0.45
     },
@@ -3684,16 +3704,16 @@
       "late_wr": 0.4706
     },
     "Alice|TeeMee": {
-      "games": 33,
+      "games": 34,
       "early_wr": 0.64,
       "mid_wr": 0.6364,
-      "late_wr": 0.5455
+      "late_wr": 0.5217
     },
     "Alice|Thane": {
-      "games": 22,
+      "games": 23,
       "early_wr": 0.55,
       "mid_wr": 0.5556,
-      "late_wr": 0.45
+      "late_wr": 0.4286
     },
     "Alice|Toro": {
       "games": 25,
@@ -3702,9 +3722,9 @@
       "late_wr": 0.619
     },
     "Alice|Valhein": {
-      "games": 19,
+      "games": 20,
       "early_wr": 0.5789,
-      "mid_wr": 0.6111,
+      "mid_wr": 0.6316,
       "late_wr": 0.4444
     },
     "Alice|Violet": {
@@ -3744,15 +3764,15 @@
       "late_wr": 0.5
     },
     "Annette|Billow": {
-      "games": 64,
+      "games": 65,
       "early_wr": 0.3714,
-      "mid_wr": 0.5455,
+      "mid_wr": 0.5588,
       "late_wr": 0.5625
     },
     "Annette|Biron": {
-      "games": 45,
+      "games": 46,
       "early_wr": 0.48,
-      "mid_wr": 0.4138,
+      "mid_wr": 0.4,
       "late_wr": 0.5185
     },
     "Annette|Bolt Baron": {
@@ -3762,9 +3782,9 @@
       "late_wr": 0.5
     },
     "Annette|Butterfly": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.5,
-      "mid_wr": 0.5,
+      "mid_wr": 0.4706,
       "late_wr": 0.5
     },
     "Annette|Capheny": {
@@ -3780,9 +3800,9 @@
       "late_wr": 0.5
     },
     "Annette|Dolia": {
-      "games": 51,
+      "games": 52,
       "early_wr": 0.5556,
-      "mid_wr": 0.5429,
+      "mid_wr": 0.5556,
       "late_wr": 0.56
     },
     "Annette|Edras": {
@@ -3822,10 +3842,10 @@
       "late_wr": 0.7143
     },
     "Annette|Flowborn (Marksman)": {
-      "games": 24,
+      "games": 26,
       "early_wr": 0.5238,
-      "mid_wr": 0.4211,
-      "late_wr": 0.4
+      "mid_wr": 0.4,
+      "late_wr": 0.4286
     },
     "Annette|Hayate": {
       "games": 37,
@@ -3876,16 +3896,16 @@
       "late_wr": 0.5
     },
     "Annette|Riktor": {
-      "games": 27,
+      "games": 28,
       "early_wr": 0.4211,
-      "mid_wr": 0.6154,
+      "mid_wr": 0.6296,
       "late_wr": 0.5
     },
     "Annette|Ryoma": {
-      "games": 52,
+      "games": 53,
       "early_wr": 0.5312,
       "mid_wr": 0.5,
-      "late_wr": 0.65
+      "late_wr": 0.6667
     },
     "Annette|Sinestrea": {
       "games": 53,
@@ -3918,10 +3938,10 @@
       "late_wr": 0.5938
     },
     "Annette|Tamyn": {
-      "games": 18,
+      "games": 19,
       "early_wr": 0.619,
       "mid_wr": 0.5,
-      "late_wr": 0.5333
+      "late_wr": 0.5625
     },
     "Annette|TeeMee": {
       "games": 58,
@@ -3930,10 +3950,10 @@
       "late_wr": 0.4242
     },
     "Annette|Thane": {
-      "games": 59,
+      "games": 60,
       "early_wr": 0.4545,
       "mid_wr": 0.5333,
-      "late_wr": 0.5312
+      "late_wr": 0.5455
     },
     "Annette|Toro": {
       "games": 58,
@@ -3942,9 +3962,9 @@
       "late_wr": 0.4857
     },
     "Annette|Valhein": {
-      "games": 60,
+      "games": 61,
       "early_wr": 0.6333,
-      "mid_wr": 0.5122,
+      "mid_wr": 0.5238,
       "late_wr": 0.6
     },
     "Annette|Violet": {
@@ -3954,9 +3974,9 @@
       "late_wr": 0.6452
     },
     "Annette|Wiro": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.5217,
-      "mid_wr": 0.5,
+      "mid_wr": 0.4815,
       "late_wr": 0.4667
     },
     "Annette|Wisp": {
@@ -4008,9 +4028,9 @@
       "late_wr": 0.5625
     },
     "Aoi|Ignis": {
-      "games": 13,
+      "games": 14,
       "early_wr": 0.5333,
-      "mid_wr": 0.5789,
+      "mid_wr": 0.55,
       "late_wr": 0.4667
     },
     "Aoi|Lorion": {
@@ -4044,8 +4064,8 @@
       "late_wr": 0.5385
     },
     "Aoi|Thane": {
-      "games": 21,
-      "early_wr": 0.375,
+      "games": 22,
+      "early_wr": 0.4118,
       "mid_wr": 0.5714,
       "late_wr": 0.7
     },
@@ -4056,9 +4076,9 @@
       "late_wr": 0.5
     },
     "Aoi|Valhein": {
-      "games": 19,
-      "early_wr": 0.5556,
-      "mid_wr": 0.65,
+      "games": 22,
+      "early_wr": 0.5789,
+      "mid_wr": 0.6364,
       "late_wr": 0.4706
     },
     "Aoi|Wisp": {
@@ -4068,9 +4088,9 @@
       "late_wr": 0.5
     },
     "Aoi|Y'bneth": {
-      "games": 15,
+      "games": 16,
       "early_wr": 0.5789,
-      "mid_wr": 0.5789,
+      "mid_wr": 0.55,
       "late_wr": 0.4615
     },
     "Arduin|Billow": {
@@ -4134,10 +4154,10 @@
       "late_wr": 0.5
     },
     "Astrid|Capheny": {
-      "games": 38,
+      "games": 40,
       "early_wr": 0.3846,
       "mid_wr": 0.48,
-      "late_wr": 0.4783
+      "late_wr": 0.44
     },
     "Astrid|Cresht": {
       "games": 25,
@@ -4146,10 +4166,10 @@
       "late_wr": 0.4444
     },
     "Astrid|Dolia": {
-      "games": 42,
+      "games": 43,
       "early_wr": 0.4839,
       "mid_wr": 0.5217,
-      "late_wr": 0.5417
+      "late_wr": 0.52
     },
     "Astrid|Eland'orr": {
       "games": 68,
@@ -4170,10 +4190,10 @@
       "late_wr": 0.5238
     },
     "Astrid|Iggy": {
-      "games": 24,
+      "games": 25,
       "early_wr": 0.6087,
       "mid_wr": 0.5,
-      "late_wr": 0.6842
+      "late_wr": 0.65
     },
     "Astrid|Ignis": {
       "games": 13,
@@ -4188,10 +4208,10 @@
       "late_wr": 0.3846
     },
     "Astrid|Lorion": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.4737,
       "mid_wr": 0.4,
-      "late_wr": 0.55
+      "late_wr": 0.5238
     },
     "Astrid|Maloch": {
       "games": 16,
@@ -4218,10 +4238,10 @@
       "late_wr": 0.5238
     },
     "Astrid|Riktor": {
-      "games": 15,
+      "games": 16,
       "early_wr": 0.4706,
       "mid_wr": 0.5294,
-      "late_wr": 0.4706
+      "late_wr": 0.4444
     },
     "Astrid|Rouie": {
       "games": 23,
@@ -4260,10 +4280,10 @@
       "late_wr": 0.4091
     },
     "Astrid|Thane": {
-      "games": 34,
+      "games": 35,
       "early_wr": 0.5263,
       "mid_wr": 0.5455,
-      "late_wr": 0.4138
+      "late_wr": 0.4
     },
     "Astrid|Toro": {
       "games": 31,
@@ -4338,22 +4358,22 @@
       "late_wr": 0.4615
     },
     "Aya|Billow": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.3684,
       "mid_wr": 0.5455,
-      "late_wr": 0.6667
+      "late_wr": 0.6316
     },
     "Aya|Eland'orr": {
-      "games": 25,
+      "games": 26,
       "early_wr": 0.375,
-      "mid_wr": 0.375,
+      "mid_wr": 0.36,
       "late_wr": 0.4762
     },
     "Aya|Fennik": {
-      "games": 19,
+      "games": 20,
       "early_wr": 0.6,
       "mid_wr": 0.4286,
-      "late_wr": 0.3684
+      "late_wr": 0.4
     },
     "Aya|Hayate": {
       "games": 13,
@@ -4374,21 +4394,21 @@
       "late_wr": 0.4706
     },
     "Aya|Taara": {
-      "games": 21,
+      "games": 22,
       "early_wr": 0.4,
-      "mid_wr": 0.4,
+      "mid_wr": 0.381,
       "late_wr": 0.4118
     },
     "Aya|Toro": {
-      "games": 53,
+      "games": 56,
       "early_wr": 0.4,
-      "mid_wr": 0.4865,
-      "late_wr": 0.5312
+      "mid_wr": 0.5,
+      "late_wr": 0.5294
     },
     "Aya|Yena": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.5,
-      "mid_wr": 0.3889,
+      "mid_wr": 0.4211,
       "late_wr": 0.5
     },
     "Azzen'Ka|Wisp": {
@@ -4410,9 +4430,9 @@
       "late_wr": 0.375
     },
     "Baldum|Capheny": {
-      "games": 24,
+      "games": 25,
       "early_wr": 0.65,
-      "mid_wr": 0.4762,
+      "mid_wr": 0.4545,
       "late_wr": 0.5263
     },
     "Baldum|Edras": {
@@ -4422,9 +4442,9 @@
       "late_wr": 0.4286
     },
     "Baldum|Eland'orr": {
-      "games": 27,
+      "games": 28,
       "early_wr": 0.4583,
-      "mid_wr": 0.4545,
+      "mid_wr": 0.4783,
       "late_wr": 0.4118
     },
     "Baldum|Florentino": {
@@ -4440,27 +4460,27 @@
       "late_wr": 0.4706
     },
     "Baldum|Hayate": {
-      "games": 18,
-      "early_wr": 0.4118,
+      "games": 19,
+      "early_wr": 0.4444,
       "mid_wr": 0.6842,
       "late_wr": 0.5
     },
     "Baldum|Iggy": {
-      "games": 16,
-      "early_wr": 0.5882,
+      "games": 17,
+      "early_wr": 0.5556,
       "mid_wr": 0.3529,
       "late_wr": 0.4444
     },
     "Baldum|Ignis": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.5,
-      "mid_wr": 0.5789,
+      "mid_wr": 0.55,
       "late_wr": 0.4667
     },
     "Baldum|Keera": {
-      "games": 27,
+      "games": 28,
       "early_wr": 0.5217,
-      "mid_wr": 0.4545,
+      "mid_wr": 0.4348,
       "late_wr": 0.4444
     },
     "Baldum|Liliana": {
@@ -4482,9 +4502,9 @@
       "late_wr": 0.5263
     },
     "Baldum|Qi": {
-      "games": 18,
-      "early_wr": 0.5455,
-      "mid_wr": 0.5294,
+      "games": 21,
+      "early_wr": 0.5652,
+      "mid_wr": 0.5263,
       "late_wr": 0.5333
     },
     "Baldum|Rouie": {
@@ -4499,6 +4519,12 @@
       "mid_wr": 0.5,
       "late_wr": 0.375
     },
+    "Baldum|Skud": {
+      "games": 12,
+      "early_wr": 0.4737,
+      "mid_wr": 0.5,
+      "late_wr": 0.4615
+    },
     "Baldum|Stuart": {
       "games": 15,
       "early_wr": 0.4375,
@@ -4506,26 +4532,26 @@
       "late_wr": 0.5625
     },
     "Baldum|Taara": {
-      "games": 15,
-      "early_wr": 0.4286,
+      "games": 17,
+      "early_wr": 0.4375,
       "mid_wr": 0.4444,
       "late_wr": 0.5789
     },
     "Baldum|Tachi": {
-      "games": 14,
-      "early_wr": 0.5294,
+      "games": 15,
+      "early_wr": 0.5,
       "mid_wr": 0.6,
       "late_wr": 0.5385
     },
     "Baldum|Valhein": {
-      "games": 21,
+      "games": 23,
       "early_wr": 0.5789,
-      "mid_wr": 0.5652,
+      "mid_wr": 0.56,
       "late_wr": 0.4667
     },
     "Baldum|Violet": {
-      "games": 21,
-      "early_wr": 0.5625,
+      "games": 22,
+      "early_wr": 0.5294,
       "mid_wr": 0.4348,
       "late_wr": 0.3889
     },
@@ -4548,16 +4574,16 @@
       "late_wr": 0.5
     },
     "Billow|Biron": {
-      "games": 67,
-      "early_wr": 0.4688,
+      "games": 68,
+      "early_wr": 0.4545,
       "mid_wr": 0.4474,
       "late_wr": 0.4545
     },
     "Billow|Capheny": {
-      "games": 93,
+      "games": 95,
       "early_wr": 0.4524,
       "mid_wr": 0.4651,
-      "late_wr": 0.5682
+      "late_wr": 0.5435
     },
     "Billow|Cresht": {
       "games": 36,
@@ -4566,9 +4592,9 @@
       "late_wr": 0.5185
     },
     "Billow|Dolia": {
-      "games": 26,
+      "games": 27,
       "early_wr": 0.5,
-      "mid_wr": 0.3913,
+      "mid_wr": 0.4167,
       "late_wr": 0.4118
     },
     "Billow|Eland'orr": {
@@ -4602,8 +4628,8 @@
       "late_wr": 0.5238
     },
     "Billow|Flowborn (Marksman)": {
-      "games": 61,
-      "early_wr": 0.5217,
+      "games": 62,
+      "early_wr": 0.5,
       "mid_wr": 0.5,
       "late_wr": 0.5
     },
@@ -4644,8 +4670,8 @@
       "late_wr": 0.5641
     },
     "Billow|Krizzix": {
-      "games": 18,
-      "early_wr": 0.4375,
+      "games": 19,
+      "early_wr": 0.4118,
       "mid_wr": 0.4118,
       "late_wr": 0.4762
     },
@@ -4656,15 +4682,15 @@
       "late_wr": 0.4474
     },
     "Billow|Lorion": {
-      "games": 142,
-      "early_wr": 0.3898,
+      "games": 143,
+      "early_wr": 0.3833,
       "mid_wr": 0.5397,
       "late_wr": 0.5179
     },
     "Billow|Maloch": {
-      "games": 63,
+      "games": 64,
       "early_wr": 0.4333,
-      "mid_wr": 0.55,
+      "mid_wr": 0.561,
       "late_wr": 0.4828
     },
     "Billow|Marja": {
@@ -4674,9 +4700,9 @@
       "late_wr": 0.5217
     },
     "Billow|Mganga": {
-      "games": 65,
+      "games": 66,
       "early_wr": 0.5357,
-      "mid_wr": 0.5778,
+      "mid_wr": 0.587,
       "late_wr": 0.5357
     },
     "Billow|Mina": {
@@ -4710,10 +4736,10 @@
       "late_wr": 0.5
     },
     "Billow|Riktor": {
-      "games": 46,
+      "games": 48,
       "early_wr": 0.4286,
-      "mid_wr": 0.4762,
-      "late_wr": 0.5152
+      "mid_wr": 0.5,
+      "late_wr": 0.5
     },
     "Billow|Rouie": {
       "games": 52,
@@ -4734,9 +4760,9 @@
       "late_wr": 0.439
     },
     "Billow|Stuart": {
-      "games": 63,
+      "games": 64,
       "early_wr": 0.4138,
-      "mid_wr": 0.4651,
+      "mid_wr": 0.4773,
       "late_wr": 0.5926
     },
     "Billow|Taara": {
@@ -4752,21 +4778,21 @@
       "late_wr": 0.6304
     },
     "Billow|Thane": {
-      "games": 78,
+      "games": 79,
       "early_wr": 0.4286,
       "mid_wr": 0.5789,
-      "late_wr": 0.3824
+      "late_wr": 0.3714
     },
     "Billow|Toro": {
-      "games": 121,
+      "games": 123,
       "early_wr": 0.5227,
-      "mid_wr": 0.5,
-      "late_wr": 0.4923
+      "mid_wr": 0.5102,
+      "late_wr": 0.4848
     },
     "Billow|Valhein": {
-      "games": 58,
+      "games": 59,
       "early_wr": 0.4828,
-      "mid_wr": 0.4324,
+      "mid_wr": 0.4474,
       "late_wr": 0.3571
     },
     "Billow|Violet": {
@@ -4830,15 +4856,15 @@
       "late_wr": 0.4615
     },
     "Biron|Edras": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.4667,
-      "mid_wr": 0.5,
+      "mid_wr": 0.48,
       "late_wr": 0.6
     },
     "Biron|Eland'orr": {
-      "games": 58,
+      "games": 59,
       "early_wr": 0.4412,
-      "mid_wr": 0.5,
+      "mid_wr": 0.4839,
       "late_wr": 0.5333
     },
     "Biron|Elsu": {
@@ -4860,9 +4886,9 @@
       "late_wr": 0.5
     },
     "Biron|Flowborn (Marksman)": {
-      "games": 24,
-      "early_wr": 0.5333,
-      "mid_wr": 0.5417,
+      "games": 26,
+      "early_wr": 0.5,
+      "mid_wr": 0.52,
       "late_wr": 0.4762
     },
     "Biron|Hayate": {
@@ -4896,8 +4922,8 @@
       "late_wr": 0.4615
     },
     "Biron|Lorion": {
-      "games": 66,
-      "early_wr": 0.4444,
+      "games": 67,
+      "early_wr": 0.4324,
       "mid_wr": 0.4324,
       "late_wr": 0.6207
     },
@@ -4968,9 +4994,9 @@
       "late_wr": 0.5357
     },
     "Biron|Thane": {
-      "games": 53,
+      "games": 54,
       "early_wr": 0.4839,
-      "mid_wr": 0.5455,
+      "mid_wr": 0.5294,
       "late_wr": 0.4
     },
     "Biron|Toro": {
@@ -4992,9 +5018,9 @@
       "late_wr": 0.5
     },
     "Biron|Wiro": {
-      "games": 30,
+      "games": 31,
       "early_wr": 0.5417,
-      "mid_wr": 0.4167,
+      "mid_wr": 0.4,
       "late_wr": 0.5
     },
     "Biron|Wisp": {
@@ -5010,9 +5036,9 @@
       "late_wr": 0.4615
     },
     "Biron|Yue": {
-      "games": 20,
+      "games": 21,
       "early_wr": 0.4286,
-      "mid_wr": 0.3889,
+      "mid_wr": 0.3684,
       "late_wr": 0.4118
     },
     "Biron|Zata": {
@@ -5058,8 +5084,8 @@
       "late_wr": 0.5
     },
     "Bolt Baron|Iggy": {
-      "games": 13,
-      "early_wr": 0.5,
+      "games": 14,
+      "early_wr": 0.4737,
       "mid_wr": 0.5,
       "late_wr": 0.5882
     },
@@ -5190,10 +5216,10 @@
       "late_wr": 0.5556
     },
     "Capheny|Dolia": {
-      "games": 45,
+      "games": 46,
       "early_wr": 0.4839,
       "mid_wr": 0.4231,
-      "late_wr": 0.375
+      "late_wr": 0.36
     },
     "Capheny|Edras": {
       "games": 27,
@@ -5238,10 +5264,10 @@
       "late_wr": 0.4762
     },
     "Capheny|Iggy": {
-      "games": 60,
+      "games": 61,
       "early_wr": 0.6538,
       "mid_wr": 0.5,
-      "late_wr": 0.5357
+      "late_wr": 0.5172
     },
     "Capheny|Ignis": {
       "games": 52,
@@ -5250,9 +5276,9 @@
       "late_wr": 0.4857
     },
     "Capheny|Keera": {
-      "games": 86,
+      "games": 87,
       "early_wr": 0.5312,
-      "mid_wr": 0.3846,
+      "mid_wr": 0.3774,
       "late_wr": 0.3947
     },
     "Capheny|Krizzix": {
@@ -5268,10 +5294,10 @@
       "late_wr": 0.4375
     },
     "Capheny|Lorion": {
-      "games": 103,
+      "games": 104,
       "early_wr": 0.5,
       "mid_wr": 0.55,
-      "late_wr": 0.4242
+      "late_wr": 0.4118
     },
     "Capheny|Maloch": {
       "games": 51,
@@ -5322,9 +5348,9 @@
       "late_wr": 0.5625
     },
     "Capheny|Qi": {
-      "games": 69,
+      "games": 70,
       "early_wr": 0.6,
-      "mid_wr": 0.4167,
+      "mid_wr": 0.4054,
       "late_wr": 0.4706
     },
     "Capheny|Raz": {
@@ -5334,10 +5360,10 @@
       "late_wr": 0.4706
     },
     "Capheny|Riktor": {
-      "games": 56,
+      "games": 58,
       "early_wr": 0.5172,
       "mid_wr": 0.375,
-      "late_wr": 0.5161
+      "late_wr": 0.4848
     },
     "Capheny|Rouie": {
       "games": 88,
@@ -5346,8 +5372,8 @@
       "late_wr": 0.4545
     },
     "Capheny|Ryoma": {
-      "games": 71,
-      "early_wr": 0.5946,
+      "games": 72,
+      "early_wr": 0.6053,
       "mid_wr": 0.4359,
       "late_wr": 0.4839
     },
@@ -5388,16 +5414,16 @@
       "late_wr": 0.48
     },
     "Capheny|Thane": {
-      "games": 58,
+      "games": 60,
       "early_wr": 0.5312,
       "mid_wr": 0.4,
-      "late_wr": 0.4595
+      "late_wr": 0.4359
     },
     "Capheny|Toro": {
-      "games": 110,
+      "games": 111,
       "early_wr": 0.5556,
       "mid_wr": 0.5763,
-      "late_wr": 0.4706
+      "late_wr": 0.4615
     },
     "Capheny|Volkath": {
       "games": 13,
@@ -5442,8 +5468,8 @@
       "late_wr": 0.3846
     },
     "Capheny|Zephys": {
-      "games": 86,
-      "early_wr": 0.4737,
+      "games": 87,
+      "early_wr": 0.4872,
       "mid_wr": 0.4,
       "late_wr": 0.4091
     },
@@ -5472,10 +5498,10 @@
       "late_wr": 0.5
     },
     "Cresht|Edras": {
-      "games": 18,
+      "games": 19,
       "early_wr": 0.5,
       "mid_wr": 0.6,
-      "late_wr": 0.4444
+      "late_wr": 0.4737
     },
     "Cresht|Eland'orr": {
       "games": 58,
@@ -5508,10 +5534,10 @@
       "late_wr": 0.5556
     },
     "Cresht|Liliana": {
-      "games": 26,
+      "games": 27,
       "early_wr": 0.375,
       "mid_wr": 0.5652,
-      "late_wr": 0.5217
+      "late_wr": 0.5417
     },
     "Cresht|Lorion": {
       "games": 30,
@@ -5520,10 +5546,10 @@
       "late_wr": 0.4737
     },
     "Cresht|Marja": {
-      "games": 50,
-      "early_wr": 0.5172,
+      "games": 52,
+      "early_wr": 0.5333,
       "mid_wr": 0.5,
-      "late_wr": 0.6
+      "late_wr": 0.6154
     },
     "Cresht|Mganga": {
       "games": 24,
@@ -5550,8 +5576,8 @@
       "late_wr": 0.5263
     },
     "Cresht|Sinestrea": {
-      "games": 26,
-      "early_wr": 0.6,
+      "games": 27,
+      "early_wr": 0.6154,
       "mid_wr": 0.619,
       "late_wr": 0.5
     },
@@ -5592,10 +5618,10 @@
       "late_wr": 0.4762
     },
     "Cresht|Violet": {
-      "games": 27,
+      "games": 28,
       "early_wr": 0.4211,
       "mid_wr": 0.6429,
-      "late_wr": 0.5
+      "late_wr": 0.5294
     },
     "Cresht|Wisp": {
       "games": 22,
@@ -5634,10 +5660,10 @@
       "late_wr": 0.4667
     },
     "Dolia|Eland'orr": {
-      "games": 56,
+      "games": 57,
       "early_wr": 0.5882,
       "mid_wr": 0.4474,
-      "late_wr": 0.55
+      "late_wr": 0.5714
     },
     "Dolia|Elsu": {
       "games": 14,
@@ -5670,10 +5696,10 @@
       "late_wr": 0.375
     },
     "Dolia|Iggy": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.5556,
       "mid_wr": 0.625,
-      "late_wr": 0.5714
+      "late_wr": 0.5333
     },
     "Dolia|Kahlii": {
       "games": 12,
@@ -5700,10 +5726,10 @@
       "late_wr": 0.45
     },
     "Dolia|Maloch": {
-      "games": 63,
+      "games": 64,
       "early_wr": 0.4211,
       "mid_wr": 0.4474,
-      "late_wr": 0.4783
+      "late_wr": 0.5
     },
     "Dolia|Marja": {
       "games": 49,
@@ -5754,10 +5780,10 @@
       "late_wr": 0.4783
     },
     "Dolia|Riktor": {
-      "games": 26,
+      "games": 29,
       "early_wr": 0.4211,
-      "mid_wr": 0.5652,
-      "late_wr": 0.4
+      "mid_wr": 0.5833,
+      "late_wr": 0.4091
     },
     "Dolia|Ryoma": {
       "games": 40,
@@ -5796,9 +5822,9 @@
       "late_wr": 0.5283
     },
     "Dolia|Valhein": {
-      "games": 34,
+      "games": 35,
       "early_wr": 0.5172,
-      "mid_wr": 0.35,
+      "mid_wr": 0.381,
       "late_wr": 0.5238
     },
     "Dolia|Violet": {
@@ -5832,10 +5858,10 @@
       "late_wr": 0.5625
     },
     "Dolia|Zata": {
-      "games": 145,
+      "games": 146,
       "early_wr": 0.6232,
       "mid_wr": 0.4727,
-      "late_wr": 0.5088
+      "late_wr": 0.5172
     },
     "Dolia|Zephys": {
       "games": 34,
@@ -5874,10 +5900,10 @@
       "late_wr": 0.5882
     },
     "Edras|Eland'orr": {
-      "games": 38,
+      "games": 40,
       "early_wr": 0.5238,
-      "mid_wr": 0.5517,
-      "late_wr": 0.4167
+      "mid_wr": 0.5333,
+      "late_wr": 0.44
     },
     "Edras|Enzo": {
       "games": 18,
@@ -5886,10 +5912,10 @@
       "late_wr": 0.4444
     },
     "Edras|Fennik": {
-      "games": 25,
+      "games": 27,
       "early_wr": 0.6316,
       "mid_wr": 0.5714,
-      "late_wr": 0.4762
+      "late_wr": 0.4783
     },
     "Edras|Florentino": {
       "games": 13,
@@ -5922,10 +5948,10 @@
       "late_wr": 0.4737
     },
     "Edras|Liliana": {
-      "games": 33,
+      "games": 34,
       "early_wr": 0.4375,
       "mid_wr": 0.6786,
-      "late_wr": 0.52
+      "late_wr": 0.5385
     },
     "Edras|Lorion": {
       "games": 40,
@@ -5934,16 +5960,16 @@
       "late_wr": 0.3478
     },
     "Edras|Maloch": {
-      "games": 22,
+      "games": 24,
       "early_wr": 0.4706,
       "mid_wr": 0.381,
-      "late_wr": 0.45
+      "late_wr": 0.5
     },
     "Edras|Marja": {
-      "games": 36,
+      "games": 37,
       "early_wr": 0.5652,
       "mid_wr": 0.5,
-      "late_wr": 0.44
+      "late_wr": 0.4615
     },
     "Edras|Mganga": {
       "games": 12,
@@ -5958,10 +5984,10 @@
       "late_wr": 0.4444
     },
     "Edras|Qi": {
-      "games": 18,
+      "games": 20,
       "early_wr": 0.5333,
       "mid_wr": 0.5217,
-      "late_wr": 0.375
+      "late_wr": 0.3889
     },
     "Edras|Riktor": {
       "games": 14,
@@ -6006,16 +6032,16 @@
       "late_wr": 0.4211
     },
     "Edras|Thane": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.6111,
-      "mid_wr": 0.5833,
+      "mid_wr": 0.56,
       "late_wr": 0.4545
     },
     "Edras|Toro": {
-      "games": 46,
+      "games": 47,
       "early_wr": 0.56,
       "mid_wr": 0.3871,
-      "late_wr": 0.3846
+      "late_wr": 0.4074
     },
     "Edras|Valhein": {
       "games": 21,
@@ -6024,10 +6050,10 @@
       "late_wr": 0.4375
     },
     "Edras|Violet": {
-      "games": 24,
+      "games": 25,
       "early_wr": 0.4667,
       "mid_wr": 0.5455,
-      "late_wr": 0.3478
+      "late_wr": 0.375
     },
     "Edras|Wiro": {
       "games": 18,
@@ -6042,10 +6068,10 @@
       "late_wr": 0.4444
     },
     "Edras|Y'bneth": {
-      "games": 41,
+      "games": 42,
       "early_wr": 0.6,
       "mid_wr": 0.44,
-      "late_wr": 0.4815
+      "late_wr": 0.4643
     },
     "Edras|Yena": {
       "games": 21,
@@ -6054,9 +6080,9 @@
       "late_wr": 0.5455
     },
     "Edras|Yue": {
-      "games": 19,
+      "games": 20,
       "early_wr": 0.5789,
-      "mid_wr": 0.4737,
+      "mid_wr": 0.45,
       "late_wr": 0.5294
     },
     "Edras|Zata": {
@@ -6078,9 +6104,9 @@
       "late_wr": 0.5
     },
     "Eland'orr|Evita": {
-      "games": 17,
+      "games": 18,
       "early_wr": 0.5,
-      "mid_wr": 0.5556,
+      "mid_wr": 0.5789,
       "late_wr": 0.5789
     },
     "Eland'orr|Fennik": {
@@ -6120,9 +6146,9 @@
       "late_wr": 0.5263
     },
     "Eland'orr|Iggy": {
-      "games": 63,
-      "early_wr": 0.5641,
-      "mid_wr": 0.32,
+      "games": 66,
+      "early_wr": 0.55,
+      "mid_wr": 0.2963,
       "late_wr": 0.3714
     },
     "Eland'orr|Ignis": {
@@ -6132,10 +6158,10 @@
       "late_wr": 0.4688
     },
     "Eland'orr|Keera": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.4286,
       "mid_wr": 0.5789,
-      "late_wr": 0.5263
+      "late_wr": 0.55
     },
     "Eland'orr|Krizzix": {
       "games": 13,
@@ -6150,16 +6176,16 @@
       "late_wr": 0.4222
     },
     "Eland'orr|Lorion": {
-      "games": 116,
+      "games": 117,
       "early_wr": 0.569,
       "mid_wr": 0.5294,
-      "late_wr": 0.5116
+      "late_wr": 0.5227
     },
     "Eland'orr|Maloch": {
-      "games": 57,
+      "games": 61,
       "early_wr": 0.4231,
-      "mid_wr": 0.5676,
-      "late_wr": 0.5
+      "mid_wr": 0.5526,
+      "late_wr": 0.5455
     },
     "Eland'orr|Marja": {
       "games": 87,
@@ -6174,10 +6200,10 @@
       "late_wr": 0.5161
     },
     "Eland'orr|Mina": {
-      "games": 50,
+      "games": 51,
       "early_wr": 0.6571,
       "mid_wr": 0.6087,
-      "late_wr": 0.4643
+      "late_wr": 0.4828
     },
     "Eland'orr|Murad": {
       "games": 24,
@@ -6204,16 +6230,16 @@
       "late_wr": 0.4615
     },
     "Eland'orr|Qi": {
-      "games": 100,
+      "games": 102,
       "early_wr": 0.4912,
-      "mid_wr": 0.5128,
-      "late_wr": 0.475
+      "mid_wr": 0.525,
+      "late_wr": 0.4878
     },
     "Eland'orr|Riktor": {
-      "games": 75,
+      "games": 76,
       "early_wr": 0.5455,
       "mid_wr": 0.4634,
-      "late_wr": 0.5405
+      "late_wr": 0.5526
     },
     "Eland'orr|Rouie": {
       "games": 62,
@@ -6246,9 +6272,9 @@
       "late_wr": 0.4722
     },
     "Eland'orr|Taara": {
-      "games": 50,
+      "games": 51,
       "early_wr": 0.4815,
-      "mid_wr": 0.4062,
+      "mid_wr": 0.3939,
       "late_wr": 0.4074
     },
     "Eland'orr|Tachi": {
@@ -6258,15 +6284,15 @@
       "late_wr": 0.5172
     },
     "Eland'orr|TeeMee": {
-      "games": 70,
+      "games": 71,
       "early_wr": 0.575,
-      "mid_wr": 0.5161,
+      "mid_wr": 0.5,
       "late_wr": 0.5714
     },
     "Eland'orr|Thane": {
-      "games": 80,
+      "games": 81,
       "early_wr": 0.5854,
-      "mid_wr": 0.6667,
+      "mid_wr": 0.6452,
       "late_wr": 0.3778
     },
     "Eland'orr|Toro": {
@@ -6300,8 +6326,8 @@
       "late_wr": 0.4348
     },
     "Eland'orr|Y'bneth": {
-      "games": 130,
-      "early_wr": 0.6441,
+      "games": 131,
+      "early_wr": 0.6333,
       "mid_wr": 0.5741,
       "late_wr": 0.4717
     },
@@ -6312,20 +6338,20 @@
       "late_wr": 0.3871
     },
     "Eland'orr|Yue": {
-      "games": 36,
+      "games": 37,
       "early_wr": 0.4545,
-      "mid_wr": 0.4138,
+      "mid_wr": 0.4,
       "late_wr": 0.5238
     },
     "Eland'orr|Zata": {
-      "games": 61,
+      "games": 62,
       "early_wr": 0.6286,
       "mid_wr": 0.6286,
-      "late_wr": 0.5185
+      "late_wr": 0.5357
     },
     "Eland'orr|Zephys": {
-      "games": 39,
-      "early_wr": 0.5,
+      "games": 40,
+      "early_wr": 0.4783,
       "mid_wr": 0.4,
       "late_wr": 0.4783
     },
@@ -6378,10 +6404,10 @@
       "late_wr": 0.5161
     },
     "Elsu|Keera": {
-      "games": 33,
+      "games": 34,
       "early_wr": 0.3913,
       "mid_wr": 0.4545,
-      "late_wr": 0.5833
+      "late_wr": 0.6
     },
     "Elsu|Liliana": {
       "games": 29,
@@ -6498,10 +6524,10 @@
       "late_wr": 0.5294
     },
     "Elsu|Y'bneth": {
-      "games": 43,
+      "games": 45,
       "early_wr": 0.4545,
-      "mid_wr": 0.6207,
-      "late_wr": 0.6071
+      "mid_wr": 0.6,
+      "late_wr": 0.6207
     },
     "Elsu|Yena": {
       "games": 19,
@@ -6731,6 +6757,18 @@
       "mid_wr": 0.3824,
       "late_wr": 0.4848
     },
+    "Evita|Fennik": {
+      "games": 13,
+      "early_wr": 0.5,
+      "mid_wr": 0.5,
+      "late_wr": 0.4667
+    },
+    "Evita|Marja": {
+      "games": 12,
+      "early_wr": 0.3889,
+      "mid_wr": 0.4375,
+      "late_wr": 0.5
+    },
     "Evita|Nakroth": {
       "games": 13,
       "early_wr": 0.4375,
@@ -6738,10 +6776,16 @@
       "late_wr": 0.5625
     },
     "Evita|Thane": {
-      "games": 15,
-      "early_wr": 0.4706,
+      "games": 16,
+      "early_wr": 0.5,
       "mid_wr": 0.5882,
       "late_wr": 0.5294
+    },
+    "Evita|Valhein": {
+      "games": 13,
+      "early_wr": 0.4667,
+      "mid_wr": 0.5263,
+      "late_wr": 0.4667
     },
     "Evita|Violet": {
       "games": 12,
@@ -6750,9 +6794,9 @@
       "late_wr": 0.5
     },
     "Evita|Wiro": {
-      "games": 16,
+      "games": 17,
       "early_wr": 0.4706,
-      "mid_wr": 0.55,
+      "mid_wr": 0.5714,
       "late_wr": 0.4667
     },
     "Fennik|Florentino": {
@@ -6780,15 +6824,15 @@
       "late_wr": 0.4583
     },
     "Fennik|Keera": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.4737,
-      "mid_wr": 0.4231,
+      "mid_wr": 0.4074,
       "late_wr": 0.5789
     },
     "Fennik|Krizzix": {
-      "games": 21,
+      "games": 22,
       "early_wr": 0.5,
-      "mid_wr": 0.4706,
+      "mid_wr": 0.5,
       "late_wr": 0.55
     },
     "Fennik|Liliana": {
@@ -6798,21 +6842,21 @@
       "late_wr": 0.4545
     },
     "Fennik|Lorion": {
-      "games": 46,
+      "games": 48,
       "early_wr": 0.6207,
       "mid_wr": 0.5,
       "late_wr": 0.4815
     },
     "Fennik|Maloch": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.3636,
       "mid_wr": 0.381,
-      "late_wr": 0.4286
+      "late_wr": 0.4545
     },
     "Fennik|Marja": {
-      "games": 59,
-      "early_wr": 0.5517,
-      "mid_wr": 0.5143,
+      "games": 61,
+      "early_wr": 0.5667,
+      "mid_wr": 0.5,
       "late_wr": 0.4516
     },
     "Fennik|Mganga": {
@@ -6834,16 +6878,16 @@
       "late_wr": 0.4
     },
     "Fennik|Omen": {
-      "games": 16,
+      "games": 17,
       "early_wr": 0.375,
-      "mid_wr": 0.4375,
+      "mid_wr": 0.4706,
       "late_wr": 0.45
     },
     "Fennik|Qi": {
-      "games": 35,
+      "games": 36,
       "early_wr": 0.5714,
       "mid_wr": 0.4615,
-      "late_wr": 0.4583
+      "late_wr": 0.44
     },
     "Fennik|Raz": {
       "games": 13,
@@ -6852,9 +6896,9 @@
       "late_wr": 0.5333
     },
     "Fennik|Riktor": {
-      "games": 15,
+      "games": 16,
       "early_wr": 0.4615,
-      "mid_wr": 0.4091,
+      "mid_wr": 0.4348,
       "late_wr": 0.5625
     },
     "Fennik|Rouie": {
@@ -6870,9 +6914,9 @@
       "late_wr": 0.5294
     },
     "Fennik|Sinestrea": {
-      "games": 31,
-      "early_wr": 0.5238,
-      "mid_wr": 0.4667,
+      "games": 33,
+      "early_wr": 0.5455,
+      "mid_wr": 0.4839,
       "late_wr": 0.5625
     },
     "Fennik|Skud": {
@@ -6882,9 +6926,9 @@
       "late_wr": 0.4483
     },
     "Fennik|Taara": {
-      "games": 26,
+      "games": 27,
       "early_wr": 0.6111,
-      "mid_wr": 0.5652,
+      "mid_wr": 0.5833,
       "late_wr": 0.381
     },
     "Fennik|Tachi": {
@@ -6900,28 +6944,28 @@
       "late_wr": 0.4762
     },
     "Fennik|Thane": {
-      "games": 33,
+      "games": 34,
       "early_wr": 0.5,
-      "mid_wr": 0.5769,
+      "mid_wr": 0.5926,
       "late_wr": 0.4783
     },
     "Fennik|Toro": {
-      "games": 89,
+      "games": 90,
       "early_wr": 0.5938,
       "mid_wr": 0.4231,
-      "late_wr": 0.3659
+      "late_wr": 0.381
     },
     "Fennik|Wiro": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.5,
-      "mid_wr": 0.4737,
+      "mid_wr": 0.5,
       "late_wr": 0.4706
     },
     "Fennik|Y'bneth": {
-      "games": 37,
+      "games": 39,
       "early_wr": 0.6818,
-      "mid_wr": 0.4444,
-      "late_wr": 0.4583
+      "mid_wr": 0.4286,
+      "late_wr": 0.44
     },
     "Fennik|Yena": {
       "games": 33,
@@ -7122,9 +7166,9 @@
       "late_wr": 0.4118
     },
     "Flowborn (Marksman)|Iggy": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.5714,
-      "mid_wr": 0.4706,
+      "mid_wr": 0.4444,
       "late_wr": 0.5385
     },
     "Flowborn (Marksman)|Ignis": {
@@ -7134,10 +7178,10 @@
       "late_wr": 0.5
     },
     "Flowborn (Marksman)|Keera": {
-      "games": 19,
+      "games": 20,
       "early_wr": 0.55,
       "mid_wr": 0.4211,
-      "late_wr": 0.5
+      "late_wr": 0.4706
     },
     "Flowborn (Marksman)|Liliana": {
       "games": 52,
@@ -7146,9 +7190,9 @@
       "late_wr": 0.3438
     },
     "Flowborn (Marksman)|Lorion": {
-      "games": 52,
-      "early_wr": 0.5652,
-      "mid_wr": 0.4412,
+      "games": 54,
+      "early_wr": 0.5417,
+      "mid_wr": 0.4571,
       "late_wr": 0.5484
     },
     "Flowborn (Marksman)|Maloch": {
@@ -7158,9 +7202,9 @@
       "late_wr": 0.4783
     },
     "Flowborn (Marksman)|Marja": {
-      "games": 43,
+      "games": 44,
       "early_wr": 0.45,
-      "mid_wr": 0.5,
+      "mid_wr": 0.4828,
       "late_wr": 0.3871
     },
     "Flowborn (Marksman)|Mganga": {
@@ -7200,10 +7244,10 @@
       "late_wr": 0.5
     },
     "Flowborn (Marksman)|Ryoma": {
-      "games": 43,
+      "games": 44,
       "early_wr": 0.5,
       "mid_wr": 0.3704,
-      "late_wr": 0.5385
+      "late_wr": 0.5556
     },
     "Flowborn (Marksman)|Sinestrea": {
       "games": 48,
@@ -7224,28 +7268,28 @@
       "late_wr": 0.4762
     },
     "Flowborn (Marksman)|Tachi": {
-      "games": 25,
+      "games": 26,
       "early_wr": 0.5,
-      "mid_wr": 0.3846,
+      "mid_wr": 0.4074,
       "late_wr": 0.619
     },
     "Flowborn (Marksman)|Tamyn": {
-      "games": 18,
+      "games": 19,
       "early_wr": 0.55,
       "mid_wr": 0.5294,
-      "late_wr": 0.5294
+      "late_wr": 0.5556
     },
     "Flowborn (Marksman)|TeeMee": {
-      "games": 51,
+      "games": 53,
       "early_wr": 0.6364,
-      "mid_wr": 0.4412,
-      "late_wr": 0.5161
+      "mid_wr": 0.4571,
+      "late_wr": 0.5
     },
     "Flowborn (Marksman)|Thane": {
-      "games": 41,
+      "games": 42,
       "early_wr": 0.4,
       "mid_wr": 0.4412,
-      "late_wr": 0.3913
+      "late_wr": 0.4167
     },
     "Flowborn (Marksman)|Toro": {
       "games": 55,
@@ -7254,9 +7298,9 @@
       "late_wr": 0.4872
     },
     "Flowborn (Marksman)|Wiro": {
-      "games": 33,
+      "games": 35,
       "early_wr": 0.6111,
-      "mid_wr": 0.4074,
+      "mid_wr": 0.3793,
       "late_wr": 0.4583
     },
     "Flowborn (Marksman)|Y'bneth": {
@@ -7548,8 +7592,8 @@
       "late_wr": 0.5
     },
     "Hayate|Qi": {
-      "games": 86,
-      "early_wr": 0.4857,
+      "games": 87,
+      "early_wr": 0.5,
       "mid_wr": 0.5686,
       "late_wr": 0.5
     },
@@ -7590,8 +7634,8 @@
       "late_wr": 0.4091
     },
     "Hayate|Taara": {
-      "games": 45,
-      "early_wr": 0.3333,
+      "games": 46,
+      "early_wr": 0.36,
       "mid_wr": 0.5926,
       "late_wr": 0.4667
     },
@@ -7752,15 +7796,15 @@
       "late_wr": 0.4
     },
     "Iggy|Maloch": {
-      "games": 21,
+      "games": 22,
       "early_wr": 0.4118,
-      "mid_wr": 0.3889,
+      "mid_wr": 0.3684,
       "late_wr": 0.4091
     },
     "Iggy|Marja": {
-      "games": 79,
+      "games": 80,
       "early_wr": 0.5,
-      "mid_wr": 0.5319,
+      "mid_wr": 0.5208,
       "late_wr": 0.4474
     },
     "Iggy|Mina": {
@@ -7794,10 +7838,10 @@
       "late_wr": 0.4231
     },
     "Iggy|Riktor": {
-      "games": 35,
+      "games": 37,
       "early_wr": 0.5556,
       "mid_wr": 0.44,
-      "late_wr": 0.6429
+      "late_wr": 0.6333
     },
     "Iggy|Ryoma": {
       "games": 39,
@@ -7824,22 +7868,28 @@
       "late_wr": 0.5172
     },
     "Iggy|Taara": {
-      "games": 49,
-      "early_wr": 0.5455,
-      "mid_wr": 0.375,
+      "games": 51,
+      "early_wr": 0.5217,
+      "mid_wr": 0.36,
       "late_wr": 0.5128
     },
     "Iggy|Tachi": {
-      "games": 37,
-      "early_wr": 0.64,
+      "games": 39,
+      "early_wr": 0.6154,
       "mid_wr": 0.5357,
-      "late_wr": 0.5
+      "late_wr": 0.5238
+    },
+    "Iggy|Tamyn": {
+      "games": 12,
+      "early_wr": 0.5,
+      "mid_wr": 0.5,
+      "late_wr": 0.4375
     },
     "Iggy|TeeMee": {
-      "games": 58,
+      "games": 60,
       "early_wr": 0.6296,
-      "mid_wr": 0.5357,
-      "late_wr": 0.4872
+      "mid_wr": 0.5172,
+      "late_wr": 0.5
     },
     "Iggy|Thane": {
       "games": 39,
@@ -7854,21 +7904,21 @@
       "late_wr": 0.4643
     },
     "Iggy|Valhein": {
-      "games": 41,
+      "games": 42,
       "early_wr": 0.5926,
       "mid_wr": 0.5833,
-      "late_wr": 0.4231
+      "late_wr": 0.4444
     },
     "Iggy|Violet": {
-      "games": 45,
-      "early_wr": 0.4815,
+      "games": 46,
+      "early_wr": 0.4643,
       "mid_wr": 0.5185,
       "late_wr": 0.4815
     },
     "Iggy|Wiro": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.5556,
-      "mid_wr": 0.4286,
+      "mid_wr": 0.4091,
       "late_wr": 0.52
     },
     "Iggy|Wisp": {
@@ -7878,8 +7928,8 @@
       "late_wr": 0.4815
     },
     "Iggy|Y'bneth": {
-      "games": 69,
-      "early_wr": 0.6364,
+      "games": 70,
+      "early_wr": 0.6176,
       "mid_wr": 0.5526,
       "late_wr": 0.5882
     },
@@ -7890,15 +7940,15 @@
       "late_wr": 0.3913
     },
     "Iggy|Zephys": {
-      "games": 53,
-      "early_wr": 0.4615,
+      "games": 54,
+      "early_wr": 0.4444,
       "mid_wr": 0.5333,
       "late_wr": 0.4848
     },
     "Iggy|Zuka": {
-      "games": 17,
+      "games": 18,
       "early_wr": 0.5294,
-      "mid_wr": 0.4118,
+      "mid_wr": 0.3889,
       "late_wr": 0.4737
     },
     "Ignis|Keera": {
@@ -7962,9 +8012,9 @@
       "late_wr": 0.3793
     },
     "Ignis|Skud": {
-      "games": 46,
+      "games": 47,
       "early_wr": 0.4074,
-      "mid_wr": 0.5357,
+      "mid_wr": 0.5172,
       "late_wr": 0.5185
     },
     "Ignis|Stuart": {
@@ -8004,9 +8054,9 @@
       "late_wr": 0.3778
     },
     "Ignis|Valhein": {
-      "games": 54,
+      "games": 55,
       "early_wr": 0.5,
-      "mid_wr": 0.4483,
+      "mid_wr": 0.4333,
       "late_wr": 0.4828
     },
     "Ignis|Violet": {
@@ -8058,21 +8108,21 @@
       "late_wr": 0.48
     },
     "Keera|Lorion": {
-      "games": 73,
+      "games": 75,
       "early_wr": 0.4595,
-      "mid_wr": 0.5405,
-      "late_wr": 0.5429
+      "mid_wr": 0.5263,
+      "late_wr": 0.5556
     },
     "Keera|Maloch": {
-      "games": 47,
+      "games": 48,
       "early_wr": 0.48,
       "mid_wr": 0.4828,
-      "late_wr": 0.6552
+      "late_wr": 0.6667
     },
     "Keera|Marja": {
-      "games": 34,
+      "games": 35,
       "early_wr": 0.48,
-      "mid_wr": 0.4815,
+      "mid_wr": 0.4643,
       "late_wr": 0.4444
     },
     "Keera|Mganga": {
@@ -8082,10 +8132,10 @@
       "late_wr": 0.5263
     },
     "Keera|Mina": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.4706,
       "mid_wr": 0.3913,
-      "late_wr": 0.4737
+      "late_wr": 0.5
     },
     "Keera|Murad": {
       "games": 13,
@@ -8100,15 +8150,15 @@
       "late_wr": 0.375
     },
     "Keera|Omen": {
-      "games": 16,
+      "games": 17,
       "early_wr": 0.4,
       "mid_wr": 0.5,
-      "late_wr": 0.6
+      "late_wr": 0.5625
     },
     "Keera|Qi": {
-      "games": 81,
+      "games": 82,
       "early_wr": 0.4722,
-      "mid_wr": 0.4667,
+      "mid_wr": 0.4565,
       "late_wr": 0.5
     },
     "Keera|Raz": {
@@ -8118,9 +8168,9 @@
       "late_wr": 0.4737
     },
     "Keera|Riktor": {
-      "games": 46,
+      "games": 47,
       "early_wr": 0.5417,
-      "mid_wr": 0.5172,
+      "mid_wr": 0.5333,
       "late_wr": 0.6207
     },
     "Keera|Rouie": {
@@ -8154,10 +8204,10 @@
       "late_wr": 0.3889
     },
     "Keera|TeeMee": {
-      "games": 72,
+      "games": 73,
       "early_wr": 0.4242,
       "mid_wr": 0.5385,
-      "late_wr": 0.4444
+      "late_wr": 0.4324
     },
     "Keera|Thane": {
       "games": 57,
@@ -8172,9 +8222,9 @@
       "late_wr": 0.5111
     },
     "Keera|Valhein": {
-      "games": 92,
+      "games": 93,
       "early_wr": 0.5714,
-      "mid_wr": 0.4667,
+      "mid_wr": 0.4783,
       "late_wr": 0.5
     },
     "Keera|Violet": {
@@ -8196,10 +8246,10 @@
       "late_wr": 0.5769
     },
     "Keera|Y'bneth": {
-      "games": 64,
+      "games": 66,
       "early_wr": 0.4483,
-      "mid_wr": 0.4333,
-      "late_wr": 0.4634
+      "mid_wr": 0.4194,
+      "late_wr": 0.4762
     },
     "Keera|Yena": {
       "games": 37,
@@ -8226,9 +8276,9 @@
       "late_wr": 0.5
     },
     "Krizzix|Lorion": {
-      "games": 20,
-      "early_wr": 0.4667,
-      "mid_wr": 0.6364,
+      "games": 22,
+      "early_wr": 0.4375,
+      "mid_wr": 0.6087,
       "late_wr": 0.5263
     },
     "Krizzix|Marja": {
@@ -8262,9 +8312,9 @@
       "late_wr": 0.5333
     },
     "Krizzix|Violet": {
-      "games": 16,
+      "games": 17,
       "early_wr": 0.5,
-      "mid_wr": 0.5263,
+      "mid_wr": 0.5,
       "late_wr": 0.5294
     },
     "Krizzix|Zata": {
@@ -8280,21 +8330,21 @@
       "late_wr": 0.5263
     },
     "Liliana|Maloch": {
-      "games": 25,
-      "early_wr": 0.4118,
+      "games": 26,
+      "early_wr": 0.3889,
       "mid_wr": 0.4615,
       "late_wr": 0.4444
     },
     "Liliana|Marja": {
-      "games": 86,
+      "games": 87,
       "early_wr": 0.4706,
       "mid_wr": 0.4468,
-      "late_wr": 0.4634
+      "late_wr": 0.4762
     },
     "Liliana|Mina": {
-      "games": 26,
+      "games": 27,
       "early_wr": 0.4348,
-      "mid_wr": 0.5789,
+      "mid_wr": 0.6,
       "late_wr": 0.45
     },
     "Liliana|Moren": {
@@ -8310,9 +8360,9 @@
       "late_wr": 0.4211
     },
     "Liliana|Nakroth": {
-      "games": 47,
+      "games": 48,
       "early_wr": 0.3571,
-      "mid_wr": 0.48,
+      "mid_wr": 0.5,
       "late_wr": 0.4333
     },
     "Liliana|Omen": {
@@ -8346,15 +8396,15 @@
       "late_wr": 0.5385
     },
     "Liliana|Skud": {
-      "games": 38,
+      "games": 39,
       "early_wr": 0.4783,
-      "mid_wr": 0.48,
+      "mid_wr": 0.4615,
       "late_wr": 0.5385
     },
     "Liliana|Stuart": {
-      "games": 45,
+      "games": 46,
       "early_wr": 0.4167,
-      "mid_wr": 0.4286,
+      "mid_wr": 0.4138,
       "late_wr": 0.4483
     },
     "Liliana|Taara": {
@@ -8364,9 +8414,9 @@
       "late_wr": 0.5909
     },
     "Liliana|Tachi": {
-      "games": 70,
+      "games": 71,
       "early_wr": 0.4615,
-      "mid_wr": 0.4419,
+      "mid_wr": 0.4318,
       "late_wr": 0.5135
     },
     "Liliana|Tamyn": {
@@ -8376,14 +8426,14 @@
       "late_wr": 0.5
     },
     "Liliana|TeeMee": {
-      "games": 57,
+      "games": 59,
       "early_wr": 0.4348,
-      "mid_wr": 0.5161,
+      "mid_wr": 0.5152,
       "late_wr": 0.4359
     },
     "Liliana|Thane": {
-      "games": 74,
-      "early_wr": 0.4839,
+      "games": 75,
+      "early_wr": 0.4688,
       "mid_wr": 0.5476,
       "late_wr": 0.3514
     },
@@ -8394,16 +8444,16 @@
       "late_wr": 0.5161
     },
     "Liliana|Valhein": {
-      "games": 49,
+      "games": 50,
       "early_wr": 0.5333,
-      "mid_wr": 0.5333,
+      "mid_wr": 0.5484,
       "late_wr": 0.52
     },
     "Liliana|Violet": {
-      "games": 64,
-      "early_wr": 0.4,
+      "games": 66,
+      "early_wr": 0.3846,
       "mid_wr": 0.5,
-      "late_wr": 0.5405
+      "late_wr": 0.5526
     },
     "Liliana|Wiro": {
       "games": 20,
@@ -8436,22 +8486,22 @@
       "late_wr": 0.4286
     },
     "Lorion|Maloch": {
-      "games": 61,
+      "games": 62,
       "early_wr": 0.4444,
       "mid_wr": 0.6316,
-      "late_wr": 0.625
+      "late_wr": 0.6364
     },
     "Lorion|Marja": {
-      "games": 108,
+      "games": 109,
       "early_wr": 0.537,
-      "mid_wr": 0.5714,
+      "mid_wr": 0.5614,
       "late_wr": 0.4706
     },
     "Lorion|Mina": {
-      "games": 53,
+      "games": 54,
       "early_wr": 0.5,
       "mid_wr": 0.4444,
-      "late_wr": 0.5
+      "late_wr": 0.5172
     },
     "Lorion|Ming": {
       "games": 13,
@@ -8472,9 +8522,9 @@
       "late_wr": 0.5
     },
     "Lorion|Nakroth": {
-      "games": 55,
+      "games": 56,
       "early_wr": 0.4,
-      "mid_wr": 0.55,
+      "mid_wr": 0.5366,
       "late_wr": 0.5
     },
     "Lorion|Qi": {
@@ -8484,9 +8534,9 @@
       "late_wr": 0.4483
     },
     "Lorion|Riktor": {
-      "games": 42,
+      "games": 43,
       "early_wr": 0.5312,
-      "mid_wr": 0.5,
+      "mid_wr": 0.48,
       "late_wr": 0.5909
     },
     "Lorion|Ryoma": {
@@ -8514,15 +8564,15 @@
       "late_wr": 0.5758
     },
     "Lorion|Taara": {
-      "games": 36,
+      "games": 37,
       "early_wr": 0.4091,
-      "mid_wr": 0.48,
+      "mid_wr": 0.5,
       "late_wr": 0.56
     },
     "Lorion|Tachi": {
-      "games": 102,
+      "games": 103,
       "early_wr": 0.6,
-      "mid_wr": 0.5882,
+      "mid_wr": 0.5962,
       "late_wr": 0.5745
     },
     "Lorion|Tamyn": {
@@ -8532,16 +8582,16 @@
       "late_wr": 0.6667
     },
     "Lorion|TeeMee": {
-      "games": 128,
+      "games": 129,
       "early_wr": 0.5,
-      "mid_wr": 0.5088,
+      "mid_wr": 0.5172,
       "late_wr": 0.5094
     },
     "Lorion|Thane": {
-      "games": 72,
+      "games": 74,
       "early_wr": 0.5312,
-      "mid_wr": 0.5758,
-      "late_wr": 0.6977
+      "mid_wr": 0.5882,
+      "late_wr": 0.6818
     },
     "Lorion|Toro": {
       "games": 81,
@@ -8556,9 +8606,9 @@
       "late_wr": 0.5946
     },
     "Lorion|Violet": {
-      "games": 66,
+      "games": 67,
       "early_wr": 0.5484,
-      "mid_wr": 0.4737,
+      "mid_wr": 0.4615,
       "late_wr": 0.5152
     },
     "Lorion|Volkath": {
@@ -8580,9 +8630,9 @@
       "late_wr": 0.56
     },
     "Lorion|Y'bneth": {
-      "games": 163,
+      "games": 164,
       "early_wr": 0.5738,
-      "mid_wr": 0.5823,
+      "mid_wr": 0.575,
       "late_wr": 0.6102
     },
     "Lorion|Yena": {
@@ -8592,9 +8642,9 @@
       "late_wr": 0.5625
     },
     "Lorion|Zanis": {
-      "games": 13,
+      "games": 14,
       "early_wr": 0.4667,
-      "mid_wr": 0.5882,
+      "mid_wr": 0.6111,
       "late_wr": 0.4706
     },
     "Lorion|Zephys": {
@@ -8616,16 +8666,16 @@
       "late_wr": 0.6129
     },
     "Maloch|Mganga": {
-      "games": 22,
+      "games": 23,
       "early_wr": 0.6,
-      "mid_wr": 0.4,
+      "mid_wr": 0.4286,
       "late_wr": 0.6111
     },
     "Maloch|Mina": {
-      "games": 15,
+      "games": 16,
       "early_wr": 0.4211,
       "mid_wr": 0.5263,
-      "late_wr": 0.4615
+      "late_wr": 0.5
     },
     "Maloch|Murad": {
       "games": 14,
@@ -8640,10 +8690,10 @@
       "late_wr": 0.55
     },
     "Maloch|Qi": {
-      "games": 36,
+      "games": 37,
       "early_wr": 0.4,
       "mid_wr": 0.4483,
-      "late_wr": 0.3913
+      "late_wr": 0.4167
     },
     "Maloch|Raz": {
       "games": 12,
@@ -8652,10 +8702,10 @@
       "late_wr": 0.5
     },
     "Maloch|Riktor": {
-      "games": 16,
+      "games": 17,
       "early_wr": 0.4286,
       "mid_wr": 0.4286,
-      "late_wr": 0.6471
+      "late_wr": 0.6667
     },
     "Maloch|Rouie": {
       "games": 41,
@@ -8682,9 +8732,9 @@
       "late_wr": 0.4815
     },
     "Maloch|Stuart": {
-      "games": 55,
+      "games": 56,
       "early_wr": 0.4194,
-      "mid_wr": 0.5833,
+      "mid_wr": 0.5946,
       "late_wr": 0.5
     },
     "Maloch|Tachi": {
@@ -8694,22 +8744,22 @@
       "late_wr": 0.5
     },
     "Maloch|TeeMee": {
-      "games": 20,
+      "games": 21,
       "early_wr": 0.5882,
-      "mid_wr": 0.4783,
+      "mid_wr": 0.4583,
       "late_wr": 0.4375
     },
     "Maloch|Thane": {
-      "games": 13,
-      "early_wr": 0.5,
+      "games": 14,
+      "early_wr": 0.4706,
       "mid_wr": 0.4,
       "late_wr": 0.5556
     },
     "Maloch|Toro": {
-      "games": 13,
+      "games": 15,
       "early_wr": 0.4667,
-      "mid_wr": 0.5556,
-      "late_wr": 0.4375
+      "mid_wr": 0.5789,
+      "late_wr": 0.4706
     },
     "Maloch|Valhein": {
       "games": 47,
@@ -8718,8 +8768,8 @@
       "late_wr": 0.6429
     },
     "Maloch|Violet": {
-      "games": 26,
-      "early_wr": 0.5455,
+      "games": 27,
+      "early_wr": 0.5217,
       "mid_wr": 0.3636,
       "late_wr": 0.6111
     },
@@ -8754,10 +8804,10 @@
       "late_wr": 0.5
     },
     "Maloch|Zata": {
-      "games": 25,
+      "games": 26,
       "early_wr": 0.5652,
       "mid_wr": 0.4091,
-      "late_wr": 0.5
+      "late_wr": 0.5294
     },
     "Maloch|Zephys": {
       "games": 45,
@@ -8838,8 +8888,8 @@
       "late_wr": 0.5294
     },
     "Marja|Sinestrea": {
-      "games": 54,
-      "early_wr": 0.6129,
+      "games": 55,
+      "early_wr": 0.625,
       "mid_wr": 0.4688,
       "late_wr": 0.4074
     },
@@ -8898,10 +8948,10 @@
       "late_wr": 0.4444
     },
     "Marja|Violet": {
-      "games": 68,
+      "games": 69,
       "early_wr": 0.5,
       "mid_wr": 0.5897,
-      "late_wr": 0.4848
+      "late_wr": 0.5
     },
     "Marja|Volkath": {
       "games": 13,
@@ -8910,9 +8960,9 @@
       "late_wr": 0.5333
     },
     "Marja|Wiro": {
-      "games": 48,
+      "games": 49,
       "early_wr": 0.3043,
-      "mid_wr": 0.5,
+      "mid_wr": 0.4872,
       "late_wr": 0.4348
     },
     "Marja|Wisp": {
@@ -8922,9 +8972,9 @@
       "late_wr": 0.5
     },
     "Marja|Y'bneth": {
-      "games": 122,
+      "games": 123,
       "early_wr": 0.6341,
-      "mid_wr": 0.5224,
+      "mid_wr": 0.5147,
       "late_wr": 0.56
     },
     "Marja|Yena": {
@@ -8952,9 +9002,9 @@
       "late_wr": 0.4043
     },
     "Marja|Zuka": {
-      "games": 28,
+      "games": 29,
       "early_wr": 0.5455,
-      "mid_wr": 0.4615,
+      "mid_wr": 0.4444,
       "late_wr": 0.625
     },
     "Mganga|Mina": {
@@ -9018,9 +9068,9 @@
       "late_wr": 0.4828
     },
     "Mganga|Stuart": {
-      "games": 68,
+      "games": 69,
       "early_wr": 0.561,
-      "mid_wr": 0.4103,
+      "mid_wr": 0.425,
       "late_wr": 0.6667
     },
     "Mganga|Taara": {
@@ -9048,9 +9098,9 @@
       "late_wr": 0.5
     },
     "Mganga|Toro": {
-      "games": 46,
+      "games": 47,
       "early_wr": 0.4583,
-      "mid_wr": 0.4839,
+      "mid_wr": 0.5,
       "late_wr": 0.5926
     },
     "Mganga|Valhein": {
@@ -9060,10 +9110,10 @@
       "late_wr": 0.4194
     },
     "Mganga|Violet": {
-      "games": 35,
+      "games": 36,
       "early_wr": 0.5,
       "mid_wr": 0.6538,
-      "late_wr": 0.4348
+      "late_wr": 0.4167
     },
     "Mganga|Wiro": {
       "games": 13,
@@ -9078,10 +9128,10 @@
       "late_wr": 0.6154
     },
     "Mganga|Y'bneth": {
-      "games": 43,
+      "games": 44,
       "early_wr": 0.619,
       "mid_wr": 0.4848,
-      "late_wr": 0.48
+      "late_wr": 0.4615
     },
     "Mganga|Yan": {
       "games": 12,
@@ -9096,10 +9146,10 @@
       "late_wr": 0.5667
     },
     "Mganga|Zephys": {
-      "games": 47,
+      "games": 48,
       "early_wr": 0.4444,
       "mid_wr": 0.4667,
-      "late_wr": 0.6154
+      "late_wr": 0.5926
     },
     "Mina|Murad": {
       "games": 14,
@@ -9108,9 +9158,9 @@
       "late_wr": 0.4444
     },
     "Mina|Nakroth": {
-      "games": 18,
+      "games": 19,
       "early_wr": 0.3529,
-      "mid_wr": 0.4444,
+      "mid_wr": 0.4737,
       "late_wr": 0.5263
     },
     "Mina|Rouie": {
@@ -9150,9 +9200,9 @@
       "late_wr": 0.5294
     },
     "Mina|TeeMee": {
-      "games": 35,
+      "games": 36,
       "early_wr": 0.5,
-      "mid_wr": 0.6522,
+      "mid_wr": 0.6667,
       "late_wr": 0.55
     },
     "Mina|Thane": {
@@ -9168,9 +9218,9 @@
       "late_wr": 0.5455
     },
     "Mina|Valhein": {
-      "games": 20,
+      "games": 22,
       "early_wr": 0.6111,
-      "mid_wr": 0.5,
+      "mid_wr": 0.55,
       "late_wr": 0.4
     },
     "Mina|Violet": {
@@ -9348,9 +9398,9 @@
       "late_wr": 0.4348
     },
     "Nakroth|Riktor": {
-      "games": 24,
+      "games": 25,
       "early_wr": 0.5714,
-      "mid_wr": 0.5263,
+      "mid_wr": 0.5,
       "late_wr": 0.45
     },
     "Nakroth|Rouie": {
@@ -9384,9 +9434,9 @@
       "late_wr": 0.4706
     },
     "Nakroth|TeeMee": {
-      "games": 40,
+      "games": 41,
       "early_wr": 0.4167,
-      "mid_wr": 0.48,
+      "mid_wr": 0.5,
       "late_wr": 0.4815
     },
     "Nakroth|Thane": {
@@ -9402,15 +9452,15 @@
       "late_wr": 0.3871
     },
     "Nakroth|Valhein": {
-      "games": 37,
+      "games": 38,
       "early_wr": 0.4545,
-      "mid_wr": 0.5926,
+      "mid_wr": 0.6071,
       "late_wr": 0.5417
     },
     "Nakroth|Violet": {
-      "games": 43,
+      "games": 44,
       "early_wr": 0.3478,
-      "mid_wr": 0.4815,
+      "mid_wr": 0.4643,
       "late_wr": 0.4828
     },
     "Nakroth|Wiro": {
@@ -9510,16 +9560,16 @@
       "late_wr": 0.5
     },
     "Omen|Tachi": {
-      "games": 25,
+      "games": 26,
       "early_wr": 0.6667,
-      "mid_wr": 0.4074,
+      "mid_wr": 0.4286,
       "late_wr": 0.5385
     },
     "Omen|TeeMee": {
-      "games": 14,
+      "games": 16,
       "early_wr": 0.4706,
-      "mid_wr": 0.5333,
-      "late_wr": 0.6111
+      "mid_wr": 0.5625,
+      "late_wr": 0.5789
     },
     "Omen|Toro": {
       "games": 13,
@@ -9576,8 +9626,8 @@
       "late_wr": 0.5429
     },
     "Qi|Taara": {
-      "games": 20,
-      "early_wr": 0.4,
+      "games": 21,
+      "early_wr": 0.4286,
       "mid_wr": 0.4118,
       "late_wr": 0.5263
     },
@@ -9600,9 +9650,9 @@
       "late_wr": 0.5263
     },
     "Qi|Toro": {
-      "games": 96,
+      "games": 97,
       "early_wr": 0.4634,
-      "mid_wr": 0.5833,
+      "mid_wr": 0.5918,
       "late_wr": 0.4651
     },
     "Qi|Valhein": {
@@ -9630,10 +9680,10 @@
       "late_wr": 0.3947
     },
     "Qi|Y'bneth": {
-      "games": 69,
+      "games": 70,
       "early_wr": 0.6061,
       "mid_wr": 0.5854,
-      "late_wr": 0.5161
+      "late_wr": 0.5
     },
     "Qi|Yue": {
       "games": 35,
@@ -9732,9 +9782,9 @@
       "late_wr": 0.5294
     },
     "Riktor|Sinestrea": {
-      "games": 38,
+      "games": 39,
       "early_wr": 0.4737,
-      "mid_wr": 0.5172,
+      "mid_wr": 0.5333,
       "late_wr": 0.5385
     },
     "Riktor|Stuart": {
@@ -9744,16 +9794,16 @@
       "late_wr": 0.5
     },
     "Riktor|Tachi": {
-      "games": 35,
+      "games": 36,
       "early_wr": 0.45,
       "mid_wr": 0.5926,
-      "late_wr": 0.5
+      "late_wr": 0.52
     },
     "Riktor|TeeMee": {
-      "games": 44,
+      "games": 45,
       "early_wr": 0.4783,
       "mid_wr": 0.44,
-      "late_wr": 0.5312
+      "late_wr": 0.5455
     },
     "Riktor|Thane": {
       "games": 48,
@@ -9762,21 +9812,21 @@
       "late_wr": 0.3667
     },
     "Riktor|Toro": {
-      "games": 48,
+      "games": 49,
       "early_wr": 0.4091,
       "mid_wr": 0.3571,
-      "late_wr": 0.5
+      "late_wr": 0.4857
     },
     "Riktor|Valhein": {
-      "games": 45,
+      "games": 48,
       "early_wr": 0.5,
-      "mid_wr": 0.5,
-      "late_wr": 0.4839
+      "mid_wr": 0.5333,
+      "late_wr": 0.5
     },
     "Riktor|Violet": {
-      "games": 36,
+      "games": 37,
       "early_wr": 0.4091,
-      "mid_wr": 0.5357,
+      "mid_wr": 0.5172,
       "late_wr": 0.4545
     },
     "Riktor|Wiro": {
@@ -9804,10 +9854,10 @@
       "late_wr": 0.6364
     },
     "Riktor|Zata": {
-      "games": 30,
+      "games": 31,
       "early_wr": 0.5238,
       "mid_wr": 0.44,
-      "late_wr": 0.4
+      "late_wr": 0.4286
     },
     "Riktor|Zephys": {
       "games": 26,
@@ -9948,10 +9998,10 @@
       "late_wr": 0.5484
     },
     "Ryoma|Tamyn": {
-      "games": 17,
+      "games": 18,
       "early_wr": 0.6,
       "mid_wr": 0.5,
-      "late_wr": 0.5556
+      "late_wr": 0.5789
     },
     "Ryoma|TeeMee": {
       "games": 61,
@@ -9960,10 +10010,10 @@
       "late_wr": 0.5484
     },
     "Ryoma|Thane": {
-      "games": 50,
+      "games": 51,
       "early_wr": 0.5385,
       "mid_wr": 0.5926,
-      "late_wr": 0.4545
+      "late_wr": 0.4706
     },
     "Ryoma|Toro": {
       "games": 86,
@@ -10014,8 +10064,8 @@
       "late_wr": 0.5517
     },
     "Ryoma|Zephys": {
-      "games": 48,
-      "early_wr": 0.4231,
+      "games": 49,
+      "early_wr": 0.4444,
       "mid_wr": 0.4194,
       "late_wr": 0.6667
     },
@@ -10110,21 +10160,21 @@
       "late_wr": 0.6316
     },
     "Skud|Stuart": {
-      "games": 55,
+      "games": 56,
       "early_wr": 0.6296,
-      "mid_wr": 0.3939,
+      "mid_wr": 0.3824,
       "late_wr": 0.3871
     },
     "Skud|Tachi": {
-      "games": 66,
+      "games": 67,
       "early_wr": 0.5714,
-      "mid_wr": 0.5,
+      "mid_wr": 0.4839,
       "late_wr": 0.4324
     },
     "Skud|TeeMee": {
-      "games": 70,
+      "games": 71,
       "early_wr": 0.4828,
-      "mid_wr": 0.4872,
+      "mid_wr": 0.475,
       "late_wr": 0.5
     },
     "Skud|Thane": {
@@ -10140,9 +10190,9 @@
       "late_wr": 0.3778
     },
     "Skud|Valhein": {
-      "games": 55,
+      "games": 56,
       "early_wr": 0.5172,
-      "mid_wr": 0.7,
+      "mid_wr": 0.6774,
       "late_wr": 0.375
     },
     "Skud|Violet": {
@@ -10200,9 +10250,9 @@
       "late_wr": 0.4737
     },
     "Stuart|Tachi": {
-      "games": 72,
+      "games": 73,
       "early_wr": 0.5333,
-      "mid_wr": 0.4545,
+      "mid_wr": 0.4444,
       "late_wr": 0.5
     },
     "Stuart|Tamyn": {
@@ -10212,9 +10262,9 @@
       "late_wr": 0.625
     },
     "Stuart|TeeMee": {
-      "games": 39,
+      "games": 40,
       "early_wr": 0.4583,
-      "mid_wr": 0.6154,
+      "mid_wr": 0.5926,
       "late_wr": 0.48
     },
     "Stuart|Thane": {
@@ -10224,9 +10274,9 @@
       "late_wr": 0.4878
     },
     "Stuart|Toro": {
-      "games": 62,
+      "games": 63,
       "early_wr": 0.4643,
-      "mid_wr": 0.4324,
+      "mid_wr": 0.4474,
       "late_wr": 0.5455
     },
     "Stuart|Wiro": {
@@ -10278,8 +10328,8 @@
       "late_wr": 0.5
     },
     "Taara|Tachi": {
-      "games": 23,
-      "early_wr": 0.5294,
+      "games": 24,
+      "early_wr": 0.5,
       "mid_wr": 0.5,
       "late_wr": 0.5556
     },
@@ -10290,9 +10340,9 @@
       "late_wr": 0.4737
     },
     "Taara|Thane": {
-      "games": 18,
+      "games": 19,
       "early_wr": 0.5333,
-      "mid_wr": 0.5789,
+      "mid_wr": 0.6,
       "late_wr": 0.4
     },
     "Taara|Toro": {
@@ -10308,8 +10358,8 @@
       "late_wr": 0.5238
     },
     "Taara|Violet": {
-      "games": 33,
-      "early_wr": 0.4444,
+      "games": 34,
+      "early_wr": 0.4211,
       "mid_wr": 0.4286,
       "late_wr": 0.5217
     },
@@ -10356,10 +10406,10 @@
       "late_wr": 0.6087
     },
     "Tachi|TeeMee": {
-      "games": 81,
+      "games": 84,
       "early_wr": 0.5385,
       "mid_wr": 0.5,
-      "late_wr": 0.375
+      "late_wr": 0.3902
     },
     "Tachi|Thane": {
       "games": 59,
@@ -10374,14 +10424,14 @@
       "late_wr": 0.5938
     },
     "Tachi|Valhein": {
-      "games": 85,
+      "games": 86,
       "early_wr": 0.6429,
       "mid_wr": 0.6,
-      "late_wr": 0.5385
+      "late_wr": 0.55
     },
     "Tachi|Violet": {
-      "games": 51,
-      "early_wr": 0.5517,
+      "games": 52,
+      "early_wr": 0.5333,
       "mid_wr": 0.5484,
       "late_wr": 0.4815
     },
@@ -10422,21 +10472,21 @@
       "late_wr": 0.5385
     },
     "Tamyn|TeeMee": {
-      "games": 17,
+      "games": 18,
       "early_wr": 0.6667,
-      "mid_wr": 0.4706,
+      "mid_wr": 0.4444,
       "late_wr": 0.4444
     },
     "Tamyn|Thane": {
-      "games": 16,
+      "games": 17,
       "early_wr": 0.4737,
       "mid_wr": 0.4706,
-      "late_wr": 0.5
+      "late_wr": 0.5294
     },
     "Tamyn|Toro": {
-      "games": 18,
+      "games": 19,
       "early_wr": 0.5294,
-      "mid_wr": 0.55,
+      "mid_wr": 0.5714,
       "late_wr": 0.4706
     },
     "Tamyn|Violet": {
@@ -10464,10 +10514,10 @@
       "late_wr": 0.619
     },
     "TeeMee|Valhein": {
-      "games": 44,
+      "games": 46,
       "early_wr": 0.625,
-      "mid_wr": 0.6667,
-      "late_wr": 0.3793
+      "mid_wr": 0.6786,
+      "late_wr": 0.4
     },
     "TeeMee|Violet": {
       "games": 92,
@@ -10518,14 +10568,14 @@
       "late_wr": 0.5263
     },
     "Thane|Valhein": {
-      "games": 70,
-      "early_wr": 0.6389,
+      "games": 71,
+      "early_wr": 0.6486,
       "mid_wr": 0.5946,
       "late_wr": 0.5758
     },
     "Thane|Violet": {
-      "games": 57,
-      "early_wr": 0.5,
+      "games": 58,
+      "early_wr": 0.4783,
       "mid_wr": 0.5676,
       "late_wr": 0.5588
     },
@@ -10548,10 +10598,16 @@
       "late_wr": 0.5946
     },
     "Thane|Yue": {
-      "games": 23,
+      "games": 24,
       "early_wr": 0.4118,
-      "mid_wr": 0.4286,
+      "mid_wr": 0.4091,
       "late_wr": 0.4286
+    },
+    "Thane|Zanis": {
+      "games": 13,
+      "early_wr": 0.5,
+      "mid_wr": 0.4762,
+      "late_wr": 0.5
     },
     "Thane|Zata": {
       "games": 24,
@@ -10584,9 +10640,9 @@
       "late_wr": 0.6
     },
     "Toro|Yena": {
-      "games": 70,
+      "games": 71,
       "early_wr": 0.4815,
-      "mid_wr": 0.4878,
+      "mid_wr": 0.5,
       "late_wr": 0.4474
     },
     "Toro|Yue": {
@@ -10668,10 +10724,10 @@
       "late_wr": 0.4615
     },
     "Violet|Y'bneth": {
-      "games": 62,
+      "games": 63,
       "early_wr": 0.6,
       "mid_wr": 0.5429,
-      "late_wr": 0.7105
+      "late_wr": 0.6923
     },
     "Violet|Yena": {
       "games": 36,
@@ -10692,10 +10748,10 @@
       "late_wr": 0.5833
     },
     "Violet|Zephys": {
-      "games": 65,
+      "games": 66,
       "early_wr": 0.5333,
       "mid_wr": 0.5172,
-      "late_wr": 0.6667
+      "late_wr": 0.6512
     },
     "Violet|Zuka": {
       "games": 14,
@@ -10738,6 +10794,12 @@
       "early_wr": 0.3182,
       "mid_wr": 0.6,
       "late_wr": 0.4286
+    },
+    "Wiro|Zuka": {
+      "games": 13,
+      "early_wr": 0.5385,
+      "mid_wr": 0.5,
+      "late_wr": 0.5
     },
     "Wisp|Y'bneth": {
       "games": 78,
@@ -10794,10 +10856,10 @@
       "late_wr": 0.5946
     },
     "Y'bneth|Zanis": {
-      "games": 12,
+      "games": 13,
       "early_wr": 0.4667,
       "mid_wr": 0.5556,
-      "late_wr": 0.5333
+      "late_wr": 0.5
     },
     "Y'bneth|Zata": {
       "games": 39,
@@ -10806,10 +10868,10 @@
       "late_wr": 0.5
     },
     "Y'bneth|Zephys": {
-      "games": 78,
-      "early_wr": 0.4828,
+      "games": 80,
+      "early_wr": 0.4667,
       "mid_wr": 0.4419,
-      "late_wr": 0.5476
+      "late_wr": 0.5349
     },
     "Y'bneth|Zuka": {
       "games": 24,
@@ -10818,10 +10880,10 @@
       "late_wr": 0.7083
     },
     "Yena|Yue": {
-      "games": 13,
+      "games": 14,
       "early_wr": 0.4375,
       "mid_wr": 0.4706,
-      "late_wr": 0.375
+      "late_wr": 0.3529
     },
     "Yena|Zata": {
       "games": 40,

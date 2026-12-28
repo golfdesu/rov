@@ -63,12 +63,11 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
    - Supported `--league` presets: `aog`, `rpl`, `gcs`, `apl`, `aic`.
    - Solves a **5 x 5 Hungarian assignment** (`scipy.optimize.linear_sum_assignment`) per team side and a **Global N x M Hungarian assignment** across the entire batch of screenshots against unrecorded candidate games in `data/matches_draft_full.json` (preventing duplicate game collisions).
    - Emits a `[WARN] High single-slot L1 error (> 62.0)` alert whenever a slot portrait diverges from Liquipedia's candidate hero set (catching broadcast overlay operator glitches, new stage crop layouts, or unharvested skins). Always inspect `--dry-run` output (and visually verify images if gaps are negative or costs are abnormally high) before running ingestion.
-3. After updating `data/true_pick_order.json`, rebuild the curated training dataset and synchronize metadata + audits:
+3. After updating `data/true_pick_order.json`, run the unified post-ingestion refresh pipeline (rebuilds `matches_training.json`, `hero_draft_stats.csv`/matrices, `macro_knowledge.json`, incremental `pro_lineups_2026.json` + `pro_hero_pools_2026.json`, Master & Sample `.xlsx` + `.zip` + `data/pro_*.csv` + `heroes_130_summary.csv` `meta_tier_2026`, syncs metadata/docs/skills, and runs `audit_rov_data.py` + data pytest):
    ```bash
-   python src/ml/build_training_dataset.py --min-year 2025
-   python scripts/sync_metadata.py
-   python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
-   pytest -q tests/test_data_integrity.py
+   # Or pass --refresh directly to process_draft_screenshots.py after --dry-run inspection
+   uv run python scripts/refresh_draft_artifacts.py
+   # Optional flags: --dry-run, --scrape, --skip-excel, --skip-pro-pools, --with-matchups, --update-snapshots
    ```
 
 ### 3.2 Manual / Diagnostic Fallback Steps
@@ -113,7 +112,7 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
 ## 4. Guardrails
 
 - Use canonical Thai server hero names (`Mortos`, `Celica`, `Riktor`), not legacy Global/Liquipedia names (`Arthur`, `Brunhilda`, `Richter`).
-- `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,493 games).
+- `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,516 games).
 - **Reworked Azzen'Ka vs Default Taara Trap**:
   - Azzen'Ka has a remodeled female appearance (dark hair with purple fringe, tiara, purple eyes as shown in `src/frontend/public/avatars/Azzen_Ka.jpg`), NOT the old classic sand wraith.
   - Taara's default appearance is the full heavy steel/blue armor with horned helmet and glowing blue eyes (`src/frontend/public/avatars/Taara.jpg`).

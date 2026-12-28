@@ -354,6 +354,54 @@ fn hub_capacity_returns_503_without_split_brain_and_cleans_up_failed_creation() 
 }
 
 #[test]
+fn guest_room_creation_is_capped_per_ip_hourly_even_when_rotating_client_id() {
+    let app = billing_app();
+    let shared_ip = fresh_ip();
+    for i in 0..15 {
+        let resp = app
+            .client()
+            .header(shared_ip.0, &shared_ip.1)
+            .header("x-client-id", &format!("guest-rot-{i:02}"))
+            .send_json("POST", "/rooms", &json!({"best_of": 1}), &[ORIGIN]);
+        assert_eq!(resp.status, 201, "attempt {i}: {}", resp.text());
+    }
+    let blocked = app.client().header(shared_ip.0, &shared_ip.1).header("x-client-id", "guest-rot-15").send_json(
+        "POST",
+        "/rooms",
+        &json!({"best_of": 1}),
+        &[ORIGIN],
+    );
+    assert_eq!(blocked.status, 429, "{}", blocked.text());
+    assert_eq!(blocked.json()["detail"], "Too many guest room creation requests");
+
+    // A signed-in account on the same IP is not blocked by the guest hourly budget.
+    let uid = app.register("signed_in_room_host")["id"].as_i64().unwrap();
+    let authed = app.signed_in(uid).header(shared_ip.0, &shared_ip.1).send_json(
+        "POST",
+        "/rooms",
+        &json!({"best_of": 1}),
+        &[ORIGIN],
+    );
+    assert_eq!(authed.status, 201, "{}", authed.text());
+}
+
+#[test]
+fn sweep_memory_evicts_expired_rooms_from_hub_without_blocking() {
+    let app = billing_app();
+    let expired_rec = app.db().create_live_room(&fixture_room("EXPMEM01", now() - 60)).unwrap();
+    let fresh_rec = app.db().create_live_room(&fixture_room("FRSHMEM1", now() + 3600)).unwrap();
+    RT.block_on(async {
+        app.st.rooms.insert_room(Arc::new(ActiveRoom::from_record(&expired_rec).unwrap())).await.unwrap();
+        app.st.rooms.insert_room(Arc::new(ActiveRoom::from_record(&fresh_rec).unwrap())).await.unwrap();
+        app.st.rooms.sweep_memory().await;
+        assert!(app.st.rooms.remove_room("EXPMEM01").await.is_none());
+        assert!(app.st.rooms.remove_room("FRSHMEM1").await.is_some());
+    });
+    // sweep_memory() evicts from RAM only without synchronously touching SQLite.
+    assert!(app.db().get_live_room("EXPMEM01").unwrap().is_some());
+}
+
+#[test]
 fn rov_cli_help_exits_zero() {
     let exe = std::env::current_exe().unwrap();
     let target_dir = exe.parent().and_then(|p| p.parent()).unwrap();

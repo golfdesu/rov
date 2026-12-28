@@ -5,11 +5,13 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use indexmap::IndexMap;
 use rov_core::meta::{build_meta_explorer, normalize_meta_league};
+use rov_core::pro_pools::{ProPoolsSummary, load_pro_pools_artifact};
 use rov_core::pyjson::dumps_compact;
 use rov_core::seo::{SeoData, hero_slug, load_seo_data, pages, payloads};
 use serde_json::Value;
@@ -17,7 +19,7 @@ use sha2::{Digest, Sha256};
 
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult};
-use crate::routes::basic::{public_text, revalidated_json};
+use crate::routes::basic::{public_text, revalidated_bytes, revalidated_json};
 use crate::state::{AppState, blocking};
 
 /// Used when the frontend is not built (tests, API-only runs).
@@ -31,6 +33,9 @@ const COUNTER_PAGES_MAX: usize = 256;
 /// A JSON body and its weak ETag.
 type Payload = (Vec<u8>, String);
 
+/// Precomputed pro-pools JSON bytes (zero-copy `Bytes` clone), weak ETag, and compact SSR summary.
+type ProPoolsPayload = (Bytes, String, ProPoolsSummary);
+
 /// The SEO data and every rendered page or payload, built on first use.
 #[derive(Default)]
 pub struct SeoState {
@@ -39,8 +44,10 @@ pub struct SeoState {
     /// Keyed by the shell's hash (at most 2, like the Python cache).
     tier_pages: Mutex<IndexMap<String, Vec<u8>>>,
     meta_pages: Mutex<IndexMap<String, Vec<u8>>>,
+    pro_pools_pages: Mutex<IndexMap<String, Vec<u8>>>,
     meta_explorer: Mutex<IndexMap<String, Payload>>,
     meta_explorer_build: Mutex<()>,
+    pro_pools: OnceLock<Result<ProPoolsPayload, String>>,
     counter_pages: Mutex<IndexMap<(String, String), Vec<u8>>>,
     counters: Mutex<IndexMap<String, Option<Payload>>>,
     tier_stats: OnceLock<Result<Payload, String>>,
@@ -163,6 +170,45 @@ pub async fn meta_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     .await
 }
 
+fn pro_pools_cached(st: &AppState) -> ApiResult<&ProPoolsPayload> {
+    let built = st.seo.pro_pools.get_or_init(|| {
+        load_pro_pools_artifact(&st.config.data_dir())
+            .map(|(raw, summary)| {
+                let etag = format!("W/\"{}\"", &hex::encode(Sha256::digest(&raw))[..20]);
+                (Bytes::from(raw), etag, summary)
+            })
+            .map_err(|e| e.to_string())
+    });
+    built.as_ref().map_err(|e| {
+        eprintln!("Pro hero pools artifact failed to load: {e}");
+        ApiError::new(500, "Internal Server Error")
+    })
+}
+
+pub async fn pro_pools_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let (_, _, summary) = pro_pools_cached(st)?;
+        let shell = shell(st);
+        let page = remember(&st.seo.pro_pools_pages, shell_key(&shell), 2, || {
+            pages::render_pro_pools(&shell, summary, &asset_href(st, "seo.css"), &asset_href(st, "seo-tier-startup.js"))
+        });
+        Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
+    })
+    .await
+}
+
+pub async fn pro_pools_redirect() -> Response {
+    redirect("/pro-pools")
+}
+
+pub async fn pro_pools(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let (body, etag, _) = pro_pools_cached(st)?;
+        Ok(revalidated_bytes(&ctx, body, etag))
+    })
+    .await
+}
+
 pub async fn meta_redirect() -> Response {
     redirect("/meta")
 }
@@ -274,7 +320,8 @@ pub async fn tier_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<
 
 pub async fn sitemap(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        let body = pages::render_sitemap(data(st)?);
+        let pp_lastmod = pro_pools_cached(st).ok().map(|(_, _, s)| s.source_updated_at.as_str());
+        let body = pages::render_sitemap_with_pro_pools(data(st)?, pp_lastmod);
         Ok(with_headers(StatusCode::OK, body, "application/xml; charset=utf-8", CACHE))
     })
     .await

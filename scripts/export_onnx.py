@@ -23,11 +23,15 @@ if str(ROOT) not in sys.path:
 
 from src.ml.train_sota_model import RoVDraftGNNTransformer
 from src.shared.draft_mcts import (
+    DRAFT_STEPS,
     MAX_HISTORY_LEN,
     ONNX_INPUT_NAMES,
     ONNX_INPUT_NAMES_DUAL_GB,
     ONNX_OUTPUT_NAMES,
+    ModelInput,
+    encode_batch,
 )
+from src.shared.league_utils import get_league_vector
 
 OUTPUT_NAMES = list(ONNX_OUTPUT_NAMES)
 SOTA_MODEL_PATH = ROOT / "models" / "sota_draft_gnn_transformer.pt"
@@ -173,7 +177,8 @@ def _sample_arrays(
         meta[b, 2] = 0.0
         meta[b, 3] = 0.0
         meta[b, 4] = 1.0
-        meta[b, 7] = 1.0
+        if meta_dim >= 11:
+            meta[b, 7] = 1.0
         act_types[b] = 1 if b % 2 == 0 else 0
         phases[b] = 2 if b % 3 == 0 else 1
 
@@ -188,6 +193,96 @@ def _sample_arrays(
         agb[b, picks[:3]] = 1.0
         egb[b, picks[3:]] = 1.0
     return (*base, agb, egb)
+
+
+def _realistic_draft_arrays(
+    num_heroes: int,
+    meta_dim: int,
+    seed: int = 2026,
+    dual_global_ban: bool = True,
+) -> tuple[np.ndarray, ...]:
+    """Deterministic 24-row parity corpus covering all 18 steps, leagues, GB overlaps, and missing bans."""
+    rng = np.random.default_rng(seed)
+    leagues = ("RPL", "AOG", "GCS", "AIC", "GLOBAL")
+    inputs: list[ModelInput] = []
+
+    for row in range(24):
+        if row < 18:
+            step_idx, phase, act_type, side = DRAFT_STEPS[row]
+            lg = leagues[row % len(leagues)]
+        else:
+            # Extra edge-case rows: simultaneous turns, missing Phase-1 ban, terminal Red Pick 5, overlapping GB
+            extra = (
+                (5, 1, 1, 1, "RPL"),
+                (7, 1, 1, 0, "AOG"),
+                (10, 2, 0, 1, "GCS"),
+                (15, 2, 1, 0, "AIC"),
+                (17, 2, 1, 1, "GLOBAL"),
+                (17, 2, 1, 1, "RPL"),
+            )[row - 18]
+            step_idx, phase, act_type, side, lg = extra
+
+        pool = rng.choice(num_heroes, size=30, replace=False).tolist()
+        b_bans, r_bans, b_picks, r_picks = [], [], [], []
+        cursor = 0
+        for s_i, _p_i, a_i, side_i in DRAFT_STEPS[:step_idx]:
+            if row == 20 and s_i == 0:
+                h_id = -1  # simulate missing Phase-1 ban
+            else:
+                h_id = pool[cursor]
+                cursor += 1
+            if a_i == 0:
+                (b_bans if side_i == 0 else r_bans).append(h_id)
+            else:
+                (b_picks if side_i == 0 else r_picks).append(h_id)
+
+        avail = [h for h in pool[cursor:] if h >= 0]
+        if row in (18, 22):
+            # Overlapping dual Global Ban pool edge case
+            b_gb = avail[:4]
+            r_gb = avail[2:6]
+        else:
+            # Asymmetric dual Global Ban pool edge case
+            b_gb = avail[:5]
+            r_gb = avail[5:8]
+
+        if side == 0:
+            ap, ep, ab, eb, agb, egb = b_picks, r_picks, b_bans, r_bans, b_gb, r_gb
+        else:
+            ap, ep, ab, eb, agb, egb = r_picks, b_picks, r_bans, b_bans, r_gb, b_gb
+
+        valid_ap = [h for h in ap if h >= 0]
+        valid_ep = [h for h in ep if h >= 0]
+        valid_ab = [h for h in ab if h >= 0]
+        valid_eb = [h for h in eb if h >= 0]
+        lg_vec = get_league_vector(lg)
+        meta = [
+            step_idx / 17.0,
+            float(phase == 2),
+            float(act_type == 1),
+            float(side == 1),
+            1.0,
+            len(valid_ap) / 5.0,
+            len(valid_ep) / 5.0,
+            *(lg_vec if meta_dim >= 11 else ()),
+        ]
+        global_bans = agb if act_type == 1 else egb
+        inputs.append(
+            ModelInput(
+                ally_picks=valid_ap,
+                enemy_picks=valid_ep,
+                ally_bans=valid_ab,
+                enemy_bans=valid_eb,
+                global_bans=global_bans,
+                meta=meta,
+                act_type=act_type,
+                phase=phase,
+                ally_global_bans=agb,
+                enemy_global_bans=egb,
+            )
+        )
+
+    return encode_batch(inputs, num_heroes=num_heroes, dual_global_ban=dual_global_ban)
 
 
 def export_model(pt_path: Path, onnx_path: Path, max_diff: float = 1e-3) -> None:
@@ -236,19 +331,30 @@ def export_model(pt_path: Path, onnx_path: Path, max_diff: float = 1e-3) -> None
     sess_opts.inter_op_num_threads = 1
     sess = ort.InferenceSession(str(onnx_path), sess_options=sess_opts, providers=["CPUExecutionProvider"])
 
-    for bs in (1, 8):
-        arrays = _sample_arrays(bs, len(hero_names), int(model.meta_dim), seed=100 + bs, dual_global_ban=use_dual_gb)
+    checks = [
+        ("bs=1", _sample_arrays(1, len(hero_names), int(model.meta_dim), seed=101, dual_global_ban=use_dual_gb)),
+        ("bs=8", _sample_arrays(8, len(hero_names), int(model.meta_dim), seed=108, dual_global_ban=use_dual_gb)),
+        ("realistic24", _realistic_draft_arrays(len(hero_names), int(model.meta_dim), dual_global_ban=use_dual_gb)),
+    ]
+    for label, arrays in checks:
         with torch.inference_mode():
             pt_logits, pt_win = model(*(torch.from_numpy(a) for a in arrays))
         ort_inputs = dict(zip(input_names, arrays, strict=True))
         ort_logits, ort_win = sess.run(OUTPUT_NAMES, ort_inputs)
 
+        if not (
+            np.isfinite(pt_logits.numpy()).all()
+            and np.isfinite(ort_logits).all()
+            and np.isfinite(pt_win.numpy()).all()
+            and np.isfinite(ort_win).all()
+        ):
+            raise AssertionError(f"Non-finite ONNX/PyTorch outputs at {label}")
         diff_logits = float(np.max(np.abs(pt_logits.numpy() - ort_logits)))
         diff_win = float(np.max(np.abs(pt_win.numpy() - ort_win)))
-        print(f"[bs={bs}] max_abs_diff logits={diff_logits:.2e}, win={diff_win:.2e}")
-        if diff_logits > max_diff or diff_win > max_diff:
+        print(f"[{label}] max_abs_diff logits={diff_logits:.2e}, win={diff_win:.2e}")
+        if not (np.isfinite(diff_logits) and np.isfinite(diff_win)) or diff_logits > max_diff or diff_win > max_diff:
             raise AssertionError(
-                f"ONNX parity check failed at bs={bs}: logits={diff_logits:.6f}, win={diff_win:.6f} > {max_diff}"
+                f"ONNX parity check failed at {label}: logits={diff_logits:.6f}, win={diff_win:.6f} > {max_diff}"
             )
 
     bench_arrays = _sample_arrays(1, len(hero_names), int(model.meta_dim), seed=999, dual_global_ban=use_dual_gb)

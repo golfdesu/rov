@@ -1,5 +1,5 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
-import { ArrowRight, CircleCheck, ChevronDown, ClipboardList, Grid2x2, Lock, Sparkles, X } from "@keyline-icons/react/sharp";
+import { ArrowRight, CircleCheck, ChevronDown, ClipboardList, Grid2x2, Lock, X } from "@keyline-icons/react/sharp";
 import {
   type ComponentProps,
   type Dispatch,
@@ -8,7 +8,9 @@ import {
   type SetStateAction,
   lazy,
   Suspense,
+  useCallback,
   useId,
+  useMemo,
   useState,
 } from "react";
 import type { HeroPoolItem } from "../api/heroPools";
@@ -81,7 +83,6 @@ export interface DraftBoardWorkspaceProps {
   setIsGamePlanOpen: (open: boolean) => void;
   hasUnsavedCompleteDraft: boolean;
   openFinishOrUpgradeModal: () => void;
-  onToggleAssistant?: () => void;
   handleSelectOrLockHero: (heroName: string, filteredLane?: LaneKey) => void | boolean;
   activeAllyPool?: HeroPoolItem | null;
   activeAllyPoolHeroes: Set<string>;
@@ -147,7 +148,6 @@ export function DraftBoardWorkspace({
   setIsGamePlanOpen,
   hasUnsavedCompleteDraft,
   openFinishOrUpgradeModal,
-  onToggleAssistant,
   handleSelectOrLockHero,
   activeAllyPool,
   activeAllyPoolHeroes,
@@ -192,6 +192,130 @@ export function DraftBoardWorkspace({
   // Phones keep the G1–G7 row folded under the game chip so the hero grid starts higher.
   const [seriesNavOpen, setSeriesNavOpen] = useState(false);
   const seriesNavId = useId();
+  const predictQuota = draft.predictQuota;
+  const predictQuotaBlocked = draft.predictQuotaBlocked;
+  const allyPoolName = activeAllyPool?.team_name;
+  const enemyPoolName = activeEnemyPool?.team_name;
+  const filterByAllyPool = poolMode === "high";
+  const allowGridLock = !isCurrentGameLocked;
+  const completedStepHeroes = useMemo(
+    () => (currentStep ? undefined : heroesByStep({ bluePicks, redPicks, blueBans, redBans })),
+    [currentStep, bluePicks, redPicks, blueBans, redBans],
+  );
+  const mobileGridTopContent = useMemo(
+    () =>
+      assistantEnabled && !editingSlot && (predictQuotaBlocked || !currentStep) ? (
+        <div className="border-b border-line p-2 md:hidden">
+          <AiPanel
+            variant="full"
+            stepHeroes={completedStepHeroes}
+            quota={predictQuota}
+            quotaBlocked={predictQuotaBlocked}
+            onSignIn={onOpenAuthModal}
+            recommendations={recommendations}
+            banUnlockedHeroes={banUnlockedHeroes}
+            missingAllyLanes={missingAllyLanes}
+            currentStep={currentStep}
+            heroMap={heroMap}
+            isLoading={isLoading}
+            blueWinRate={blueWinRate}
+            winHistory={winHistory}
+            allowLock={allowGridLock}
+            onLockHero={handleSelectOrLockHero}
+            allyPoolName={allyPoolName}
+            allyPoolHeroes={activeAllyPoolHeroes}
+            allyPoolHeroLanes={effectivePoolHeroLanes}
+            enemyPoolName={enemyPoolName}
+            enemyPoolHeroes={activeEnemyPoolHeroes}
+            filterByAllyPool={filterByAllyPool}
+          />
+        </div>
+      ) : null,
+    [
+      assistantEnabled,
+      editingSlot,
+      predictQuotaBlocked,
+      currentStep,
+      completedStepHeroes,
+      predictQuota,
+      onOpenAuthModal,
+      recommendations,
+      banUnlockedHeroes,
+      missingAllyLanes,
+      heroMap,
+      isLoading,
+      blueWinRate,
+      winHistory,
+      allowGridLock,
+      handleSelectOrLockHero,
+      allyPoolName,
+      activeAllyPoolHeroes,
+      effectivePoolHeroLanes,
+      enemyPoolName,
+      activeEnemyPoolHeroes,
+      filterByAllyPool,
+    ],
+  );
+  const renderMobileDetailView = useCallback(
+    ({
+      recommendations: gridRecs,
+      selectedLane,
+      searchQuery,
+      onLockHero,
+    }: {
+      recommendations: typeof recommendations;
+      selectedLane: LaneKey | null;
+      searchQuery: string;
+      onLockHero: (name: string, filteredLane?: LaneKey) => void;
+    }) => (
+      <AiPanel
+        variant="full"
+        embeddedList
+        externalLane={selectedLane ?? "ALL"}
+        maxItems={10}
+        searchQuery={searchQuery}
+        quota={predictQuota}
+        quotaBlocked={predictQuotaBlocked}
+        onSignIn={onOpenAuthModal}
+        recommendations={gridRecs}
+        banUnlockedHeroes={banUnlockedHeroes}
+        missingAllyLanes={missingAllyLanes}
+        currentStep={currentStep}
+        heroMap={heroMap}
+        isLoading={isLoading}
+        blueWinRate={blueWinRate}
+        winHistory={winHistory}
+        allowLock={allowGridLock}
+        onLockHero={onLockHero}
+        allyPoolName={allyPoolName}
+        allyPoolHeroes={activeAllyPoolHeroes}
+        allyPoolHeroLanes={effectivePoolHeroLanes}
+        enemyPoolName={enemyPoolName}
+        enemyPoolHeroes={activeEnemyPoolHeroes}
+        filterByAllyPool={filterByAllyPool}
+      />
+    ),
+    [
+      predictQuota,
+      predictQuotaBlocked,
+      onOpenAuthModal,
+      banUnlockedHeroes,
+      missingAllyLanes,
+      currentStep,
+      heroMap,
+      isLoading,
+      blueWinRate,
+      winHistory,
+      allowGridLock,
+      allyPoolName,
+      activeAllyPoolHeroes,
+      effectivePoolHeroLanes,
+      enemyPoolName,
+      activeEnemyPoolHeroes,
+      filterByAllyPool,
+    ],
+  );
+  const canUseMobileDetail = assistantEnabled && !editingSlot && Boolean(currentStep) && !predictQuotaBlocked;
 
   return (
     <>
@@ -459,13 +583,13 @@ export function DraftBoardWorkspace({
 
           {/* Center / Split-View Workspace: AI Suggestions + Hero Grid */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
-            {/* Full AI Panel: Shown on Mobile 'ai' view, iPad left pane (5 cols), and Laptop top deck */}
-            {assistantEnabled ? (
+            {/* Full AI Panel: Shown on iPad left pane (5 cols) and Laptop top deck; mobile embeds AI inside HeroGrid */}
+            {assistantEnabled && (
               <div
                 aria-hidden={Boolean(editingSlot)}
-                className={`min-h-0 flex-col transition-opacity md:col-span-5 md:flex lg:shrink-0 ${
-                  mobileView === "ai" ? "flex flex-1" : "hidden"
-                } ${editingSlot ? "pointer-events-none select-none opacity-30" : ""}`}
+                className={`hidden min-h-0 flex-col transition-opacity md:col-span-5 md:flex lg:shrink-0 ${
+                  editingSlot ? "pointer-events-none select-none opacity-30" : ""
+                }`}
               >
                 <AiPanel
                   variant="full"
@@ -491,28 +615,13 @@ export function DraftBoardWorkspace({
                   filterByAllyPool={poolMode === "high"}
                 />
               </div>
-            ) : (
-              mobileView === "ai" && (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-panel px-4 py-8 text-center md:hidden">
-                  <Sparkles className="size-7 text-dim" aria-hidden="true" />
-                  <p className="font-display text-sm font-bold text-ink">{t("ปิดตัวช่วยอยู่")}</p>
-                  <p className="max-w-xs text-xs text-muted">
-                    {t("เปิดเพื่อดูฮีโร่แนะนำและโอกาสชนะ")}
-                  </p>
-                  {onToggleAssistant && (
-                    <Button size="sm" variant="secondary" icon={Sparkles} onClick={onToggleAssistant}>
-                      <StableButtonLabel message="เปิดตัวช่วย" />
-                    </Button>
-                  )}
-                </div>
-              )
             )}
 
             <div
               ref={heroGridSpotlightRef}
-              className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${assistantEnabled ? "md:col-span-7" : "md:col-span-12"} ${
-                mobileView === "draft" ? "flex" : "hidden"
-              } ${editingSlot ? "relative z-40" : ""}`}
+              className={`min-h-0 min-w-0 flex-1 flex-col flex ${assistantEnabled ? "md:col-span-7" : "md:col-span-12"} ${
+                editingSlot ? "relative z-40" : ""
+              }`}
             >
               {canShowGamePlan && (
                 <div className="mb-1 flex min-w-0 shrink-0 flex-wrap items-center gap-1">
@@ -563,6 +672,12 @@ export function DraftBoardWorkspace({
                 blueTeamName={bName}
                 redTeamName={rName}
                 recommendedRanks={editingSlot ? EMPTY_RECOMMENDED_RANKS : recommendedRanks}
+                recommendations={assistantEnabled && !editingSlot ? recommendations : undefined}
+                allyPoolHeroes={activeAllyPoolHeroes}
+                enemyPoolHeroes={activeEnemyPoolHeroes}
+                filterByAllyPool={poolMode === "high"}
+                gridTopContent={mobileGridTopContent}
+                renderDetailView={canUseMobileDetail ? renderMobileDetailView : undefined}
                 missingAllyLanes={editingSlot ? EMPTY_MISSING_LANES : assistantEnabled ? missingAllyLanes : EMPTY_MISSING_LANES}
                 allyPoolHeroLanes={editingSlot ? undefined : effectivePoolHeroLanes}
                 currentStep={editingSlotStep}

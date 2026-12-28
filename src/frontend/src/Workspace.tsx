@@ -542,6 +542,8 @@ export function Workspace({
                 isLoading={draft.isHeroesLoading}
                 unavailable={draft.heroesFallback}
                 authUser={authUser}
+                billingEnabled={billingEnabled}
+                onOpenAuthModal={onOpenAuthModal}
                 onOpenPlans={() => selectTab("plans")}
               />
             </Suspense>

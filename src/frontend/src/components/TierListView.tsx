@@ -28,11 +28,22 @@ interface TierListViewProps {
   /** The server list did not load, so the tiers are unknown. */
   unavailable: boolean;
   authUser?: AuthUser | null;
+  billingEnabled?: boolean;
+  onOpenAuthModal?: () => void;
   onOpenPlans?: () => void;
 }
 
-/** The Tier List / Pro Meta view at /tier & /meta, and the hero pages at /counter/{slug}. */
-export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser = null, onOpenPlans }: TierListViewProps) {
+/** The Tier List / Pro Meta / Pro Hero Pools view at /tier, /meta & /pro-pools, and hero pages at /counter/{slug}. */
+export function TierListView({
+  heroes,
+  heroMap,
+  isLoading,
+  unavailable,
+  authUser = null,
+  billingEnabled = false,
+  onOpenAuthModal,
+  onOpenPlans,
+}: TierListViewProps) {
   const { t } = useLanguage();
   const [quickAssignHost, setQuickAssignHost] = useState<HTMLDivElement | null>(null);
   const pathname = usePathname();
@@ -45,14 +56,16 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
     const next = new URLSearchParams(locationSearch).get("share");
     if (next) setShareQuery(next);
   }, [locationSearch]);
-  const isMetaRoute = pathname.replace(/\/+$/, "") === "/meta";
+  const cleanPath = pathname.replace(/\/+$/, "");
+  const isMetaRoute = cleanPath === "/meta";
+  const isProPoolsRoute = cleanPath === "/pro-pools";
   const slug = heroSlugFromPath(pathname);
   const openHero = slug === null ? undefined : heroes.find((hero) => heroSlug(hero.name) === slug);
   const { mode, selectMode, scrollRef, recordScroll } = useTierListViewState(
-    !isMetaRoute && slug === null && !isLoading && !unavailable,
+    !isMetaRoute && !isProPoolsRoute && slug === null && !isLoading && !unavailable,
     shareQuery ? "custom" : undefined,
   );
-  const showProMeta = isMetaRoute || (mode === "pro" && slug === null);
+  const showProMeta = isMetaRoute || isProPoolsRoute || (mode === "pro" && slug === null);
   const sharedBoard = useMemo(
     () => (shareQuery && heroes.length > 0 ? decodeTierListShareParam(shareQuery, heroes) : null),
     [heroes, shareQuery],
@@ -89,7 +102,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
         }
         trackTelemetryEvent("feat_tier_custom");
         selectMode("custom");
-        if (isMetaRoute) navigateTo("/tier");
+        if (isMetaRoute || isProPoolsRoute) navigateTo("/tier");
       }}
       ariaLabel={t("โหมด Tier List")}
       className="max-w-full"
@@ -126,10 +139,13 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
         <MetaExplorerView
           heroes={heroes}
           heroMap={heroMap}
-          initialTab={isMetaRoute ? "heroes" : "tier"}
-          canonicalPath={isMetaRoute ? "/meta" : "/tier"}
+          initialTab={isProPoolsRoute ? "players" : isMetaRoute ? "heroes" : "tier"}
+          canonicalPath={isProPoolsRoute ? "/pro-pools" : isMetaRoute ? "/meta" : "/tier"}
           heroesLoading={isLoading}
           heroesUnavailable={unavailable}
+          authUser={authUser}
+          billingEnabled={billingEnabled}
+          onOpenAuthModal={onOpenAuthModal}
           scrollRef={scrollRef}
           onScrollCapture={recordScroll}
         />

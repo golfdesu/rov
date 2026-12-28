@@ -93,6 +93,7 @@ export function initAnalytics(): void {
         ph.init(POSTHOG_KEY, {
           api_host: POSTHOG_HOST,
           person_profiles: "identified_only",
+          opt_out_capturing_by_default: optedOut,
           capture_pageview: "history_change",
           capture_pageleave: true,
           // Live Draft Room invite credentials are stored in URL fragments.

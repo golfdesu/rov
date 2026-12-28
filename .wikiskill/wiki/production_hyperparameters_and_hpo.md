@@ -73,6 +73,14 @@ Use the [selected parameters](../../configs/selected_production_params.json) for
 - **Why:** The draft sequence is short enough for a single layer to attend to every prior ban and pick. Phase boundaries preserve draft causality.
 - **Sources:** `13758c4`; November 22 [changelog](../../docs/changelog/2026-11-22.md), [HPO trace](../traces/h100_hpo_and_training_trace.md), [AGENTS.md](../../AGENTS.md) and [selected parameters](../../configs/selected_production_params.json).
 
+### Standardize 45-day half-life default and recipe-aware candidate selection (2026-12-28)
+
+- **Tried / Added:** Aligned default `--recency-half-life` / `--half-life` in `src/ml/hpo_sota_optuna.py` and `src/ml/compare_candidates.py` from `60.0` to `45.0` (matching Trial `#62`), added `--recipe-json` forwarding across `ablate` -> `hpo_sota_optuna.py` -> `select` -> `train_sota_model.py`, added per-arm recipe signatures so identical-hyperparameter recipe challengers are not filtered out, added `(series_id, game_number)` overlap detection to `score`, and added deterministic 10,000-resample series-clustered bootstrap 95% CIs to `decide_rolling`.
+- **Result:** Verified in `tests/test_compare_candidates.py` and `tests/test_sota_v21.py`; full H100 matrix runs via `RUN_MODE=ablate_and_hpo sbatch run_hpo_rov_h100.sbatch`.
+- **Chosen:** Keep `configs/selected_production_params.json` unchanged until the H100 run produces a promoted candidate in `best_params/cand_ablation.json` and `best_params/cand_selection.json`.
+- **Why:** Prevents promoting single-seed or unverified changes while eliminating stale 60-day defaults and recipe blind spots.
+- **Sources:** `src/ml/compare_candidates.py`, `src/ml/hpo_sota_optuna.py`, `src/ml/sota_refit.py`, `tests/test_compare_candidates.py`.
+
 ---
 
 ## Related Wiki Articles

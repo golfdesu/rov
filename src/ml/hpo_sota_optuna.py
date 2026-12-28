@@ -42,6 +42,7 @@ except Exception:  # noqa: BLE001
 
 try:
     from src.ml.compare_candidates import load_production_trial
+    from src.ml.sota_refit import DEFAULT_V21_RECIPE, NO_DECAY_KEYS, load_recipe_from_json, model_config_from_recipe
     from src.ml.train_sota_model import (
         BEST_PARAMS_DIR,
         MODEL_DIR,
@@ -49,6 +50,7 @@ try:
         GPUTensorBatcher,
         RoVDraftGNNTransformer,
         build_tensor_dataset,
+        calibrate_grouped_value_temperatures,
         calibrate_value_head_temperature,
         compute_policy_step_loss,
         compute_rolling_team_elo,
@@ -57,6 +59,7 @@ try:
     )
 except ImportError:
     from compare_candidates import load_production_trial
+    from sota_refit import DEFAULT_V21_RECIPE, NO_DECAY_KEYS, model_config_from_recipe
     from train_sota_model import (
         BEST_PARAMS_DIR,
         MODEL_DIR,
@@ -64,6 +67,7 @@ except ImportError:
         GPUTensorBatcher,
         RoVDraftGNNTransformer,
         build_tensor_dataset,
+        calibrate_grouped_value_temperatures,
         calibrate_value_head_temperature,
         compute_policy_step_loss,
         compute_rolling_team_elo,
@@ -131,8 +135,14 @@ def parse_args():
     parser.add_argument(
         "--recency-half-life",
         type=float,
-        default=60.0,
-        help="Exponential recency decay half-life in days (default: 60.0, the production setting)",
+        default=45.0,
+        help="Exponential recency decay half-life in days (default: 45.0, matching Trial #62)",
+    )
+    parser.add_argument(
+        "--recipe-json",
+        type=Path,
+        default=None,
+        help="Optional ablation JSON containing winning_recipe/recipe flags for SOTA v2.1 HPO",
     )
     parser.add_argument(
         "--scheduler-t-max",
@@ -178,7 +188,16 @@ def main():
 
     use_v2 = not args.legacy_v1
     use_global_ban_ctx = not args.no_global_ban_context
+    recipe = dict(DEFAULT_V21_RECIPE)
+    if args.recipe_json:
+        recipe.update(load_recipe_from_json(args.recipe_json))
     t0 = time.time()
+    need_elo = (
+        use_v2
+        or recipe.get("pick_weight_mode") == "elo_residual"
+        or recipe.get("pick_prior_weight_mode") == "elo_residual"
+    )
+    team_elo_lookup = compute_rolling_team_elo() if need_elo else None
     (
         hero_names,
         hero_to_id,
@@ -189,9 +208,17 @@ def main():
         priors,
         train_games,
         val_games,
-    ) = load_sota_data_and_graphs(args.dataset_path, recency_half_life=args.recency_half_life)
-
-    team_elo_lookup = compute_rolling_team_elo() if use_v2 else None
+    ) = load_sota_data_and_graphs(
+        args.dataset_path,
+        recency_half_life=args.recency_half_life,
+        verified_only_ban_response=bool(recipe["verified_only_ban_response"]),
+        use_inlane_counter_pooling=bool(recipe["use_inlane_counter_pooling"]),
+        use_signed_patch_features=bool(recipe["use_signed_patch_features"]),
+        use_mechanical_duel_prior=bool(recipe["use_mechanical_duel_prior"]),
+        pick_prior_weight_mode=str(recipe["pick_prior_weight_mode"]),
+        elo_residual_beta=float(recipe["elo_residual_beta"]),
+        team_elo_lookup=team_elo_lookup,
+    )
     print(
         f"Pre-building and caching datasets (feat_dim={hero_features.shape[1]}, "
         f"half_life={args.recency_half_life:.0f}d, gb_ctx={use_global_ban_ctx}, v2={use_v2})...",
@@ -205,6 +232,13 @@ def main():
         augment_factor=1,
         team_elo_lookup=team_elo_lookup,
         recency_half_life=args.recency_half_life,
+        target_independent_gb=bool(recipe["target_independent_gb"]),
+        heuristic_ban_p2_weight=float(recipe["heuristic_ban_p2_weight"]),
+        order_mode=str(recipe["order_mode"]),
+        p1_pick_propensity=priors.get("p1_pick_propensity"),
+        pick_weight_mode=str(recipe["pick_weight_mode"]),
+        elo_residual_beta=float(recipe["elo_residual_beta"]),
+        rework_ord_by_id=priors.get("rework_ord_by_id"),
     )
     val_ds = build_tensor_dataset(
         val_games,
@@ -214,12 +248,28 @@ def main():
         augment_factor=1,
         team_elo_lookup=team_elo_lookup,
         recency_half_life=args.recency_half_life,
+        target_independent_gb=bool(recipe["target_independent_gb"]),
+        heuristic_ban_p2_weight=float(recipe["heuristic_ban_p2_weight"]),
+        order_mode=str(recipe["order_mode"]),
+        p1_pick_propensity=priors.get("p1_pick_propensity"),
+        pick_weight_mode=str(recipe["pick_weight_mode"]),
+        elo_residual_beta=float(recipe["elo_residual_beta"]),
+        rework_ord_by_id=priors.get("rework_ord_by_id"),
     )
 
+    sim_swap_prob = float(recipe.get("sim_swap_prob", 0.0))
     if device.type == "cuda":
         val_loader = GPUTensorBatcher(val_ds, batch_size=2048, shuffle=False, device=device)
         train_cache = {
-            size: GPUTensorBatcher(train_ds, batch_size=size, shuffle=True, device=device) for size in (512, 1024)
+            size: GPUTensorBatcher(
+                train_ds,
+                batch_size=size,
+                shuffle=True,
+                device=device,
+                sim_swap_prob=sim_swap_prob,
+                swap_seed=SEED + 1000,
+            )
+            for size in (512, 1024)
         }
     else:
         val_loader = DataLoader(val_ds, batch_size=1024, shuffle=False)
@@ -235,6 +285,7 @@ def main():
         "val_metrics": None,
         "val_win_acc": 0.0,
         "model_config": None,
+        "params": None,
         "state_dict": None,
         "trial_number": -1,
     }
@@ -263,6 +314,8 @@ def main():
         augment_factor = trial.suggest_categorical("augment_factor", [1])  # locked, AGENTS.md rule 12
 
         train_loader = train_cache[batch_size]
+        if hasattr(train_loader, "reset_swap_rng"):
+            train_loader.reset_swap_rng(SEED + 1000)
         model_config = {
             "d_model": d_model,
             "nhead": nhead,
@@ -280,6 +333,7 @@ def main():
                     "use_anti_sym_value": True,
                 }
             )
+        model_config = model_config_from_recipe(model_config, recipe)
         model = RoVDraftGNNTransformer(
             num_heroes=len(hero_names),
             hero_features=hero_features,
@@ -300,9 +354,8 @@ def main():
 
         elo_alpha_param = torch.nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if use_v2 else None
         side_bias_param = torch.nn.Parameter(torch.tensor(0.0, dtype=torch.float32, device=device)) if use_v2 else None
-        no_decay_keys = ("neural_temp", "adv_scale", "edge_scale", "w_ban_edges", "w_pinch", "win_edge_scale")
         no_decay_params = [
-            p for n, p in model.named_parameters() if any(k in n for k in no_decay_keys) and p.requires_grad
+            p for n, p in model.named_parameters() if any(k in n for k in NO_DECAY_KEYS) and p.requires_grad
         ]
         if elo_alpha_param is not None:
             no_decay_params.append(elo_alpha_param)
@@ -311,7 +364,7 @@ def main():
         param_groups = [
             {
                 "params": [
-                    p for n, p in model.named_parameters() if not any(k in n for k in no_decay_keys) and p.requires_grad
+                    p for n, p in model.named_parameters() if not any(k in n for k in NO_DECAY_KEYS) and p.requires_grad
                 ],
                 "weight_decay": weight_decay,
             },
@@ -344,6 +397,7 @@ def main():
                     mask,
                     partner_target=partner_t,
                     label_smoothing=label_smoothing,
+                    set_mass_loss_weight=float(recipe.get("set_mass_loss_weight", 0.0)),
                 )
             else:
                 pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
@@ -366,8 +420,8 @@ def main():
 
         for ep in range(1, args.trial_epochs + 1):
             model.train()
-            ep_train_loss = 0.0
-            ep_train_n = 0
+            ep_train_loss_t = torch.zeros((), dtype=torch.float64, device=device)
+            ep_train_n_t = torch.zeros((), dtype=torch.float64, device=device)
             for batch in train_loader:
                 if batch[0].device != device:
                     batch = [x.to(device, non_blocking=True) for x in batch]
@@ -387,16 +441,16 @@ def main():
                     torch.nn.utils.clip_grad_norm_([side_bias_param], 1.0)
                 optimizer.step()
 
-                # Track cross-entropy on verified steps for apples-to-apples comparison with Val Loss
+                # Accumulate unsmoothed CE on GPU; single CPU sync per epoch
                 with torch.no_grad():
-                    train_mask = sw_pol > 0
-                    if train_mask.any():
-                        raw_ce = F.cross_entropy(policy_logits[train_mask], target[train_mask], reduction="sum")
-                        ep_train_loss += raw_ce.item()
-                        ep_train_n += int(train_mask.sum().item())
+                    mf = (sw_pol > 0).to(torch.float64)
+                    raw_ce = F.cross_entropy(policy_logits, target, reduction="none").to(torch.float64)
+                    ep_train_loss_t = ep_train_loss_t + (raw_ce * mf).sum()
+                    ep_train_n_t = ep_train_n_t + mf.sum()
 
             scheduler.step()
-            cur_train_ce = ep_train_loss / max(1, ep_train_n)
+            ep_sum, ep_cnt = torch.stack([ep_train_loss_t, ep_train_n_t]).cpu().tolist()
+            cur_train_ce = ep_sum / max(1.0, ep_cnt)
             cur_elo_alpha = float(F.softplus(elo_alpha_param).item()) if elo_alpha_param is not None else 0.0
             val_loss, val_metrics, val_win_acc = evaluate_sota_model(model, val_loader, device, elo_alpha=cur_elo_alpha)
 
@@ -494,6 +548,7 @@ def main():
             global_best["val_metrics"] = best_trial_metrics
             global_best["val_win_acc"] = best_trial_win
             global_best["model_config"] = model_config
+            global_best["params"] = dict(trial.params)
             global_best["state_dict"] = best_trial_state
             global_best["trial_number"] = trial.number
 
@@ -602,6 +657,7 @@ def main():
         "use_dual_global_ban": use_v2,
         "use_anti_sym_value": use_v2,
         "elo_deconfound": use_v2,
+        "recipe": recipe,
     }
     top5_path = args.output_top5 or (BEST_PARAMS_DIR / "sota_rov_top5_trials.json")
     with open(top5_path, "w", encoding="utf-8") as f:
@@ -621,7 +677,13 @@ def main():
     best_params_payload = {
         "best_trial_number": study.best_trial.number,
         "best_val_loss": study.best_value,
+        "best_penalized_objective": study.best_value,
         "best_params": study.best_params,
+        "best_raw_trial_number": global_best["trial_number"],
+        "best_raw_val_loss": round(float(global_best["val_loss"]), 5)
+        if global_best["state_dict"] is not None
+        else None,
+        "best_raw_params": global_best["params"],
         "study_config": study_cfg,
         "safest_recommended_trial": safest_trial,
         "top_5_trials": top5_trials,
@@ -644,11 +706,18 @@ def main():
                 **global_best["model_config"],
             ).to(device)
             cal_model.load_state_dict(global_best["state_dict"])
-            best_scale, cal_brier = calibrate_value_head_temperature(cal_model, val_loader, device)
-            print(
-                f"Calibrated Best HPO Value Head: win_logit_scale={best_scale:.2f} -> Term Brier={cal_brier:.4f}",
-                flush=True,
-            )
+            if cal_model.use_grouped_value_calibration:
+                cal_rep = calibrate_grouped_value_temperatures(cal_model, val_loader, device)
+                print(
+                    f"Calibrated Best HPO Value Head (grouped): {cal_rep['group_scales']}",
+                    flush=True,
+                )
+            else:
+                best_scale, cal_brier = calibrate_value_head_temperature(cal_model, val_loader, device)
+                print(
+                    f"Calibrated Best HPO Value Head: win_logit_scale={best_scale:.2f} -> Term Brier={cal_brier:.4f}",
+                    flush=True,
+                )
             _, cal_metrics, cal_win = evaluate_sota_model(cal_model, val_loader, device)
             global_best["state_dict"] = cal_model.state_dict()
             global_best["val_metrics"] = cal_metrics
@@ -665,7 +734,9 @@ def main():
             "priors": priors,
             "val_loss": global_best["val_loss"],
             "val_win_acc": global_best["val_win_acc"],
-            "best_params": study.best_params,
+            "best_trial_number": global_best["trial_number"],
+            "best_params": global_best["params"] or study.best_params,
+            "training_recipe": recipe,
             "top_5_trials": top5_trials,
         }
         out_ckpt_path = args.output_model_path or (MODEL_DIR / "sota_draft_gnn_transformer.pt")

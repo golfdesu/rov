@@ -431,15 +431,15 @@
 
 @utility recommendation-rank-frame {
   &[data-recommendation-frame="1"] {
-    @apply border-gold/70 ring-1 ring-gold/40 hover:border-gold;
+    @apply border-gold ring-1 ring-gold/65 shadow-[0_0_12px_rgba(200,155,60,0.4)] hover:border-gold;
   }
 
   &[data-recommendation-frame="2"] {
-    @apply border-rank-silver/70 ring-1 ring-rank-silver/40 hover:border-rank-silver;
+    @apply border-rank-silver/90 ring-1 ring-rank-silver/50 shadow-[0_0_8px_rgba(192,204,218,0.22)] hover:border-rank-silver;
   }
 
   &[data-recommendation-frame="3"] {
-    @apply border-rank-bronze/70 ring-1 ring-rank-bronze/40 hover:border-rank-bronze;
+    @apply border-rank-bronze/90 ring-1 ring-rank-bronze/50 shadow-[0_0_8px_rgba(205,127,50,0.22)] hover:border-rank-bronze;
   }
 
   &:focus-visible {
@@ -447,15 +447,46 @@
   }
 }
 
-/* Wider phones need more vertical room for the same three square hero rows. */
+@utility ai-deck-border {
+  background-image: linear-gradient(
+    135deg,
+    rgb(56 189 248 / 0.85),
+    rgb(99 102 241 / 0.72),
+    rgb(168 85 247 / 0.85)
+  );
+}
+
+@utility ai-deck-surface {
+  background-color: var(--color-panel);
+  background-image: linear-gradient(
+    135deg,
+    rgb(56 189 248 / 0.06),
+    rgb(168 85 247 / 0.06)
+  );
+}
+
+/* Short phones share one row so the hero grid stays tall; narrow short phones swap the pair for a single semantic toggle so Search keeps room and focus never drops. */
 @media (min-width: 360px) and (max-width: 639px) and (max-height: calc(80vw + 360px)) {
   .draft-hero-filters {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center py-1.5;
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 py-1.5;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 479px) and (max-height: calc(80vw + 360px)) {
+  .draft-hero-filters .draft-grid-mode-pair {
+    @apply hidden;
   }
 
-  /* Search and lanes share one row here, so the legend gives the search field its width. */
-  .draft-hero-filters [data-grid-legend] {
-    @apply hidden;
+  .draft-hero-filters .draft-grid-mode-single {
+    @apply inline-flex;
+  }
+
+  .draft-hero-filters [role="group"] {
+    @apply gap-0.5;
+  }
+
+  .draft-hero-filters [role="group"] button {
+    @apply min-w-6 px-1.5;
   }
 }
 
