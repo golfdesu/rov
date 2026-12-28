@@ -24,7 +24,7 @@ describe("predict quota copy", () => {
     expect(predictQuotaRemainingText(t, quota("day", 270, 252))).toBe("Network AI quota today: 18/270 calls left");
   });
 
-  it("uses the weekly Draft Board limit for guests and describes the separate practice allowance", async () => {
+  it("uses the weekly shared AI limit for guests and signed-in practice", async () => {
     const t = createTranslator("en", await loadEnglishMessages());
     const context = { language: "en" as const, setLanguage: () => {}, t };
     const { rerender } = render(
@@ -33,15 +33,14 @@ describe("predict quota copy", () => {
       </LanguageContext.Provider>,
     );
     expect(screen.getByText("Daily AI quota (270) reached for this network")).toBeTruthy();
-    expect(screen.getByText("Sign in free for ~20 drafts/week")).toBeTruthy();
+    expect(screen.getByText("Sign in free for ~10 drafts/week")).toBeTruthy();
     rerender(
       <LanguageContext.Provider value={context}>
-        <PredictQuotaLock quota={quota("week", 40, 40)} practice />
+        <PredictQuotaLock quota={quota("week", 180, 180)} practice />
       </LanguageContext.Provider>,
     );
-    expect(screen.getByText("Practice AI quota reached")).toBeTruthy();
-    expect(screen.getByText("Uses weekly practice quota · Pro unlimited")).toBeTruthy();
-    expect(screen.queryByText(/Resets Mon/)).toBeNull();
+    expect(screen.getByText("Weekly free AI quota reached")).toBeTruthy();
+    expect(screen.getByText(/Resets Mon/)).toBeTruthy();
     rerender(
       <LanguageContext.Provider value={context}>
         <PredictQuotaLock quota={quota("day", 36, 36)} practice />

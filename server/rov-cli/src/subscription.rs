@@ -33,6 +33,7 @@ const USAGE: &str = "usage: rov-cli subscription inspect <username>
        rov-cli subscription orders [--username NAME] [--status pending|paid|closed] [--limit 20]
        rov-cli subscription grant <username> --tier pro|duo|business --days N --reason TEXT [--dry-run]
        rov-cli subscription gift <username> --tier pro|duo|business --days N --reason TEXT [--dry-run]
+       rov-cli subscription gift-all --campaign KEY --days N (--claim-days D | --claim-until ISO|UNIX) --reason TEXT [--title-en TEXT] [--title-th TEXT] [--dry-run]
        rov-cli subscription revoke <username> --reason TEXT [--dry-run]
        rov-cli subscription reconcile-order <order id> --payment-intent pi_... [--dry-run]
        (every command: [--db PATH] [--json])";
@@ -121,6 +122,9 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         "inspect" => (true, &[], false),
         "orders" => (false, &["username", "status", "limit"], false),
         "grant" | "gift" => (true, &["tier", "days", "reason"], true),
+        "gift-all" => {
+            (false, &["campaign", "days", "claim-days", "claim-until", "reason", "title-en", "title-th"], true)
+        }
         "revoke" => (true, &["reason"], true),
         "reconcile-order" => (true, &["payment-intent"], true),
         other => return Err(format!("unknown command {other:?}")),
@@ -184,6 +188,29 @@ fn parse(argv: &[String]) -> Result<Args, String> {
             }
             bounded(need("days")?, 1, max_days(&args.command)).map_err(|e| format!("--days {e}"))?;
         }
+        "gift-all" => {
+            let key = need("campaign")?.trim();
+            let valid_key = (3..=80).contains(&key.len())
+                && key.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'))
+                && !key.starts_with("free_pro_");
+            if !valid_key {
+                return Err(
+                    "--campaign must be 3 to 80 ASCII [A-Za-z0-9_:-] characters and not start with free_pro_".into()
+                );
+            }
+            bounded(need("days")?, 1, MAX_GIFT_DAYS).map_err(|e| format!("--days {e}"))?;
+            let has_days = args.opts.contains_key("claim-days");
+            let has_until = args.opts.contains_key("claim-until");
+            if has_days == has_until {
+                return Err("specify exactly one of --claim-days or --claim-until".into());
+            }
+            if let Some(cd) = args.opts.get("claim-days") {
+                bounded(cd, 1, MAX_GIFT_DAYS).map_err(|e| format!("--claim-days {e}"))?;
+            }
+            if let Some(cu) = args.opts.get("claim-until") {
+                parse_claim_until(cu)?;
+            }
+        }
         "reconcile-order" => {
             let pi = need("payment-intent")?;
             let alnum = pi.replace('_', "").chars().all(char::is_alphanumeric) && pi.len() > 3;
@@ -193,7 +220,7 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         }
         _ => {}
     }
-    if ["grant", "gift", "revoke"].contains(&args.command.as_str()) {
+    if ["grant", "gift", "gift-all", "revoke"].contains(&args.command.as_str()) {
         let reason = need("reason")?.split_whitespace().collect::<Vec<_>>().join(" ");
         if !(3..=300).contains(&reason.chars().count()) {
             return Err("--reason must be 3 to 300 characters".into());
@@ -201,6 +228,18 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         args.opts.insert("reason", reason);
     }
     Ok(args)
+}
+
+fn parse_claim_until(raw: &str) -> Result<i64, String> {
+    let trimmed = raw.trim();
+    if trimmed.chars().all(|c| c.is_ascii_digit()) && !trimmed.is_empty() {
+        return trimmed
+            .parse::<i64>()
+            .map_err(|_| "--claim-until must be a valid Unix timestamp or ISO-8601 date".into());
+    }
+    DateTime::parse_from_rfc3339(trimmed).map(|dt| dt.timestamp()).map_err(|_| {
+        "--claim-until must be a Unix timestamp or RFC3339 timestamp (e.g. 2027-01-02T23:59:59+07:00)".into()
+    })
 }
 
 fn max_days(command: &str) -> i64 {
@@ -465,9 +504,30 @@ fn rehearsal(path: &Path) -> Result<(PathBuf, PathBuf), Fail> {
     Ok((dir, copy))
 }
 
+fn gift_all(db: &UserDatabase, args: &Args) -> Result<Map<String, Value>, Fail> {
+    let key = args.opts["campaign"].trim();
+    let days = bounded(&args.opts["days"], 1, MAX_GIFT_DAYS).map_err(Fail::Value)?;
+    let claim_until = if let Some(cu) = args.opts.get("claim-until") {
+        parse_claim_until(cu).map_err(Fail::Value)?
+    } else {
+        let claim_days = bounded(&args.opts["claim-days"], 1, MAX_GIFT_DAYS).map_err(Fail::Value)?;
+        db.now()
+            .checked_add(claim_days * 86_400)
+            .ok_or_else(|| Fail::Value("Invalid campaign claim deadline".into()))?
+    };
+    let reason = args.opts["reason"].as_str();
+    let title_en = args.opts.get("title-en").map(String::as_str);
+    let title_th = args.opts.get("title-th").map(String::as_str);
+    let mut details = db.create_campaign_pass_gifts(key, days, claim_until, reason, title_en, title_th)?;
+    details.insert("reason".into(), json!(reason));
+    Ok(details)
+}
+
 fn apply(path: &Path, args: &Args, cfg: &Config) -> Result<(Value, Vec<String>), Fail> {
-    let run = |db: &UserDatabase| {
-        if args.command == "reconcile-order" { reconcile(db, args, cfg) } else { change_pass(db, args) }
+    let run = |db: &UserDatabase| match args.command.as_str() {
+        "reconcile-order" => reconcile(db, args, cfg),
+        "gift-all" => gift_all(db, args),
+        _ => change_pass(db, args),
     };
     let details = if args.dry_run {
         let (dir, copy) = rehearsal(path)?;
@@ -493,24 +553,48 @@ fn apply(path: &Path, args: &Args, cfg: &Config) -> Result<(Value, Vec<String>),
         details
     };
     let changed = details["changed"] == true;
-    let outcome = match (changed, args.dry_run) {
-        (false, _) => "Already settled; nothing changed.",
-        (true, true) => "Dry run: nothing was changed.",
-        (true, false) => "Done.",
+    let outcome = match (args.command.as_str(), changed, args.dry_run) {
+        ("gift-all", false, _) if details["already_executed"] == true => "Campaign already executed; nothing changed.",
+        ("gift-all", false, _) => "No eligible accounts; nothing changed.",
+        (_, false, _) => "Already settled; nothing changed.",
+        (_, true, true) => "Dry run: nothing was changed.",
+        (_, true, false) => "Done.",
     };
-    let mut lines = vec![
-        format!("Account:  @{}", details["username"].as_str().unwrap_or("")),
-        format!("Before:   {}", pass_text(&details["before"])),
-        format!("After:    {}", pass_text(&details["after"])),
-    ];
-    if args.command == "gift" {
-        lines.push(format!(
-            "Gift:     {} {}d, waiting for the user to claim it by {}",
-            tier_name(details["tier"].as_str().unwrap_or("")),
-            details["days"],
-            when(int(&details["claim_by"]))
-        ));
-    }
+    let mut lines = if args.command == "gift-all" {
+        vec![
+            format!("Campaign: {}", details["campaign_key"].as_str().unwrap_or("")),
+            format!("Duration: {}d (claim by {})", details["days"], when(int(&details["claim_by"]))),
+            format!(
+                "Gifted:   {} total (Pro {}, Duo {}, Business {} | new Pro {}, extensions {})",
+                details["total_gifted"],
+                details["pro_gifted"],
+                details["duo_gifted"],
+                details["business_gifted"],
+                details["new_pro_count"],
+                details["extended_count"],
+            ),
+            format!(
+                "Skipped:  {} team members, {} blocked (existing gifts: {})",
+                details["skipped_team_member"], details["skipped_blocked"], details["existing_gifts"],
+            ),
+            format!("Inbox:    {} messages inserted", details["inbox_inserted"]),
+        ]
+    } else {
+        let mut l = vec![
+            format!("Account:  @{}", details["username"].as_str().unwrap_or("")),
+            format!("Before:   {}", pass_text(&details["before"])),
+            format!("After:    {}", pass_text(&details["after"])),
+        ];
+        if args.command == "gift" {
+            l.push(format!(
+                "Gift:     {} {}d, waiting for the user to claim it by {}",
+                tier_name(details["tier"].as_str().unwrap_or("")),
+                details["days"],
+                when(int(&details["claim_by"]))
+            ));
+        }
+        l
+    };
     lines.push(outcome.to_string());
     let mut result = Map::new();
     result.insert("action".into(), json!(args.command));

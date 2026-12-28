@@ -360,6 +360,7 @@ export function BillingSandbox({
     <PassGiftCard
       gift={gift}
       tierName={tierNames[gift.tier]}
+      activeTier={activePass?.tier ?? null}
       dateFormat={dateFormat}
       busy={busy}
       processing={processing}

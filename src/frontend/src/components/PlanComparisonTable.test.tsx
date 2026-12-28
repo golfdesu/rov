@@ -34,7 +34,7 @@ it("renders the new feature rows from the server plan catalog", async () => {
   );
 
   const table = within(screen.getByRole("table"));
-  expect(table.getByText("AI suggestions on Draft Board")).toBeTruthy();
+  expect(table.getByText("AI suggestions (Draft & Practice)")).toBeTruthy();
   expect(table.getByText("420/week")).toBeTruthy();
   expect(table.getByText("25 drafts/week")).toBeTruthy();
   expect(table.getByText("40 games/week")).toBeTruthy();

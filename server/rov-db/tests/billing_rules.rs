@@ -840,30 +840,32 @@ fn quota_week_starts_monday_2026_12_21_and_resets_on_mondays() {
     assert_eq!(rov_db::quota_week(bangkok(2026, 12, 29, 12)), ("2026-12-28".to_string(), bangkok(2027, 1, 4, 0)));
 }
 
-/// A Free account opens the full Game Plan for 20 different drafts a week; reopening one is free, the 21st is
-/// refused, and Monday starts a new week (older weeks are pruned).
+/// A Free account opens the full Game Plan for FREE_WEEKLY_GAME_PLAN_LIMIT different drafts a week;
+/// reopening one is free, the next distinct draft is refused, and Monday starts a new week (older weeks are pruned).
 #[test]
 fn game_plan_quota_counts_distinct_drafts_and_resets_on_monday() {
     let path = temp_db("game-plan-quota");
     let clock = Arc::new(TestClock::new(bangkok(2026, 12, 23, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "plan_reader");
+    let limit = rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT;
     let reset = bangkok(2026, 12, 28, 0);
-    for n in 1..=rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT {
-        assert_eq!(db.consume_game_plan_quota(uid, &format!("draft{n}")).unwrap(), (n, 20, reset, true));
+    for n in 1..=limit {
+        assert_eq!(db.consume_game_plan_quota(uid, &format!("draft{n}")).unwrap(), (n, limit, reset, true));
     }
-    assert_eq!(db.consume_game_plan_quota(uid, "draft3").unwrap(), (20, 20, reset, true));
-    assert_eq!(db.consume_game_plan_quota(uid, "draft21").unwrap(), (20, 20, reset, false));
+    assert_eq!(db.consume_game_plan_quota(uid, "draft3").unwrap(), (limit, limit, reset, true));
+    let next_draft = format!("draft{}", limit + 1);
+    assert_eq!(db.consume_game_plan_quota(uid, &next_draft).unwrap(), (limit, limit, reset, false));
 
     clock.set(bangkok(2026, 12, 28, 1) as f64);
-    assert_eq!(db.consume_game_plan_quota(uid, "draft21").unwrap(), (1, 20, bangkok(2027, 1, 4, 0), true));
+    assert_eq!(db.consume_game_plan_quota(uid, &next_draft).unwrap(), (1, limit, bangkok(2027, 1, 4, 0), true));
     let conn = rusqlite::Connection::open(&path).unwrap();
     let rows: i64 = conn.query_row("SELECT COUNT(*) FROM game_plan_quota", [], |r| r.get(0)).unwrap();
     assert_eq!(rows, 1);
 }
 
 /// Before the quota starts (Monday 2026-12-21) nothing is limited and those games never count; then a free
-/// account gets 35 a week and a paid one has no limit.
+/// account gets FREE_WEEKLY_PRACTICE_LIMIT a week and a paid one has no limit.
 #[test]
 fn practice_quota_counts_from_its_start_date_and_lifts_with_a_pass() {
     let path = temp_db("practice-quota");
@@ -880,9 +882,10 @@ fn practice_quota_counts_from_its_start_date_and_lifts_with_a_pass() {
     assert_eq!(db.consume_practice_weekly_quota(uid).unwrap().1, None);
 
     clock.set(bangkok(2026, 12, 21, 12) as f64);
-    for used in 1..=rov_db::FREE_WEEKLY_PRACTICE_LIMIT {
-        let (n, limit, reset) = db.consume_practice_weekly_quota(uid).unwrap();
-        assert_eq!((n, limit, reset), (used, Some(35), bangkok(2026, 12, 28, 0)));
+    let limit = rov_db::FREE_WEEKLY_PRACTICE_LIMIT;
+    for used in 1..=limit {
+        let (n, cap, reset) = db.consume_practice_weekly_quota(uid).unwrap();
+        assert_eq!((n, cap, reset), (used, Some(limit), bangkok(2026, 12, 28, 0)));
     }
     let blocked = db.consume_practice_weekly_quota(uid).unwrap_err();
     assert!(blocked.to_string().contains("practice_quota_exhausted"), "{blocked}");
@@ -897,17 +900,21 @@ fn predict_weekly_usage_ignores_old_counters_and_resets_on_monday() {
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "predict_reader");
     let conn = rusqlite::Connection::open(&path).unwrap();
-    for (date, used) in [("2026-12-12", 500), ("2026-12-20", 500), ("2026-12-22", 359)] {
+    let limit = rov_db::FREE_WEEKLY_PREDICT_LIMIT;
+    for (date, used, practice_used) in [("2026-12-12", 500, 0), ("2026-12-20", 500, 0), ("2026-12-22", limit - 11, 10)]
+    {
         conn.execute(
-            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, ?, 0)",
-            rusqlite::params![uid, date, used],
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, practice_predict_count, last_seen_at) VALUES (?, ?, ?, ?, 0)",
+            rusqlite::params![uid, date, used, practice_used],
         )
         .unwrap();
     }
-    let quota = db.predict_quota(Some(uid), None, false).unwrap();
-    assert_eq!(quota.used, 359);
-    assert_eq!(quota.limit, 360);
-    assert_eq!(quota.reset_at, bangkok(2026, 12, 28, 0));
+    for practice in [false, true] {
+        let quota = db.predict_quota(Some(uid), None, practice).unwrap();
+        assert_eq!(quota.used, limit - 1);
+        assert_eq!(quota.limit, limit);
+        assert_eq!(quota.reset_at, bangkok(2026, 12, 28, 0));
+    }
     clock.set(bangkok(2026, 12, 28, 0) as f64);
     assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, 0);
 }
@@ -920,11 +927,12 @@ fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
     let uid = user(&db, "quota_atomic");
     let other = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     other.ensure_schema().unwrap();
+    let limit = rov_db::FREE_WEEKLY_PREDICT_LIMIT;
     rusqlite::Connection::open(&path)
         .unwrap()
         .execute(
-            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count) VALUES (?, '2026-12-22', 359)",
-            [uid],
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count) VALUES (?, '2026-12-22', ?)",
+            rusqlite::params![uid, limit - 1],
         )
         .unwrap();
     let barrier = std::sync::Barrier::new(2);
@@ -939,7 +947,7 @@ fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
     });
     charged.sort();
     assert_eq!(charged, [false, true]);
-    assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, 360);
+    assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, limit);
 }
 
 #[test]
@@ -1018,4 +1026,97 @@ fn frontend_max_series_games_matches_unbilled_history_limit() {
         .parse()
         .unwrap();
     assert_eq!(value, rov_db::UNBILLED_HISTORY_LIMIT);
+}
+
+#[test]
+fn campaign_pass_gifts_extend_subscribers_block_smurfs_and_allow_pruning_expired() {
+    let path = temp_db("campaign-gifts");
+    let start = bangkok(2026, 12, 28, 21);
+    let clock = Arc::new(TestClock::new(start as f64));
+    let db = open(&path, 6, &clock);
+
+    let free_u = user(&db, "camp_free");
+    let pro_u = user(&db, "camp_pro");
+    let biz_owner = user(&db, "camp_biz_owner");
+    let biz_member = user(&db, "camp_biz_member");
+    pay(&db, pro_u, "pro", 30);
+    pay(&db, biz_owner, "business", 30);
+    db.invite_team_member(biz_owner, "camp_biz_member").unwrap();
+    db.respond_to_team_invite(biz_member, biz_owner, true).unwrap();
+
+    // Give free_u an older 30-day gift first so we can verify shorter 5-day campaign gift surfaces first.
+    let older = db.create_pass_gift(None, Some(free_u), None, "pro", 3, Some("older 30d gift")).unwrap();
+    let claim_until = start + 5 * DAY;
+    let summary = db
+        .create_campaign_pass_gifts(
+            "celebration_aic2026_tenacity",
+            7,
+            claim_until,
+            "Celebrate Tenacity AIC 2026 Champion",
+            Some("Tenacity AIC 2026 Champions"),
+            Some("ฉลอง Tenacity แชมป์ AIC 2026"),
+        )
+        .unwrap();
+    assert_eq!(summary["already_executed"], false);
+    assert_eq!(summary["changed"], true);
+    assert_eq!(summary["total_gifted"], 3);
+    assert_eq!(summary["pro_gifted"], 2);
+    assert_eq!(summary["business_gifted"], 1);
+    assert_eq!(summary["new_pro_count"], 1);
+    assert_eq!(summary["extended_count"], 2);
+    assert_eq!(summary["skipped_team_member"], 1);
+    assert_eq!(summary["inbox_inserted"], 3);
+
+    // Shorter 5-day campaign gift surfaces ahead of the older 30-day gift.
+    let pending_free = db.pending_pass_gift(free_u, start).unwrap().unwrap();
+    assert_ne!(pending_free["id"], older["id"]);
+    assert_eq!(pending_free["claim_by"], claim_until);
+    assert_eq!(pending_free["days"], 7);
+
+    // Team member is skipped; owner gets Business +7d extension preserving paid_until.
+    assert!(db.pending_pass_gift(biz_member, start).unwrap().is_none());
+    let pending_biz = db.pending_pass_gift(biz_owner, start).unwrap().unwrap();
+    assert_eq!(pending_biz["tier"], "business");
+    let biz_claimed = db.claim_pass_gift(biz_owner, pending_biz["id"].as_i64().unwrap()).unwrap();
+    assert_eq!(biz_claimed["tier"], "business");
+    assert_eq!(biz_claimed["expires_at"], start + 37 * DAY);
+    assert_eq!(biz_claimed["source"], "paid");
+    assert_eq!(biz_claimed["campaign_key"], "celebration_aic2026_tenacity");
+    assert_eq!(db.user_pass_status(biz_member).unwrap().unwrap().expires_at, start + 37 * DAY);
+
+    // Paid Pro user extends +7d and keeps paid source.
+    let pending_pro = db.pending_pass_gift(pro_u, start).unwrap().unwrap();
+    assert_eq!(pending_pro["tier"], "pro");
+    let pro_claimed = db.claim_pass_gift(pro_u, pending_pro["id"].as_i64().unwrap()).unwrap();
+    assert_eq!(pro_claimed["expires_at"], start + 37 * DAY);
+    assert_eq!(pro_claimed["source"], "paid");
+
+    // Anti-smurf: a newly registered user + rerun with same campaign_key gets nothing.
+    let smurf = user(&db, "camp_smurf");
+    let rerun = db
+        .create_campaign_pass_gifts(
+            "celebration_aic2026_tenacity",
+            7,
+            claim_until,
+            "Celebrate Tenacity AIC 2026 Champion",
+            None,
+            None,
+        )
+        .unwrap();
+    assert_eq!(rerun["already_executed"], true);
+    assert_eq!(rerun["changed"], false);
+    assert_eq!(rerun["total_gifted"], 0);
+    assert!(db.pending_pass_gift(smurf, start).unwrap().is_none());
+
+    // Expired unclaimed campaign gift does not permanently block stale-account pruning.
+    let stale_u = user(&db, "camp_stale");
+    db.create_campaign_pass_gifts("celebration_prune_check", 7, start + 5 * DAY, "Prune test campaign", None, None)
+        .unwrap();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute("DELETE FROM auth_sessions WHERE user_id = ?", [stale_u]).unwrap();
+    conn.execute("UPDATE users SET created_at = ? WHERE id = ?", (start - 60 * DAY, stale_u)).unwrap();
+    clock.set((start + 35 * DAY) as f64);
+    user(&db, "camp_after_cap");
+    let exists: i64 = conn.query_row("SELECT COUNT(*) FROM users WHERE id = ?", [stale_u], |r| r.get(0)).unwrap();
+    assert_eq!(exists, 0, "abandoned account with only expired unclaimed campaign gifts must be prunable");
 }

@@ -71,23 +71,23 @@ fn test_predict_weekly_quota_and_dedupe() {
     let db = sb.app.sql();
     let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
     db.execute(
-        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 359, 0)",
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 179, 0)",
         rusqlite::params![sb.user, today],
     )
     .unwrap();
     let board = prediction_board("Florentino");
     let answer = client.post("/predict", board.clone());
     assert_eq!(answer.status, 200, "{}", answer.text());
-    assert_eq!(answer.json()["quota"]["used"], 360);
-    assert_eq!(client.get("/auth/me").json()["user"]["predict_weekly_used"], 360);
+    assert_eq!(answer.json()["quota"]["used"], 180);
+    assert_eq!(client.get("/auth/me").json()["user"]["predict_weekly_used"], 180);
     assert_eq!(client.post("/predict", prediction_board("not-a-hero")).status, 422);
     let blocked = client.post("/predict", prediction_board("Omen"));
     assert_eq!(blocked.status, 403, "{}", blocked.text());
     assert_eq!(blocked.json()["detail"], "predict_quota_exhausted");
     assert_eq!(blocked.json()["scope"], "week");
-    assert_eq!(blocked.json()["used"], 360);
-    assert_eq!(client.post("/predict", board).json()["quota"]["used"], 360);
-    assert_eq!(client.post("/predict", json!({})).json()["quota"]["used"], 360);
+    assert_eq!(blocked.json()["used"], 180);
+    assert_eq!(client.post("/predict", board).json()["quota"]["used"], 180);
+    assert_eq!(client.post("/predict", json!({})).json()["quota"]["used"], 180);
     sb.pay(sb.user, "pro", 7, 19, "cs_test_quota", "pi_quota");
     let paid = client.post("/predict", prediction_board("Omen"));
     assert_eq!(paid.status, 200);
@@ -100,22 +100,22 @@ fn test_practice_predict_weekly_quota() {
     let sb = predict_quota_sandbox();
     let mut client = sb.client();
     let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
+    // Draft Board and Draft vs AI share the Free weekly 180-prediction pool.
     sb.app.sql().execute(
-        "INSERT INTO user_usage_daily (user_id, usage_date, practice_quota_count, practice_predict_count, last_seen_at) VALUES (?, ?, 2, 79, 0)",
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, practice_quota_count, practice_predict_count, last_seen_at) VALUES (?, ?, 100, 2, 79, 0)",
         rusqlite::params![sb.user, today],
     ).unwrap();
     let answer = client.post("/practice/predict", prediction_board("Florentino"));
     assert_eq!(answer.status, 200, "{}", answer.text());
-    assert_eq!(answer.json()["quota"]["limit"], 80);
-    assert_eq!(answer.json()["quota"]["used"], 80);
-    let blocked = client.post("/practice/predict", prediction_board("Omen"));
-    assert_eq!(blocked.status, 403);
-    assert_eq!(blocked.json()["detail"], "predict_quota_exhausted");
-    sb.app.db().consume_practice_weekly_quota(sb.user).unwrap();
-    let next = client.post("/practice/predict", prediction_board("Omen"));
-    assert_eq!(next.json()["quota"]["used"], 81);
-    assert_eq!(next.json()["quota"]["limit"], 100);
-    assert_eq!(client.post("/predict", prediction_board("Omen")).json()["quota"]["used"], 1);
+    assert_eq!(answer.json()["quota"]["limit"], 180);
+    assert_eq!(answer.json()["quota"]["used"], 180);
+    let blocked_practice = client.post("/practice/predict", prediction_board("Omen"));
+    assert_eq!(blocked_practice.status, 403);
+    assert_eq!(blocked_practice.json()["detail"], "predict_quota_exhausted");
+    let blocked_draft = client.post("/predict", prediction_board("Omen"));
+    assert_eq!(blocked_draft.status, 403);
+    assert_eq!(blocked_draft.json()["detail"], "predict_quota_exhausted");
+    assert_eq!(client.get("/auth/me").json()["user"]["predict_weekly_used"], 180);
 }
 
 #[test]
@@ -267,7 +267,7 @@ fn test_predict_quota_concurrent_requests_only_charge_one() {
     sb.app
         .sql()
         .execute(
-            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 359, 0)",
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 179, 0)",
             rusqlite::params![sb.user, today],
         )
         .unwrap();
@@ -280,5 +280,5 @@ fn test_predict_quota_concurrent_requests_only_charge_one() {
     });
     statuses.sort();
     assert_eq!(statuses, [200, 403]);
-    assert_eq!(sb.app.db().predict_quota(Some(sb.user), None, false).unwrap().used, 360);
+    assert_eq!(sb.app.db().predict_quota(Some(sb.user), None, false).unwrap().used, 180);
 }

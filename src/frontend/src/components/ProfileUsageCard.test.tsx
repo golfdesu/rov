@@ -16,7 +16,7 @@ const usage = {
     week("2026-11-02", 0), week("2026-11-09", 5), week("2026-11-16", 0), week("2026-11-23", 0),
     week("2026-11-30", 12), week("2026-12-07", 0), week("2026-12-14", 3), week("2026-12-21", 7),
   ],
-  game_plan_week_used: 20,
+  game_plan_week_used: 10,
   reset_at: 1_798_131_600,
 };
 
@@ -36,7 +36,7 @@ it("shows the account's own weekly quotas, totals and eight-week history", async
   const quotas = card.getByRole("heading", { name: "สัปดาห์นี้" }).nextElementSibling as HTMLElement;
   expect(quotas.textContent).toContain("7 / 100");
   expect(quotas.textContent).toContain("2 / 30");
-  expect(quotas.textContent).toContain("20 / 20");
+  expect(quotas.textContent).toContain("10 / 10");
   expect(card.getAllByRole("listitem").filter((li) => li.title.startsWith("สัปดาห์ของ"))).toHaveLength(8);
   expect(card.getByTitle(/^สัปดาห์ของ 30 .+: 12$/)).toBeTruthy();
   fireEvent.click(card.getByRole("radio", { name: "บันทึกดราฟต์" }));

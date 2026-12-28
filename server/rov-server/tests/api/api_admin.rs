@@ -682,6 +682,33 @@ fn test_admin_notifications_access_triggers_and_read_flow() {
         200
     );
 
+    // Campaign bulk gift claim succeeds but must NOT flood admin_notifications.
+    let mut camp_user = sb.app.client();
+    let camp_uid = register(&mut camp_user, "notif_camp_user", "secret-pass-123")["user"]["id"].as_i64().unwrap();
+    sb.app
+        .db()
+        .create_campaign_pass_gifts(
+            "celebration_notif_test",
+            7,
+            sb.app.db().now() + 5 * 86_400,
+            "Campaign test",
+            None,
+            None,
+        )
+        .unwrap();
+    let camp_gift = sb.app.db().pending_pass_gift(camp_uid, sb.app.db().now()).unwrap().unwrap();
+    assert_eq!(
+        camp_user
+            .send_json(
+                "POST",
+                "/billing/gift/claim",
+                &json!({"gift_id": camp_gift["id"]}),
+                &[ORIGIN, ("X-Expected-User", "notif_camp_user")],
+            )
+            .status,
+        200
+    );
+
     // Paid PromptPay subscription via Stripe webhook + replay dedupe.
     let start = customer.send_json(
         "POST",
@@ -706,14 +733,14 @@ fn test_admin_notifications_access_triggers_and_read_flow() {
     assert_eq!(unread as usize, items.len());
 
     // Expected notifications:
-    // - 3 signups (notif_customer, notif_promo_user, notif_gift_user; owner excluded)
+    // - 4 signups (notif_customer, notif_promo_user, notif_gift_user, notif_camp_user; owner excluded)
     // - 1 feedback
     // - 2 survey notifications (first + changed; identical repeat skipped)
     // - 1 promo
-    // - 1 gift
+    // - 1 gift (ordinary gift only; bulk campaign gift claim suppressed)
     // - 1 subscription (webhook replay deduplicated)
     let count_kind = |k: &str| items.iter().filter(|n| n["kind"] == k).count();
-    assert_eq!(count_kind("signup"), 3, "{items:?}");
+    assert_eq!(count_kind("signup"), 4, "{items:?}");
     assert_eq!(count_kind("feedback"), 1, "{items:?}");
     assert_eq!(count_kind("survey"), 2, "{items:?}");
     assert_eq!(count_kind("promo"), 1, "{items:?}");

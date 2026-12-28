@@ -91,7 +91,8 @@ impl UserDatabase {
         let mut gifts = all_obj(
             conn,
             "SELECT id, tier, days, claim_by FROM pass_gifts
-             WHERE user_id = ? AND kind = 'gift' AND claimed_at IS NULL AND claim_by > ? ORDER BY created_at, id",
+             WHERE user_id = ? AND kind = 'gift' AND claimed_at IS NULL AND claim_by > ?
+             ORDER BY claim_by ASC, created_at ASC, id ASC",
             params![user_id, now],
         )?;
         if gifts.is_empty() {
@@ -126,7 +127,7 @@ impl UserDatabase {
         self.tx(Begin::Immediate, |conn| {
             let Some(gift) = one_obj(
                 conn,
-                "SELECT tier, days, claim_by, claimed_at FROM pass_gifts WHERE id = ? AND user_id = ? AND kind = 'gift'",
+                "SELECT tier, days, claim_by, claimed_at, campaign_key FROM pass_gifts WHERE id = ? AND user_id = ? AND kind = 'gift'",
                 params![gift_id, user_id],
             )?
             else {
@@ -148,7 +149,186 @@ impl UserDatabase {
             let expires_at = Self::grant_pass_in(conn, user_id, &grant, now)?;
             conn.execute("UPDATE pass_gifts SET claimed_at = ? WHERE id = ?", params![now, gift_id])?;
             let source = Self::user_pass_status_in(conn, user_id, now)?.map_or("manual".into(), |p| p.source);
-            Ok(json!({"tier": tier, "expires_at": expires_at, "source": source}).as_object().unwrap().clone())
+            let campaign_key = gift.get("campaign_key").cloned().unwrap_or(serde_json::Value::Null);
+            Ok(json!({
+                "tier": tier,
+                "expires_at": expires_at,
+                "source": source,
+                "campaign_key": campaign_key,
+            })
+            .as_object()
+            .unwrap()
+            .clone())
+        })
+    }
+
+    /// Issue a one-shot campaign gift to every eligible existing account (anti-smurf: reruns with the same
+    /// `campaign_key` return early with `already_executed: true` and never gift accounts registered later).
+    /// Active own-pass holders receive their current tier so claiming extends `expires_at` while preserving
+    /// `paid_until`; active team members are skipped because extending their owner extends the whole team.
+    pub fn create_campaign_pass_gifts(
+        &self,
+        campaign_key: &str,
+        days: i64,
+        claim_until: i64,
+        reason: &str,
+        title_en: Option<&str>,
+        title_th: Option<&str>,
+    ) -> DbResult<Obj> {
+        let key = campaign_key.trim();
+        let valid_key = (3..=80).contains(&key.len())
+            && key.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'))
+            && !key.starts_with("free_pro_");
+        if !valid_key {
+            return value_err("Invalid campaign key");
+        }
+        if !(1..=90).contains(&days) {
+            return value_err("Invalid gift duration");
+        }
+        let reason = reason.trim();
+        if !(3..=300).contains(&reason.chars().count()) {
+            return value_err("Gift reason must be 3 to 300 characters");
+        }
+        let title_en =
+            title_en.map(str::trim).filter(|s| !s.is_empty()).unwrap_or("You have a gift from the MiniDraft team");
+        let title_th = title_th.map(str::trim).filter(|s| !s.is_empty()).unwrap_or("คุณได้รับของขวัญจากทีมงาน");
+        if title_en.chars().count() > 160 || title_th.chars().count() > 160 {
+            return value_err("Gift inbox title exceeds 160 characters");
+        }
+        self.ensure_schema()?;
+        let _guard = self.write_lock();
+        self.tx(Begin::Immediate, |conn| {
+            let now = self.now();
+            let max_claim = now.checked_add(90 * 24 * 60 * 60).unwrap_or(i64::MAX);
+            if claim_until <= now || claim_until > max_claim {
+                return value_err("Invalid campaign claim deadline");
+            }
+            let existing: i64 =
+                conn.query_row("SELECT COUNT(*) FROM pass_gifts WHERE campaign_key = ?", [key], |r| r.get(0))?;
+            if existing > 0 {
+                return Ok(json!({
+                    "campaign_key": key,
+                    "days": days,
+                    "claim_by": claim_until,
+                    "already_executed": true,
+                    "changed": false,
+                    "existing_gifts": existing,
+                    "total_users": 0,
+                    "total_gifted": 0,
+                    "pro_gifted": 0,
+                    "duo_gifted": 0,
+                    "business_gifted": 0,
+                    "new_pro_count": 0,
+                    "extended_count": 0,
+                    "skipped_team_member": 0,
+                    "skipped_blocked": 0,
+                    "inbox_inserted": 0,
+                })
+                .as_object()
+                .unwrap()
+                .clone());
+            }
+            let user_ids: Vec<i64> = {
+                let mut stmt = conn.prepare("SELECT id FROM users ORDER BY id ASC")?;
+                stmt.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?
+            };
+            let deadline = Self::inbox_expiry_label(claim_until);
+            let mut pro_gifted: i64 = 0;
+            let mut duo_gifted: i64 = 0;
+            let mut business_gifted: i64 = 0;
+            let mut new_pro_count: i64 = 0;
+            let mut extended_count: i64 = 0;
+            let mut skipped_team_member: i64 = 0;
+            let mut skipped_blocked: i64 = 0;
+            let mut inbox_inserted: i64 = 0;
+
+            for &user_id in &user_ids {
+                let status = Self::user_pass_status_in(conn, user_id, now)?;
+                let (tier, is_extension): (String, bool) = match status {
+                    Some(p) if p.source == "team_member" => {
+                        skipped_team_member += 1;
+                        continue;
+                    }
+                    Some(p) => (p.tier, true),
+                    None => ("pro".to_string(), false),
+                };
+                let Some(name) = pass_tier_name(&tier) else {
+                    skipped_blocked += 1;
+                    continue;
+                };
+                if Self::free_grant_block(conn, user_id, &tier, days, now)?.is_some() {
+                    skipped_blocked += 1;
+                    continue;
+                }
+                conn.execute(
+                    "INSERT INTO pass_gifts
+                        (user_id, kind, tier, days, reason, campaign_key, created_by_user_id, created_at, claim_by, claimed_at)
+                     VALUES (?, 'gift', ?, ?, ?, ?, NULL, ?, ?, NULL)",
+                    params![user_id, tier, days, reason, key, now, claim_until],
+                )?;
+                match tier.as_str() {
+                    "pro" => pro_gifted += 1,
+                    "duo" => duo_gifted += 1,
+                    "business" => business_gifted += 1,
+                    _ => {}
+                }
+                if is_extension {
+                    extended_count += 1;
+                } else {
+                    new_pro_count += 1;
+                }
+                let (body_en, body_th) = if is_extension {
+                    (
+                        format!(
+                            "You received a +{days}-day {name} extension gift. Claim it in Profile or Plans before {deadline} to add {days} days to your current pass."
+                        ),
+                        format!(
+                            "คุณได้รับของขวัญต่ออายุแพ็ก {name} ฟรีอีก {days} วัน กดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจก่อน {deadline} เพื่อบวกเพิ่มจากวันหมดอายุเดิม"
+                        ),
+                    )
+                } else {
+                    (
+                        format!(
+                            "You received a {days}-day {name} gift. Claim it in Profile or Plans before {deadline}."
+                        ),
+                        format!(
+                            "คุณได้รับแพ็ก {name} ฟรี {days} วัน กดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจก่อน {deadline}"
+                        ),
+                    )
+                };
+                Self::insert_system_inbox_message(
+                    conn,
+                    user_id,
+                    "billing",
+                    &format!("pass_gift_campaign:{key}:{user_id}"),
+                    now,
+                    (title_en, &body_en),
+                    (title_th, &body_th),
+                )?;
+                inbox_inserted += 1;
+            }
+            let total_gifted = pro_gifted + duo_gifted + business_gifted;
+            Ok(json!({
+                "campaign_key": key,
+                "days": days,
+                "claim_by": claim_until,
+                "already_executed": false,
+                "changed": total_gifted > 0,
+                "existing_gifts": 0,
+                "total_users": user_ids.len() as i64,
+                "total_gifted": total_gifted,
+                "pro_gifted": pro_gifted,
+                "duo_gifted": duo_gifted,
+                "business_gifted": business_gifted,
+                "new_pro_count": new_pro_count,
+                "extended_count": extended_count,
+                "skipped_team_member": skipped_team_member,
+                "skipped_blocked": skipped_blocked,
+                "inbox_inserted": inbox_inserted,
+            })
+            .as_object()
+            .unwrap()
+            .clone())
         })
     }
 }

@@ -8,6 +8,9 @@ import { AppOverlays } from "./components/AppOverlays";
 const AuthLanding = lazy(() =>
   import("./components/AuthModal").then((m) => ({ default: m.AuthLanding })),
 );
+const TenacityConfetti = lazy(() =>
+  import("./components/TenacityConfetti").then((m) => ({ default: m.TenacityConfetti })),
+);
 import { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
 import { fingerprintGames, mergeSeriesGames } from "./utils/draftSync";
 import { useAdminNotifications } from "./hooks/useAdminNotifications";
@@ -50,6 +53,7 @@ import { type AppTheme, applyTheme, DEFAULT_THEME, isAppTheme, resolveNameFrameC
 import { initialTab, tabPath, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { Workspace } from "./Workspace";
+import { isTenacityCelebrationActive } from "./components/TenacityCelebration";
 
 export type { DraftToolModal, Tab };
 
@@ -698,10 +702,31 @@ export function App() {
     setActiveDraftTool(tool);
   };
 
+  const celebrationConfettiReady =
+    billingEnabled &&
+    isTenacityCelebrationActive() &&
+    !siteAnnouncements.loading &&
+    !announcementsModalOpen &&
+    !hasCompetingDialog &&
+    !authModalOpen &&
+    pendingMigration === null &&
+    !donateModalOpen &&
+    !guideModalOpen &&
+    !mobileDrawerOpen &&
+    !inboxOpen &&
+    !adminNotificationsOpen &&
+    !pricingSurveyOpen &&
+    activeDraftTool === null;
+
   const workspaceKey = authUser ? `id:${authUser.id}` : "guest";
 
   return (
     <>
+      {billingEnabled && isTenacityCelebrationActive() && (
+        <Suspense fallback={null}>
+          <TenacityConfetti ready={celebrationConfettiReady} />
+        </Suspense>
+      )}
       <Workspace
         key={workspaceKey}
         tab={tab}

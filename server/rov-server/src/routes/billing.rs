@@ -421,7 +421,8 @@ pub async fn claim_gift(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) 
         match st.db.claim_pass_gift(user.id, gift_id) {
             Ok(pass) => {
                 let tier = pass.get("tier").and_then(Value::as_str).unwrap_or("pro");
-                if let Some(expires_at) = pass.get("expires_at").and_then(Value::as_i64) {
+                let is_campaign = pass.get("campaign_key").and_then(Value::as_str).is_some_and(|k| !k.is_empty());
+                if !is_campaign && let Some(expires_at) = pass.get("expires_at").and_then(Value::as_i64) {
                     crate::admin_notify::notify_gift_claim(st, &user, gift_id, tier, expires_at);
                 }
                 model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal)

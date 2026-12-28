@@ -344,6 +344,9 @@ ROV/
 │   │       ├── ProfileUsageCard.tsx # Profile "My usage": this week against quotas, all-time totals, last 8 weeks chart
 │   │       ├── ProfileUsageCard.test.tsx # Quotas, totals and weekly bars from GET /auth/me/usage
 │   │       ├── PassGiftCard.tsx     # Personal gift claim, blocked status and manual refresh card
+│   │       ├── TenacityCelebration.tsx # Time-boxed Tenacity AIC 2026 celebration top strip (auto-expires Jan 2, 2027)
+│   │       ├── TenacityCelebration.test.tsx # Celebration banner expiry/dismiss and PassGiftCard extension copy tests
+│   │       ├── TenacityConfetti.tsx # Lazy-loaded one-time canvas confetti burst (respects reduced motion and open modals)
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab

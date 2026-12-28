@@ -12,7 +12,7 @@ use crate::billing_checkout::{
 use crate::common::{Client, TestApp, call_on, open_db, repo, temp_dir};
 use crate::stripe::StripeStandIn;
 
-const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
+const FREE_WEEKLY_PRACTICE_LIMIT: i64 = rov_db::FREE_WEEKLY_PRACTICE_LIMIT;
 
 fn live(c: &mut rov_server::config::Config) {
     c.env = "production".into();
@@ -823,13 +823,13 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     let first = client.post("/draft/game-plan", finished_draft("Helen", "blue")).json();
     assert!(first["locked"].is_null() && !first["lanes"].as_array().unwrap().is_empty());
     assert_eq!(first["quota"]["used"], json!(1));
-    assert_eq!(first["quota"]["limit"], json!(20));
+    assert_eq!(first["quota"]["limit"], json!(rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT));
     // The other side of the same draft is not charged again.
     assert_eq!(client.post("/draft/game-plan", finished_draft("Helen", "red")).json()["quota"]["used"], json!(1));
 
     let (week, _) = rov_db::quota_week(quota_now());
     let conn = sb.app.sql();
-    for n in 2..=20 {
+    for n in 2..=rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT {
         conn.execute(
             "INSERT INTO game_plan_quota (user_id, week_start, draft_key, created_at) VALUES (?, ?, ?, 0)",
             rusqlite::params![sb.user, week, format!("other{n}")],
@@ -839,11 +839,11 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     let blocked = client.post("/draft/game-plan", finished_draft("Thane", "blue"));
     assert_eq!(blocked.status, 200);
     assert_preview(&blocked.json(), "quota");
-    assert_eq!(blocked.json()["quota"]["used"], json!(20));
+    assert_eq!(blocked.json()["quota"]["used"], json!(rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT));
     assert!(client.post("/draft/game-plan", finished_draft("Helen", "blue")).json()["locked"].is_null());
     let users = sb.app.call("get_admin_users_report", json!({}));
     let me = users["users"].as_array().unwrap().iter().find(|u| u["id"] == json!(sb.user)).unwrap().clone();
-    assert_eq!(me["game_plan_weekly_used"], json!(20));
+    assert_eq!(me["game_plan_weekly_used"], json!(rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT));
 
     // A granted pass: the Stripe stand-in signs webhooks with the real clock, not this test's.
     sb.app.db().grant_pass(sb.user, "pro", 7).unwrap();

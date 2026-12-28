@@ -1,9 +1,6 @@
 //! PromptPay orders, pass status and history/practice limits.
 
-use crate::{
-    FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, GUEST_WEEKLY_PRACTICE_LIMIT, PRACTICE_PREDICT_SLACK,
-    PRACTICE_PREDICTS_PER_GAME, QUOTA_START_DATE,
-};
+use crate::{FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, GUEST_WEEKLY_PRACTICE_LIMIT, QUOTA_START_DATE};
 use chrono::{Datelike, Duration, TimeZone};
 use rusqlite::{Connection, OptionalExtension, named_params, params};
 use serde::Serialize;
@@ -201,29 +198,21 @@ impl UserDatabase {
         conn: &Connection,
         user_id: Option<i64>,
         client_id: Option<&str>,
-        practice: bool,
+        _practice: bool,
         now: i64,
     ) -> DbResult<PredictQuota> {
         if let Some(uid) = user_id {
             let (start, reset_at) = quota_week(now);
-            let sql = if practice {
-                "SELECT COALESCE(SUM(practice_predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?"
-            } else {
-                "SELECT COALESCE(SUM(predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?"
-            };
-            let extra_sql = if practice {
-                "SELECT COALESCE(SUM(practice_predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?"
-            } else {
-                "SELECT COALESCE(SUM(predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?"
-            };
-            let used = scalar_i64(conn, sql, params![uid, start])?
-                + scalar_i64(conn, extra_sql, params![predict_quota_actor(user_id, client_id), start])?;
-            let limit = if practice {
-                PRACTICE_PREDICTS_PER_GAME * (Self::weekly_used(conn, uid, &start)? + 1) + PRACTICE_PREDICT_SLACK
-            } else {
-                FREE_WEEKLY_PREDICT_LIMIT
-            };
-            Ok(PredictQuota { used, limit, reset_at, scope: "week" })
+            let used = scalar_i64(
+                conn,
+                "SELECT COALESCE(SUM(predict_count + practice_predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?",
+                params![uid, start],
+            )? + scalar_i64(
+                conn,
+                "SELECT COALESCE(SUM(predict_count + practice_predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?",
+                params![predict_quota_actor(user_id, client_id), start],
+            )?;
+            Ok(PredictQuota { used, limit: FREE_WEEKLY_PREDICT_LIMIT, reset_at, scope: "week" })
         } else {
             let (today, reset_at) = predict_daily_window(now);
             let used = scalar_i64(

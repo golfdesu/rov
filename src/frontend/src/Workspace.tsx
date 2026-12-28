@@ -16,6 +16,7 @@ import { accountLabel } from "./utils/auth";
 import { computeTransitionDir, type TransitionDir } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
 import { Button } from "./components/ui/Button";
+import { TenacityCelebrationBanner } from "./components/TenacityCelebration";
 
 const loadDraftBoardView = () => import("./components/DraftBoardView");
 const loadPracticeDraftView = () => import("./components/PracticeDraftView");
@@ -443,6 +444,18 @@ export function Workspace({
               </Button>
             )}
           </header>
+        )}
+
+        {/* Tenacity AIC 2026 championship celebration strip (desktop + non-board mobile views) */}
+        {billingEnabled && (
+          <TenacityCelebrationBanner
+            isAuthenticated={isAuthenticated}
+            compactBoard={tab === "draft" || tab === "practice" || tab === "room"}
+            onClaim={() => {
+              if (isAuthenticated) selectTab("plans");
+              else onOpenAuthModal();
+            }}
+          />
         )}
 
         {/* Cross-viewport promo nudge & app update banners */}

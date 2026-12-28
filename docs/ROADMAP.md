@@ -22,8 +22,9 @@
 - [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/ml/hero_releases.py` release-date masking to kit reworks)
 - [x] **Section 19:** Move the Backend to Rust (done 2026-12-16: the Rust workspace in `server/` serves everything; the Python backend is removed)
 - [ ] **Section 20:** Design 2.0 (site-wide frameless redesign on the `design-2.0` branch; one release planned for about mid-January 2027)
-- [ ] **Section 21:** Usage-Limit Follow-Ups (check the 2026-12-21 quota start, tune limits from about 2026-12-28 data, remove the `team_pro` input alias on 2027-01-01)
+- [ ] **Section 21:** Usage-Limit Follow-Ups (2026-12-21 launch verified; 2026-12-28 audit completed & Free quotas updated in code for New Year deploy: `180` shared predicts / `15` practice games / `10` Game Plans per week; remove `team_pro` alias on 2027-01-01)
 - [ ] **Section 22:** Draft Replay & Turn-by-Turn Review Overhaul (Chess.com-style move grades, clear Blue/Red win-rate framing, Top-3 alternatives with reasons, 18-step timeline, What-If branching)
+- [ ] **Section 23:** Revenue & Monetization Strategy Roadmap (2026-12-28 Full-Stack Audit — New Year Free-Quota Update staged in code, Zero-Friction Phase 1, Creator Affiliates Phase 2, LINE OA & TW/VN Phase 3; Commercial Excel/CSV Sales parked in Future Backlog)
 
 ---
 
@@ -393,8 +394,8 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 > **Context:** every Free and Guest limit starts on Monday 2026-12-21 00:00 Bangkok (`QUOTA_START_DATE`); Free gets 360 AI suggestions, 35 Draft vs AI games and 20 Game Plans a week, guests 36 AI suggestions a day. The Business tier was renamed to `business` on 2026-12-18 with a temporary `team_pro` input alias.
 
-1. [ ] **Monday 2026-12-21, after midnight:** confirm the limits are active in production (quota fields return on `/predict` and `/auth/me`, the counters show, the first locks appear) and that no paid account or admin is limited.
-2. [ ] **About 2026-12-28 (one full week):** re-run the quota statistics (weekly AI suggestions, Draft vs AI games and Game Plans per Free account; guest daily use; how many hit each lock; upgrades after a lock) and adjust the numbers if they are too tight or too loose.
+1. [x] **Monday 2026-12-21, after midnight:** confirm the limits are active in production (quota fields return on `/predict` and `/auth/me`, the counters show, the first locks appear) and that no paid account or admin is limited.
+2. [x] **About 2026-12-28 (one full week):** re-ran quota & conversion statistics across SQLite, PostHog, and Cloudflare (see Section 23 baseline: only `2` Free users reached `360` predicts/wk, max Free practice `8/35`, avg Game Plan `1/20`). **Owner decision (2026-12-28):** updated Free weekly constants in code for the New Year deploy (`180` shared Draft + Practice AI predictions/wk, `15` Practice games/wk, `10` Game Plans/wk).
 3. [ ] **2027-01-01:** remove the `team_pro` input alias (`normalize_tier`, marked `TODO(2027-01-01)`) and its tests, and update `AGENTS.md` rule 2. Keep the startup migration that converts stored `team_pro` values, so restoring an older backup still works.
 
 ---
@@ -424,3 +425,43 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 1. [x] **Draft result vs actual match winner:** Show whether the team that won the draft also won the recorded game (and flag upsets vs draft losses).
 2. [ ] **"Try on board" (What-If sandbox):** Jump from any replay step directly into the Draft Board pre-filled up to that turn so coaches can test alternative picks/bans.
 3. [ ] **Final-frame composition summary:** Reuse `rov-core::game_plan` to summarize tempo, frontline, damage split, and CC comparison at step 18.
+
+---
+
+## 23. Revenue & Monetization Strategy Roadmap (2026-12-28 Full-Stack Audit) [ ]
+
+> **Baseline (2026-12-28 read-only audit across Production SQLite DB, PostHog 30d/60d, Cloudflare 30d, and Stripe PromptPay terms; owner/test accounts `@chayanin5392` and `@golfdesu` excluded):**
+> - **Scale & Unit Economics:** `1,495` real accounts (`87.7%` Google OAuth, `6.0%` Discord), `3,002` unique clients, `~100–130` DAU, `17,220` pageviews/30d (`95.1%` Thailand, `62%` mobile/tablet). Google Organic Search is the `#1` external acquisition channel (`751` users/30d, `+87%` WoW; `/counter/*` `12x` WoW after SSR launch). Infra cost is `~$3.70/mo` (`~130 THB/mo` on Azure free-tier `Standard_B2ats_v2` + Static IP); Stripe PromptPay fee is `1.65% + 7% VAT` (`~1.77%`, `0` fixed fee, `10 THB` min, `0` chargebacks).
+> - **Revenue & Conversion (43 days, Nov 15 – Dec 28):** `1,077 THB` total across `13` paid customers (`22` checkout starters -> `59.1%` overall completion; `0` USD card orders; `0` repeat buyers): `1x` Business 90d (`569 THB`, `0` teammates invited), `7x` Pro 7d (`19 THB`, `70%` completion), `4x` Pro 30d (`59 THB`, `33%` completion — `8` abandoned), `1x` Pro 90d (`139 THB`).
+> - **Two Proven Buyer Personas:** (1) **Ranked Pushers (`7/13` = `54%`):** convert on Day 0 via `/rank` (`rank_upgrade_toast` CTR `31.3%` vs generic `plans_cta` `15.7%`, `28` users sitting at the `5/lane` cap). (2) **Coaches & Scrim Grinders (`6/13` = `46%`):** paid conversion reaches `7.5%` for `4–7d` users and `12.2%` for `8+d` users (`108` regular/power users total; `58/59` signed-in `willing` survey respondents remain unpaid).
+> - **Critical Leaks Identified:** (a) `BillingSandbox.tsx` Pro tier bullets omit `/rank` (`10/lane` + unlimited hide), Draft Replay Review, and Unlimited AI/Game Plan/Practice, and default to `30d` (`59 THB`) even for `/rank` visitors. (b) `6` paid passes expired and `3/6` (`50%`) returned and kept using the app unpaid, yet `0` renewed because `BillingSandbox.tsx` only alerts `promo_free` expiry and PromptPay has no auto-debit. (c) `team_memberships = 0` despite a `569 THB` Business 90d buyer.
+
+### Owner Scope Decisions (2026-12-28)
+- **New Year Free-Quota Update (Staged in Code for New Year Deploy):** Lower Free weekly limits to **`180` AI predictions/wk (shared across Draft Board + Draft vs AI)**, **`15` Draft vs AI games/wk**, and **`10` Game Plans/wk**, while keeping Guest (`36/day`, `3` practice/wk), `/rank` (`5/lane`, `2` hides), `7` saved games, `2` Hero Pools, Free Bo7 Live Rooms, all SEO pages, and current prices (`19 / 59 / 139 THB` Pro, `109 / 259 THB` Duo, `239 / 569 THB` Business) unchanged.
+- **Deferred to Future Backlog:** **Commercial Excel/CSV Dataset Sales** (`scripts/export_commercial_package.py`) and any further pricing/quota experiments remain in the Future Backlog below.
+- **Explicit Traps to Avoid:**
+  - **No Google AdSense at current volume:** At `17,220` PV/mo in Thailand (`$0.30–$0.50` gaming RPM), display ads would yield only `~180–300 THB/mo` while harming mobile UX (`62%` mobile) and paid pass conversion. Re-evaluate only above `300K+` PV/mo (always ad-free for paid tiers).
+  - **No esports betting / gambling affiliates:** Illegal in Thailand and incompatible with Garena/RPL/TEPL/coach/university brand trust.
+
+### Phase 1 — Zero-Friction Conversion, Renewal & SEO Bridges (Next)
+1. [ ] **Fix `/plans` value proposition (`BillingSandbox.tsx`):** Update `tierCopy("pro")` bullets to lead with proven purchase drivers (`/rank` 10 heroes/lane + unlimited hide, Unlimited AI/Game Plan/Practice, Draft Replay Review, 500 saved games, 50 Hero Pools, Scrim Analytics).
+2. [ ] **Contextual `/rank -> /plans?from=rank&days=7` funnel (`RankAssistantView.tsx`, `BillingSandbox.tsx`):** Pre-select the `19 THB` 7-day entry pass (`70%` completion) with Ranked benefits highlighted when users arrive from `/rank`, keeping `30d` and `90d` ("Season Pass") selectable alongside it.
+3. [ ] **Paid Pass Renewal & Post-Expiry Win-Back (`BillingSandbox.tsx`, `Workspace.tsx`):**
+   - Show a dismissible renewal strip for paid users within `<= 3 days` of expiry (reusing existing same-tier stacking in `server/rov-db/src/billing.rs`).
+   - Show an in-page expiry alert (`<= 5 days`) and a 1-click **"Renew previous pass"** card on `/plans` & `/profile` for formerly paid users whose pass expired.
+4. [ ] **Duo / Business Post-Purchase Team Invite Nudge (`BillingSandbox.tsx`):** Prompt active `duo` / `business` owners with `0` invited teammates to invite their group so they capture multi-seat value and renew.
+5. [ ] **High-Intent SEO -> `/rank` Bridges & Share-Card Branding (`HeroCounterPage.tsx`, Share Modals):** Add a contextual CTA on `/counter/{slug}` pages (growing `12x` WoW from Google) routing visitors straight into `/rank`, and keep crisp `minidraft.app` attribution on shared PNG cards.
+
+### Phase 2 — Creator / Streamer Affiliate Program
+1. [ ] **Referral Attribution (`server/rov-db/`, `server/rov-server/src/routes/billing.rs`, `AdminDashboardView.tsx`):** Capture `?ref=<creator_code>` into `browserStorage` (30-day window) plus an optional creator code input on `/plans`, record `referral_code` on `billing_orders`, and add a creator payout summary (`20%–30%` revshare) in `/admin`.
+2. [ ] **Viewer Incentive Without Price Discounting:** Grant optional bonus pass days (e.g., `+2d` on 30d / `+7d` on 90d) for valid creator codes so RoV YouTubers, TikTokers, and coaches promote MiniDraft with zero upfront CAC.
+
+### Phase 3 — Automated Retention & International Expansion
+1. [ ] **LINE OA Renewal & Patch-Meta Bot:** Optional LINE linking for Thai users to deliver 48-hour pre-expiry PromptPay QR renewal reminders and patch-day Tier List updates.
+2. [ ] **Taiwan (`zh-TW` GCS) & Vietnam (`vi` AOG) Localization (links to Section 14):** Unlock USD Card ARPU (`$2.49–$18.99`) in Taiwan and high-volume mobile MOBA traffic in Vietnam using pro datasets already maintained in `data/`.
+
+### Future Backlog (Deferred by Owner — Revisit at Higher Scale)
+1. [x] **First-Pass Free-Quota Recalibration (Staged 2026-12-28 for New Year Deploy):** Unified Free AI predictions to `180/wk` shared across Draft Board + Draft vs AI (`predict_count + practice_predict_count`), lowered Free Practice games `35 -> 15/wk`, and lowered Free Game Plans `20 -> 10/wk`. Further tightening (e.g., `120/wk` or gating 3+ Pro Hero Pool imports) remains deferred until post-New-Year data.
+2. [ ] **Commercial Pro Draft Data Package (`RoV_Pro_Draft_Intelligence_2026` Excel + CSV, Future):** Monetize the existing `scripts/export_commercial_package.py` bundle (`1,997` verified 2026 Tier-1 pro games with broadcast true pick order, post-swap 5-lane assignments, Bradley-Terry counters/synergies, and 207 pro player pools) via a free sample + paid seasonal pack (`490–1,490 THB`) or private B2B licensing to RPL/TEPL/university coaching staffs.
+3. [ ] **Value-Anchored Pricing Experiment (Future):** Evaluate lifting Pro tiers (e.g., `19/59/139 -> 29/79/189 THB`, anchored against RoV's `299 THB` Valor Pass) only after Phase 1–2 lift overall paid conversion above `3%`.
+4. [ ] **Endemic Gaming Affiliates (Future, `100K+` PV/mo only):** Consider supplemental top-up/gaming-gear affiliate links (Codashop/SEAGM/Shopee, `1%–5%` commission) on SEO content pages once monthly traffic exceeds `100K` pageviews.

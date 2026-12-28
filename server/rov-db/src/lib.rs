@@ -94,16 +94,14 @@ pub const PAID_HISTORY_LIMIT: i64 = 500;
 pub const UNBILLED_HISTORY_LIMIT: i64 = 100;
 pub const FREE_PRACTICE_HISTORY_LIMIT: i64 = 100;
 pub const PAID_PRACTICE_HISTORY_LIMIT: i64 = 1000;
-pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
+pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 15;
 /// Draft vs AI games a guest browser (client id) may start each quota week.
 pub const GUEST_WEEKLY_PRACTICE_LIMIT: i64 = 3;
 /// Distinct finished drafts a Free account can open the full Game Plan for each Bangkok week.
-pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 20;
-pub const FREE_WEEKLY_PREDICT_LIMIT: i64 = 360;
+pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 10;
+/// Shared weekly AI suggestions (Draft Board + Draft vs AI combined) for a Free account.
+pub const FREE_WEEKLY_PREDICT_LIMIT: i64 = 180;
 pub const GUEST_DAILY_PREDICT_LIMIT: i64 = 36;
-/// Practice AI predictions allowed per started Draft vs AI game this week, plus slack.
-pub const PRACTICE_PREDICTS_PER_GAME: i64 = 20;
-pub const PRACTICE_PREDICT_SLACK: i64 = 20;
 /// Bangkok date every Free and Guest usage limit starts on: AI suggestions, Draft vs AI, Game Plan and the guest
 /// daily and IP caps. Before it nothing is charged or locked; usage statistics are still recorded.
 pub const QUOTA_START_DATE: &str = "2026-12-21";

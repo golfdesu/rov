@@ -314,6 +314,74 @@ fn test_reconcile_settles_once_and_only_with_the_payment_stripe_reports() {
 }
 
 #[test]
+fn test_gift_all_dry_run_live_and_idempotent_rerun() {
+    let s = Support::new();
+    let (customer, owner, friend) = (s.user("customer"), s.user("owner"), s.user("friend"));
+    s.call("grant_pass", json!({"user_id": owner, "tier": "business", "days": 30}));
+    s.call("invite_team_member", json!({"owner_id": owner, "username": "friend"}));
+    s.call("respond_to_team_invite", json!({"user_id": friend, "owner_id": owner, "accept": true}));
+
+    let dry = s.run(&[
+        "gift-all",
+        "--campaign",
+        "celebration_aic2026_test",
+        "--days",
+        "7",
+        "--claim-days",
+        "5",
+        "--reason",
+        "Celebrate championship",
+        "--dry-run",
+    ]);
+    assert_eq!(dry["dry_run"], json!(true));
+    assert_eq!(dry["changed"], json!(true));
+    assert_eq!(dry["total_gifted"], json!(2)); // customer (Pro) + owner (Business); friend skipped as team member
+    assert_eq!(dry["business_gifted"], json!(1));
+    assert_eq!(dry["pro_gifted"], json!(1));
+    assert_eq!(dry["skipped_team_member"], json!(1));
+    assert!(s.db.pending_pass_gift(customer, now()).unwrap().is_none(), "dry-run must not mutate DB");
+    assert!(s.log().is_empty());
+
+    let live = s.run(&[
+        "gift-all",
+        "--campaign",
+        "celebration_aic2026_test",
+        "--days",
+        "7",
+        "--claim-days",
+        "5",
+        "--reason",
+        "Celebrate championship",
+    ]);
+    assert_eq!(live["changed"], json!(true));
+    assert_eq!(live["total_gifted"], json!(2));
+    assert_eq!(s.db.pending_pass_gift(customer, now()).unwrap().unwrap()["tier"], "pro");
+    assert_eq!(s.db.pending_pass_gift(owner, now()).unwrap().unwrap()["tier"], "business");
+    assert!(s.db.pending_pass_gift(friend, now()).unwrap().is_none());
+    assert_eq!(s.log().len(), 1);
+    assert_eq!(s.log()[0]["action"], json!("gift-all"));
+
+    let late_smurf =
+        s.call("register_user", json!({"username": "late_smurf", "password": "test-password"}))["id"].as_i64().unwrap();
+    let rerun = s.run(&[
+        "gift-all",
+        "--campaign",
+        "celebration_aic2026_test",
+        "--days",
+        "7",
+        "--claim-days",
+        "5",
+        "--reason",
+        "Celebrate championship",
+    ]);
+    assert_eq!(rerun["already_executed"], json!(true));
+    assert_eq!(rerun["changed"], json!(false));
+    assert_eq!(rerun["total_gifted"], json!(0));
+    assert!(s.db.pending_pass_gift(late_smurf, now()).unwrap().is_none());
+    assert_eq!(s.log().len(), 1);
+}
+
+#[test]
 fn test_reconcile_never_reopens_a_closed_order() {
     let s = Support::new();
     let order_id = s.order("customer");

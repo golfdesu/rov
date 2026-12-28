@@ -28,7 +28,7 @@ export function PlanComparisonTable() {
       business: "✓",
     },
     {
-      feature: "คำแนะนำ AI บน Draft Board",
+      feature: "คำแนะนำ AI (ดราฟต์ & ฝึกดราฟต์)",
       free: t("{0} ครั้ง/สัปดาห์", limits.free_weekly_predict),
       pro: unlimited,
       duo: unlimited,
