@@ -1,0 +1,4070 @@
+{
+  "cutoff_ratio": 1.0,
+  "train_from": null,
+  "recency_floor": 0.15,
+  "params": {
+    "d_model": 256,
+    "nhead": 4,
+    "num_layers": 1,
+    "dropout": 0.13756517315889324,
+    "neural_scale": 1.9216326260772156,
+    "lr": 0.001694623392529554,
+    "weight_decay": 0.000428551366264136,
+    "batch_size": 1024,
+    "label_smoothing": 0.08006098574105094,
+    "win_loss_weight": 0.0394602403911495,
+    "augment_factor": 1
+  },
+  "model_config": {
+    "d_model": 256,
+    "nhead": 4,
+    "num_layers": 1,
+    "dropout": 0.13756517315889324,
+    "neural_scale": 1.9216326260772156,
+    "use_anti_sym_value": true,
+    "use_global_ban_context": true,
+    "use_ban_unlock_edges": true,
+    "use_dual_global_ban": true,
+    "max_neural_temp": 3.0
+  },
+  "training_recipe": {
+    "target_independent_gb": true,
+    "heuristic_ban_p2_weight": 0.0,
+    "order_mode": "propensity",
+    "verified_only_ban_response": false,
+    "use_inlane_counter_pooling": false,
+    "use_signed_patch_features": false,
+    "use_mechanical_duel_prior": false,
+    "pick_weight_mode": "win_fixed",
+    "pick_prior_weight_mode": "win_fixed",
+    "elo_residual_beta": 0.5,
+    "use_v21_ban2_features": false,
+    "use_bipartite_lane_deficit": false,
+    "use_channel_gnn_gate": false,
+    "omit_dead_value_head": false,
+    "use_dueling_centering": false,
+    "use_skew_sym_value": false,
+    "skew_sym_rank": 8,
+    "use_grouped_value_calibration": false,
+    "sim_swap_prob": 0.0,
+    "set_mass_loss_weight": 0.0,
+    "refit_match_steps": true,
+    "refit_avg_mode": "ema"
+  },
+  "runs": [
+    {
+      "seed": 301,
+      "half_life": 45.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 4,
+      "overfit_gap": 0.24201,
+      "val_loss": 2.91726,
+      "top1_pct": 24.01,
+      "top5_pct": 58.29,
+      "win_acc_pct": 53.62,
+      "terminal_brier": 0.2463,
+      "intermediate_pick_brier": 0.24945,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.19228,
+        "top1_pct": 20.83,
+        "top5_pct": 50.25,
+        "win_acc_pct": 48.16,
+        "terminal_brier": 0.2508,
+        "intermediate_pick_brier": 0.2526,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          130.26018905639648,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          249.59866333007812,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          115.9788589477539,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          150.7060317993164,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          170.49759674072266,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          251.52505493164062,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          182.67399215698242,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          251.81679153442383,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          199.18374252319336,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          133.54453659057617,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          197.1150665283203,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          141.59852981567383,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          237.50353622436523,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          234.81039810180664,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          178.6861572265625,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          225.83152770996094,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          138.21584701538086,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          191.76832580566406,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          191.28561782836914,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          283.9534797668457,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          136.2127342224121,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          159.0979118347168,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          168.21148300170898,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          188.5168113708496,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          225.62960815429688,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          130.3461799621582,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          184.9269905090332,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          146.2542381286621,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          138.58475494384766,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          237.33111572265625,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          155.22717666625977,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          291.76905822753906,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          196.42316436767578,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          362.7710075378418,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          216.0323028564453,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          187.0131378173828,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          197.25201797485352,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          177.77626037597656,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          233.6099510192871,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          251.92124938964844,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          203.73759078979492,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          304.78324127197266,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          274.5537986755371,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          338.1551628112793,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          257.60579681396484,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          271.1914939880371,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          307.43975830078125,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          356.5462837219238,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          294.8223114013672,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          366.915584564209,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          307.87612533569336,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          305.6912841796875,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          166.0671501159668,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          288.3041458129883,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          169.19355392456055,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          163.9622688293457,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          230.22876739501953,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          329.86379623413086,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          176.9505615234375,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          122.00542449951172,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          98.11968231201172,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          115.8003044128418,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          120.8902587890625,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          171.76909255981445,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          124.93429183959961,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          101.11292266845703,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          131.16114807128906,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          163.9848976135254,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          117.74673461914062,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          113.41781616210938,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          128.92657470703125,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          107.2104721069336,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          91.51629638671875,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          112.91036605834961,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          211.484375,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          167.10231399536133,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          116.45965957641602,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          185.98017120361328,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          160.84778594970703,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          112.72747039794922,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          206.6598243713379,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          271.6761016845703,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          264.5003547668457,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          252.21261596679688,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          146.38508987426758,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          238.81594467163086,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          185.14056396484375,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          178.63605499267578,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          232.91646194458008,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          222.56597518920898,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          289.06153869628906,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          319.1442756652832,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          160.0363883972168,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          171.84157943725586,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          179.47950744628906,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          272.8888473510742,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          175.14054107666016,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          305.39258575439453,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          355.72470474243164,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          250.72622680664062,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          394.9945259094238,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          407.54407119750977,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          285.69203186035156,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          393.87381744384766,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          234.87606811523438,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 302,
+      "half_life": 45.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.31704,
+      "val_loss": 2.93386,
+      "top1_pct": 23.89,
+      "top5_pct": 58.76,
+      "win_acc_pct": 54.16,
+      "terminal_brier": 0.2462,
+      "intermediate_pick_brier": 0.24798,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.25832,
+        "top1_pct": 19.61,
+        "top5_pct": 51.23,
+        "win_acc_pct": 48.9,
+        "terminal_brier": 0.2493,
+        "intermediate_pick_brier": 0.2485,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          131.79642486572266,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          243.6220474243164,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          117.53155708312988,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          152.78502655029297,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          169.60329055786133,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          258.73808670043945,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          179.39404296875,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          244.58655166625977,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          201.3157958984375,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          130.70722198486328,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          199.18106079101562,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          134.44472122192383,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          240.77570343017578,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          232.41919326782227,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          176.73456192016602,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          221.66144561767578,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          134.09293365478516,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          187.3414306640625,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          193.13097381591797,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          285.9341239929199,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          133.15300750732422,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          159.7610969543457,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          174.24278259277344,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          187.15621185302734,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          227.39749145507812,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          128.59849548339844,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          185.39190292358398,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          141.93885040283203,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          133.0130271911621,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          230.04321670532227,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          149.64505767822266,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          296.6595687866211,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          199.75647354125977,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          366.7705764770508,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          219.87281799316406,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          182.8199348449707,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          194.4524917602539,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          178.53459930419922,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          227.64089965820312,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          252.66130828857422,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          206.12075424194336,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          310.96752548217773,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          277.14880752563477,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          346.6847152709961,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          264.05988693237305,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          279.73163986206055,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          310.36330795288086,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          351.68353271484375,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          287.5876922607422,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          364.2364311218262,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          317.879207611084,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          300.32604217529297,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          164.82069778442383,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          289.97954177856445,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          168.0517120361328,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          155.78431701660156,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          236.39714431762695,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          316.57934188842773,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          183.5317840576172,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          125.79740524291992,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          103.1500473022461,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          116.89337158203125,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          125.26107788085938,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          170.29776000976562,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          127.6268081665039,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          95.1724624633789,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          139.44708251953125,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          164.99591064453125,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          117.89065551757812,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          113.91167831420898,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          132.02777862548828,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          110.64323043823242,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          87.89045333862305,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          116.32274627685547,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          210.3745994567871,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          164.90935516357422,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          117.69773864746094,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          185.38167190551758,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          160.33432388305664,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          111.23498153686523,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          203.2307586669922,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          274.9031524658203,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          266.4711723327637,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          252.5111198425293,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          147.4971923828125,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          245.07603454589844,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          191.06527709960938,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          181.19215774536133,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          242.00510025024414,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          225.0692024230957,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          301.65553283691406,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          334.8540916442871,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          165.05791854858398,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          177.25851821899414,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          185.7038345336914,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          277.8512077331543,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          172.45575714111328,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          309.3741569519043,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          359.82189178466797,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          248.37553024291992,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          400.77053451538086,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          420.7870903015137,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          288.9767150878906,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          409.0671691894531,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          237.82294082641602,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 303,
+      "half_life": 45.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 6,
+      "overfit_gap": 0.34875,
+      "val_loss": 2.90026,
+      "top1_pct": 24.55,
+      "top5_pct": 60.09,
+      "win_acc_pct": 52.91,
+      "terminal_brier": 0.2482,
+      "intermediate_pick_brier": 0.2499,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.20261,
+        "top1_pct": 20.51,
+        "top5_pct": 51.39,
+        "win_acc_pct": 45.96,
+        "terminal_brier": 0.2528,
+        "intermediate_pick_brier": 0.2522,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          121.56496810913086,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          249.2871971130371,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          108.20147514343262,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          149.23377227783203,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          171.2255744934082,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          252.20784378051758,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          176.24541473388672,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          247.9051856994629,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          192.23030853271484,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          131.94789123535156,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          197.54579544067383,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          138.35714721679688,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          232.35692596435547,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          237.4701805114746,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          176.98687362670898,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          225.19918060302734,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          134.84467315673828,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          188.0727996826172,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          187.87646484375,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          285.73030853271484,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          138.47848510742188,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          157.04754638671875,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          169.56098556518555,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          180.28120803833008,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          225.68860244750977,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          123.14020919799805,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          184.73682403564453,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          139.78788375854492,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          136.12461853027344,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          226.04878616333008,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          149.97831344604492,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          302.1129341125488,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          199.11616897583008,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          366.8273506164551,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          224.5372543334961,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          188.63963317871094,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          192.1538543701172,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          178.05872344970703,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          228.8206443786621,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          246.85198974609375,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          197.41869735717773,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          303.7223663330078,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          278.4847946166992,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          340.21055603027344,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          252.97061157226562,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          288.79604721069336,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          306.9424247741699,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          349.88825607299805,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          291.96528244018555,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          359.2951889038086,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          313.70782470703125,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          299.61391830444336,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          159.8708152770996,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          286.42182540893555,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          171.64944458007812,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          162.3517189025879,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          230.4922752380371,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          328.0684471130371,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          179.12481307983398,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          123.2707748413086,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          101.98314666748047,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          113.43368911743164,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          118.19879913330078,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          169.9458236694336,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          124.17293548583984,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          97.78404998779297,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          144.14903259277344,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          170.9879379272461,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          120.68037414550781,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          112.31889343261719,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          130.02963256835938,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          109.0222396850586,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          84.8819694519043,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          112.10836791992188,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          209.08153915405273,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          163.13748931884766,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          116.30187225341797,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          181.20559692382812,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          161.08359146118164,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          107.25679397583008,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          197.50653457641602,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          267.69665145874023,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          261.14867401123047,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          242.7011489868164,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          143.58467864990234,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          232.37518692016602,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          185.39809799194336,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          169.70278549194336,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          237.5819206237793,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          216.7123146057129,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          289.5237808227539,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          327.6171417236328,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          162.35010147094727,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          171.11865997314453,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          179.02964401245117,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          268.0538864135742,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          172.52292251586914,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          300.4096145629883,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          367.72687911987305,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          247.4846305847168,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          395.6890449523926,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          413.5824966430664,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          279.2903861999512,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          393.83238983154297,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          241.2865447998047,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 301,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 4,
+      "overfit_gap": 0.245,
+      "val_loss": 2.92008,
+      "top1_pct": 23.76,
+      "top5_pct": 58.55,
+      "win_acc_pct": 54.87,
+      "terminal_brier": 0.246,
+      "intermediate_pick_brier": 0.24953,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.20009,
+        "top1_pct": 21.08,
+        "top5_pct": 51.96,
+        "win_acc_pct": 50.74,
+        "terminal_brier": 0.2514,
+        "intermediate_pick_brier": 0.253,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          128.80561447143555,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          249.38029861450195,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          114.66840744018555,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          151.37445831298828,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          171.3882827758789,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          252.94293212890625,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          181.25189208984375,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          255.26141357421875,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          197.79538345336914,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          132.60157012939453,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          197.33183670043945,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          141.0160789489746,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          238.35279846191406,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          236.28378677368164,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          177.8260498046875,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          227.1290626525879,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          137.15856170654297,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          194.3894271850586,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          193.58025741577148,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          286.8604049682617,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          138.16388702392578,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          158.10530471801758,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          169.65386581420898,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          185.87511825561523,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          224.47074508666992,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          130.2475814819336,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          182.83799743652344,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          145.13941192626953,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          137.53353881835938,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          234.87473678588867,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          156.88754653930664,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          291.9972038269043,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          196.03907012939453,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          362.4977226257324,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          217.4859161376953,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          187.06549453735352,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          196.45024490356445,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          180.91781616210938,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          231.08308792114258,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          252.28434371948242,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          205.0081443786621,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          307.58507537841797,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          272.1347465515137,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          338.9254722595215,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          256.69213104248047,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          268.9470100402832,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          307.94356536865234,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          354.80492401123047,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          292.9803123474121,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          363.8393135070801,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          307.25269317626953,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          304.722957611084,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          163.9893035888672,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          289.3488960266113,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          169.9052505493164,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          162.7419090270996,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          231.23223876953125,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          329.35072326660156,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          181.09548950195312,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          125.7748908996582,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          96.52415466308594,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          114.54719543457031,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          120.77627182006836,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          172.5649642944336,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          125.86888885498047,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          98.35243225097656,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          133.76122283935547,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          163.07073211669922,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          117.03155899047852,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          113.85917282104492,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          131.55601119995117,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          104.9005355834961,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          92.3903694152832,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          111.80959701538086,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          215.23798751831055,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          166.94028091430664,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          115.6658706665039,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          185.37331008911133,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          159.31931686401367,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          112.67251586914062,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          205.7203025817871,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          272.052059173584,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          262.19462966918945,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          255.45391845703125,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          148.53973388671875,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          240.8928108215332,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          187.83739471435547,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          180.61154174804688,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          235.44683837890625,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          222.1670265197754,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          289.4775810241699,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          320.61003494262695,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          158.93087768554688,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          171.32870483398438,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          180.56195449829102,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          273.8116760253906,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          175.527099609375,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          308.3450393676758,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          355.5499839782715,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          248.86384963989258,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          395.7496032714844,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          409.6749572753906,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          289.09190368652344,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          393.7946357727051,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          235.07150650024414,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 302,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.3065,
+      "val_loss": 2.92361,
+      "top1_pct": 23.68,
+      "top5_pct": 59.39,
+      "win_acc_pct": 55.05,
+      "terminal_brier": 0.2466,
+      "intermediate_pick_brier": 0.24758,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.24306,
+        "top1_pct": 19.69,
+        "top5_pct": 52.53,
+        "win_acc_pct": 52.21,
+        "terminal_brier": 0.2487,
+        "intermediate_pick_brier": 0.2473,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          130.45307540893555,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          242.61206436157227,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          115.37600708007812,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          152.17977905273438,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          168.39613723754883,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          262.3138236999512,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          181.67422103881836,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          245.46942138671875,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          205.7901268005371,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          130.49205780029297,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          202.85817337036133,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          135.94221115112305,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          237.09519958496094,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          231.74618530273438,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          172.6125717163086,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          222.13461303710938,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          132.10818099975586,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          193.55060577392578,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          194.6238250732422,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          287.61373138427734,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          133.9853286743164,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          160.6341094970703,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          172.9499626159668,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          184.98098373413086,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          225.66033935546875,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          125.91886520385742,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          181.77923965454102,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          141.44969177246094,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          135.46330642700195,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          225.87650680541992,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          148.40448379516602,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          295.5171432495117,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          200.41351699829102,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          369.8155632019043,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          217.2440414428711,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          185.43113327026367,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          194.43882369995117,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          178.3185806274414,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          224.12765502929688,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          250.91726303100586,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          206.2912483215332,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          317.7919807434082,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          268.42216873168945,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          345.92296981811523,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          260.3538818359375,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          275.7333450317383,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          306.1637306213379,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          354.89412689208984,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          283.2628517150879,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          363.8177795410156,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          311.50533294677734,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          298.6911315917969,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          164.73980331420898,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          290.50485610961914,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          168.79186630249023,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          153.98980331420898,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          240.38854217529297,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          323.9153251647949,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          180.75599670410156,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          123.95906066894531,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          101.6554069519043,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          117.32230377197266,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          123.02605056762695,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          166.0020408630371,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          128.95104598999023,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          94.1191177368164,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          137.4590301513672,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          159.96485137939453,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          116.6546859741211,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          113.49689483642578,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          130.66415786743164,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          107.46839904785156,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          88.89618682861328,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          115.76170349121094,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          214.59674453735352,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          165.49590301513672,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          116.83939361572266,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          189.3503761291504,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          161.83916854858398,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          110.01045608520508,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          205.36962509155273,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          268.25984954833984,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          268.0919990539551,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          248.71978378295898,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          143.26421737670898,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          238.508544921875,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          195.38711166381836,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          178.63690185546875,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          241.54913711547852,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          224.24241638183594,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          296.181339263916,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          335.1143226623535,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          160.53240203857422,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          175.47541046142578,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          183.79352951049805,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          276.9222297668457,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          173.289794921875,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          305.4837455749512,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          355.67727279663086,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          244.5695571899414,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          398.5081787109375,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          426.42639923095703,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          284.25776290893555,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          408.7835922241211,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          240.67116165161133,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 303,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 6,
+      "overfit_gap": 0.33421,
+      "val_loss": 2.90392,
+      "top1_pct": 24.51,
+      "top5_pct": 59.05,
+      "win_acc_pct": 52.67,
+      "terminal_brier": 0.2493,
+      "intermediate_pick_brier": 0.24975,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.19623,
+        "top1_pct": 22.06,
+        "top5_pct": 50.33,
+        "win_acc_pct": 46.32,
+        "terminal_brier": 0.2537,
+        "intermediate_pick_brier": 0.2523,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          127.10286331176758,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          248.99213790893555,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          112.41171646118164,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          144.95349502563477,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          173.38550567626953,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          249.53328323364258,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          179.17481231689453,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          250.30225372314453,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          191.26833724975586,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          136.10220336914062,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          198.0239715576172,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          137.0154151916504,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          237.8115463256836,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          235.65366744995117,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          173.78230667114258,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          228.133544921875,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          134.6924057006836,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          185.91128158569336,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          185.79673385620117,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          285.0699806213379,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          134.18263244628906,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          159.31350708007812,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          174.61190032958984,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          183.78514862060547,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          225.8981819152832,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          125.44981002807617,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          181.59365844726562,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          142.88580703735352,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          132.21576690673828,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          227.66344833374023,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          150.0865821838379,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          301.64118576049805,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          197.41018676757812,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          357.9789695739746,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          223.08753204345703,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          186.71746063232422,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          194.07588958740234,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          178.39197158813477,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          230.88050079345703,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          250.24712753295898,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          198.7194061279297,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          307.0752830505371,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          280.6903991699219,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          337.5317687988281,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          245.37226486206055,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          288.85799407958984,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          305.0299835205078,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          353.1271781921387,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          284.91967010498047,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          355.8887596130371,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          317.7935256958008,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          305.8233299255371,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          164.57379913330078,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          291.68452072143555,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          173.97157669067383,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          167.3394889831543,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          230.0551643371582,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          332.8229866027832,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          177.51921463012695,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          126.10903549194336,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          98.88855361938477,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          116.8389892578125,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          121.54330444335938,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          170.35755920410156,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          122.86493301391602,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          98.61379623413086,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          140.57141876220703,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          169.47521209716797,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          116.26837921142578,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          112.76930618286133,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          132.4967269897461,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          109.56575012207031,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          81.67716598510742,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          112.48748779296875,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          208.99787521362305,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          163.8176727294922,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          114.8844108581543,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          178.88864135742188,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          163.79262161254883,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          108.68476867675781,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          200.65267181396484,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          267.02513885498047,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          256.19029998779297,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          245.57333374023438,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          142.1920928955078,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          233.15767669677734,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          187.92417526245117,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          171.2971305847168,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          236.85515975952148,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          218.62627792358398,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          292.9560089111328,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          321.1267509460449,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          160.00551986694336,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          171.59534072875977,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          178.55331420898438,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          268.52298736572266,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          173.33073806762695,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          299.20618057250977,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          364.9034996032715,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          248.4842300415039,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          394.1811866760254,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          413.4619483947754,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          282.80399322509766,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          394.6273078918457,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          241.37734985351562,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 301,
+      "half_life": 90.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 4,
+      "overfit_gap": 0.27307,
+      "val_loss": 2.93698,
+      "top1_pct": 23.61,
+      "top5_pct": 58.14,
+      "win_acc_pct": 55.23,
+      "terminal_brier": 0.2444,
+      "intermediate_pick_brier": 0.24908,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.22365,
+        "top1_pct": 19.93,
+        "top5_pct": 50.65,
+        "win_acc_pct": 50.74,
+        "terminal_brier": 0.2523,
+        "intermediate_pick_brier": 0.2536,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          131.78081512451172,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          250.7926025390625,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          114.75301361083984,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          151.66304779052734,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          170.3102798461914,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          253.2163963317871,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          180.26851654052734,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          251.3694953918457,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          202.23831939697266,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          131.96209716796875,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          198.87631225585938,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          138.26325607299805,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          239.12969589233398,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          238.51593780517578,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          178.05096817016602,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          226.19993209838867,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          135.22111129760742,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          193.46696853637695,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          195.69477081298828,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          288.58324432373047,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          139.14971542358398,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          160.85197067260742,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          174.06871032714844,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          186.03828811645508,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          225.02993392944336,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          129.08901977539062,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          183.63348770141602,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          145.9098014831543,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          135.9038848876953,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          238.04882431030273,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          159.9455795288086,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          292.8646125793457,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          197.22252655029297,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          366.7587776184082,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          215.38069534301758,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          185.40267944335938,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          197.83380508422852,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          182.9084014892578,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          232.74377822875977,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          251.28594207763672,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          209.59493255615234,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          308.22945404052734,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          277.4175567626953,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          340.2626838684082,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          260.75152587890625,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          276.8606643676758,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          312.6035385131836,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          349.862361907959,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          292.96375274658203,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          371.06462478637695,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          308.45472717285156,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          303.4903221130371,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          164.73802185058594,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          292.7469787597656,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          171.89181900024414,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          168.19463729858398,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          236.67064666748047,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          329.90362548828125,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          181.60966110229492,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          123.65225601196289,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          100.43831634521484,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          115.14455795288086,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          122.34564971923828,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          170.376220703125,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          128.22732162475586,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          100.34309005737305,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          135.24264526367188,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          164.09623336791992,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          120.1855583190918,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          115.34628677368164,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          130.90303802490234,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          104.38051986694336,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          92.62276458740234,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          114.5644416809082,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          216.14361953735352,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          166.6255340576172,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          118.42146682739258,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          186.6641082763672,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          162.03042602539062,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          112.8375473022461,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          210.30735397338867,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          271.5693817138672,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          265.6327667236328,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          254.39505767822266,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          147.23772811889648,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          239.9710807800293,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          186.09772491455078,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          180.1365203857422,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          235.52600860595703,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          220.89387130737305,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          291.11584091186523,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          321.76234436035156,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          164.2608528137207,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          172.7927703857422,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          184.2007064819336,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          274.48425674438477,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          174.11098098754883,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          311.4990653991699,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          357.8523864746094,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          253.37124252319336,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          394.3987617492676,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          414.1052589416504,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          289.1136283874512,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          397.745662689209,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          236.05535507202148,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 302,
+      "half_life": 90.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.31132,
+      "val_loss": 2.92203,
+      "top1_pct": 23.92,
+      "top5_pct": 58.85,
+      "win_acc_pct": 54.1,
+      "terminal_brier": 0.2459,
+      "intermediate_pick_brier": 0.24738,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.24491,
+        "top1_pct": 20.02,
+        "top5_pct": 49.84,
+        "win_acc_pct": 49.63,
+        "terminal_brier": 0.2492,
+        "intermediate_pick_brier": 0.2494,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          128.84597396850586,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          241.99868392944336,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          117.1559066772461,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          148.32917404174805,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          166.13073348999023,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          263.4601593017578,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          176.5809783935547,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          243.31013107299805,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          205.88232040405273,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          127.13724136352539,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          206.15861892700195,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          134.90829849243164,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          234.89682388305664,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          230.05364990234375,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          171.84528350830078,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          221.53130722045898,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          129.8493194580078,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          187.74750518798828,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          192.8821792602539,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          286.2380142211914,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          131.67680740356445,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          163.51764297485352,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          171.52514266967773,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          188.4051055908203,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          229.10667037963867,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          125.12762832641602,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          179.9859161376953,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          141.024658203125,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          134.41182708740234,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          222.7300033569336,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          149.87382888793945,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          295.2844657897949,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          195.95923233032227,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          369.7017288208008,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          217.5629425048828,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          186.96294784545898,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          191.1203956604004,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          177.23666381835938,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          229.33605194091797,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          252.56338119506836,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          204.0495262145996,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          314.8111152648926,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          271.75621032714844,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          350.81684494018555,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          261.8650016784668,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          277.83376693725586,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          305.70629501342773,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          353.68169021606445,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          282.64590072631836,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          362.04207611083984,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          310.9528274536133,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          297.0870475769043,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          171.03820037841797,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          290.7756233215332,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          170.73675918579102,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          157.84670639038086,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          237.64915084838867,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          329.50234603881836,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          181.10074615478516,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          125.09578704833984,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          99.78507614135742,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          118.85406494140625,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          123.97569274902344,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          165.45802307128906,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          130.0098648071289,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          95.13254165649414,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          135.82991790771484,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          163.95759963989258,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          116.0014877319336,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          112.5721549987793,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          134.29767608642578,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          107.85271453857422,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          88.81642532348633,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          114.74543380737305,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          210.81927490234375,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          165.9101448059082,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          119.94039154052734,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          185.17270278930664,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          164.25743865966797,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          108.25649642944336,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          205.32474899291992,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          270.59392166137695,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          268.1262741088867,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          248.25806045532227,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          142.75027465820312,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          239.92363739013672,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          196.24765014648438,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          175.2111930847168,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          238.35762405395508,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          220.64171600341797,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          299.73570251464844,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          329.64567947387695,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          161.19054412841797,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          173.66189193725586,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          188.1166648864746,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          276.2014389038086,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          171.42303085327148,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          306.6047172546387,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          361.57384490966797,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          246.36117553710938,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          396.1650848388672,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          422.1728973388672,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          291.5710983276367,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          406.24398040771484,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          240.83598709106445,
+          72.0
+        ]
+      }
+    },
+    {
+      "seed": 303,
+      "half_life": 90.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 6,
+      "overfit_gap": 0.38938,
+      "val_loss": 2.90972,
+      "top1_pct": 24.64,
+      "top5_pct": 58.8,
+      "win_acc_pct": 53.03,
+      "terminal_brier": 0.249,
+      "intermediate_pick_brier": 0.2493,
+      "steps": 7585,
+      "slice": {
+        "games": 68,
+        "val_loss": 3.202,
+        "top1_pct": 21.9,
+        "top5_pct": 50.41,
+        "win_acc_pct": 50.0,
+        "terminal_brier": 0.254,
+        "intermediate_pick_brier": 0.2523,
+        "steps": 1224
+      },
+      "series_losses": {
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S920": [
+          124.1901626586914,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S921": [
+          246.53532791137695,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1104": [
+          111.21377182006836,
+          53.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S922": [
+          148.55468368530273,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S669": [
+          173.08177947998047,
+          67.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1105": [
+          247.47334671020508,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S670": [
+          179.75497436523438,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S923": [
+          248.32705688476562,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S671": [
+          191.91747665405273,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S924": [
+          132.64163208007812,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1106": [
+          193.85096740722656,
+          72.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S672": [
+          137.25827026367188,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S925": [
+          236.3782958984375,
+          90.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1107": [
+          235.87718963623047,
+          89.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S673": [
+          178.0599708557129,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S926": [
+          231.67840576171875,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S674": [
+          133.85700225830078,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S927": [
+          188.20550918579102,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1108": [
+          186.53816986083984,
+          71.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S675": [
+          285.9954071044922,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S928": [
+          136.98352813720703,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Regular_Season_S1109": [
+          157.77265167236328,
+          54.0
+        ],
+        "RoV_Pro_League_2026_Winter/Group_Stage_S676": [
+          173.67184829711914,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S929": [
+          183.48162078857422,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S930": [
+          231.06245803833008,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S931": [
+          127.62107467651367,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S932": [
+          183.9656753540039,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S933": [
+          145.1781005859375,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S934": [
+          131.56869506835938,
+          54.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S935": [
+          231.91339111328125,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S936": [
+          149.48243713378906,
+          54.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1064": [
+          302.14004135131836,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S937": [
+          200.3520050048828,
+          71.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1065": [
+          362.65624237060547,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S938": [
+          220.06347274780273,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S939": [
+          185.01904296875,
+          72.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1066": [
+          190.08927536010742,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S940": [
+          180.3588409423828,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Group_Stage/Second_Leg_S941": [
+          232.54420852661133,
+          90.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1114": [
+          251.48963928222656,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1110": [
+          197.5735740661621,
+          72.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1113": [
+          303.9253044128418,
+          108.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1111": [
+          283.0217704772949,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1116": [
+          339.21237564086914,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1115": [
+          246.9470443725586,
+          90.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1112": [
+          291.5405693054199,
+          107.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1117": [
+          309.4828071594238,
+          126.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1118": [
+          349.2683563232422,
+          126.0
+        ],
+        "RoV_Pro_League_2026_Winter/Playoffs_S1113": [
+          288.0030326843262,
+          108.0
+        ],
+        "Garena_Challenger_Series_2026_Summer/Playoffs_S1067": [
+          354.3059387207031,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1119": [
+          312.9236259460449,
+          108.0
+        ],
+        "Arena_of_Glory_2026_Winter/Playoffs_S1120": [
+          299.02013778686523,
+          107.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1121": [
+          162.24903869628906,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1123": [
+          288.23583221435547,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1122": [
+          172.74247360229492,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1125": [
+          167.5080337524414,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1124": [
+          231.1944808959961,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Wildcard_S1126": [
+          329.1811637878418,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1127": [
+          178.37106704711914,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1128": [
+          122.35487747192383,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1129": [
+          104.16665267944336,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1130": [
+          111.94610595703125,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1131": [
+          123.58819961547852,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1132": [
+          171.16852951049805,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1133": [
+          125.00027847290039,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1134": [
+          95.74168395996094,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1135": [
+          143.31507110595703,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1136": [
+          171.13556289672852,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1137": [
+          121.17061614990234,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1138": [
+          113.98655700683594,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139": [
+          133.34459686279297,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140": [
+          113.88846206665039,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141": [
+          88.04966354370117,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142": [
+          114.3945426940918,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1143": [
+          208.794677734375,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1144": [
+          161.02644729614258,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1145": [
+          114.02836608886719,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1146": [
+          182.17620468139648,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1147": [
+          163.8982162475586,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1148": [
+          106.85660171508789,
+          36.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1149": [
+          200.3010368347168,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1150": [
+          263.6518325805664,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1151": [
+          264.2945442199707,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1152": [
+          245.53403091430664,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1153": [
+          146.31283950805664,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1154": [
+          237.14970016479492,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1155": [
+          182.12185287475586,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1156": [
+          172.0332145690918,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1157": [
+          238.58098220825195,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1158": [
+          221.70086288452148,
+          72.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1159": [
+          295.7285957336426,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1160": [
+          322.46878814697266,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1161": [
+          164.57035446166992,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1164": [
+          172.56068801879883,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1162": [
+          178.0763397216797,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1163": [
+          265.14600372314453,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1165": [
+          173.66645050048828,
+          54.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1166": [
+          294.9610137939453,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1167": [
+          365.0395317077637,
+          108.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1169": [
+          249.4505386352539,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1168": [
+          394.5916328430176,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1170": [
+          421.29030990600586,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1171": [
+          279.4580993652344,
+          90.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1172": [
+          397.3504447937012,
+          126.0
+        ],
+        "Arena_of_Valor_International_Championship_2026_Playoffs_S1173": [
+          240.62594985961914,
+          72.0
+        ]
+      }
+    }
+  ]
+}
