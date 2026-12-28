@@ -90,6 +90,9 @@ export interface AdminActivePassItem {
   expires_at: number;
   expires_at_th: string;
   days_left: number;
+  paid_days_left?: number | null;
+  bonus_days?: number;
+  bonus_source?: "gift" | "promo_free" | "manual" | null;
   acquired_at?: number | null;
   acquired_at_th?: string | null;
   claimed_at_th?: string | null;
@@ -124,6 +127,7 @@ export interface AdminBillingSummary {
   active_paid_by_tier: Record<string, number>;
   active_by_tier: Record<string, number>;
   total_promo_claims: number;
+  total_gift_claims?: number;
   total_paid_orders: number;
   total_revenue_thb: number;
   total_revenue_usd?: number;

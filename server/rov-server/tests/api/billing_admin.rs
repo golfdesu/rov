@@ -341,6 +341,36 @@ fn test_admin_stats_and_users_include_paid_and_promo_passes() {
     );
     let p = &users["promo_claim_user"];
     assert!(p["pass_tier"] == "pro" && p["pass_source"] == "promo_free" && nonempty(&p["pass_expires_at_th"]));
+
+    // Extending a paid Business owner with a 7-day gift surfaces paid_days_left + bonus_days on both owner and seat,
+    // and increments total_gift_claims alongside pure gift claims.
+    let biz_owner_id = passes["biz_owner_admin"]["user_id"].as_i64().unwrap();
+    let biz_gift = sb.app.call(
+        "create_pass_gift",
+        json!({"target_user_id": biz_owner_id, "tier": "business", "days": 7, "reason": "celebration"}),
+    );
+    sb.app.db().claim_pass_gift(biz_owner_id, biz_gift["id"].as_i64().unwrap()).unwrap();
+    let pure_gift_uid = new_user(&sb.app, "pure_gift_admin_test", Some("Pure Gift"));
+    let pure_gift = sb.app.call(
+        "create_pass_gift",
+        json!({"target_user_id": pure_gift_uid, "tier": "pro", "days": 7, "reason": "celebration"}),
+    );
+    sb.app.db().claim_pass_gift(pure_gift_uid, pure_gift["id"].as_i64().unwrap()).unwrap();
+
+    let after = client.get("/admin/stats").json()["billing"].clone();
+    assert_eq!(after["active_gift_users"], json!(1));
+    assert_eq!(after["total_gift_claims"], json!(2));
+    let after_passes = by_username(&after["active_passes"]);
+    for uname in ["biz_owner_admin", "biz_member_admin"] {
+        let row = &after_passes[uname];
+        assert!(row["paid_days_left"].as_i64().unwrap() >= 29, "{uname}: {row}");
+        assert_eq!(row["bonus_days"], json!(7), "{uname}: {row}");
+        assert_eq!(row["bonus_source"], json!("gift"), "{uname}: {row}");
+    }
+    let pure_row = &after_passes["pure_gift_admin_test"];
+    assert_eq!(pure_row["source"], json!("gift"));
+    assert!(pure_row["paid_days_left"].is_null());
+    assert_eq!(pure_row["bonus_days"], json!(0));
 }
 
 #[test]

@@ -23,6 +23,26 @@ fn thb(satang: i64) -> f64 {
     py_round(satang as f64 / 100.0, 2)
 }
 
+fn split_paid_bonus_days(
+    expires_at: i64,
+    paid_until: i64,
+    grant_source: Option<&str>,
+    now: i64,
+) -> (Option<i64>, i64, Option<&'static str>) {
+    if paid_until > now && expires_at > paid_until {
+        let paid_left = days_left(paid_until, now);
+        let bonus = (expires_at - paid_until + 86_399) / 86_400;
+        let bonus_src = match grant_source {
+            Some("gift") => Some("gift"),
+            Some("promo") => Some("promo_free"),
+            _ => Some("manual"),
+        };
+        (Some(paid_left), bonus, bonus_src)
+    } else {
+        (None, 0, None)
+    }
+}
+
 fn names(list: &[&str]) -> HashSet<String> {
     list.iter().map(|u| crate::py_strip(u).to_lowercase()).filter(|u| !u.is_empty()).collect()
 }
@@ -300,6 +320,15 @@ impl UserDatabase {
         .iter()
         .filter(|r| !admin_set.contains(&py_str(&r["uname"])))
         .count();
+        let total_gift_claims = all_obj(
+            conn,
+            "SELECT LOWER(u.username) AS uname FROM pass_gifts pc JOIN users u ON u.id = pc.user_id \
+             WHERE pc.kind = 'gift' AND pc.claimed_at IS NOT NULL AND NOT is_test_account(u.username)",
+            [],
+        )?
+        .iter()
+        .filter(|r| !admin_set.contains(&py_str(&r["uname"])))
+        .count();
         let (
             mut total_paid_orders,
             mut revenue_thb,
@@ -358,9 +387,13 @@ impl UserDatabase {
             let is_admin = admin_set.contains(&uname.to_lowercase());
             let tier = py_str(&pr["tier"]);
             let expires_at = get_i64(pr, "expires_at");
+            let paid_until = get_i64(pr, "paid_until");
+            let grant_source = pr["grant_source"].as_str();
             let last_paid = pr.get("last_paid_at").filter(|v| truthy(v)).and_then(Value::as_i64);
             let granted = pr.get("granted_at").filter(|v| truthy(v)).and_then(Value::as_i64);
-            let source = crate::grants::pass_source(get_i64(pr, "paid_until"), pr["grant_source"].as_str(), now);
+            let source = crate::grants::pass_source(paid_until, grant_source, now);
+            let (paid_days_left, bonus_days, bonus_source) =
+                split_paid_bonus_days(expires_at, paid_until, grant_source, now);
             if is_admin {
                 admin_passes += 1;
             } else {
@@ -387,7 +420,11 @@ impl UserDatabase {
                 "paid_amount_thb": thb(get_i64(pr, "paid_amount_satang")),
                 "paid_amount_usd": thb(get_i64(pr, "paid_amount_usd_cents")),
                 "expires_at": expires_at, "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"),
-                "days_left": days_left(expires_at), "acquired_at": acquired,
+                "days_left": days_left(expires_at),
+                "paid_days_left": paid_days_left,
+                "bonus_days": bonus_days,
+                "bonus_source": bonus_source,
+                "acquired_at": acquired,
                 "acquired_at_th": fmt_opt(acquired.filter(|a| *a != 0)), "claimed_at_th": fmt_opt(granted.filter(|_| source != "paid")),
                 "team_owner_username": null, "team_tier": null,
             });
@@ -402,6 +439,8 @@ impl UserDatabase {
                     tm.user_id,
                     tm.tier,
                     bp.expires_at,
+                    bp.paid_until,
+                    bp.grant_source,
                     u.username,
                     u.display_name,
                     u.email,
@@ -421,6 +460,8 @@ impl UserDatabase {
             let is_admin = admin_set.contains(&uname.to_lowercase());
             let tier = py_str(&mr["tier"]);
             let expires_at = get_i64(&mr, "expires_at");
+            let (paid_days_left, bonus_days, bonus_source) =
+                split_paid_bonus_days(expires_at, get_i64(&mr, "paid_until"), mr["grant_source"].as_str(), now);
             let owner = py_str(&mr["team_owner_username"]);
             if let Some(&i) = pass_index.get(&uid) {
                 let existing = &mut passes[i];
@@ -443,6 +484,9 @@ impl UserDatabase {
                 "email": opt_str(&mr, "email"), "tier": tier, "source": "team_member", "is_admin": is_admin,
                 "paid_orders": 0, "paid_amount_thb": 0.0, "paid_amount_usd": 0.0, "expires_at": expires_at,
                 "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"), "days_left": days_left(expires_at),
+                "paid_days_left": paid_days_left,
+                "bonus_days": bonus_days,
+                "bonus_source": bonus_source,
                 "acquired_at": null, "acquired_at_th": null, "claimed_at_th": null,
                 "team_owner_username": owner, "team_tier": tier,
             });
@@ -509,7 +553,9 @@ impl UserDatabase {
         let v = json!({
             "active_total": non_admin_total, "active_paid_users": paid_users, "active_promo_users": promo_users,
             "active_team_members": team_members, "active_manual_users": manual_users, "active_gift_users": gift_users,
-            "active_paid_by_tier": paid_by_tier, "active_by_tier": by_tier, "total_promo_claims": total_promo_claims,
+            "active_paid_by_tier": paid_by_tier, "active_by_tier": by_tier,
+            "total_promo_claims": total_promo_claims,
+            "total_gift_claims": total_gift_claims,
             "total_paid_orders": total_paid_orders,
             "total_revenue_thb": thb(revenue_thb),
             "total_revenue_usd": thb(revenue_usd),

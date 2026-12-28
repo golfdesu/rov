@@ -59,13 +59,16 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
         </div>
 
         <div className="border-t-2 border-line-strong pt-3">
-          <div className="font-display text-xs font-bold text-muted">รับ Pro ฟรี (กำลังใช้งาน)</div>
+          <div className="font-display text-xs font-bold text-muted">รับฟรี / ของขวัญ (กำลังใช้งาน)</div>
           <div className="mt-1 font-mono tabular-nums text-2xl font-extrabold text-gold">
-            {billing.active_promo_users.toLocaleString()}{" "}
+            {(billing.active_promo_users + (billing.active_gift_users ?? 0)).toLocaleString()}{" "}
             <span className="text-sm font-normal text-muted">คน</span>
           </div>
           <div className="mt-1 font-mono tabular-nums text-xs text-dim">
-            {`กดรับโปรสะสมทั้งหมด ${billing.total_promo_claims.toLocaleString()} บัญชี`}
+            {`ของขวัญ ${(billing.active_gift_users ?? 0).toLocaleString()} · Pro ฟรี ${billing.active_promo_users.toLocaleString()}`}
+          </div>
+          <div className="mt-0.5 font-mono tabular-nums text-[11px] text-dim/90">
+            {`กดรับของขวัญสะสม ${(billing.total_gift_claims ?? 0).toLocaleString()} · กดรับโปร ${billing.total_promo_claims.toLocaleString()} บัญชี`}
           </div>
         </div>
 
@@ -172,7 +175,11 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                   </td>
                   <td className="px-3 py-2 text-right">
                     <div className="font-bold text-ink">{item.expires_at_th}</div>
-                    <div className="text-[11px] text-dim">{`เหลือ ${item.days_left} วัน`}</div>
+                    <div className="text-[11px] text-dim">
+                      {!item.is_admin && (item.bonus_days ?? 0) > 0 && item.paid_days_left != null
+                        ? `เหลือ ${item.paid_days_left} วัน + ${item.bonus_days} วัน${item.bonus_source === "gift" ? "ของขวัญ" : "โบนัส"}`
+                        : `เหลือ ${item.days_left} วัน`}
+                    </div>
                   </td>
                 </tr>
               ));
