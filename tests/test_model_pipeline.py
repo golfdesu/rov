@@ -542,26 +542,26 @@ def test_auto_flex_lane_matching_and_manual_lane_override(predict):
         "enemy_bans": ["Marja", "Dolia", "Chaugnar", "Wiro"],
         "top_k": 5,
     }
-    # Auto flex: Tamyn (Jungle) + Edras (Jungle/Dragon_Lane flex) + Ignis (Mid) + Biron (DS_Lane) -> only Roam missing
-    auto_resp = predict(**board, ally_picks=["Tamyn", "Edras", "Ignis", "Biron"])
+    # Auto flex: Zanis (Jungle/DS_Lane) + Edras (Jungle/Dragon_Lane) + Ignis (Mid) + Biron (DS_Lane) -> only Roam missing
+    auto_resp = predict(**board, ally_picks=["Zanis", "Edras", "Ignis", "Biron"])
     assert auto_resp["missing_ally_lanes"] == ["Roam (โรมมิ่ง)"]
     assert all(r["primary_lane"] == "Roam" for r in auto_resp["recommendations"])
 
     # Manual override at Pick 4: explicitly assign Edras -> Dragon_Lane so carries drop out of Top 5.
-    # Tamyn (Jungle/DS_Lane Established Flex) stays unlocked, so Jungle remains feasible alongside DS_Lane and Roam.
-    manual_resp = predict(**board, ally_picks=["Tamyn", "Edras", "Ignis"], ally_pick_lanes={"Edras": "Dragon_Lane"})
+    # Zanis (Jungle/DS_Lane Established Flex) stays unlocked, so Jungle remains feasible alongside DS_Lane and Roam.
+    manual_resp = predict(**board, ally_picks=["Zanis", "Edras", "Ignis"], ally_pick_lanes={"Edras": "Dragon_Lane"})
     assert manual_resp["missing_ally_lanes"] == ["DS_Lane (ออฟเลน)", "Jungle (ป่า)", "Roam (โรมมิ่ง)"]
-    assert manual_resp["blue_pick_flex_lanes"]["Tamyn"] == ["Jungle", "DS_Lane"]
+    assert manual_resp["blue_pick_flex_lanes"]["Zanis"] == ["Jungle", "DS_Lane"]
     assert all(r["primary_lane"] != "Dragon_Lane" for r in manual_resp["recommendations"])
 
-    # Locking Tamyn -> Jungle as well closes Jungle and leaves only DS_Lane and Roam.
+    # Locking Zanis -> Jungle as well closes Jungle and leaves only DS_Lane and Roam.
     both_locked = predict(
         **board,
-        ally_picks=["Tamyn", "Edras", "Ignis"],
-        ally_pick_lanes={"Edras": "Dragon_Lane", "Tamyn": "Jungle"},
+        ally_picks=["Zanis", "Edras", "Ignis"],
+        ally_pick_lanes={"Edras": "Dragon_Lane", "Zanis": "Jungle"},
     )
     assert both_locked["missing_ally_lanes"] == ["DS_Lane (ออฟเลน)", "Roam (โรมมิ่ง)"]
-    assert "Tamyn" not in both_locked.get("blue_pick_flex_lanes", {})
+    assert "Zanis" not in both_locked.get("blue_pick_flex_lanes", {})
     assert all(r["primary_lane"] in {"DS_Lane", "Roam"} for r in both_locked["recommendations"])
 
 

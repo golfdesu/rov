@@ -115,7 +115,7 @@ CAND_BEST="best_params/cand_best_params.json"
 CAND_SELECTION="best_params/cand_selection.json"
 CAND_METRICS="best_params/cand_final_metrics.json"
 CAND_MODEL="models/cand_sota_draft_gnn_transformer.pt"
-SLICE_FROM="${SLICE_FROM:-2026-12-14}"
+SLICE_FROM="${SLICE_FROM:-2026-12-28}"
 
 if [ "$RUN_MODE" != "hpo_only" ]; then
     rm -f "$CAND_ABLATION"

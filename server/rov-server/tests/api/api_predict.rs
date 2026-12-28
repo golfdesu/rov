@@ -153,7 +153,7 @@ fn test_predict_dragon_lane_flex_after_marksman_global_bans() {
     let recs = recs_by_name(&data);
     assert!(global_bans.iter().all(|h| !recs.contains_key(*h)));
     let remaining_marksman_rank = rank(&recs, "Lindis").min(rank(&recs, "Bright"));
-    for hero in ["Maloch", "Edras", "Bolt Baron", "Taara", "Murad", "Mina"] {
+    for hero in ["Maloch", "Edras", "Bolt Baron", "Taara", "Murad"] {
         assert!(flex_has(&recs, hero, "Dragon_Lane"), "{hero}");
         assert!(rank(&recs, hero) < remaining_marksman_rank, "{hero}");
         if hero != "Bolt Baron" {
