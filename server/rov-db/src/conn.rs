@@ -39,6 +39,8 @@ pub struct UserDatabase {
     pub game_normalizer: Option<GameNormalizer>,
     /// Usernames that always have paid access (configured admins), stored lowercase.
     pub(crate) paid_usernames: HashSet<String>,
+    /// Optional active campaign gift automatically issued to newly registered accounts until `claim_until`.
+    pub(crate) signup_gift_campaign: Option<crate::gifts::SignupGiftCampaign>,
     #[allow(dead_code)] // read by mixins not yet ported
     pub(crate) page_visits_pruned_on: Mutex<Option<String>>,
     /// Day number (ms / 86 400 000) of the last history-log prune.
@@ -71,6 +73,7 @@ impl UserDatabase {
             tokens,
             game_normalizer: None,
             paid_usernames: HashSet::new(),
+            signup_gift_campaign: None,
             page_visits_pruned_on: Mutex::new(None),
             history_pruned_day: Mutex::new(None),
         }
@@ -79,6 +82,11 @@ impl UserDatabase {
     /// Grant paid access to the given usernames regardless of pass state (stored lowercase).
     pub fn set_paid_usernames(&mut self, usernames: &[String]) {
         self.paid_usernames = usernames.iter().map(|u| u.to_lowercase()).collect();
+    }
+
+    /// Configure an optional time-boxed gift issued to newly created accounts until its claim deadline.
+    pub fn set_signup_gift_campaign(&mut self, campaign: Option<crate::gifts::SignupGiftCampaign>) {
+        self.signup_gift_campaign = campaign;
     }
 
     /// `int(time.time())`.

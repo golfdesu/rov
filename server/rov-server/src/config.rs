@@ -31,6 +31,8 @@ pub struct Config {
     pub stripe_webhook_secret: String,
     pub stripe_live_enabled: bool,
     pub free_promo_until: String,
+    /// Optional signup campaign gift (`ROV_SIGNUP_GIFT_CAMPAIGN`: `key|days|claim_until[|reason[|title_en[|title_th]]]`).
+    pub signup_gift_campaign: String,
     /// Stripe API address (tests point it at a local stand-in; not an environment variable).
     pub stripe_api_base: String,
     /// OAuth provider endpoints (tests point them at a local stand-in; not environment variables).
@@ -106,6 +108,7 @@ impl Config {
                 "0" | "false" | "no" | "off"
             ),
             free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
+            signup_gift_campaign: env("ROV_SIGNUP_GIFT_CAMPAIGN"),
             fixed_predict_elapsed_ms: None,
             stripe_api_base: env_or("ROV_STRIPE_API_BASE", "https://api.stripe.com"),
             google_token_url: env_or("ROV_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
@@ -189,6 +192,41 @@ impl Config {
 
     pub fn free_promo_active(&self, now: i64) -> bool {
         self.billing_enabled() && self.free_promo_until_ts().is_some_and(|ts| now < ts)
+    }
+
+    /// Parse `ROV_SIGNUP_GIFT_CAMPAIGN` (`key|days|claim_until[|reason[|title_en[|title_th]]]`).
+    pub fn parsed_signup_gift_campaign(&self) -> Option<rov_db::SignupGiftCampaign> {
+        let raw = self.signup_gift_campaign.trim();
+        if raw.is_empty() || matches!(raw.to_lowercase().as_str(), "0" | "false" | "no" | "off" | "none") {
+            return None;
+        }
+        let parts: Vec<&str> = raw.split('|').map(str::trim).collect();
+        if parts.len() < 3 {
+            return None;
+        }
+        let campaign_key = parts[0];
+        if !rov_db::SignupGiftCampaign::is_valid_key(campaign_key) {
+            return None;
+        }
+        let days: i64 = parts[1].parse().ok().filter(|d| (1..=90).contains(d))?;
+        let claim_raw = parts[2];
+        let claim_until = if claim_raw.chars().all(|c| c.is_ascii_digit()) && !claim_raw.is_empty() {
+            claim_raw.parse::<i64>().ok()?
+        } else {
+            DateTime::parse_from_rfc3339(claim_raw).ok()?.timestamp()
+        };
+        let reason = parts.get(3).copied().filter(|s| !s.is_empty()).unwrap_or("Signup celebration gift");
+        let title_en =
+            parts.get(4).copied().filter(|s| !s.is_empty()).unwrap_or("You have a gift from the MiniDraft team");
+        let title_th = parts.get(5).copied().filter(|s| !s.is_empty()).unwrap_or("คุณได้รับของขวัญจากทีมงาน");
+        Some(rov_db::SignupGiftCampaign {
+            campaign_key: campaign_key.to_string(),
+            days,
+            claim_until,
+            reason: reason.to_string(),
+            title_en: title_en.to_string(),
+            title_th: title_th.to_string(),
+        })
     }
 
     /// The built UI: `ROV_FRONTEND_DIST`, else `dist-prod` in production and `dist` otherwise.

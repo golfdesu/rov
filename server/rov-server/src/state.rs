@@ -160,6 +160,7 @@ impl AppState {
                 .map_err(|errors| rov_core::pyjson::dumps(&Value::Array(errors)))
         }));
         db.set_paid_usernames(&config.admin_usernames);
+        db.set_signup_gift_campaign(config.parsed_signup_gift_campaign());
         let base = config.base_dir.clone();
         let val_loss = predictor.model.meta.val_loss;
         let details = rov_core::catalog::build_hero_details(&base, &predictor.hero_names);

@@ -123,7 +123,11 @@ impl UserDatabase {
                 "INSERT INTO users (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
                 params![norm, disp, pw_hash, now],
             ) {
-                Ok(_) => Ok(AuthUser::new(conn.last_insert_rowid(), &norm, &disp, now)),
+                Ok(_) => {
+                    let uid = conn.last_insert_rowid();
+                    self.maybe_grant_signup_gift(conn, uid, now)?;
+                    Ok(AuthUser::new(uid, &norm, &disp, now))
+                }
                 Err(e) if is_integrity(&e) => value_err("Username is already taken"),
                 Err(e) => Err(e.into()),
             }
@@ -404,6 +408,7 @@ impl UserDatabase {
                          VALUES (?, ?, ?, ?, ?)",
                         params![uid, prov, sub, verified_email, now],
                     )?;
+                    self.maybe_grant_signup_gift(conn, uid, now)?;
                     Ok(uid)
                 })();
                 match created {

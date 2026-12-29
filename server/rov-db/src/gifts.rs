@@ -11,6 +11,25 @@ use crate::{DbResult, Obj, UserDatabase, normalize_username, pass_tier_name, val
 
 const CLAIM_WINDOW: i64 = 30 * 24 * 60 * 60;
 
+/// Optional time-boxed gift campaign automatically issued to newly registered accounts (password & OAuth).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignupGiftCampaign {
+    pub campaign_key: String,
+    pub days: i64,
+    pub claim_until: i64,
+    pub reason: String,
+    pub title_en: String,
+    pub title_th: String,
+}
+
+impl SignupGiftCampaign {
+    pub fn is_valid_key(key: &str) -> bool {
+        (3..=80).contains(&key.len())
+            && key.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'))
+            && !key.starts_with("free_pro_")
+    }
+}
+
 impl UserDatabase {
     pub fn create_pass_gift(
         &self,
@@ -176,10 +195,7 @@ impl UserDatabase {
         title_th: Option<&str>,
     ) -> DbResult<Obj> {
         let key = campaign_key.trim();
-        let valid_key = (3..=80).contains(&key.len())
-            && key.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'))
-            && !key.starts_with("free_pro_");
-        if !valid_key {
+        if !SignupGiftCampaign::is_valid_key(key) {
             return value_err("Invalid campaign key");
         }
         if !(1..=90).contains(&days) {
@@ -260,11 +276,20 @@ impl UserDatabase {
                     skipped_blocked += 1;
                     continue;
                 }
-                conn.execute(
-                    "INSERT INTO pass_gifts
-                        (user_id, kind, tier, days, reason, campaign_key, created_by_user_id, created_at, claim_by, claimed_at)
-                     VALUES (?, 'gift', ?, ?, ?, ?, NULL, ?, ?, NULL)",
-                    params![user_id, tier, days, reason, key, now, claim_until],
+                Self::insert_campaign_gift_for_user(
+                    conn,
+                    user_id,
+                    &tier,
+                    name,
+                    is_extension,
+                    days,
+                    claim_until,
+                    key,
+                    reason,
+                    title_en,
+                    title_th,
+                    &deadline,
+                    now,
                 )?;
                 match tier.as_str() {
                     "pro" => pro_gifted += 1,
@@ -277,34 +302,6 @@ impl UserDatabase {
                 } else {
                     new_pro_count += 1;
                 }
-                let (body_en, body_th) = if is_extension {
-                    (
-                        format!(
-                            "You received a +{days}-day {name} extension gift. Claim it in Profile or Plans before {deadline} to add {days} days to your current pass."
-                        ),
-                        format!(
-                            "คุณได้รับของขวัญต่ออายุแพ็ก {name} ฟรีอีก {days} วัน กดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจก่อน {deadline} เพื่อบวกเพิ่มจากวันหมดอายุเดิม"
-                        ),
-                    )
-                } else {
-                    (
-                        format!(
-                            "You received a {days}-day {name} gift. Claim it in Profile or Plans before {deadline}."
-                        ),
-                        format!(
-                            "คุณได้รับแพ็ก {name} ฟรี {days} วัน กดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจก่อน {deadline}"
-                        ),
-                    )
-                };
-                Self::insert_system_inbox_message(
-                    conn,
-                    user_id,
-                    "billing",
-                    &format!("pass_gift_campaign:{key}:{user_id}"),
-                    now,
-                    (title_en, &body_en),
-                    (title_th, &body_th),
-                )?;
                 inbox_inserted += 1;
             }
             let total_gifted = pro_gifted + duo_gifted + business_gifted;
@@ -330,5 +327,80 @@ impl UserDatabase {
             .unwrap()
             .clone())
         })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn insert_campaign_gift_for_user(
+        conn: &Connection,
+        user_id: i64,
+        tier: &str,
+        tier_name: &str,
+        is_extension: bool,
+        days: i64,
+        claim_until: i64,
+        campaign_key: &str,
+        reason: &str,
+        title_en: &str,
+        title_th: &str,
+        deadline: &str,
+        now: i64,
+    ) -> rusqlite::Result<()> {
+        conn.execute(
+            "INSERT INTO pass_gifts
+                (user_id, kind, tier, days, reason, campaign_key, created_by_user_id, created_at, claim_by, claimed_at)
+             VALUES (?, 'gift', ?, ?, ?, ?, NULL, ?, ?, NULL)",
+            params![user_id, tier, days, reason, campaign_key, now, claim_until],
+        )?;
+        let (body_en, body_th) = if is_extension {
+            (
+                format!(
+                    "You received a +{days}-day {tier_name} extension gift. Claim it in Profile or Plans before {deadline} to add {days} days to your current pass."
+                ),
+                format!(
+                    "คุณได้รับของขวัญต่ออายุแพ็ก {tier_name} ฟรีอีก {days} วัน กดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจก่อน {deadline} เพื่อบวกเพิ่มจากวันหมดอายุเดิม"
+                ),
+            )
+        } else {
+            (
+                format!("You received a {days}-day {tier_name} gift. Claim it in Profile or Plans before {deadline}."),
+                format!("คุณได้รับแพ็ก {tier_name} ฟรี {days} วัน กดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจก่อน {deadline}"),
+            )
+        };
+        Self::insert_system_inbox_message(
+            conn,
+            user_id,
+            "billing",
+            &format!("pass_gift_campaign:{campaign_key}:{user_id}"),
+            now,
+            (title_en, &body_en),
+            (title_th, &body_th),
+        )?;
+        Ok(())
+    }
+
+    /// Issue the configured signup gift to a newly created account while the campaign window is active.
+    pub(crate) fn maybe_grant_signup_gift(&self, conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<()> {
+        let Some(cfg) = self.signup_gift_campaign.as_ref().filter(|c| now < c.claim_until) else {
+            return Ok(());
+        };
+        if !SignupGiftCampaign::is_valid_key(&cfg.campaign_key) || !(1..=90).contains(&cfg.days) {
+            return Ok(());
+        }
+        let deadline = Self::inbox_expiry_label(cfg.claim_until);
+        Self::insert_campaign_gift_for_user(
+            conn,
+            user_id,
+            "pro",
+            "Pro",
+            false,
+            cfg.days,
+            cfg.claim_until,
+            &cfg.campaign_key,
+            &cfg.reason,
+            &cfg.title_en,
+            &cfg.title_th,
+            &deadline,
+            now,
+        )
     }
 }

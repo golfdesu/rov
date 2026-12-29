@@ -51,6 +51,7 @@ pub use billing::{
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
+pub use gifts::SignupGiftCampaign;
 pub use history_log::{DELETED_GAME_RETENTION_DAYS, SaveOrigin};
 pub use rooms::{LiveRoomRecord, NewLiveRoom, hash_room_token, is_room_code_conflict};
 pub use telemetry::valid_predict_client_id;

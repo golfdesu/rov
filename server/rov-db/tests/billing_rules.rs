@@ -1120,3 +1120,43 @@ fn campaign_pass_gifts_extend_subscribers_block_smurfs_and_allow_pruning_expired
     let exists: i64 = conn.query_row("SELECT COUNT(*) FROM users WHERE id = ?", [stale_u], |r| r.get(0)).unwrap();
     assert_eq!(exists, 0, "abandoned account with only expired unclaimed campaign gifts must be prunable");
 }
+
+#[test]
+fn signup_gift_campaign_grants_new_password_and_oauth_accounts_until_deadline() {
+    let path = temp_db("signup-gift-campaign");
+    let start = bangkok(2026, 12, 29, 9);
+    let deadline = bangkok(2027, 1, 2, 23);
+    let clock = Arc::new(TestClock::new(start as f64));
+    let mut db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    db.set_signup_gift_campaign(Some(rov_db::SignupGiftCampaign {
+        campaign_key: "celebration_aic2026_tenacity".into(),
+        days: 7,
+        claim_until: deadline,
+        reason: "Celebrate Tenacity AIC 2026 Champion".into(),
+        title_en: "Tenacity AIC 2026 Champions! Free 7-day gift".into(),
+        title_th: "ฉลอง Tenacity แชมป์ AIC 2026! รับของขวัญฟรี 7 วัน".into(),
+    }));
+
+    // 1. New password signup receives a 7-day Pro gift + bilingual inbox message.
+    let pw_uid = user(&db, "new_pw_player");
+    let pw_gift = db.pending_pass_gift(pw_uid, start).unwrap().unwrap();
+    assert_eq!(
+        (pw_gift["tier"].as_str(), pw_gift["days"].as_i64(), pw_gift["claim_by"].as_i64()),
+        (Some("pro"), Some(7), Some(deadline))
+    );
+    assert_eq!(db.get_inbox_messages(Some(pw_uid), 5).unwrap().1, 1);
+
+    // 2. New OAuth signup receives the same gift; signing in again with the same OAuth account does not error or duplicate.
+    let oauth_user = db.upsert_google_user("g_sub_1", "newplayer@example.com", Some("New OAuth")).unwrap();
+    let oauth_gift = db.pending_pass_gift(oauth_user.id, start).unwrap().unwrap();
+    assert_eq!((oauth_gift["tier"].as_str(), oauth_gift["days"].as_i64()), (Some("pro"), Some(7)));
+    let again = db.upsert_google_user("g_sub_1", "newplayer@example.com", Some("New OAuth")).unwrap();
+    assert_eq!(again.id, oauth_user.id);
+    assert_eq!(db.get_inbox_messages(Some(oauth_user.id), 5).unwrap().0.len(), 1);
+
+    // 3. After the deadline passes, new signups receive no gift automatically.
+    clock.set((deadline + 1) as f64);
+    let late_uid = user(&db, "after_deadline_player");
+    assert!(db.pending_pass_gift(late_uid, deadline + 1).unwrap().is_none());
+    assert!(db.get_inbox_messages(Some(late_uid), 5).unwrap().0.is_empty());
+}
