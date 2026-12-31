@@ -1,10 +1,12 @@
 //! Pro 1v1 matchup tips and lane marginals for Ranked.
 
 use super::types::{RankedCounterItem, RankedEnemyMatchup, RankedPowerCurve};
+use crate::matchup_reasons::explain_duel;
 use crate::predictor::tables::LANE_KEYS;
 use crate::pyfloat::py_sum;
 use indexmap::IndexMap;
 use std::collections::HashMap;
+use std::io::{BufReader, ErrorKind, Read, Seek, SeekFrom};
 use std::path::Path;
 
 const STAGE_EDGE_THRESHOLD: f64 = 10.0;
@@ -27,52 +29,78 @@ pub struct MatchupIndex {
     pub flips: HashMap<(String, String), (f64, String, String)>,
 }
 
-fn rows(path: &Path) -> Vec<HashMap<String, String>> {
-    let Ok(text) = std::fs::read_to_string(path) else { return vec![] };
-    let text = text.trim_start_matches('\u{feff}');
-    let mut rdr = csv::ReaderBuilder::new().flexible(true).from_reader(text.as_bytes());
-    let Ok(headers) = rdr.headers().cloned() else { return vec![] };
-    rdr.records()
-        .filter_map(Result::ok)
-        .map(|r| headers.iter().zip(r.iter()).map(|(h, v)| (h.to_string(), v.to_string())).collect())
-        .collect()
+/// Python `float(x or 0.0)` on a CSV cell.
+fn pyfloat_str(v: Option<&str>) -> Result<f64, ()> {
+    match v.map(str::trim).filter(|s| !s.is_empty()) {
+        None => Ok(0.0),
+        Some(s) => s.parse::<f64>().map_err(|_| ()),
+    }
 }
 
-/// Python `float(x or 0.0)` on a CSV cell.
-fn pyfloat(v: Option<&String>) -> Result<f64, ()> {
-    match v.map(|s| s.as_str()).filter(|s| !s.is_empty()) {
-        None => Ok(0.0),
-        Some(s) => s.trim().parse::<f64>().map_err(|_| ()),
-    }
+fn open_csv(path: &Path) -> Option<csv::Reader<BufReader<std::fs::File>>> {
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut bom = [0u8; 3];
+    let has_bom = match file.read_exact(&mut bom) {
+        Ok(()) => bom == [0xEF, 0xBB, 0xBF],
+        Err(e) if e.kind() == ErrorKind::UnexpectedEof => false,
+        Err(_) => return None,
+    };
+    file.seek(SeekFrom::Start(if has_bom { 3 } else { 0 })).ok()?;
+    Some(csv::ReaderBuilder::new().flexible(true).from_reader(BufReader::new(file)))
 }
 
 impl MatchupIndex {
     pub fn load(data_dir: &Path) -> Self {
         let mut idx = MatchupIndex::default();
-        for row in rows(&data_dir.join("mechanical_matchups_130x130.csv")) {
-            let get = |k: &str| row.get(k).map(|s| s.trim().to_string()).unwrap_or_default();
-            let (hero, opp) = (get("hero"), get("opponent"));
-            if hero.is_empty() || opp.is_empty() {
-                continue;
+        if let Some(mut rdr) = open_csv(&data_dir.join("mechanical_matchups_130x130.csv"))
+            && let Ok(headers) = rdr.headers().cloned()
+        {
+            let col = |name: &str| headers.iter().position(|h| h == name);
+            let (ci_hero, ci_opp, ci_lv4, ci_lv10, ci_lv15, ci_same) = (
+                col("hero"),
+                col("opponent"),
+                col("margin_lv4"),
+                col("margin_lv10"),
+                col("margin_lv15"),
+                col("same_main_lane"),
+            );
+            for rec in rdr.records().flatten() {
+                let get = |ci: Option<usize>| ci.and_then(|i| rec.get(i)).map(str::trim);
+                let (hero, opp) = (get(ci_hero).unwrap_or(""), get(ci_opp).unwrap_or(""));
+                if hero.is_empty() || opp.is_empty() {
+                    continue;
+                }
+                let (Ok(a), Ok(b), Ok(c)) =
+                    (pyfloat_str(get(ci_lv4)), pyfloat_str(get(ci_lv10)), pyfloat_str(get(ci_lv15)))
+                else {
+                    continue;
+                };
+                let same = get(ci_same).unwrap_or("").eq_ignore_ascii_case("true");
+                idx.margins.insert((hero.to_string(), opp.to_string()), (a, b, c, same));
             }
-            let (Ok(a), Ok(b), Ok(c)) =
-                (pyfloat(row.get("margin_lv4")), pyfloat(row.get("margin_lv10")), pyfloat(row.get("margin_lv15")))
-            else {
-                continue;
-            };
-            let same = get("same_main_lane").to_lowercase() == "true";
-            idx.margins.insert((hero, opp), (a, b, c, same));
         }
-        for row in rows(&data_dir.join("counter_item_flips.csv")) {
-            let get = |k: &str| row.get(k).map(|s| s.trim().to_string()).unwrap_or_default();
-            let (hero, opp, item, reason) = (get("hero"), get("opponent"), get("counter_item"), get("reason"));
-            if hero.is_empty() || opp.is_empty() || item.is_empty() {
-                continue;
-            }
-            let swing = pyfloat(row.get("swing")).unwrap_or(0.0);
-            let key = (hero, opp);
-            if idx.flips.get(&key).is_none_or(|p| swing > p.0) {
-                idx.flips.insert(key, (swing, item, reason));
+        if let Some(mut rdr) = open_csv(&data_dir.join("counter_item_flips.csv"))
+            && let Ok(headers) = rdr.headers().cloned()
+        {
+            let col = |name: &str| headers.iter().position(|h| h == name);
+            let (ci_hero, ci_opp, ci_item, ci_reason, ci_swing) =
+                (col("hero"), col("opponent"), col("counter_item"), col("reason"), col("swing"));
+            for rec in rdr.records().flatten() {
+                let get = |ci: Option<usize>| ci.and_then(|i| rec.get(i)).map(str::trim);
+                let (hero, opp, item, reason) = (
+                    get(ci_hero).unwrap_or(""),
+                    get(ci_opp).unwrap_or(""),
+                    get(ci_item).unwrap_or(""),
+                    get(ci_reason).unwrap_or(""),
+                );
+                if hero.is_empty() || opp.is_empty() || item.is_empty() {
+                    continue;
+                }
+                let swing = pyfloat_str(get(ci_swing)).unwrap_or(0.0);
+                let key = (hero.to_string(), opp.to_string());
+                if idx.flips.get(&key).is_none_or(|p| swing > p.0) {
+                    idx.flips.insert(key, (swing, item.to_string(), reason.to_string()));
+                }
             }
         }
         idx
@@ -160,6 +188,7 @@ pub fn build_matchup_tips(
                 against_hero: e.clone(),
                 reason: f.2.clone(),
             }),
+            reasons: explain_duel(hero, e, (m.0, m.1, m.2)),
         });
     }
     let all: Vec<_> = enemy_picks.iter().filter_map(|e| idx.margins.get(&key(e)).copied()).collect();

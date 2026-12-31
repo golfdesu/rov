@@ -198,14 +198,14 @@ function isNetworkOnlyPath(pathname) {
   return NETWORK_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
 }
 
-async function cacheFirst(request, cacheName) {
+async function cacheFirst(request, cacheName, bgTasks) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
   try {
     const response = await fetch(request);
     if (response && response.ok) {
-      cache.put(request, response.clone()).catch(() => {});
+      bgTasks.push(cache.put(request, response.clone()).catch(() => {}));
     }
     return response;
   } catch {
@@ -213,19 +213,20 @@ async function cacheFirst(request, cacheName) {
   }
 }
 
-async function staleWhileRevalidate(request, cacheName) {
+async function staleWhileRevalidate(request, cacheName, bgTasks) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
-  const fetchPromise = fetch(request)
-    .then((response) => {
+  const revalidate = fetch(request)
+    .then(async (response) => {
       if (response && response.ok) {
-        cache.put(request, response.clone()).catch(() => {});
+        await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
     })
     .catch(() => null);
+  bgTasks.push(revalidate);
   if (cached) return cached;
-  const network = await fetchPromise;
+  const network = await revalidate;
   if (network) return network;
   return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
 }
@@ -233,7 +234,7 @@ async function staleWhileRevalidate(request, cacheName) {
 // These pages carry their own content and tags, so they never become the shell that other pages start from offline.
 const PRERENDERED_PATH = /^\/(?:tier$|meta$|pro-pools$|counter\/)/;
 
-async function networkFirstNavigation(request) {
+async function networkFirstNavigation(request, bgTasks) {
   const cache = await caches.open(STATIC_CACHE);
   try {
     const response = await fetch(request);
@@ -247,12 +248,14 @@ async function networkFirstNavigation(request) {
       contentType.includes("text/html") &&
       !PRERENDERED_PATH.test(new URL(request.url).pathname)
     ) {
-      cache.put("/", response.clone()).catch(() => {});
-      response
-        .clone()
-        .text()
-        .then((html) => pruneStaleAssets(cache, html))
-        .catch(() => {});
+      bgTasks.push(cache.put("/", response.clone()).catch(() => {}));
+      bgTasks.push(
+        response
+          .clone()
+          .text()
+          .then((html) => pruneStaleAssets(cache, html))
+          .catch(() => {}),
+      );
     }
     return response;
   } catch {
@@ -264,11 +267,24 @@ async function networkFirstNavigation(request) {
   }
 }
 
+function respondWithBackground(event, handler) {
+  const bgTasks = [];
+  const responsePromise = handler(bgTasks);
+  event.respondWith(responsePromise);
+  // Register waitUntil synchronously during the fetch event, waiting for both response and background cache writes.
+  event.waitUntil(
+    responsePromise
+      .catch(() => {})
+      .then(() => Promise.allSettled(bgTasks)),
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (event.clientId && !reportedClients.has(event.clientId) && (!legacyClients || legacyClients.has(event.clientId))) {
-    const onReturn = request.method === "GET" && url.origin === self.location.origin && url.pathname === "/auth/me";
+    const onReturn = url.origin === self.location.origin && url.pathname === "/auth/me";
     event.waitUntil(
       self.clients
         .get(event.clientId)
@@ -276,7 +292,6 @@ self.addEventListener("fetch", (event) => {
         .catch(() => {}),
     );
   }
-  if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
 
   const { pathname } = url;
@@ -285,17 +300,17 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstNavigation(request));
+    respondWithBackground(event, (bg) => networkFirstNavigation(request, bg));
     return;
   }
 
   if (pathname.startsWith("/avatars/")) {
-    event.respondWith(cacheFirst(request, AVATAR_CACHE));
+    respondWithBackground(event, (bg) => cacheFirst(request, AVATAR_CACHE, bg));
     return;
   }
 
   if (pathname.startsWith("/assets/")) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
+    respondWithBackground(event, (bg) => cacheFirst(request, STATIC_CACHE, bg));
     return;
   }
 
@@ -305,6 +320,6 @@ self.addEventListener("fetch", (event) => {
     pathname === "/logo.png" ||
     pathname === "/manifest.webmanifest"
   ) {
-    event.respondWith(staleWhileRevalidate(request, STATIC_CACHE));
+    respondWithBackground(event, (bg) => staleWhileRevalidate(request, STATIC_CACHE, bg));
   }
 });

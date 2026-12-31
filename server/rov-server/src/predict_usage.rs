@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::answer_cache::cache_key;
+use crate::answer_cache::hash_canonical_json;
 
 const WINDOW: Duration = Duration::from_secs(30 * 60);
 const CAPACITY: usize = 50_000;
@@ -125,7 +125,7 @@ impl PredictUsageCache {
         let mut hash = Sha256::new();
         hash.update(actor.as_bytes());
         hash.update([u8::from(practice)]);
-        hash.update(cache_key(request).as_bytes());
+        hash_canonical_json(&mut hash, request);
         let key: Key = hash.finalize().into();
         let already_counted = || {
             let mut entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());

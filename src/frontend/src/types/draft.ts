@@ -33,6 +33,11 @@ export interface DraftStep {
   label?: string;
 }
 
+export interface MatchupExplanation {
+  opponent: string;
+  reasons: string[];
+}
+
 export interface HeroRecommendation {
   rank: number;
   hero_name: string;
@@ -46,6 +51,7 @@ export interface HeroRecommendation {
   capabilities: string[];
   triggered_by?: string[];
   trigger_reason?: "counter" | "combo" | "ban_unlock" | "protect" | null;
+  matchup_explanations?: MatchupExplanation[];
 }
 
 export interface PredictQuota {

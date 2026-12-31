@@ -6,8 +6,8 @@ use serde_json::json;
 
 use crate::conn::Begin;
 use crate::grants::FreeGrant;
-use crate::util::{all_obj, get_i64, get_str, one_obj};
-use crate::{DbResult, Obj, UserDatabase, normalize_username, pass_tier_name, value_err};
+use crate::util::{all_obj, get_i64, get_str, one_obj, scalar_i64};
+use crate::{DbResult, Obj, PassStatus, UserDatabase, normalize_username, pass_tier_name, value_err};
 
 const CLAIM_WINDOW: i64 = 30 * 24 * 60 * 60;
 
@@ -117,11 +117,28 @@ impl UserDatabase {
         if gifts.is_empty() {
             return Ok(None);
         }
+        // Fetch current pass status and paid horizon once instead of repeating queries for every pending gift.
+        let pass = Self::user_pass_status_in(conn, user_id, now)?;
+        let paid_until = if pass.as_ref().is_some_and(|p| p.source != "team_member") {
+            scalar_i64(
+                conn,
+                "SELECT COALESCE((SELECT paid_until FROM billing_passes WHERE user_id = ?), 0)",
+                [user_id],
+            )?
+        } else {
+            0
+        };
         // The first gift that can be claimed now, else the first one with why it has to wait.
         let mut first_block = None;
         let mut claimable = None;
         for (index, gift) in gifts.iter().enumerate() {
-            match Self::free_grant_block(conn, user_id, get_str(gift, "tier"), get_i64(gift, "days"), now)? {
+            match Self::free_grant_block_for_pass(
+                pass.as_ref(),
+                paid_until,
+                get_str(gift, "tier"),
+                get_i64(gift, "days"),
+                now,
+            ) {
                 None => {
                     claimable = Some(index);
                     break;
@@ -248,6 +265,29 @@ impl UserDatabase {
                 let mut stmt = conn.prepare("SELECT id FROM users ORDER BY id ASC")?;
                 stmt.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?
             };
+            // Preload active own passes and active team seats in 2 bulk queries (avoiding 5 SQL queries per user).
+            let mut own_passes: std::collections::HashMap<i64, (String, i64, i64)> = std::collections::HashMap::new();
+            {
+                let mut stmt = conn.prepare(
+                    "SELECT user_id, tier, expires_at, COALESCE(paid_until, 0) FROM billing_passes WHERE expires_at > ?",
+                )?;
+                let mut rows = stmt.query([now])?;
+                while let Some(r) = rows.next()? {
+                    own_passes.insert(r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?));
+                }
+            }
+            let mut active_team_members: std::collections::HashSet<i64> = std::collections::HashSet::new();
+            {
+                let mut stmt = conn.prepare(concat!(
+                    "SELECT tm.user_id FROM ",
+                    team_seat_pass_join!(),
+                    " WHERE bp.expires_at > ?"
+                ))?;
+                let mut rows = stmt.query([now])?;
+                while let Some(r) = rows.next()? {
+                    active_team_members.insert(r.get(0)?);
+                }
+            }
             let deadline = Self::inbox_expiry_label(claim_until);
             let mut pro_gifted: i64 = 0;
             let mut duo_gifted: i64 = 0;
@@ -259,27 +299,34 @@ impl UserDatabase {
             let mut inbox_inserted: i64 = 0;
 
             for &user_id in &user_ids {
-                let status = Self::user_pass_status_in(conn, user_id, now)?;
-                let (tier, is_extension): (String, bool) = match status {
-                    Some(p) if p.source == "team_member" => {
-                        skipped_team_member += 1;
-                        continue;
-                    }
-                    Some(p) => (p.tier, true),
-                    None => ("pro".to_string(), false),
+                // Active team members (who are not themselves active team owners) are skipped.
+                let own = own_passes.get(&user_id);
+                let is_active_team_owner = own.is_some_and(|(t, _, _)| matches!(t.as_str(), "duo" | "business"));
+                if !is_active_team_owner && active_team_members.contains(&user_id) {
+                    skipped_team_member += 1;
+                    continue;
+                }
+                let (tier, is_extension, pass_status, paid_until) = match own {
+                    Some((t, exp, pu)) => (
+                        t.as_str(),
+                        true,
+                        Some(PassStatus { tier: t.clone(), expires_at: *exp, source: "own".into() }),
+                        *pu,
+                    ),
+                    None => ("pro", false, None, 0),
                 };
-                let Some(name) = pass_tier_name(&tier) else {
+                let Some(name) = pass_tier_name(tier) else {
                     skipped_blocked += 1;
                     continue;
                 };
-                if Self::free_grant_block(conn, user_id, &tier, days, now)?.is_some() {
+                if Self::free_grant_block_for_pass(pass_status.as_ref(), paid_until, tier, days, now).is_some() {
                     skipped_blocked += 1;
                     continue;
                 }
                 Self::insert_campaign_gift_for_user(
                     conn,
                     user_id,
-                    &tier,
+                    tier,
                     name,
                     is_extension,
                     days,
@@ -291,7 +338,7 @@ impl UserDatabase {
                     &deadline,
                     now,
                 )?;
-                match tier.as_str() {
+                match tier {
                     "pro" => pro_gifted += 1,
                     "duo" => duo_gifted += 1,
                     "business" => business_gifted += 1,

@@ -1,6 +1,7 @@
 //! `/predict` request and response. Field order follows the old Pydantic models, so the JSON keeps
 //! the same key order.
 
+use crate::matchup_reasons::ReasonCode;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
@@ -76,6 +77,12 @@ impl Default for DraftStateRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MatchupExplanation {
+    pub opponent: String,
+    pub reasons: Vec<ReasonCode>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HeroRecommendation {
     pub rank: usize,
     pub hero_name: String,
@@ -89,6 +96,8 @@ pub struct HeroRecommendation {
     pub capabilities: Vec<String>,
     pub triggered_by: Vec<String>,
     pub trigger_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub matchup_explanations: Vec<MatchupExplanation>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

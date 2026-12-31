@@ -8,6 +8,7 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 import { EMPTY_GLOBAL_BANS, LANE_SHORT } from "../utils/draft";
 import { proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { displayName } from "../utils/heroNames";
+import { formatMatchupReasons } from "../utils/matchupReasons";
 import { navigateTo } from "../utils/navigation";
 import { HeroPortrait } from "./HeroPortrait";
 import { Button } from "./ui/Button";
@@ -50,7 +51,7 @@ export interface GamePlan {
   enemy_archetype: Archetype;
   teamfight_plan: string;
   combos: { heroes: [string, string]; kind: ComboKind; note?: string | null }[];
-  lanes: { lane: LaneKey; ally: string | null; enemy: string | null; edge: LaneEdge }[];
+  lanes: { lane: LaneKey; ally: string | null; enemy: string | null; edge: LaneEdge; reasons?: string[] }[];
   alerts: { kind: AlertKind; heroes: string[] }[];
   item_tips?: GamePlanItemTip[];
   early_macro?: MacroCall[];
@@ -386,19 +387,27 @@ export function DraftGamePlanPanel({
             {plan.lanes.length > 0 && <div className={SECTION}>
               <h3 className={SECTION_TITLE}>{t("แต่ละเลน")}</h3>
               <ul className="grid gap-1">
-                {plan.lanes.map(({ lane, ally, enemy, edge }) => (
-                  <li key={lane} className="flex min-w-0 flex-wrap justify-between gap-x-2 border-b border-line/50 py-1 last:border-b-0">
-                    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                      <strong className="text-muted">{LANE_SHORT[lane][language]}</strong>
-                      {ally ? <PlanHero name={ally} hero={heroMap.get(ally)} /> : "–"}
-                      <span className="text-muted">/</span>
-                      {enemy ? <PlanHero name={enemy} hero={heroMap.get(enemy)} /> : "–"}
-                    </span>
-                    <span className={`min-w-0 wrap-anywhere ${edge === "strong" ? "text-good" : edge === "weak" ? "text-red" : "text-muted"}`}>
-                      {t(EDGE[edge])}
-                    </span>
-                  </li>
-                ))}
+                {plan.lanes.map(({ lane, ally, enemy, edge, reasons }) => {
+                  const laneReason = edge === "unassigned" ? "" : formatMatchupReasons(reasons, t);
+                  return (
+                    <li key={lane} className="grid min-w-0 gap-0.5 border-b border-line/50 py-1.5 last:border-b-0">
+                      <div className="flex min-w-0 flex-wrap justify-between gap-x-2">
+                        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                          <strong className="text-muted">{LANE_SHORT[lane][language]}</strong>
+                          {ally ? <PlanHero name={ally} hero={heroMap.get(ally)} /> : "–"}
+                          <span className="text-muted">/</span>
+                          {enemy ? <PlanHero name={enemy} hero={heroMap.get(enemy)} /> : "–"}
+                        </span>
+                        <span className={`min-w-0 wrap-anywhere ${edge === "strong" ? "text-good" : edge === "weak" ? "text-red" : "text-muted"}`}>
+                          {t(EDGE[edge])}
+                        </span>
+                      </div>
+                      {laneReason && (
+                        <p className="text-xs leading-snug wrap-anywhere text-muted">{laneReason}</p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>}
             {(plan.alerts.length > 0 || (plan.item_tips?.length ?? 0) > 0) && (

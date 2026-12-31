@@ -591,6 +591,7 @@ export function Workspace({
           />
         ) : tab === "analytics" && billingEnabled ? (
           <ScrimDashboardView
+            key={authUser?.is_paid ? "paid" : "demo"}
             personalGames={draft.seriesGames}
             heroMap={draft.heroMap}
             isPaid={Boolean(authUser?.is_paid)}

@@ -11,6 +11,7 @@ import {
   type PeriodDiffMode,
   type PeriodDiffSummary,
 } from "../../utils/scrimAdvancedStats";
+import { resolveComparisonTournaments } from "../../utils/scrimPeriodDiff";
 import { HeroPortrait } from "../HeroPortrait";
 import { fmtSigned } from "./scrimCardFormat";
 import { CardExpandButton, CollapsibleCard } from "./ScrimCardShell";
@@ -50,12 +51,17 @@ export function PeriodDiffCard({
       ? "split_half"
       : mode;
 
+  const { idA: resolvedTournA, idB: resolvedTournB } = useMemo(
+    () => resolveComparisonTournaments(tournA, tournB, tournaments),
+    [tournA, tournB, tournaments],
+  );
+
   const { periodAGames, periodBGames, labelA, labelB } = useMemo(
     () =>
       isServerDriven
         ? { periodAGames: [] as RecordedDraftGame[], periodBGames: [] as RecordedDraftGame[], labelA: "", labelB: "" }
-        : splitGamesForPeriodDiff(scopedGames, activeGames, activeMode, tournA, tournB, tournaments),
-    [isServerDriven, scopedGames, activeGames, activeMode, tournA, tournB, tournaments],
+        : splitGamesForPeriodDiff(scopedGames, activeGames, activeMode, resolvedTournA, resolvedTournB, tournaments),
+    [isServerDriven, scopedGames, activeGames, activeMode, resolvedTournA, resolvedTournB, tournaments],
   );
 
   const localDiff = useMemo(
@@ -77,9 +83,6 @@ export function PeriodDiffCard({
     if (onControlledModeChange) onControlledModeChange(next);
     else setMode(next);
   };
-
-  const resolvedTournA = tournA || tournaments[tournaments.length - 1]?.id || "";
-  const resolvedTournB = tournB || tournaments[0]?.id || "";
 
   return (
     <CollapsibleCard

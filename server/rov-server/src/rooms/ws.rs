@@ -464,7 +464,7 @@ async fn handle_client_message(
                 &st.predictor,
                 &tables.facts,
                 &tables.knowledge,
-                Some(&tables.matchups),
+                Some(tables.matchups.as_ref()),
             )
             .map_err(|_| crate::error::ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
             let host_user = host_user_id.and_then(|uid| st.db.get_user_by_id(uid).ok().flatten());

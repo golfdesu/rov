@@ -1,4 +1,4 @@
-import type { PostHog } from "posthog-js";
+import type { PostHog } from "posthog-js/dist/module.slim.no-external";
 
 const POSTHOG_KEY = (import.meta.env.VITE_POSTHOG_KEY ?? "").trim();
 const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST ?? "").trim() || "https://us.i.posthog.com";
@@ -87,7 +87,7 @@ export function initAnalytics(): void {
   attachRuntimeErrorListeners();
 
   const start = () => {
-    void import("posthog-js")
+    void import("posthog-js/dist/module.slim.no-external")
       .then((mod) => {
         const ph = mod.default;
         ph.init(POSTHOG_KEY, {

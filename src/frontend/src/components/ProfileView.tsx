@@ -91,10 +91,11 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const [appearanceSaved, setAppearanceSaved] = useState(false);
   const [customFrameDraft, setCustomFrameDraft] = useState<string>(displayedFrameColor ?? "#f5c451");
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const effectiveThemeMenuOpen = themeMenuOpen && canChangeTheme;
   const themeMenuRef = useRef<HTMLDivElement>(null);
   const themeButtonRef = useRef<HTMLButtonElement>(null);
   const closeThemeMenu = useCallback(() => setThemeMenuOpen(false), []);
-  usePopover({ open: themeMenuOpen, ref: themeMenuRef, onClose: closeThemeMenu, returnFocusRef: themeButtonRef });
+  usePopover({ open: effectiveThemeMenuOpen, ref: themeMenuRef, onClose: closeThemeMenu, returnFocusRef: themeButtonRef });
   const displayedTheme = canChangeTheme ? serverTheme : DEFAULT_THEME;
   const activeThemeOption = THEME_OPTIONS.find((item) => item.id === displayedTheme) ?? THEME_OPTIONS[0];
   const previewFrameColor = canChangeTheme ? (normalizeFrameColor(customFrameDraft) ?? displayedFrameColor) : null;
@@ -469,7 +470,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               type="button"
               aria-label={t("ธีม")}
               aria-haspopup="listbox"
-              aria-expanded={themeMenuOpen}
+              aria-expanded={effectiveThemeMenuOpen}
               disabled={savingAppearance || !canChangeTheme}
               onClick={() => setThemeMenuOpen((prev) => !prev)}
               className="clip-chamfer-sm flex min-h-11 w-full items-center justify-between gap-3 border border-line/70 bg-panel-2 px-3 py-2 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
@@ -483,11 +484,11 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 <span className="truncate">{activeThemeOption.label}</span>
               </span>
               <ChevronDown
-                className={`size-4 shrink-0 text-muted transition-transform ${themeMenuOpen ? "rotate-180" : ""}`}
+                className={`size-4 shrink-0 text-muted transition-transform ${effectiveThemeMenuOpen ? "rotate-180" : ""}`}
                 aria-hidden="true"
               />
             </button>
-            {themeMenuOpen && canChangeTheme && (
+            {effectiveThemeMenuOpen && (
               <div
                 role="listbox"
                 aria-label={t("ธีม")}

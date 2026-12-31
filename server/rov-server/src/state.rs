@@ -26,6 +26,7 @@ pub struct Limiters {
     pub replay_review: RateLimiter,
     pub billing: RateLimiter,
     pub team: RateLimiter,
+    pub practice_start: RateLimiter,
     pub sample_analytics: RateLimiter,
     pub telemetry: RateLimiter,
     pub telemetry_event: RateLimiter,
@@ -56,6 +57,7 @@ impl Limiters {
             replay_review: RateLimiter::new(10, 60),
             billing: RateLimiter::new(12, 60),
             team: RateLimiter::new(40, 60),
+            practice_start: RateLimiter::new(60, 60),
             sample_analytics: RateLimiter::new(60, 60),
             telemetry: RateLimiter::new(30, 60),
             telemetry_event: RateLimiter::new(120, 60),
@@ -91,9 +93,11 @@ pub struct AppState {
     pub combat_catalog: std::sync::OnceLock<Value>,
     pub sample_analytics: std::sync::OnceLock<Result<rov_core::analytics::sample::SampleAnalytics, String>>,
     /// Encoded `/analytics/sample` bodies by query (at most 32, oldest dropped first).
-    pub sample_bodies: std::sync::Mutex<indexmap::IndexMap<String, Vec<u8>>>,
+    pub sample_bodies: std::sync::Mutex<indexmap::IndexMap<String, Bytes>>,
     /// `items` of `data/screenshots_manifest.json`.
     pub item_manifest: Value,
+    /// Shared 1v1 combat matchup index reused by Ranked, Game Plan, SEO, and Draft explanations.
+    pub matchups: std::sync::OnceLock<Arc<rov_core::ranked::tips::MatchupIndex>>,
     /// Ranked Helper scorer and game plan tables, loaded on first use.
     pub ranked: std::sync::OnceLock<Result<rov_core::ranked::scorer::RankedScorer, String>>,
     pub plan_tables: std::sync::OnceLock<Result<PlanTables, String>>,
@@ -124,7 +128,7 @@ pub struct CfStats {
 pub struct PlanTables {
     pub facts: indexmap::IndexMap<String, rov_core::game_plan::facts::HeroFacts>,
     pub knowledge: Value,
-    pub matchups: rov_core::ranked::tips::MatchupIndex,
+    pub matchups: Arc<rov_core::ranked::tips::MatchupIndex>,
 }
 
 const PUBLIC_HERO_KEYS: [&str; 8] = ["id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url"];
@@ -200,6 +204,7 @@ impl AppState {
             sample_analytics: std::sync::OnceLock::new(),
             sample_bodies: std::sync::Mutex::new(indexmap::IndexMap::new()),
             item_manifest,
+            matchups: std::sync::OnceLock::new(),
             ranked: std::sync::OnceLock::new(),
             plan_tables: std::sync::OnceLock::new(),
             predict_cache: crate::answer_cache::AnswerCache::new(crate::answer_cache::PREDICT_CAPACITY),
@@ -226,10 +231,20 @@ impl AppState {
         loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
     }
 
+    pub fn matchups(&self) -> Arc<rov_core::ranked::tips::MatchupIndex> {
+        Arc::clone(
+            self.matchups.get_or_init(|| Arc::new(rov_core::ranked::tips::MatchupIndex::load(&self.config.data_dir()))),
+        )
+    }
+
     pub fn ranked_scorer(&self) -> Result<&rov_core::ranked::scorer::RankedScorer, crate::error::ApiError> {
         let loaded = self.ranked.get_or_init(|| {
-            rov_core::ranked::scorer::RankedScorer::new(&self.predictor, &self.config.base_dir)
-                .map_err(|e| e.to_string())
+            rov_core::ranked::scorer::RankedScorer::new_with_matchups(
+                &self.predictor,
+                &self.config.base_dir,
+                self.matchups(),
+            )
+            .map_err(|e| e.to_string())
         });
         loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
     }
@@ -239,7 +254,7 @@ impl AppState {
             let base = &self.config.base_dir;
             let knowledge = rov_core::game_plan::facts::load_macro_knowledge(base);
             let data = self.config.data_dir();
-            let matchups = rov_core::ranked::tips::MatchupIndex::load(&data);
+            let matchups = self.matchups();
             rov_core::game_plan::facts::hero_facts(
                 &data.join("heroes_130_full.json"),
                 &data.join("hero_skills_full.json"),

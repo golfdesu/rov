@@ -253,6 +253,7 @@ ROV/
 │   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics; heroPools.test.ts and gameLanes.test.ts are in api/, useDraft.test.ts and useTierListSync.test.ts are in hooks/ and run in jsdom with Testing Library)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching (other names mirror `rov-core` `HERO_OTHER_NAMES`)
+│   │   │   ├── matchupReasons.ts    # Bilingual matchup reason code catalog & formatters (mirrors `rov-core` `REASON_CATALOG`)
 │   │   │   ├── bangkokTime.ts       # Bangkok time zone, calendar date and quota-week helpers shared by every date display and local quota
 │   │   │   ├── scrollLock.ts        # Reference-counted body scroll lock for dialogs and drawers
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
@@ -399,6 +400,7 @@ ROV/
 │   │   ├── data/skill_mechanics.json # Curated skill tables (compiled in; originally exported from skill_mechanics.py)
 │   │   ├── data/game_plan_facts.json # Macro overrides and hero sets exported from game_plan_facts.py
 │   │   ├── data/game_plan_text.json # Game plan copy ([Thai, English] pairs) exported from game_plan*.py
+│   │   ├── data/matchup_capabilities.json # Audited hero kit capability sets for evidence-first matchup reasons (compiled in)
 │   │   ├── data/combat_data.json    # Combat aliases, stack passives, skill effects, enchantment effects (combat_data.py)
 │   │   ├── src/combat/skill_mechanics.rs # Per-(hero, slot) shields, heals, buffs from hero_skills_full.json + curated rules
 │   │   ├── src/combat/mod.rs        # Combat module index (CombatEngine, Build)
@@ -443,6 +445,7 @@ ROV/
 │   │   ├── src/draft_room/flow.rs   # Ready-up, five-second start countdown, next game and owner series restart
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
+│   │   ├── src/matchup_reasons.rs   # Evidence-first ReasonCode engine shared across /counter, /predict/ranked, /predict and /draft/game-plan
 │   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid
 │   │   ├── src/npz.rs               # Reader for models/*.meta.npz (f4 and unicode arrays)
 │   │   ├── src/pyfloat.rs           # Python round(), sum(), float repr, numpy argsort/argmax order
@@ -473,6 +476,7 @@ ROV/
 │   │   ├── tests/board_win.rs       # board_win_rate_pct: 50 on an empty board, then the value of each action as it was recommended
 │   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
 │   │   ├── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
+│   │   ├── tests/matchup_reasons.rs # Capability table validation, negative controls, pro-vs-duel disagreement and multi-opponent attribution
 │   │   └── tests/ranked_rules.rs    # Ranked Assistant rules: safe picks, lane marginals, pools, insight floors, rework cut-offs
 │   ├── rov-db/                      # SQLite accounts, sessions and per-user state (port of db.py + userdb/)
 │   │   ├── src/lib.rs               # Constants, username/password/session helpers, AuthUser, DbError

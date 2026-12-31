@@ -12,7 +12,19 @@ use super::{ItemTip, MIN_GAMES, Pairing, SeoData};
 use crate::pyfloat::py_round;
 
 fn pairings(rows: &[Pairing]) -> Vec<Value> {
-    rows.iter().map(|p| json!({"hero": p.hero, "wins": p.wins, "games": p.games, "ban_lift": p.ban_lift})).collect()
+    rows.iter()
+        .map(|p| {
+            let mut obj = serde_json::Map::new();
+            obj.insert("hero".into(), json!(p.hero));
+            obj.insert("wins".into(), json!(p.wins));
+            obj.insert("games".into(), json!(p.games));
+            obj.insert("ban_lift".into(), json!(p.ban_lift));
+            if !p.reasons.is_empty() {
+                obj.insert("reasons".into(), json!(p.reasons));
+            }
+            Value::Object(obj)
+        })
+        .collect()
 }
 
 fn items(rows: &[ItemTip]) -> Vec<Value> {
@@ -29,7 +41,15 @@ pub fn hero_counters(data: &SeoData, hero: &str) -> Option<Value> {
     let duels: Vec<Value> = f
         .duels
         .iter()
-        .map(|d| json!({"opponent": d.opponent, "verdicts": d.margins.iter().map(|m| duel_verdict(*m)).collect::<Vec<_>>()}))
+        .map(|d| {
+            let mut obj = serde_json::Map::new();
+            obj.insert("opponent".into(), json!(d.opponent));
+            obj.insert("verdicts".into(), json!(d.margins.iter().map(|m| duel_verdict(*m)).collect::<Vec<_>>()));
+            if !d.reasons.is_empty() {
+                obj.insert("reasons".into(), json!(d.reasons));
+            }
+            Value::Object(obj)
+        })
         .collect();
     let lane_tiers: Map<String, Value> = f.lane_tiers.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     Some(json!({

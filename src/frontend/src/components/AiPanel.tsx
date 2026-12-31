@@ -13,6 +13,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
 import { LANE_SHORT, missingLaneKeys, selectRecommendationsForLane } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
+import { formatMatchupExplanations } from "../utils/matchupReasons";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { LaneBar } from "./ui/LaneBar";
@@ -279,6 +280,12 @@ export const AiPanel = memo(function AiPanel({
                 const laneText =
                   language === "en" ? (LANE_SHORT[lane]?.en ?? lane) : (LANE_SHORT[lane]?.th ?? lane);
                 const laneHint = fillsLane ? t("เติมเลนที่ยังขาด: {0}", laneText) : undefined;
+                const ribbonDetail =
+                  rec.trigger_reason === "counter"
+                    ? formatMatchupExplanations(rec.matchup_explanations, t)
+                    : "";
+                const baseRibbonTitle = `#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`;
+                const ribbonTitle = ribbonDetail ? `${baseRibbonTitle} — ${ribbonDetail}` : baseRibbonTitle;
                 const recKey = `${currentStep.step}-${selectedLane}-${rec.hero_name}`;
                 const shouldAnimate = isNewRecKey(recKey);
                 return (
@@ -287,7 +294,7 @@ export const AiPanel = memo(function AiPanel({
                     key={recKey}
                     disabled={!allowLock}
                     onClick={() => onLockHero(rec.hero_name, filteredLane)}
-                    title={`#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`}
+                    title={ribbonTitle}
                     aria-description={laneHint}
                     style={shouldAnimate ? { animationDelay: `${idx * 35}ms` } : undefined}
                     className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 transition-transform duration-150 motion-safe:enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${
@@ -462,7 +469,11 @@ export const AiPanel = memo(function AiPanel({
         {visibleShown.map(({ rec, lane, fillsLane }, idx) => {
           const hero = heroMap.get(rec.hero_name);
           const triggerNames = (rec.triggered_by ?? []).map(displayName);
-          const triggerTitle =
+          const matchupDetail =
+            rec.trigger_reason === "counter"
+              ? formatMatchupExplanations(rec.matchup_explanations, t)
+              : "";
+          const baseTriggerTitle =
             rec.trigger_reason === "counter"
               ? t("แก้ทาง {0}", triggerNames.join(", "))
               : rec.trigger_reason === "combo"
@@ -470,6 +481,7 @@ export const AiPanel = memo(function AiPanel({
                 : isBan || rec.trigger_reason === "protect"
                   ? t("เซฟ {0}", triggerNames.join(", "))
                   : t("ไร้ตัวแก้จากการแบน {0}", triggerNames.join(", "));
+          const triggerTitle = matchupDetail ? `${baseTriggerTitle} — ${matchupDetail}` : baseTriggerTitle;
 
           const triggerBadgeText =
             rec.trigger_reason === "counter"
@@ -507,6 +519,7 @@ export const AiPanel = memo(function AiPanel({
               <button
                 type="button"
                 disabled={!allowLock}
+                title={triggerNames.length > 0 ? triggerTitle : undefined}
                 onClick={() => onLockHero(rec.hero_name, filteredLane)}
                 onMouseMove={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -655,6 +668,11 @@ export const AiPanel = memo(function AiPanel({
                             <TriggerIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                             <span className="truncate">{triggerBadgeText}</span>
                           </span>
+                          {matchupDetail && (
+                            <span className="mt-0.5 block text-[10.5px] leading-snug wrap-anywhere text-muted">
+                              {matchupDetail}
+                            </span>
+                          )}
                         </div>
                       ) : (
                         <div className="mt-0.5 truncate text-[10.5px] text-dim">{rec.primary_role}</div>

@@ -485,8 +485,9 @@ export function useScrimDashboard({
   );
 
   useLayoutEffect(() => {
-    if (insightTarget?.tab !== activeTab) return;
+    if (!insightTarget || insightTarget.tab !== activeTab) return;
     document.getElementById(insightTarget.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setInsightTarget(null);
   }, [activeTab, insightTarget]);
 
   function selectTab(tab: ScrimDashboardTab) {
@@ -496,8 +497,9 @@ export function useScrimDashboard({
 
   function openInsight(insight: ScrimInsight) {
     if (insight.team) {
-      setInsightTarget(null);
       selectSpecificTeam(insight.team);
+      setActiveTab(insight.tab);
+      setInsightTarget({ anchor: insight.anchor, tab: insight.tab });
       return;
     }
     if (insight.heroSearch !== undefined) {

@@ -5,6 +5,7 @@ import type { RankedPoolMode, RankedRecommendation } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
 import type { Hero } from "../types/draft";
 import { displayName } from "../utils/heroNames";
+import { formatMatchupReasons } from "../utils/matchupReasons";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { REASONS } from "./rankedReasons";
@@ -74,6 +75,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
     ? focusChoice.key
     : defaultFocusKey;
   const focusedMatchup = enemyMatchups.find((m) => m.opponent === focusKey);
+  const focusedReason = focusedMatchup ? formatMatchupReasons(focusedMatchup.reasons, t) : "";
   const activeCurve = focusedMatchup
     ?? (focusKey === TEAM_FOCUS ? (hero.team_power_curve ?? hero.power_curve) : hero.power_curve)
     ?? null;
@@ -208,6 +210,9 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                         );
                       })}
                     </div>
+                  )}
+                  {focusedMatchup && focusedReason && (
+                    <p className="text-[11px] leading-snug wrap-anywhere text-ink/90">{focusedReason}</p>
                   )}
                   {activeItems.length > 0 && (
                     <div className="grid min-w-0 gap-1.5">

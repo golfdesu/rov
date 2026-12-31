@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { getJson, setExpectedAuthUser } from "../api/client";
 
 import { fetchHeroCatalogOnce } from "./useDraft";
@@ -60,6 +60,16 @@ export function useAuthSession({
   setDiscordLoginEnabled,
   setAuthLoading,
 }: AuthSessionDeps) {
+  const authGenerationRef = useRef(0);
+
+  const cancelInFlightAuthRefresh = useCallback(() => {
+    authGenerationRef.current += 1;
+    authRefreshAbortRef.current?.abort();
+    authRefreshAbortRef.current = null;
+    authRefreshInFlightRef.current = false;
+    pendingForceRefreshRef.current = false;
+  }, [authRefreshAbortRef, authRefreshInFlightRef, pendingForceRefreshRef]);
+
   const updateGuestEntered = useCallback((enabled: boolean) => {
     saveGuestEntered(enabled);
     setGuestEntered(enabled);
@@ -67,6 +77,7 @@ export function useAuthSession({
 
   const finalizeAuthenticatedUser = useCallback(
     (user: AuthUser) => {
+      cancelInFlightAuthRefresh();
       lastAuthCheckAtRef.current = Date.now();
       prepareAuthenticatedUser(user);
       setOauthError(null);
@@ -75,7 +86,7 @@ export function useAuthSession({
       setAuthModalOpen(false);
       broadcastAuthChange(user.username);
     },
-    [updateGuestEntered, lastAuthCheckAtRef, setOauthError, setAuthModalOpen, setAuthUser],
+    [cancelInFlightAuthRefresh, updateGuestEntered, lastAuthCheckAtRef, setOauthError, setAuthModalOpen, setAuthUser],
   );
 
   const applyAuthenticatedUser = useCallback(
@@ -86,6 +97,8 @@ export function useAuthSession({
       surveyChoice: string | null = null,
       isAdmin = false,
     ) => {
+      // Cancel any pre-login /auth/me before even branching into guest draft migration.
+      cancelInFlightAuthRefresh();
       setIsAdminUser(isAdmin);
       setPricingSurveyChoice(
         surveyChoice === "willing" || surveyChoice === "not_willing" ? surveyChoice : null,
@@ -100,7 +113,7 @@ export function useAuthSession({
       }
       finalizeAuthenticatedUser(user);
     },
-    [finalizeAuthenticatedUser, setPricingSurveyChoice, setPendingMigration, setIsAdminUser, setAuthModalOpen],
+    [cancelInFlightAuthRefresh, finalizeAuthenticatedUser, setPricingSurveyChoice, setPendingMigration, setIsAdminUser, setAuthModalOpen],
   );
 
   // Strip ?auth_error=... in an effect so React StrictMode double-init never erases the initial error
@@ -136,6 +149,7 @@ export function useAuthSession({
         return;
       }
       if (!force && now - lastAuthCheckAtRef.current < 30_000) return;
+      const generation = authGenerationRef.current;
       const controller = new AbortController();
       authRefreshAbortRef.current = controller;
       authRefreshInFlightRef.current = true;
@@ -144,7 +158,7 @@ export function useAuthSession({
         do {
           pendingForceRefreshRef.current = false;
           const res = await getJson<AuthStatusResponse>("/auth/me", controller.signal);
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || authGenerationRef.current !== generation) return;
           setBillingEnabled(Boolean(res.stripe_sandbox_enabled));
           setFreePromoUntil(res.free_promo_until ?? null);
           setPlanCatalog(res.plan_catalog);
@@ -199,14 +213,14 @@ export function useAuthSession({
             }
             setAuthUser(null);
           }
-        } while (pendingForceRefreshRef.current && !controller.signal.aborted);
+        } while (pendingForceRefreshRef.current && !controller.signal.aborted && authGenerationRef.current === generation);
       } catch {
         // Keep current client state on transient offline checks during focus refresh
       } finally {
         if (authRefreshAbortRef.current === controller) {
           authRefreshAbortRef.current = null;
+          authRefreshInFlightRef.current = false;
         }
-        authRefreshInFlightRef.current = false;
       }
     },
     [updateGuestEntered, pendingForceRefreshRef, authUserRef, setDiscordLoginEnabled, setIsAdminUser, setAuthModalOpen, setBillingEnabled, authRefreshAbortRef, setAuthUser, setPricingSurveyChoice, lastAuthCheckAtRef, setFreePromoUntil, setPendingMigration, authRefreshInFlightRef, setGoogleLoginEnabled, setOauthError],
@@ -245,6 +259,7 @@ export function useAuthSession({
         }
       })
       .catch(() => {
+        if (ctrl.signal.aborted) return;
         setExpectedAuthUser(null);
         setAuthUser(null);
       })
@@ -254,5 +269,5 @@ export function useAuthSession({
     return () => ctrl.abort();
   }, [updateGuestEntered, setPricingSurveyChoice, setAuthUser, setDiscordLoginEnabled, lastAuthCheckAtRef, setFreePromoUntil, setPendingMigration, setIsAdminUser, setGoogleLoginEnabled, setBillingEnabled, setAuthLoading]);
 
-  return { updateGuestEntered, refreshAuthSession, applyAuthenticatedUser, finalizeAuthenticatedUser };
+  return { updateGuestEntered, refreshAuthSession, applyAuthenticatedUser, finalizeAuthenticatedUser, cancelInFlightAuthRefresh };
 }

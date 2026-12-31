@@ -1,5 +1,6 @@
 //! `/draft/game-plan` request and response.
 
+use crate::matchup_reasons::ReasonCode;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
@@ -45,6 +46,8 @@ pub struct GamePlanLane {
     pub ally: Option<String>,
     pub enemy: Option<String>,
     pub edge: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reasons: Vec<ReasonCode>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

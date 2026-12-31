@@ -9,6 +9,7 @@ use crate::predictor::tables::{CsvTable, LANE_KEYS};
 use anyhow::Result;
 use serde_json::{Map, Value};
 use std::path::Path;
+use std::sync::Arc;
 
 pub const COUNTER_SCALE: f64 = 0.12;
 pub const PRO_COORD_HEROES: [&str; 2] = ["Rouie", "Zip"];
@@ -39,7 +40,7 @@ pub struct RankedScorer {
     pub meta_matchup_mask: Vec<bool>,
     pub safety_confidence: Vec<f64>,
     pub meta: Vec<f64>,
-    pub matchups: MatchupIndex,
+    pub matchups: Arc<MatchupIndex>,
 }
 
 use super::{b2f, clip};
@@ -58,6 +59,12 @@ fn py_str_lower(v: Option<&Value>) -> String {
 impl RankedScorer {
     /// `base` is the repository root (holds `data/` and `configs/`).
     pub fn new(p: &Predictor, base: &Path) -> Result<Self> {
+        let matchups = Arc::new(MatchupIndex::load(&base.join("data")));
+        Self::new_with_matchups(p, base, matchups)
+    }
+
+    /// Build a scorer sharing an already-loaded `MatchupIndex` (used by `rov-server` to avoid duplicate loads).
+    pub fn new_with_matchups(p: &Predictor, base: &Path, matchups: Arc<MatchupIndex>) -> Result<Self> {
         let n = p.n();
         let data = base.join("data");
         let names = p.hero_names.clone();
@@ -219,7 +226,7 @@ impl RankedScorer {
             meta_matchup_mask,
             safety_confidence,
             meta,
-            matchups: MatchupIndex::load(&data),
+            matchups,
         })
     }
 }

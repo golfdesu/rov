@@ -202,11 +202,8 @@ export function BillingSandbox({
     let failures = 0;
     let lastLoadedAt = 0;
     async function load() {
-      // Pending-order polling pauses in a hidden tab; the focus listener refreshes on return.
-      if (pending && document.hidden) {
-        timer = window.setTimeout(load, 4000);
-        return;
-      }
+      // Stop polling while hidden; visibilitychange/focus resumes when the user returns.
+      if (pending && document.hidden) return;
       try {
         const data = await getJson<BillingSummary>("/billing", controller.signal);
         if (controller.signal.aborted) return;
@@ -215,18 +212,21 @@ export function BillingSandbox({
         setSummary(data);
         setError((prev) => (prev === "โหลดข้อมูลการชำระเงินไม่สำเร็จ" ? null : prev));
         pending = data.orders.some((order) => order.status === "pending");
-        if (pending) timer = window.setTimeout(load, 4000);
+        if (pending && !document.hidden) timer = window.setTimeout(load, 4000);
       } catch {
         if (controller.signal.aborted) return;
         setError("โหลดข้อมูลการชำระเงินไม่สำเร็จ");
         // Keep watching a pending payment through brief network drops, backing off up to 60 s.
-        if (pending) {
+        if (pending && !document.hidden) {
           failures += 1;
           timer = window.setTimeout(load, Math.min(60_000, 4000 * 2 ** failures));
         }
       }
     }
     const reloadOnReturn = () => setRefresh((value) => value + 1);
+    const reloadOnVisibility = () => {
+      if (pending && !document.hidden) reloadOnReturn();
+    };
     // Focus also fires the app's own auth refresh; skip a /billing refetch that would repeat a fresh one,
     // unless a payment is still pending and its status matters right away.
     const reloadOnFocus = () => {
@@ -239,12 +239,14 @@ export function BillingSandbox({
       }
     };
     void load();
+    document.addEventListener("visibilitychange", reloadOnVisibility);
     window.addEventListener("focus", reloadOnFocus);
     window.addEventListener("pageshow", handlePageShow);
     window.addEventListener("billingchange", reloadOnReturn);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", reloadOnVisibility);
       window.removeEventListener("focus", reloadOnFocus);
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("billingchange", reloadOnReturn);

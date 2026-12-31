@@ -739,7 +739,7 @@ fn test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid() {
 
     assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
     assert_eq!(completed(&mut client, &paid(&sb.session("cs_test_example0"), "pi_ranked_pro7")).status, 204);
-    let res = client.post("/predict/ranked", payload);
+    let res = client.post("/predict/ranked", payload.clone());
     assert_eq!(res.status, 200);
     let recs = res.json()["recommendations"].as_array().unwrap().clone();
     assert!(recs.iter().all(|r| !r["hero_name"].as_str().unwrap().starts_with("__PRO_LOCKED_")));
@@ -749,7 +749,19 @@ fn test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid() {
         let v = with_curve[0]["power_curve"][level].as_str().unwrap();
         assert!(["advantage", "even", "disadvantage"].contains(&v), "{level}={v}");
     }
-    assert!(recs.iter().any(|r| r["enemy_matchups"].as_array().is_some_and(|m| !m.is_empty())));
+    assert!(recs.iter().any(|r| {
+        r["enemy_matchups"]
+            .as_array()
+            .is_some_and(|ms| ms.iter().any(|m| m["reasons"].as_array().is_some_and(|rs| !rs.is_empty())))
+    }));
+
+    // Paid -> Free cache isolation: a fresh Free user requesting the same cached payload must still get redacted tips.
+    let free_uid = new_user(&sb.app, "ranked_free_after_paid", None);
+    let mut free_client = sb.app.signed_in(free_uid);
+    let free_after_paid = free_client.post("/predict/ranked", payload);
+    assert_eq!(free_after_paid.status, 200);
+    let free_recs = free_after_paid.json()["recommendations"].as_array().unwrap().clone();
+    assert!(free_recs.iter().all(|r| r["enemy_matchups"] == json!([]) && r["power_curve"].is_null()));
 }
 
 #[test]

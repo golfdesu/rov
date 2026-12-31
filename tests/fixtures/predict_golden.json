@@ -1792,7 +1792,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -1921,7 +1930,15 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -1944,7 +1961,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -2007,7 +2033,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 15,
@@ -2053,7 +2088,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "tank_shred",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -2074,7 +2118,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "immune_vs_cc",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -2496,7 +2549,21 @@
      "Astrid",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -2519,7 +2586,15 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -2539,7 +2614,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -2583,7 +2667,21 @@
      "Zata",
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     },
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -2625,7 +2723,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -2646,7 +2753,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -2669,7 +2785,15 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -2692,7 +2816,23 @@
      "Astrid",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -2714,7 +2854,16 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -2736,7 +2885,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -2760,7 +2918,22 @@
      "Zata",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -2787,7 +2960,22 @@
      "Mina",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "tank_shred",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "duel_ahead_early"
+      ]
+     }
+    ]
    },
    {
     "rank": 15,
@@ -2857,7 +3045,23 @@
      "Mina",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -2900,7 +3104,15 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -2922,7 +3134,15 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 54.63,
@@ -4770,7 +4990,22 @@
      "Annette",
      "Taara"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Taara",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -4792,7 +5027,16 @@
     "triggered_by": [
      "Annette"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "tank_shred",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -4813,7 +5057,22 @@
      "Annette",
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "duel_ahead_late"
+      ]
+     },
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -4835,7 +5094,16 @@
     "triggered_by": [
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -4859,7 +5127,23 @@
      "Annette",
      "Taara"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Taara",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -4882,7 +5166,22 @@
      "Billow",
      "Annette"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Billow",
+      "reasons": [
+       "phys_immune",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -4905,7 +5204,15 @@
     "triggered_by": [
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -4926,7 +5233,15 @@
     "triggered_by": [
      "Billow"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Billow",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -4968,7 +5283,23 @@
      "Taara",
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Taara",
+      "reasons": [
+       "tank_shred",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -4990,7 +5321,16 @@
     "triggered_by": [
      "Annette"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -5014,7 +5354,23 @@
      "Billow",
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Billow",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -5035,7 +5391,16 @@
     "triggered_by": [
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -5099,7 +5464,16 @@
     "triggered_by": [
      "Taara"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Taara",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -5122,7 +5496,22 @@
      "Annette",
      "Taara"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Taara",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -5165,7 +5554,15 @@
     "triggered_by": [
      "Annette"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -5190,7 +5587,23 @@
      "Annette",
      "Taara"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Annette",
+      "reasons": [
+       "tank_shred",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Taara",
+      "reasons": [
+       "tank_shred",
+       "duel_behind_all"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 59.99,
@@ -5439,7 +5852,22 @@
      "Zata",
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_mid"
+      ]
+     },
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "sustain_outlast"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -5464,7 +5892,23 @@
      "Mina",
      "Eland'orr"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "tank_shred",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Eland'orr",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -5488,7 +5932,23 @@
      "Mina",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -5509,7 +5969,15 @@
     "triggered_by": [
      "Eland'orr"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Eland'orr",
+      "reasons": [
+       "heavy_cc_lock"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -5532,7 +6000,23 @@
      "Cresht",
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Cresht",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -5556,7 +6040,23 @@
      "Cresht",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Cresht",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -5581,7 +6081,22 @@
      "Mina",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "tank_shred",
+       "duel_early_to_late_comeback"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -5603,7 +6118,23 @@
      "Zata",
      "Cresht"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Cresht",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -5626,7 +6157,23 @@
      "Eland'orr",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Eland'orr",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -5694,7 +6241,21 @@
      "Astrid",
      "Eland'orr"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Eland'orr",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -5716,7 +6277,16 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -5738,7 +6308,22 @@
      "Cresht",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Cresht",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 15,
@@ -5763,7 +6348,15 @@
     "triggered_by": [
      "Eland'orr"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Eland'orr",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 16,
@@ -5784,7 +6377,16 @@
     "triggered_by": [
      "Mina"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "immune_vs_cc",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -5831,7 +6433,21 @@
      "Mina",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Mina",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -5878,7 +6494,22 @@
      "Zata",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "duel_early_to_late_comeback"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 54.71,
@@ -7784,7 +8415,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -7875,7 +8515,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "immune_vs_cc",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -7919,7 +8568,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_early"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -8110,7 +8768,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -8131,7 +8798,15 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -8173,7 +8848,15 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 43.9,
@@ -8533,7 +9216,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -8556,7 +9248,22 @@
      "Qi",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "immune_vs_cc",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -8578,7 +9285,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -8598,7 +9314,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -8621,7 +9346,15 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -8667,7 +9400,23 @@
      "Zata",
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_early"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -8708,7 +9457,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -8752,7 +9510,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -8774,7 +9541,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -8885,7 +9661,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "immune_vs_cc",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -10697,7 +11482,21 @@
      "Airi",
      "Rouie"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -10741,7 +11540,16 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "phys_immune",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -10785,7 +11593,22 @@
      "Airi",
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -10806,7 +11629,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -10848,7 +11679,15 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -10892,7 +11731,15 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -10914,7 +11761,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -11026,7 +11881,22 @@
      "Flowborn (Marksman)",
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -11092,7 +11962,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -11114,7 +11992,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 45.13,
@@ -11348,7 +12234,22 @@
      "Stuart",
      "Dolia"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Stuart",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Dolia",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -11394,7 +12295,16 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -11418,7 +12328,23 @@
      "Zata",
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_early"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -11440,7 +12366,15 @@
     "triggered_by": [
      "Dolia"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Dolia",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -11482,7 +12416,22 @@
      "Dolia",
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Dolia",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -11505,7 +12454,23 @@
      "Dolia",
      "Stuart"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Dolia",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Stuart",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -11527,7 +12492,16 @@
     "triggered_by": [
      "Stuart"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Stuart",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -11553,7 +12527,15 @@
     "triggered_by": [
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "duel_ahead_early"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -11619,7 +12601,15 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "immune_vs_cc"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -11684,7 +12674,16 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -11706,7 +12705,15 @@
     "triggered_by": [
      "Qi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Qi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -11756,7 +12763,23 @@
      "Stuart",
      "Zata"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Stuart",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Zata",
+      "reasons": [
+       "sustain_outlast",
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -13669,7 +14692,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -13690,7 +14722,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -13711,7 +14752,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -13775,7 +14825,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -13817,7 +14876,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -13858,7 +14926,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -14012,7 +15089,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -14033,7 +15119,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -14076,7 +15171,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 49.17,
@@ -14420,7 +15524,22 @@
      "Marja",
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "sustain_outlast"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -14441,7 +15560,16 @@
     "triggered_by": [
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -14486,7 +15614,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -14506,7 +15643,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -14547,7 +15693,15 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -14567,7 +15721,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -14588,7 +15751,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -14631,7 +15803,23 @@
      "Astrid",
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -14654,7 +15842,22 @@
      "Marja",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -14677,7 +15880,16 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -14743,7 +15955,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -14787,7 +16008,21 @@
      "Liliana",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -14808,7 +16043,16 @@
     "triggered_by": [
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -14831,7 +16075,15 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 45.59,
@@ -16617,7 +17869,15 @@
     "triggered_by": [
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -16662,7 +17922,22 @@
      "Capheny",
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -16685,7 +17960,16 @@
     "triggered_by": [
      "Zuka"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zuka",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -16706,7 +17990,22 @@
      "Alice",
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Alice",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -16730,7 +18029,23 @@
      "Zuka",
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zuka",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_early"
+      ]
+     },
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -16753,7 +18068,23 @@
      "Zuka",
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zuka",
+      "reasons": [
+       "phys_immune",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "phys_immune",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -16776,7 +18107,15 @@
     "triggered_by": [
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -16803,7 +18142,22 @@
      "Alice",
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Alice",
+      "reasons": [
+       "tank_shred",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -16824,7 +18178,15 @@
     "triggered_by": [
      "Zuka"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Zuka",
+      "reasons": [
+       "duel_ahead_late"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -16847,7 +18209,15 @@
     "triggered_by": [
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -16868,7 +18238,15 @@
     "triggered_by": [
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -16889,7 +18267,22 @@
      "Capheny",
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -16931,7 +18324,15 @@
     "triggered_by": [
      "Ryoma"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Ryoma",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 16,
@@ -16952,7 +18353,16 @@
     "triggered_by": [
      "Capheny"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Capheny",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -17020,7 +18430,23 @@
      "Alice",
      "Zuka"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Alice",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Zuka",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -17277,7 +18703,22 @@
      "Marja",
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "sustain_outlast"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -17298,7 +18739,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -17319,7 +18769,16 @@
     "triggered_by": [
      "Hayate"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -17342,7 +18801,16 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -17365,7 +18833,15 @@
     "triggered_by": [
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -17388,7 +18864,16 @@
     "triggered_by": [
      "Marja"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -17438,7 +18923,23 @@
      "Astrid",
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -17460,7 +18961,16 @@
     "triggered_by": [
      "Hayate"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -17484,7 +18994,22 @@
      "Marja",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Marja",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -17506,7 +19031,16 @@
     "triggered_by": [
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -17530,7 +19064,22 @@
      "Astrid",
      "Hayate"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -17552,7 +19101,15 @@
     "triggered_by": [
      "Liliana"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -17617,7 +19174,16 @@
     "triggered_by": [
      "Chaugnar"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Chaugnar",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_late"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -17661,7 +19227,21 @@
      "Liliana",
      "Astrid"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Liliana",
+      "reasons": [
+       "sustain_outlast"
+      ]
+     },
+     {
+      "opponent": "Astrid",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -19793,7 +21373,15 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "duel_ahead_late"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -19838,7 +21426,16 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -19879,7 +21476,16 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -19926,7 +21532,15 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 16,
@@ -19968,7 +21582,16 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -19989,7 +21612,16 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -20373,7 +22005,22 @@
      "Rouie",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -20420,7 +22067,21 @@
      "Tachi",
      "Rouie"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -20442,7 +22103,15 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "duel_ahead_late"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -20508,7 +22177,23 @@
      "Riktor",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -20530,7 +22215,21 @@
      "Rouie",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -20554,7 +22253,22 @@
      "Riktor",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -20577,7 +22291,15 @@
     "triggered_by": [
      "Rouie"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -20621,7 +22343,16 @@
     "triggered_by": [
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -20643,7 +22374,22 @@
      "Tachi",
      "Rouie"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -20687,7 +22433,16 @@
     "triggered_by": [
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 16,
@@ -20708,7 +22463,16 @@
     "triggered_by": [
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -20729,7 +22493,16 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -20752,7 +22525,16 @@
     "triggered_by": [
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -20775,7 +22557,21 @@
      "Riktor",
      "Rouie"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     },
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -22606,7 +24402,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -22627,7 +24431,15 @@
     "triggered_by": [
      "Nakroth"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Nakroth",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -22647,7 +24459,15 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -22669,7 +24489,21 @@
      "Airi",
      "Lorion"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Lorion",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 5,
@@ -22692,7 +24526,23 @@
      "Flowborn (Marksman)",
      "Nakroth"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "phys_immune",
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Nakroth",
+      "reasons": [
+       "phys_immune",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -22715,7 +24565,15 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -22738,7 +24596,16 @@
     "triggered_by": [
      "Nakroth"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Nakroth",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -22761,7 +24628,15 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -22804,7 +24679,21 @@
      "Lorion",
      "Nakroth"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Lorion",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     },
+     {
+      "opponent": "Nakroth",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -22869,7 +24758,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 14,
@@ -22892,7 +24789,22 @@
      "Nakroth",
      "Lorion"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Nakroth",
+      "reasons": [
+       "duel_early_to_late_comeback"
+      ]
+     },
+     {
+      "opponent": "Lorion",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 15,
@@ -22915,7 +24827,15 @@
     "triggered_by": [
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 16,
@@ -22941,7 +24861,15 @@
     "triggered_by": [
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 17,
@@ -22963,7 +24891,22 @@
      "Flowborn (Marksman)",
      "Airi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Airi",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 18,
@@ -23007,7 +24950,15 @@
     "triggered_by": [
      "Lorion"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Lorion",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 20,
@@ -23029,7 +24980,21 @@
      "Lorion",
      "Flowborn (Marksman)"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Lorion",
+      "reasons": [
+       "duel_ahead_early"
+      ]
+     },
+     {
+      "opponent": "Flowborn (Marksman)",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 52.47,
@@ -23267,7 +25232,23 @@
      "Thane",
      "Hayate"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Thane",
+      "reasons": [
+       "sustain_outlast",
+       "duel_ahead_mid"
+      ]
+     },
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 2,
@@ -23288,7 +25269,16 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 3,
@@ -23311,7 +25301,23 @@
      "Riktor",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 4,
@@ -23357,7 +25363,23 @@
      "Tachi",
      "Thane"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Thane",
+      "reasons": [
+       "sustain_outlast",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 6,
@@ -23380,7 +25402,23 @@
      "Tachi",
      "Hayate"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 7,
@@ -23403,7 +25441,16 @@
     "triggered_by": [
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 8,
@@ -23425,7 +25472,23 @@
      "Hayate",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 9,
@@ -23451,7 +25514,16 @@
     "triggered_by": [
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "tank_shred",
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    },
    {
     "rank": 10,
@@ -23473,7 +25545,16 @@
     "triggered_by": [
      "Thane"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Thane",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 11,
@@ -23497,7 +25578,23 @@
      "Tachi",
      "Hayate"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     },
+     {
+      "opponent": "Hayate",
+      "reasons": [
+       "heavy_cc_lock",
+       "duel_ahead_mid"
+      ]
+     }
+    ]
    },
    {
     "rank": 12,
@@ -23520,7 +25617,15 @@
     "triggered_by": [
      "Riktor"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Riktor",
+      "reasons": [
+       "pro_team_edge"
+      ]
+     }
+    ]
    },
    {
     "rank": 13,
@@ -23560,7 +25665,16 @@
     "triggered_by": [
      "Thane"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Thane",
+      "reasons": [
+       "immune_vs_cc",
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 15,
@@ -23583,7 +25697,15 @@
     "triggered_by": [
      "Rouie"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Rouie",
+      "reasons": [
+       "duel_ahead_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 16,
@@ -23652,7 +25774,22 @@
      "Thane",
      "Tachi"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Thane",
+      "reasons": [
+       "duel_ahead_late"
+      ]
+     },
+     {
+      "opponent": "Tachi",
+      "reasons": [
+       "pro_team_edge",
+       "duel_behind_all"
+      ]
+     }
+    ]
    },
    {
     "rank": 19,
@@ -23698,7 +25835,16 @@
     "triggered_by": [
      "Thane"
     ],
-    "trigger_reason": "counter"
+    "trigger_reason": "counter",
+    "matchup_explanations": [
+     {
+      "opponent": "Thane",
+      "reasons": [
+       "sustain_outlast",
+       "duel_early_to_late_comeback"
+      ]
+     }
+    ]
    }
   ],
   "board_win_rate_pct": 50.58,

@@ -124,3 +124,40 @@ it("does not overwrite the cached root shell when navigating to /pro-pools", asy
   expect(res?.status).toBe(200);
   expect(put).not.toHaveBeenCalled();
 });
+
+it("does not intercept or reload legacy clients on non-GET requests", async () => {
+  const listeners = new Map<string, (event: unknown) => void>();
+  const getClient = vi.fn(async () => ({ id: "legacy", navigate: vi.fn() }));
+  const cache = {
+    match: async (key: string) => key === "/__minidraft-legacy-clients__"
+      ? new Response(JSON.stringify(["legacy"]))
+      : undefined,
+    put: vi.fn(async () => {}),
+    keys: async () => [],
+    delete: vi.fn(async () => true),
+  };
+  runInNewContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), {
+    self: {
+      location: { origin: "https://minidraft.app" },
+      addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
+      clients: { matchAll: async () => [], get: getClient },
+    },
+    caches: { open: async () => cache },
+    fetch: vi.fn(),
+    Response,
+    URL,
+    setTimeout,
+  });
+
+  const respondWith = vi.fn();
+  const waitUntil = vi.fn();
+  listeners.get("fetch")!({
+    request: { method: "PUT", url: "https://minidraft.app/api/auth/draft-state", mode: "cors" },
+    clientId: "legacy",
+    respondWith,
+    waitUntil,
+  });
+  expect(respondWith).not.toHaveBeenCalled();
+  expect(waitUntil).not.toHaveBeenCalled();
+  expect(getClient).not.toHaveBeenCalled();
+});

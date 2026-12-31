@@ -73,9 +73,15 @@ export function registerServiceWorker(): void {
       .register("/sw.js")
       .then((registration) => {
         reportBuild();
-        // Pick up a new deploy's service worker when the user comes back to the tab.
+        // Pick up a new deploy's service worker when the user comes back to the tab or restores from bfcache.
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") registration.update().catch(() => {});
+        });
+        window.addEventListener("pageshow", (event) => {
+          if (event.persisted) {
+            reportBuild();
+            registration.update().catch(() => {});
+          }
         });
       })
       .catch(() => {
@@ -160,9 +166,14 @@ export function useAppUpdateAvailable(): boolean {
         })
         .catch(() => undefined);
     };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) check();
+    };
     document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", onPageShow);
       controller?.abort();
     };
   }, [available]);

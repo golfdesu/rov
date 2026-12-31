@@ -439,6 +439,18 @@ pub static GAME_PLAN_COMBO: Model = Model {
     after: None,
 };
 
+static REASON_CODE_TY: Ty = Ty::StrLit(rov_core::matchup_reasons::REASON_CODE_STRINGS);
+
+pub static MATCHUP_EXPLANATION: Model = Model {
+    name: "MatchupExplanation",
+    fields: &[
+        field("opponent", Ty::Str(str_c(None, None))),
+        field("reasons", Ty::List { item: &REASON_CODE_TY, min: None, max: None }),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static GAME_PLAN_LANE: Model = Model {
     name: "GamePlanLane",
     fields: &[
@@ -446,6 +458,8 @@ pub static GAME_PLAN_LANE: Model = Model {
         field("ally", Ty::Opt(&Ty::Str(str_c(None, None)))),
         field("enemy", Ty::Opt(&Ty::Str(str_c(None, None)))),
         field("edge", Ty::StrLit(&["strong", "weak", "even", "unassigned"])),
+        opt("reasons", Ty::List { item: &REASON_CODE_TY, min: None, max: None }, empty_list)
+            .doc("Evidence-backed matchup reason codes for this lane"),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -608,6 +622,8 @@ pub static HERO_DUEL_SCHEMA: Model = Model {
         field("opponent", Ty::Str(str_c(None, None))),
         field("verdicts", Ty::List { item: &Ty::StrLit(&["ahead", "even", "behind"]), min: Some(3), max: Some(3) })
             .doc("Simulated 1v1 of this hero at Lv.4, Lv.10 and Lv.15"),
+        opt("reasons", Ty::List { item: &REASON_CODE_TY, min: None, max: None }, empty_list)
+            .doc("Evidence-backed reason codes explaining the simulated 1v1 outcome"),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -637,6 +653,8 @@ pub static HERO_PAIRING_SCHEMA: Model = Model {
             null,
         )
         .doc("Protective ban multiplier when pro teams ban this counter out before enough games are played"),
+        opt("reasons", Ty::List { item: &REASON_CODE_TY, min: None, max: None }, empty_list)
+            .doc("Evidence-backed reason codes explaining why the listed counter or matchup works"),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -660,6 +678,12 @@ pub static HERO_RECOMMENDATION: Model = Model {
             .doc("Bans or picks that statistically triggered/unlocked this recommendation"),
         opt("trigger_reason", Ty::Opt(&Ty::StrLit(&["counter", "combo", "ban_unlock", "protect"])), null)
             .doc("Reason category for triggered_by: counter | combo | ban_unlock | protect"),
+        opt(
+            "matchup_explanations",
+            Ty::List { item: &Ty::Model(&MATCHUP_EXPLANATION), min: None, max: None },
+            empty_list,
+        )
+        .doc("Per-opponent matchup reason codes when trigger_reason is counter"),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -751,6 +775,8 @@ pub static RANKED_ENEMY_MATCHUP: Model = Model {
         field("lv15", Ty::StrLit(&["advantage", "even", "disadvantage"])),
         opt("same_lane", Ty::Bool, f_false),
         opt("counter_item", Ty::Opt(&Ty::Model(&RANKED_COUNTER_ITEM)), null),
+        opt("reasons", Ty::List { item: &REASON_CODE_TY, min: None, max: None }, empty_list)
+            .doc("Evidence-backed reason codes explaining the 1v1 matchup against this opponent"),
     ],
     extra: Extra::Ignore,
     after: None,

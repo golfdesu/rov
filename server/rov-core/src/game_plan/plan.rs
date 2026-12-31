@@ -7,6 +7,7 @@ use super::text::text;
 use super::types::{
     GamePlanAlert, GamePlanCombo, GamePlanItemTip, GamePlanLane, GamePlanRequest, GamePlanResponse, GamePlanTempo,
 };
+use crate::matchup_reasons::explain_game_plan_lane;
 use crate::predictor::Predictor;
 use crate::predictor::tables::LANE_KEYS;
 use crate::pyfloat::py_sum;
@@ -450,6 +451,7 @@ pub fn build_game_plan(
     for lane in LANE_KEYS {
         let (a, b) = (ally_lanes.get(lane).cloned(), enemy_lanes.get(lane).cloned());
         let mut edge = "unassigned";
+        let mut reasons = Vec::new();
         if let (Some(a), Some(b)) = (&a, &b) {
             let (_, graph) = p.draft_pair_edges(a, b);
             let shrunk = lookup_lane_matchup(knowledge, lane, a, b)
@@ -474,8 +476,9 @@ pub fn build_game_plan(
             } else {
                 "even"
             };
+            reasons = explain_game_plan_lane(lane, a, b, edge, shrunk, matchups);
         }
-        lanes.push(GamePlanLane { lane: lane.into(), ally: a, enemy: b, edge: edge.into() });
+        lanes.push(GamePlanLane { lane: lane.into(), ally: a, enemy: b, edge: edge.into(), reasons });
     }
     let early_macro = build_early_macro(&lanes, facts, knowledge, lang);
     let mid_late_macro = build_mid_late_macro(allies, enemies, &lanes, facts, &margins, knowledge, lang);

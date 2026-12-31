@@ -10,6 +10,7 @@ use regex::Regex;
 use serde_json::{Value, json};
 
 use super::{HeroFacts, ItemTip, MIN_GAMES, Pairing, SeoData, TIERS};
+use crate::matchup_reasons::{ReasonCode, format_reasons_th};
 use crate::pro_pools::ProPoolsSummary;
 use crate::pyfloat::py_fixed;
 use crate::pyjson;
@@ -216,7 +217,8 @@ fn pairings(data: &SeoData, rows: &[Pairing], empty: &str) -> String {
         .iter()
         .map(|row| {
             let other = &data.heroes[&row.hero];
-            let rate = if row.is_ban_counter() && row.ban_lift.is_some() {
+            let show_ban = row.is_ban_counter() && row.ban_lift.is_some();
+            let rate = if show_ban {
                 format!(r#"<span class="rate"><b>โปรแบนหนี</b><small>เจอกัน {} เกม</small></span>"#, row.games)
             } else {
                 format!(
@@ -226,12 +228,19 @@ fn pairings(data: &SeoData, rows: &[Pairing], empty: &str) -> String {
                     row.games
                 )
             };
+            let visible_reasons: Vec<ReasonCode> =
+                row.reasons.iter().copied().filter(|c| !(show_ban && *c == ReasonCode::ProBanCounter)).collect();
+            let reason_text = format_reasons_th(&visible_reasons);
+            let sub = if reason_text.is_empty() {
+                lanes(other)
+            } else {
+                format!("{} · {}", lanes(other), esc(&reason_text))
+            };
             format!(
-                r#"<li><a href="{}">{}<span class="who"><b>{}</b><small>{}</small></span>{rate}</a></li>"#,
+                r#"<li><a href="{}">{}<span class="who"><b>{}</b><small>{sub}</small></span>{rate}</a></li>"#,
                 counter_path(other),
                 avatar(other, 48, true),
                 esc(&other.name),
-                lanes(other)
             )
         })
         .collect();
@@ -266,8 +275,14 @@ fn duels(data: &SeoData, hero: &HeroFacts) -> String {
         .iter()
         .map(|d| {
             let cells: String = d.margins.iter().map(|m| verdict_cell(*m)).collect();
+            let reason_text = format_reasons_th(&d.reasons);
+            let reason_row = if reason_text.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<tr class="duel-reason"><td colspan="4">{}</td></tr>"#, esc(&reason_text))
+            };
             format!(
-                r#"<tr><th scope="row"><a href="{}">{}</a></th>{cells}</tr>"#,
+                r#"<tr><th scope="row"><a href="{}">{}</a></th>{cells}</tr>{reason_row}"#,
                 counter_path(&data.heroes[&d.opponent]),
                 esc(&d.opponent)
             )

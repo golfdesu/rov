@@ -5,6 +5,17 @@ import { recordedGameTime } from "./scrimStats";
 import type { PeriodDiffMode, PeriodSummaryMetrics, PeriodHeroDelta, PeriodDiffSummary } from "./scrimAdvancedTypes";
 import { extractPerspectives } from "./scrimPerspectives";
 
+export function resolveComparisonTournaments(
+  tournamentAId: string,
+  tournamentBId: string,
+  tournaments: readonly TournamentRef[],
+): { idA: string; idB: string } {
+  const valid = (id: string) => Boolean(id) && tournaments.some((t) => t.id === id);
+  const idA = valid(tournamentAId) ? tournamentAId : (tournaments[tournaments.length - 1]?.id ?? "");
+  const idB = valid(tournamentBId) ? tournamentBId : (tournaments[0]?.id ?? "");
+  return { idA, idB };
+}
+
 export function splitGamesForPeriodDiff(
   scopedGames: readonly RecordedDraftGame[],
   allTournamentGames: readonly RecordedDraftGame[],
@@ -19,8 +30,7 @@ export function splitGamesForPeriodDiff(
   labelB: string;
 } {
   if (mode === "tournaments" && tournaments.length >= 2) {
-    const idA = tournamentAId || tournaments[tournaments.length - 1]?.id || "";
-    const idB = tournamentBId || tournaments[0]?.id || "";
+    const { idA, idB } = resolveComparisonTournaments(tournamentAId, tournamentBId, tournaments);
     const nameA = tournaments.find((t) => t.id === idA)?.name ?? "Tournament A";
     const nameB = tournaments.find((t) => t.id === idB)?.name ?? "Tournament B";
     return {

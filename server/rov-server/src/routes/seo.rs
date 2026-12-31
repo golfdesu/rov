@@ -13,13 +13,13 @@ use indexmap::IndexMap;
 use rov_core::meta::{build_meta_explorer, normalize_meta_league};
 use rov_core::pro_pools::{ProPoolsSummary, load_pro_pools_artifact};
 use rov_core::pyjson::dumps_compact;
-use rov_core::seo::{SeoData, hero_slug, load_seo_data, pages, payloads};
+use rov_core::seo::{SeoData, hero_slug, load_seo_data_with_matchups, pages, payloads};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult};
-use crate::routes::basic::{public_text, revalidated_bytes, revalidated_json};
+use crate::routes::basic::{public_text, revalidated_bytes};
 use crate::state::{AppState, blocking};
 
 /// Used when the frontend is not built (tests, API-only runs).
@@ -30,25 +30,34 @@ const PAGE_CACHE: &str = "no-cache";
 const CACHE: &str = "public, max-age=3600";
 const COUNTER_PAGES_MAX: usize = 256;
 
-/// A JSON body and its weak ETag.
-type Payload = (Vec<u8>, String);
+/// A JSON body (zero-copy `Bytes` clone) and its weak ETag.
+type Payload = (Bytes, String);
 
 /// Precomputed pro-pools JSON bytes (zero-copy `Bytes` clone), weak ETag, and compact SSR summary.
 type ProPoolsPayload = (Bytes, String, ProPoolsSummary);
+
+/// Cached `index.html` text and its SHA-256 hex key, validated by file `(mtime, len)`.
+#[derive(Clone)]
+struct CachedShell {
+    stamp: (std::time::SystemTime, u64),
+    text: String,
+    key: String,
+}
 
 /// The SEO data and every rendered page or payload, built on first use.
 #[derive(Default)]
 pub struct SeoState {
     data: OnceLock<Result<SeoData, String>>,
     asset_hrefs: Mutex<HashMap<String, String>>,
+    shell_cache: Mutex<Option<CachedShell>>,
     /// Keyed by the shell's hash (at most 2, like the Python cache).
-    tier_pages: Mutex<IndexMap<String, Vec<u8>>>,
-    meta_pages: Mutex<IndexMap<String, Vec<u8>>>,
-    pro_pools_pages: Mutex<IndexMap<String, Vec<u8>>>,
+    tier_pages: Mutex<IndexMap<String, Bytes>>,
+    meta_pages: Mutex<IndexMap<String, Bytes>>,
+    pro_pools_pages: Mutex<IndexMap<String, Bytes>>,
     meta_explorer: Mutex<IndexMap<String, Payload>>,
     meta_explorer_build: Mutex<()>,
     pro_pools: OnceLock<Result<ProPoolsPayload, String>>,
-    counter_pages: Mutex<IndexMap<(String, String), Vec<u8>>>,
+    counter_pages: Mutex<IndexMap<(String, String), Bytes>>,
     counters: Mutex<IndexMap<String, Option<Payload>>>,
     tier_stats: OnceLock<Result<Payload, String>>,
 }
@@ -65,7 +74,9 @@ fn data(st: &AppState) -> ApiResult<&SeoData> {
             .unwrap_or_default();
         let meta = st.dataset_metadata();
         let updated_at = meta.as_ref().and_then(|m| m.get("updated_at")).and_then(Value::as_str);
-        load_seo_data(&st.config.base_dir, &details, &cards, updated_at).map_err(|e| e.to_string())
+        let matchups = st.matchups();
+        load_seo_data_with_matchups(&st.config.base_dir, &details, &cards, updated_at, &matchups)
+            .map_err(|e| e.to_string())
     });
     built.as_ref().map_err(|e| {
         eprintln!("SEO data failed to load: {e}");
@@ -85,15 +96,35 @@ fn asset_href(st: &AppState, name: &str) -> String {
         .clone()
 }
 
-fn shell(st: &AppState) -> String {
-    public_text(st, "index.html").unwrap_or_else(|| BARE_SHELL.to_string())
+fn shell_with_key(st: &AppState) -> (String, String) {
+    let candidates = [st.config.frontend_dist().join("index.html"), st.config.frontend_dir().join("index.html")];
+    for path in candidates {
+        let Ok(meta) = std::fs::metadata(&path) else { continue };
+        if !meta.is_file() {
+            continue;
+        }
+        if let Ok(mtime) = meta.modified() {
+            let stamp = (mtime, meta.len());
+            if let Some(hit) = st.seo.shell_cache.lock().unwrap_or_else(|p| p.into_inner()).as_ref()
+                && hit.stamp == stamp
+            {
+                return (hit.text.clone(), hit.key.clone());
+            }
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                let key = hex::encode(Sha256::digest(text.as_bytes()));
+                *st.seo.shell_cache.lock().unwrap_or_else(|p| p.into_inner()) =
+                    Some(CachedShell { stamp, text: text.clone(), key: key.clone() });
+                return (text, key);
+            }
+        }
+    }
+    // Never cache the fallback BARE_SHELL so a freshly built index.html is picked up immediately.
+    let text = BARE_SHELL.to_string();
+    let key = hex::encode(Sha256::digest(text.as_bytes()));
+    (text, key)
 }
 
-fn shell_key(shell: &str) -> String {
-    hex::encode(Sha256::digest(shell.as_bytes()))
-}
-
-fn with_headers(status: StatusCode, body: Vec<u8>, content_type: &'static str, cache: &'static str) -> Response {
+fn with_headers(status: StatusCode, body: Bytes, content_type: &'static str, cache: &'static str) -> Response {
     let mut r = (status, body).into_response();
     let h = r.headers_mut();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
@@ -115,11 +146,15 @@ fn remember<K: std::hash::Hash + Eq, V: Clone>(
     max: usize,
     make: impl FnOnce() -> V,
 ) -> V {
-    let mut m = map.lock().unwrap_or_else(|p| p.into_inner());
-    if let Some(v) = m.get(&key) {
+    if let Some(v) = map.lock().unwrap_or_else(|p| p.into_inner()).get(&key) {
         return v.clone();
     }
+    // Build outside the cache mutex so concurrent cache hits are never blocked.
     let v = make();
+    let mut m = map.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(existing) = m.get(&key) {
+        return existing.clone();
+    }
     if m.len() >= max {
         m.shift_remove_index(0);
     }
@@ -144,9 +179,14 @@ fn remember_found<K: std::hash::Hash + Eq, V: Clone>(
 pub async fn tier_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     blocking(&st, move |st| {
         let data = data(st)?;
-        let shell = shell(st);
-        let page = remember(&st.seo.tier_pages, shell_key(&shell), 2, || {
-            pages::render_tier_list(&shell, data, &asset_href(st, "seo.css"), &asset_href(st, "seo-tier-startup.js"))
+        let (shell, skey) = shell_with_key(st);
+        let page = remember(&st.seo.tier_pages, skey, 2, || {
+            Bytes::from(pages::render_tier_list(
+                &shell,
+                data,
+                &asset_href(st, "seo.css"),
+                &asset_href(st, "seo-tier-startup.js"),
+            ))
         });
         Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
     })
@@ -156,14 +196,14 @@ pub async fn tier_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
 pub async fn meta_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     blocking(&st, move |st| {
         let data = data(st)?;
-        let shell = shell(st);
-        let page = remember(&st.seo.meta_pages, shell_key(&shell), 2, || {
-            pages::render_meta_explorer(
+        let (shell, skey) = shell_with_key(st);
+        let page = remember(&st.seo.meta_pages, skey, 2, || {
+            Bytes::from(pages::render_meta_explorer(
                 &shell,
                 data,
                 &asset_href(st, "seo.css"),
                 &asset_href(st, "seo-tier-startup.js"),
-            )
+            ))
         });
         Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
     })
@@ -188,9 +228,14 @@ fn pro_pools_cached(st: &AppState) -> ApiResult<&ProPoolsPayload> {
 pub async fn pro_pools_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     blocking(&st, move |st| {
         let (_, _, summary) = pro_pools_cached(st)?;
-        let shell = shell(st);
-        let page = remember(&st.seo.pro_pools_pages, shell_key(&shell), 2, || {
-            pages::render_pro_pools(&shell, summary, &asset_href(st, "seo.css"), &asset_href(st, "seo-tier-startup.js"))
+        let (shell, skey) = shell_with_key(st);
+        let page = remember(&st.seo.pro_pools_pages, skey, 2, || {
+            Bytes::from(pages::render_pro_pools(
+                &shell,
+                summary,
+                &asset_href(st, "seo.css"),
+                &asset_href(st, "seo-tier-startup.js"),
+            ))
         });
         Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
     })
@@ -245,7 +290,7 @@ pub async fn meta_explorer(
                 }
             }
         };
-        Ok(revalidated_json(&ctx, body, Some(etag)))
+        Ok(revalidated_bytes(&ctx, &body, &etag))
     })
     .await
 }
@@ -258,9 +303,9 @@ pub async fn counter_page(State(st): State<Arc<AppState>>, UrlPath(slug): UrlPat
     blocking(&st, move |st| {
         let data = data(st)?;
         if let Some(hero) = data.by_slug(&slug) {
-            let shell = shell(st);
-            let page = remember(&st.seo.counter_pages, (shell_key(&shell), slug.clone()), COUNTER_PAGES_MAX, || {
-                pages::render_counter(&shell, data, hero, &asset_href(st, "seo.css"))
+            let (shell, skey) = shell_with_key(st);
+            let page = remember(&st.seo.counter_pages, (skey, slug.clone()), COUNTER_PAGES_MAX, || {
+                Bytes::from(pages::render_counter(&shell, data, hero, &asset_href(st, "seo.css")))
             });
             return Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE));
         }
@@ -273,7 +318,8 @@ pub async fn counter_page(State(st): State<Arc<AppState>>, UrlPath(slug): UrlPat
         match names.first().and_then(|n| data.by_slug(&hero_slug(n))) {
             Some(hero) => Ok(redirect(&pages::counter_path(hero))),
             None => {
-                let page = pages::render_not_found(&shell(st), &asset_href(st, "seo.css"));
+                let (shell, _) = shell_with_key(st);
+                let page = Bytes::from(pages::render_not_found(&shell, &asset_href(st, "seo.css")));
                 Ok(with_headers(StatusCode::NOT_FOUND, page, HTML, PAGE_CACHE))
             }
         }
@@ -282,9 +328,9 @@ pub async fn counter_page(State(st): State<Arc<AppState>>, UrlPath(slug): UrlPat
 }
 
 fn payload_and_etag(v: &Value) -> Payload {
-    let body = dumps_compact(v).into_bytes();
-    let etag = format!("W/\"{}\"", &hex::encode(Sha256::digest(&body))[..20]);
-    (body, etag)
+    let raw = dumps_compact(v).into_bytes();
+    let etag = format!("W/\"{}\"", &hex::encode(Sha256::digest(&raw))[..20]);
+    (Bytes::from(raw), etag)
 }
 
 pub async fn hero_counters(
@@ -298,7 +344,7 @@ pub async fn hero_counters(
             payloads::hero_counters(data, &hero).map(|v| payload_and_etag(&v))
         });
         let Some((body, etag)) = cached else { return Err(ApiError::new(404, "unknown_hero")) };
-        Ok(revalidated_json(&ctx, body, Some(etag)))
+        Ok(revalidated_bytes(&ctx, &body, &etag))
     })
     .await
 }
@@ -313,7 +359,7 @@ pub async fn tier_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<
             eprintln!("Tier stats failed: {e}");
             ApiError::new(500, "Internal Server Error")
         })?;
-        Ok(revalidated_json(&ctx, body.clone(), Some(etag.clone())))
+        Ok(revalidated_bytes(&ctx, body, etag))
     })
     .await
 }
@@ -321,7 +367,7 @@ pub async fn tier_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<
 pub async fn sitemap(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     blocking(&st, move |st| {
         let pp_lastmod = pro_pools_cached(st).ok().map(|(_, _, s)| s.source_updated_at.as_str());
-        let body = pages::render_sitemap_with_pro_pools(data(st)?, pp_lastmod);
+        let body = Bytes::from(pages::render_sitemap_with_pro_pools(data(st)?, pp_lastmod));
         Ok(with_headers(StatusCode::OK, body, "application/xml; charset=utf-8", CACHE))
     })
     .await

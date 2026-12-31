@@ -55,7 +55,7 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
             &st.predictor,
             &tables.facts,
             &tables.knowledge,
-            Some(&tables.matchups),
+            Some(tables.matchups.as_ref()),
         )
         .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
         let mut locked = None;
@@ -454,7 +454,11 @@ pub(crate) fn predict_unmetered(st: &AppState, raw: Value) -> ApiResult<Value> {
     let req = model::body(&DRAFT_STATE_REQ, Some(raw))?;
     let parsed: rov_core::predictor::types::DraftStateRequest = from_value(&req)?;
     st.predict_cache.get_or_compute(&req, || {
-        let answer = st.predictor.predict(&parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
+        let mut answer = st.predictor.predict(&parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
+        if rov_core::matchup_reasons::needs_draft_explanations(&answer) {
+            let matchups = st.matchups();
+            rov_core::matchup_reasons::attach_draft_explanations(&mut answer, &matchups);
+        }
         to_value(&answer)
     })
 }
@@ -488,11 +492,15 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
         let parsed: rov_core::predictor::types::DraftStateRequest = from_value(&req)?;
         let compute = || {
             st.predict_cache.get_or_compute(&req, || {
-                let answer = st.predictor.predict(&parsed).map_err(|e| {
+                let mut answer = st.predictor.predict(&parsed).map_err(|e| {
                     let detail =
                         if prod { "Invalid draft request or unknown hero name".to_string() } else { e.to_string() };
                     ApiError::new(422, detail)
                 })?;
+                if rov_core::matchup_reasons::needs_draft_explanations(&answer) {
+                    let matchups = st.matchups();
+                    rov_core::matchup_reasons::attach_draft_explanations(&mut answer, &matchups);
+                }
                 to_value(&answer)
             })
         };

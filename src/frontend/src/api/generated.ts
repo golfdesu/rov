@@ -3171,6 +3171,11 @@ export interface components {
              * @enum {string}
              */
             lane: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            /**
+             * Reasons
+             * @description Evidence-backed matchup reason codes for this lane
+             */
+            reasons?: ("suppress_lock" | "phys_immune" | "magic_pierces_phys_immune" | "tank_shred" | "immune_vs_cc" | "range_kite" | "heavy_cc_lock" | "sustain_outlast" | "weak_to_suppress" | "weak_to_phys_immune" | "weak_to_magic_pierce" | "weak_to_tank_shred" | "weak_to_cc_immune" | "weak_to_range_kite" | "weak_to_heavy_cc" | "weak_to_sustain" | "duel_ahead_all" | "duel_ahead_early" | "duel_ahead_mid" | "duel_ahead_late" | "duel_behind_all" | "duel_behind_early" | "duel_behind_mid" | "duel_behind_late" | "duel_early_to_late_falloff" | "duel_early_to_late_comeback" | "pro_ban_counter" | "pro_team_edge" | "lane_ahead_early_mid" | "lane_behind_early_mid" | "lane_pro_edge" | "lane_pro_behind")[];
         };
         /** GamePlanLateMacroCall */
         GamePlanLateMacroCall: {
@@ -3456,6 +3461,11 @@ export interface components {
             /** Opponent */
             opponent: string;
             /**
+             * Reasons
+             * @description Evidence-backed reason codes explaining the simulated 1v1 outcome
+             */
+            reasons?: ("suppress_lock" | "phys_immune" | "magic_pierces_phys_immune" | "tank_shred" | "immune_vs_cc" | "range_kite" | "heavy_cc_lock" | "sustain_outlast" | "weak_to_suppress" | "weak_to_phys_immune" | "weak_to_magic_pierce" | "weak_to_tank_shred" | "weak_to_cc_immune" | "weak_to_range_kite" | "weak_to_heavy_cc" | "weak_to_sustain" | "duel_ahead_all" | "duel_ahead_early" | "duel_ahead_mid" | "duel_ahead_late" | "duel_behind_all" | "duel_behind_early" | "duel_behind_mid" | "duel_behind_late" | "duel_early_to_late_falloff" | "duel_early_to_late_comeback" | "pro_ban_counter" | "pro_team_edge" | "lane_ahead_early_mid" | "lane_behind_early_mid" | "lane_pro_edge" | "lane_pro_behind")[];
+            /**
              * Verdicts
              * @description Simulated 1v1 of this hero at Lv.4, Lv.10 and Lv.15
              */
@@ -3481,6 +3491,11 @@ export interface components {
             games: number;
             /** Hero */
             hero: string;
+            /**
+             * Reasons
+             * @description Evidence-backed reason codes explaining why the listed counter or matchup works
+             */
+            reasons?: ("suppress_lock" | "phys_immune" | "magic_pierces_phys_immune" | "tank_shred" | "immune_vs_cc" | "range_kite" | "heavy_cc_lock" | "sustain_outlast" | "weak_to_suppress" | "weak_to_phys_immune" | "weak_to_magic_pierce" | "weak_to_tank_shred" | "weak_to_cc_immune" | "weak_to_range_kite" | "weak_to_heavy_cc" | "weak_to_sustain" | "duel_ahead_all" | "duel_ahead_early" | "duel_ahead_mid" | "duel_ahead_late" | "duel_behind_all" | "duel_behind_early" | "duel_behind_mid" | "duel_behind_late" | "duel_early_to_late_falloff" | "duel_early_to_late_comeback" | "pro_ban_counter" | "pro_team_edge" | "lane_ahead_early_mid" | "lane_behind_early_mid" | "lane_pro_edge" | "lane_pro_behind")[];
             /**
              * Wins
              * @description Whose wins these are is named on each list of HeroCountersResponse
@@ -3557,6 +3572,11 @@ export interface components {
             flex_lanes?: string[];
             /** Hero Name */
             hero_name: string;
+            /**
+             * Matchup Explanations
+             * @description Per-opponent matchup reason codes when trigger_reason is counter
+             */
+            matchup_explanations?: components["schemas"]["MatchupExplanation"][];
             /** Predicted Win Rate Pct */
             predicted_win_rate_pct: number;
             /** Primary Lane */
@@ -3791,6 +3811,13 @@ export interface components {
             team_a_name: string;
             /** Team B Name */
             team_b_name: string;
+        };
+        /** MatchupExplanation */
+        MatchupExplanation: {
+            /** Opponent */
+            opponent: string;
+            /** Reasons */
+            reasons: ("suppress_lock" | "phys_immune" | "magic_pierces_phys_immune" | "tank_shred" | "immune_vs_cc" | "range_kite" | "heavy_cc_lock" | "sustain_outlast" | "weak_to_suppress" | "weak_to_phys_immune" | "weak_to_magic_pierce" | "weak_to_tank_shred" | "weak_to_cc_immune" | "weak_to_range_kite" | "weak_to_heavy_cc" | "weak_to_sustain" | "duel_ahead_all" | "duel_ahead_early" | "duel_ahead_mid" | "duel_ahead_late" | "duel_behind_all" | "duel_behind_early" | "duel_behind_mid" | "duel_behind_late" | "duel_early_to_late_falloff" | "duel_early_to_late_comeback" | "pro_ban_counter" | "pro_team_edge" | "lane_ahead_early_mid" | "lane_behind_early_mid" | "lane_pro_edge" | "lane_pro_behind")[];
         };
         /** PageVisitRequest */
         PageVisitRequest: {
@@ -4166,6 +4193,11 @@ export interface components {
             lv15: "advantage" | "even" | "disadvantage";
             /** Opponent */
             opponent: string;
+            /**
+             * Reasons
+             * @description Evidence-backed reason codes explaining the 1v1 matchup against this opponent
+             */
+            reasons?: ("suppress_lock" | "phys_immune" | "magic_pierces_phys_immune" | "tank_shred" | "immune_vs_cc" | "range_kite" | "heavy_cc_lock" | "sustain_outlast" | "weak_to_suppress" | "weak_to_phys_immune" | "weak_to_magic_pierce" | "weak_to_tank_shred" | "weak_to_cc_immune" | "weak_to_range_kite" | "weak_to_heavy_cc" | "weak_to_sustain" | "duel_ahead_all" | "duel_ahead_early" | "duel_ahead_mid" | "duel_ahead_late" | "duel_behind_all" | "duel_behind_early" | "duel_behind_mid" | "duel_behind_late" | "duel_early_to_late_falloff" | "duel_early_to_late_comeback" | "pro_ban_counter" | "pro_team_edge" | "lane_ahead_early_mid" | "lane_behind_early_mid" | "lane_pro_edge" | "lane_pro_behind")[];
             /**
              * Same Lane
              * @default false

@@ -15,6 +15,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::dates::{HERO_REWORKS, match_date};
+use crate::matchup_reasons::{ReasonCode, explain_duel, explain_pro_counter};
 use crate::pyfloat::py_max;
 use crate::ranked::tips::MatchupIndex;
 
@@ -40,6 +41,7 @@ pub struct Pairing {
     pub wins: i64,
     pub games: i64,
     pub ban_lift: Option<f64>,
+    pub reasons: Vec<ReasonCode>,
 }
 
 impl Pairing {
@@ -57,6 +59,7 @@ pub struct Duel {
     pub opponent: String,
     /// This hero's edge at Lv.4 / Lv.10 / Lv.15.
     pub margins: [f64; 3],
+    pub reasons: Vec<ReasonCode>,
 }
 
 #[derive(Clone, Debug)]
@@ -403,11 +406,15 @@ pub fn build_seo_data(
                     wins: get2(&versus_wins, o, name),
                     games: get2(&versus, o, name),
                     ban_lift: ban_lift(o, name),
+                    reasons: Vec::new(),
                 })
                 .collect(),
             |p| vs_score(&p.hero, name, p),
             true,
         );
+        for p in &mut hero.counters {
+            p.reasons = explain_pro_counter(&p.hero, name, p.is_ban_counter(), p.wins, p.games, index);
+        }
         hero.strong_against = rank(
             others
                 .iter()
@@ -416,11 +423,15 @@ pub fn build_seo_data(
                     wins: get2(&versus_wins, name, o),
                     games: get2(&versus, name, o),
                     ban_lift: ban_lift(name, o),
+                    reasons: Vec::new(),
                 })
                 .collect(),
             |p| vs_score(name, &p.hero, p),
             true,
         );
+        for p in &mut hero.strong_against {
+            p.reasons = explain_pro_counter(name, &p.hero, p.is_ban_counter(), p.wins, p.games, index);
+        }
         hero.allies = rank(
             others
                 .iter()
@@ -429,6 +440,7 @@ pub fn build_seo_data(
                     wins: get2(&allied_wins, name, o),
                     games: get2(&allied, name, o),
                     ban_lift: None,
+                    reasons: Vec::new(),
                 })
                 .collect(),
             |p| ally_score(name, p),
@@ -450,7 +462,7 @@ pub fn build_seo_data(
             .take(DUEL_ROWS)
             .map(|o| {
                 let m = index.margins[&(name.clone(), o.clone())];
-                Duel { opponent: o.clone(), margins: [m.0, m.1, m.2] }
+                Duel { opponent: o.clone(), margins: [m.0, m.1, m.2], reasons: explain_duel(name, o, (m.0, m.1, m.2)) }
             })
             .collect();
         let in_facts = |rows: Option<&Vec<(f64, String, String, String)>>| -> Vec<(f64, String, String, String)> {
@@ -554,6 +566,18 @@ pub fn load_seo_data(
     cards: &serde_json::Map<String, Value>,
     updated_at: Option<&str>,
 ) -> Result<SeoData> {
+    let index = MatchupIndex::load(&repo.join("data"));
+    load_seo_data_with_matchups(repo, hero_details, cards, updated_at, &index)
+}
+
+/// Same as [`load_seo_data`], reusing an already-loaded [`MatchupIndex`].
+pub fn load_seo_data_with_matchups(
+    repo: &Path,
+    hero_details: &[Value],
+    cards: &serde_json::Map<String, Value>,
+    updated_at: Option<&str>,
+    index: &MatchupIndex,
+) -> Result<SeoData> {
     let data = repo.join("data");
     let path = data.join("matches_training.json");
     let matches: Vec<Value> =
@@ -567,7 +591,6 @@ pub fn load_seo_data(
             h
         })
         .collect();
-    let index = MatchupIndex::load(&data);
     let pro = load_pro_intel(&data)?;
-    Ok(build_seo_data(&heroes, &matches, &index, updated_at, None, &pro))
+    Ok(build_seo_data(&heroes, &matches, index, updated_at, None, &pro))
 }

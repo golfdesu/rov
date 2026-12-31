@@ -23,6 +23,7 @@ export interface RankedEnemyMatchup {
   lv15: RankedStageVerdict;
   same_lane?: boolean;
   counter_item?: RankedCounterItem | null;
+  reasons?: string[];
 }
 
 export interface RankedRecommendation {

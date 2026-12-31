@@ -363,10 +363,7 @@ impl UserDatabase {
                 if eid.is_empty() || deleted_set.contains(&eid) || seen_ids.contains(&eid) {
                     continue;
                 }
-                if effective_cleared_at > 0
-                    && let Some(rec) = entry_recorded_ms(entry)
-                    && rec < effective_cleared_at
-                {
+                if effective_cleared_at > 0 && entry_recorded_ms(entry).is_none_or(|rec| rec < effective_cleared_at) {
                     continue;
                 }
                 if !sig.is_empty() && seen_sigs.contains(&sig) {

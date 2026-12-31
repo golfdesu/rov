@@ -329,34 +329,52 @@ impl UserDatabase {
                     params![prov, sub],
                     |r| {
                         let stored = opt_text(r, "email")?;
-                        let effective = verified_email.clone().or(stored.clone());
-                        Ok((user_from_row(r, effective, &prov)?, stored))
+                        Ok((user_from_row(r, stored.clone(), &prov)?, stored))
                     },
                 )
                 .optional()?;
-            if let Some((user, stored)) = row {
+            if let Some((mut user, stored)) = row {
                 if let Some(v) = &verified_email
-                    && stored.unwrap_or_default().to_lowercase() != *v
+                    && stored.as_deref().unwrap_or("").to_lowercase() != *v
                 {
-                    conn.execute("UPDATE users SET email = ? WHERE id = ?", params![v, user.id])?;
-                    conn.execute(
-                        "UPDATE user_oauth_accounts SET email = ? WHERE provider = ? AND provider_user_id = ?",
-                        params![v, prov, sub],
+                    let email_taken: i64 = conn.query_row(
+                        "SELECT COUNT(*) FROM users WHERE LOWER(email) = ? AND id != ?",
+                        params![v, user.id],
+                        |r| r.get(0),
                     )?;
+                    if email_taken == 0 {
+                        conn.execute("UPDATE users SET email = ? WHERE id = ?", params![v, user.id])?;
+                        conn.execute(
+                            "UPDATE user_oauth_accounts SET email = ? WHERE provider = ? AND provider_user_id = ?",
+                            params![v, prov, sub],
+                        )?;
+                        user.email = Some(v.clone());
+                    }
                 }
                 return Ok((user, false));
             }
 
             if let Some(v) = &verified_email {
-                let by_email = conn
-                    .query_row(
-                        "SELECT id, username, display_name, created_at, email, display_name_is_custom, \
-                         display_name_change_count, display_name_changed_at, username_changed_at, theme, name_frame_color FROM users WHERE email = ?",
-                        [v],
-                        |r| user_from_row(r, Some(v.clone()), &prov),
-                    )
-                    .optional()?;
-                if let Some(user) = by_email {
+                let mut stmt = conn.prepare(
+                    "SELECT id, username, display_name, created_at, email, display_name_is_custom, \
+                     display_name_change_count, display_name_changed_at, username_changed_at, theme, name_frame_color \
+                     FROM users WHERE LOWER(email) = ? LIMIT 2",
+                )?;
+                let matches: Vec<AuthUser> = stmt
+                    .query_map([v], |r| user_from_row(r, Some(v.clone()), &prov))?
+                    .collect::<rusqlite::Result<_>>()?;
+                if matches.len() > 1 {
+                    return value_err("oauth_email_conflict");
+                }
+                if let Some(user) = matches.into_iter().next() {
+                    let already_linked_same_provider: i64 = conn.query_row(
+                        "SELECT COUNT(*) FROM user_oauth_accounts WHERE user_id = ? AND provider = ?",
+                        params![user.id, prov],
+                        |r| r.get(0),
+                    )?;
+                    if already_linked_same_provider > 0 {
+                        return value_err("oauth_email_conflict");
+                    }
                     conn.execute(
                         "INSERT INTO user_oauth_accounts (user_id, provider, provider_user_id, email, created_at) \
                          VALUES (?, ?, ?, ?, ?)",

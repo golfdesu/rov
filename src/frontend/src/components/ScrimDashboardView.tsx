@@ -154,8 +154,7 @@ export function ScrimDashboardView({
   };
   const handleOpenInsight = (insight: Parameters<typeof openInsight>[0]) => {
     openInsight(insight);
-    setActiveSection(insight.tab);
-    scrollToReportSection(scrollRoot.current, insight.tab);
+    setActiveSection(insight.team ? "overview" : insight.tab);
   };
 
   return (

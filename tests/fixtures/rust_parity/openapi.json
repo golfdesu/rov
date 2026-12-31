@@ -10157,6 +10157,48 @@
       ],
       "type": "string",
       "title": "Edge"
+     },
+     "reasons": {
+      "items": {
+       "enum": [
+        "suppress_lock",
+        "phys_immune",
+        "magic_pierces_phys_immune",
+        "tank_shred",
+        "immune_vs_cc",
+        "range_kite",
+        "heavy_cc_lock",
+        "sustain_outlast",
+        "weak_to_suppress",
+        "weak_to_phys_immune",
+        "weak_to_magic_pierce",
+        "weak_to_tank_shred",
+        "weak_to_cc_immune",
+        "weak_to_range_kite",
+        "weak_to_heavy_cc",
+        "weak_to_sustain",
+        "duel_ahead_all",
+        "duel_ahead_early",
+        "duel_ahead_mid",
+        "duel_ahead_late",
+        "duel_behind_all",
+        "duel_behind_early",
+        "duel_behind_mid",
+        "duel_behind_late",
+        "duel_early_to_late_falloff",
+        "duel_early_to_late_comeback",
+        "pro_ban_counter",
+        "pro_team_edge",
+        "lane_ahead_early_mid",
+        "lane_behind_early_mid",
+        "lane_pro_edge",
+        "lane_pro_behind"
+       ],
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "description": "Evidence-backed matchup reason codes for this lane"
      }
     },
     "title": "GamePlanLane",
@@ -10952,6 +10994,48 @@
       "type": "array",
       "title": "Verdicts",
       "description": "Simulated 1v1 of this hero at Lv.4, Lv.10 and Lv.15"
+     },
+     "reasons": {
+      "items": {
+       "enum": [
+        "suppress_lock",
+        "phys_immune",
+        "magic_pierces_phys_immune",
+        "tank_shred",
+        "immune_vs_cc",
+        "range_kite",
+        "heavy_cc_lock",
+        "sustain_outlast",
+        "weak_to_suppress",
+        "weak_to_phys_immune",
+        "weak_to_magic_pierce",
+        "weak_to_tank_shred",
+        "weak_to_cc_immune",
+        "weak_to_range_kite",
+        "weak_to_heavy_cc",
+        "weak_to_sustain",
+        "duel_ahead_all",
+        "duel_ahead_early",
+        "duel_ahead_mid",
+        "duel_ahead_late",
+        "duel_behind_all",
+        "duel_behind_early",
+        "duel_behind_mid",
+        "duel_behind_late",
+        "duel_early_to_late_falloff",
+        "duel_early_to_late_comeback",
+        "pro_ban_counter",
+        "pro_team_edge",
+        "lane_ahead_early_mid",
+        "lane_behind_early_mid",
+        "lane_pro_edge",
+        "lane_pro_behind"
+       ],
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "description": "Evidence-backed reason codes explaining the simulated 1v1 outcome"
      }
     },
     "title": "HeroDuelSchema",
@@ -11016,6 +11100,48 @@
       ],
       "title": "Ban Lift",
       "description": "Protective ban multiplier when pro teams ban this counter out before enough games are played"
+     },
+     "reasons": {
+      "items": {
+       "enum": [
+        "suppress_lock",
+        "phys_immune",
+        "magic_pierces_phys_immune",
+        "tank_shred",
+        "immune_vs_cc",
+        "range_kite",
+        "heavy_cc_lock",
+        "sustain_outlast",
+        "weak_to_suppress",
+        "weak_to_phys_immune",
+        "weak_to_magic_pierce",
+        "weak_to_tank_shred",
+        "weak_to_cc_immune",
+        "weak_to_range_kite",
+        "weak_to_heavy_cc",
+        "weak_to_sustain",
+        "duel_ahead_all",
+        "duel_ahead_early",
+        "duel_ahead_mid",
+        "duel_ahead_late",
+        "duel_behind_all",
+        "duel_behind_early",
+        "duel_behind_mid",
+        "duel_behind_late",
+        "duel_early_to_late_falloff",
+        "duel_early_to_late_comeback",
+        "pro_ban_counter",
+        "pro_team_edge",
+        "lane_ahead_early_mid",
+        "lane_behind_early_mid",
+        "lane_pro_edge",
+        "lane_pro_behind"
+       ],
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "description": "Evidence-backed reason codes explaining why the listed counter or matchup works"
      }
     },
     "title": "HeroPairingSchema",
@@ -11284,6 +11410,14 @@
       ],
       "title": "Trigger Reason",
       "description": "Reason category for triggered_by: counter | combo | ban_unlock | protect"
+     },
+     "matchup_explanations": {
+      "items": {
+       "$ref": "#/components/schemas/MatchupExplanation"
+      },
+      "type": "array",
+      "title": "Matchup Explanations",
+      "description": "Per-opponent matchup reason codes when trigger_reason is counter"
      }
     },
     "title": "HeroRecommendation",
@@ -11942,6 +12076,61 @@
      "ai_mode",
      "expires_at",
      "active_connections"
+    ]
+   },
+   "MatchupExplanation": {
+    "properties": {
+     "opponent": {
+      "type": "string",
+      "title": "Opponent"
+     },
+     "reasons": {
+      "items": {
+       "enum": [
+        "suppress_lock",
+        "phys_immune",
+        "magic_pierces_phys_immune",
+        "tank_shred",
+        "immune_vs_cc",
+        "range_kite",
+        "heavy_cc_lock",
+        "sustain_outlast",
+        "weak_to_suppress",
+        "weak_to_phys_immune",
+        "weak_to_magic_pierce",
+        "weak_to_tank_shred",
+        "weak_to_cc_immune",
+        "weak_to_range_kite",
+        "weak_to_heavy_cc",
+        "weak_to_sustain",
+        "duel_ahead_all",
+        "duel_ahead_early",
+        "duel_ahead_mid",
+        "duel_ahead_late",
+        "duel_behind_all",
+        "duel_behind_early",
+        "duel_behind_mid",
+        "duel_behind_late",
+        "duel_early_to_late_falloff",
+        "duel_early_to_late_comeback",
+        "pro_ban_counter",
+        "pro_team_edge",
+        "lane_ahead_early_mid",
+        "lane_behind_early_mid",
+        "lane_pro_edge",
+        "lane_pro_behind"
+       ],
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     }
+    },
+    "title": "MatchupExplanation",
+    "type": "object",
+    "required": [
+     "opponent",
+     "reasons"
     ]
    },
    "PageVisitRequest": {
@@ -12995,6 +13184,48 @@
         "type": "null"
        }
       ]
+     },
+     "reasons": {
+      "items": {
+       "enum": [
+        "suppress_lock",
+        "phys_immune",
+        "magic_pierces_phys_immune",
+        "tank_shred",
+        "immune_vs_cc",
+        "range_kite",
+        "heavy_cc_lock",
+        "sustain_outlast",
+        "weak_to_suppress",
+        "weak_to_phys_immune",
+        "weak_to_magic_pierce",
+        "weak_to_tank_shred",
+        "weak_to_cc_immune",
+        "weak_to_range_kite",
+        "weak_to_heavy_cc",
+        "weak_to_sustain",
+        "duel_ahead_all",
+        "duel_ahead_early",
+        "duel_ahead_mid",
+        "duel_ahead_late",
+        "duel_behind_all",
+        "duel_behind_early",
+        "duel_behind_mid",
+        "duel_behind_late",
+        "duel_early_to_late_falloff",
+        "duel_early_to_late_comeback",
+        "pro_ban_counter",
+        "pro_team_edge",
+        "lane_ahead_early_mid",
+        "lane_behind_early_mid",
+        "lane_pro_edge",
+        "lane_pro_behind"
+       ],
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "description": "Evidence-backed reason codes explaining the 1v1 matchup against this opponent"
      }
     },
     "title": "RankedEnemyMatchup",

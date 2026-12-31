@@ -1160,3 +1160,97 @@ fn signup_gift_campaign_grants_new_password_and_oauth_accounts_until_deadline() 
     assert!(db.pending_pass_gift(late_uid, deadline + 1).unwrap().is_none());
     assert!(db.get_inbox_messages(Some(late_uid), 5).unwrap().0.is_empty());
 }
+
+#[test]
+fn paid_tier_upgrade_clamps_paid_until_to_new_expiry() {
+    let path = temp_db("paid-until-upgrade-clamp");
+    let start = now();
+    let clock = Arc::new(TestClock::new(start as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "upgrade_clamp_user");
+
+    // Buy Pro 90d, then immediately upgrade to Duo 7d (prorates 90/2 = 45d -> expires_at = start + 52d, < 90d).
+    pay(&db, uid, "pro", 90);
+    pay(&db, uid, "duo", 7);
+
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let (tier, expires_at, paid_until): (String, i64, Option<i64>) = conn
+        .query_row("SELECT tier, expires_at, paid_until FROM billing_passes WHERE user_id = ?", [uid], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })
+        .unwrap();
+    assert_eq!(tier, "duo");
+    assert_eq!(expires_at, start + 52 * DAY);
+    assert_eq!(paid_until, Some(expires_at), "paid_until must never outlive the upgraded pass expiry");
+
+    // After Duo expires (still before the old 90d Pro horizon), a free Duo gift must be reported as gift, not paid.
+    clock.set((start + 55 * DAY) as f64);
+    let gift = db.create_pass_gift(None, Some(uid), None, "duo", 7, Some("test gift")).unwrap();
+    db.claim_pass_gift(uid, gift["id"].as_i64().unwrap()).unwrap();
+    let status = db.user_pass_status(uid).unwrap().unwrap();
+    assert_eq!(status.tier, "duo");
+    assert_eq!(status.source, "gift");
+}
+
+#[test]
+fn oauth_email_collision_does_not_hijack_or_overwrite_other_users() {
+    let path = temp_db("oauth-email-collision");
+    let start = now();
+    let clock = Arc::new(TestClock::new(start as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+
+    let (alice, is_new_a) = db.upsert_google_user_with_status("g_alice", "alice@example.com", Some("Alice")).unwrap();
+    let (bob, is_new_b) = db.upsert_google_user_with_status("g_bob", "bob@example.com", Some("Bob")).unwrap();
+    assert!(is_new_a && is_new_b);
+
+    // 1. Returning login whose provider email changes to another user's email keeps its stored email.
+    let (bob_again, is_new_again) =
+        db.upsert_google_user_with_status("g_bob", "alice@example.com", Some("Bob")).unwrap();
+    assert!(!is_new_again);
+    assert_eq!(bob_again.id, bob.id);
+    assert_eq!(bob_again.email.as_deref(), Some("bob@example.com"));
+
+    // 2. New Google subject claiming Alice's verified email is rejected (already linked to Google).
+    let err = db.upsert_google_user_with_status("g_attacker", "alice@example.com", Some("Attacker")).unwrap_err();
+    assert!(err.to_string().contains("oauth_email_conflict"), "expected oauth_email_conflict, got {err}");
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let user_count: i64 = conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).unwrap();
+    assert_eq!(user_count, 2, "rejected collision must not create a duplicate user");
+
+    // 3. Cross-provider verified email linking (Discord -> Alice's Google account) still succeeds.
+    let (linked, is_new_link) = db
+        .upsert_oauth_user_with_status("discord", "d_alice", Some("alice@example.com"), None, Some("Alice"), true)
+        .unwrap();
+    assert!(!is_new_link);
+    assert_eq!(linked.id, alice.id);
+}
+
+#[test]
+fn practice_history_clear_strips_entries_with_unparseable_recorded_at() {
+    let path = temp_db("practice-history-clear-malformed");
+    let start = now();
+    let clock = Arc::new(TestClock::new(start as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "practice_cleaner");
+
+    let t0 = start * 1000;
+    let initial = json!({
+        "entries": [
+            {"id": "bad_ts", "recordedAt": "not-a-date"},
+            {"id": "old_ts", "recordedAt": "2020-01-01T00:00:00.000Z"}
+        ],
+        "clearedAt": 0
+    });
+    db.save_user_practice_history(uid, initial.as_object().unwrap(), t0).unwrap();
+
+    let cleared = json!({
+        "entries": [
+            {"id": "bad_ts_incoming", "recordedAt": "garbage"},
+            {"id": "fresh_ts", "recordedAt": "2099-01-01T00:00:00.000Z"}
+        ],
+        "clearedAt": t0 + 1000
+    });
+    let merged = db.save_user_practice_history(uid, cleared.as_object().unwrap(), t0 + 1000).unwrap();
+    let ids: Vec<&str> = merged["entries"].as_array().unwrap().iter().filter_map(|e| e["id"].as_str()).collect();
+    assert_eq!(ids, vec!["fresh_ts"]);
+}

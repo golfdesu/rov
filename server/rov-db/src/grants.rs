@@ -7,7 +7,7 @@ use rusqlite::{Connection, params};
 use crate::billing::extended_pass;
 use crate::conn::Begin;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
-use crate::{DbResult, UserDatabase, billing_purchase_block, value_err};
+use crate::{DbResult, PassStatus, UserDatabase, billing_purchase_block, value_err};
 
 /// Where a user's own pass comes from right now: `paid` while a bought part lasts, then the free grant that
 /// extended it last (`promo_free`, `gift`, `manual`); a pass without a recorded grant counts as `manual`.
@@ -167,6 +167,31 @@ impl UserDatabase {
         Ok(conn.last_insert_rowid())
     }
 
+    /// Pure grant-eligibility check on prefetched `(pass, paid_until)`, shared by single-user and bulk campaign paths.
+    pub(crate) fn free_grant_block_for_pass(
+        pass: Option<&PassStatus>,
+        paid_until: i64,
+        tier: &str,
+        days: i64,
+        now: i64,
+    ) -> Option<(&'static str, i64)> {
+        let pass = pass?;
+        if pass.source == "team_member" {
+            return Some(("group_member", pass.expires_at));
+        }
+        if billing_purchase_block(Some(&pass.tier), tier) == Some("duo_transition") {
+            return Some(("duo_transition", pass.expires_at));
+        }
+        let (new_tier, _, _) = extended_pass(Some(&pass.tier), pass.expires_at, tier, days, now);
+        if new_tier != tier {
+            return Some(("higher_tier_active", pass.expires_at));
+        }
+        if pass.tier != tier && paid_until > now {
+            return Some(("paid_pass_active", paid_until));
+        }
+        None
+    }
+
     /// Why a free `tier` pass for `days` cannot be added now, and until when: a seat in someone else's team,
     /// switching a Duo owner off Duo, a higher tier, or a bought pass of another tier, whose paid days a
     /// different tier would convert.
@@ -178,23 +203,15 @@ impl UserDatabase {
         now: i64,
     ) -> rusqlite::Result<Option<(&'static str, i64)>> {
         let Some(pass) = Self::user_pass_status_in(conn, user_id, now)? else { return Ok(None) };
-        if pass.source == "team_member" {
-            return Ok(Some(("group_member", pass.expires_at)));
-        }
-        if billing_purchase_block(Some(&pass.tier), tier) == Some("duo_transition") {
-            return Ok(Some(("duo_transition", pass.expires_at)));
-        }
-        let (new_tier, _, _) = extended_pass(Some(&pass.tier), pass.expires_at, tier, days, now);
-        if new_tier != tier {
-            return Ok(Some(("higher_tier_active", pass.expires_at)));
-        }
-        if pass.tier != tier {
-            let paid_until =
-                scalar_i64(conn, "SELECT COALESCE(paid_until, 0) FROM billing_passes WHERE user_id = ?", [user_id])?;
-            if paid_until > now {
-                return Ok(Some(("paid_pass_active", paid_until)));
-            }
-        }
-        Ok(None)
+        let paid_until = if pass.source != "team_member" && pass.tier != tier {
+            scalar_i64(
+                conn,
+                "SELECT COALESCE((SELECT paid_until FROM billing_passes WHERE user_id = ?), 0)",
+                [user_id],
+            )?
+        } else {
+            0
+        };
+        Ok(Self::free_grant_block_for_pass(Some(&pass), paid_until, tier, days, now))
     }
 }

@@ -576,6 +576,9 @@ pub async fn billing_webhook(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
 /// Charge one Draft vs AI game: Free accounts per account, guests per browser (`X-Client-Id`) and per IP.
 pub async fn consume_practice_quota(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
+        if !st.limiters.practice_start.check_and_record(&format!("practice_start:{}", ctx.client_ip(&st.config))) {
+            return Err(ApiError::new(429, "Too many requests, please slow down"));
+        }
         let user = optional_user(st, &ctx)?;
         let (_, reset_at) = rov_db::quota_week(st.db.now());
         if !st.config.billing_enabled() {

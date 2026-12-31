@@ -161,7 +161,13 @@ export function App() {
   const announcementState = announcementByScope[surveyScope] ?? loadAnnouncementState(surveyScope);
   const feedbackSent = Boolean(announcementState.feedbackSent);
 
-  const { updateGuestEntered, refreshAuthSession, applyAuthenticatedUser, finalizeAuthenticatedUser } = useAuthSession({
+  const {
+    updateGuestEntered,
+    refreshAuthSession,
+    applyAuthenticatedUser,
+    finalizeAuthenticatedUser,
+    cancelInFlightAuthRefresh,
+  } = useAuthSession({
     setGuestEntered,
     lastAuthCheckAtRef,
     setOauthError,
@@ -266,6 +272,7 @@ export function App() {
   // Detect expired/evicted sessions or cross-tab account switches immediately
   useEffect(() => {
     setSessionMismatchHandler((status) => {
+      cancelInFlightAuthRefresh();
       setExpectedAuthUser(null);
       setAuthUser(null);
       setMobileDrawerOpen(false);
@@ -287,7 +294,7 @@ export function App() {
       );
     });
     return () => setSessionMismatchHandler(null);
-  }, [updateGuestEntered]);
+  }, [cancelInFlightAuthRefresh, updateGuestEntered]);
 
   const isSignedIn = authUser !== null;
   useEffect(() => {
@@ -339,10 +346,11 @@ export function App() {
     window.addEventListener("pageshow", onPageShow);
     window.addEventListener("storage", onStorage);
     return () => {
+      cancelInFlightAuthRefresh();
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("storage", onStorage);
     };
-  }, [isSignedIn, authLoading, refreshAuthSession]);
+  }, [isSignedIn, authLoading, refreshAuthSession, cancelInFlightAuthRefresh]);
 
   const selectTab = (next: Tab) => {
     setTab(next);
@@ -399,14 +407,14 @@ export function App() {
   };
 
   const handleLogout = async () => {
-    authRefreshAbortRef.current?.abort();
-    pendingForceRefreshRef.current = false;
+    cancelInFlightAuthRefresh();
     await flushTelemetryNow();
     try {
       await postJson<AuthStatusResponse>("/auth/logout", {});
     } catch {
       // clear client state regardless
     }
+    cancelInFlightAuthRefresh();
     if (
       requestedTab === "profile" || requestedTab === "plans" || requestedTab === "analytics" || requestedTab === "admin" ||
       ["/profile", "/plans", "/analytics", "/admin"].includes(window.location.pathname)
@@ -418,9 +426,13 @@ export function App() {
     setAuthUser(null);
     setMobileDrawerOpen(false);
     setOpenInboxScope(null);
+    setOpenAdminNotifScope(null);
     setOpenAnnouncementsScope(null);
     setManualSurveyOpen(false);
     setActiveDraftTool(null);
+    setPendingMigration(null);
+    setMigrationBusy(false);
+    setMigrationError(null);
     setIsAdminUser(false);
     setPricingSurveyChoice(null);
     updateGuestEntered(false);

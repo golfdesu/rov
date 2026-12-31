@@ -60,13 +60,13 @@ export function HeroTableToolbar({
         className="max-w-full sm:w-44"
         inputClassName="font-display text-base sm:text-xs"
       />
-      <label className="inline-flex items-center gap-1 text-xs text-muted">
-        <ArrowUpDown className="size-3.5 text-gold" />
+      <label className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-muted">
+        <ArrowUpDown className="size-3.5 shrink-0 text-gold" />
         <Select
           size="sm"
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as HeroSortKey)}
-          className="max-w-full border-transparent font-normal"
+          className="min-w-0 max-w-full border-transparent font-normal"
         >
           <option value="games">{t("เรียงตามจำนวนเกม")}</option>
           {includeContestSort && <option value="contest">{t("เรียงตาม Contest Rate")}</option>}

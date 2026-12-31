@@ -330,7 +330,7 @@ pub async fn sample_analytics(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuer
                     .as_ref()
                     .map_err(|_| ApiError::new(500, "Internal Server Error"))?;
                 let payload = sa.get(&team, &opponent, &preset, &mode, &dataset).map_err(engine_error)?;
-                let body = rov_core::pyjson::dumps_compact(&payload).into_bytes();
+                let body = axum::body::Bytes::from(rov_core::pyjson::dumps_compact(&payload).into_bytes());
                 let mut cache = st.sample_bodies.lock().unwrap();
                 if cache.len() >= 32 {
                     cache.shift_remove_index(0);

@@ -393,9 +393,13 @@ impl UserDatabase {
             ON CONFLICT(user_id) DO UPDATE SET
                 tier = excluded.tier,
                 expires_at = excluded.expires_at,
-                paid_until = COALESCE(
-                    MAX(COALESCE(billing_passes.paid_until, 0), excluded.paid_until), billing_passes.paid_until
-                )
+                paid_until = CASE
+                    WHEN excluded.paid_until IS NULL THEN billing_passes.paid_until
+                    ELSE MIN(
+                        excluded.expires_at,
+                        MAX(COALESCE(billing_passes.paid_until, 0), excluded.paid_until)
+                    )
+                END
             ",
             params![user_id, new_tier, expires_at, paid.then_some(paid_until)],
         )?;

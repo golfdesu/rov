@@ -71,8 +71,10 @@ html[data-tier-resume] #prerender .tier-resume { display: block; }
 #prerender .rate b { color: var(--good); }
 #prerender .who small, #prerender .rate small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
 #prerender .empty { padding: 14px; border: 1px solid var(--line); background: var(--panel); }
-#prerender table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); background: var(--panel); font-size: 14px; }
-#prerender th, #prerender td { padding: 8px 6px; border-top: 1px solid var(--line); text-align: center; }
+#prerender table { display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse; border: 1px solid var(--line); background: var(--panel); font-size: 14px; }
+#prerender thead, #prerender tbody { width: 100%; }
+#prerender th, #prerender td { padding: 8px 6px; border-top: 1px solid var(--line); text-align: center; overflow-wrap: anywhere; }
+#prerender tr.duel-reason td { padding: 0 12px 8px; border-top: 0; text-align: left; font-size: 12px; line-height: 1.4; color: var(--muted); }
 #prerender th:first-child { padding-left: 12px; text-align: left; font-weight: 600; overflow-wrap: anywhere; }
 #prerender thead th { border-top: 0; color: var(--muted); font-weight: 500; }
 #prerender tbody th a { display: inline-block; min-width: 32px; padding: 2px 0; }

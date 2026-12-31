@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { Spinner } from "./ui/Spinner";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { isAbortError } from "../api/client";
 import { getHeroCounters, type DuelVerdict, type HeroCounters, type HeroItemTip, type HeroPairing } from "../api/heroCounters";
 import { useLanguage } from "../i18n/language";
@@ -8,6 +8,7 @@ import type { Hero } from "../types/draft";
 import { LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { heroPath } from "../utils/heroPages";
+import { formatMatchupReasons } from "../utils/matchupReasons";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { Alert } from "./Alert";
@@ -81,6 +82,10 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
                 : kind === "strong"
                   ? t("ทีมโปรที่หยิบ {0} มักแบน {1} ทิ้งก่อน", displayName(row.hero), name)
                   : undefined;
+            const visibleReasons = isBanCounter
+              ? (row.reasons ?? []).filter((code) => code !== "pro_ban_counter")
+              : row.reasons;
+            const reasonText = kind === "allies" ? "" : formatMatchupReasons(visibleReasons, t);
             return (
               <li key={row.hero}>
                 <HeroLink hero={row.hero}
@@ -88,7 +93,12 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
                   <span className="size-9 shrink-0 overflow-hidden">
                     <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} alt="" />
                   </span>
-                  <span className="min-w-0 flex-1 text-[13px] leading-tight font-semibold wrap-anywhere text-ink group-hover:text-gold">{displayName(row.hero)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] leading-tight font-semibold wrap-anywhere text-ink group-hover:text-gold">{displayName(row.hero)}</span>
+                    {reasonText && (
+                      <span className="mt-0.5 block text-[11px] leading-snug wrap-anywhere text-muted">{reasonText}</span>
+                    )}
+                  </span>
                   {isBanCounter ? (
                     <span className="shrink-0 text-right" title={banTip}>
                       <span className="block font-display text-xs leading-tight font-bold text-gold">{t("โปรแบนหนี")}</span>
@@ -216,19 +226,31 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
                     {["Lv.4", "Lv.10", "Lv.15"].map((level) => <th key={level} scope="col" className="px-1 py-1.5 font-semibold">{level}</th>)}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line/50">
-                  {data.duels.map((duel) => (
-                    <tr key={duel.opponent}>
-                      <th scope="row" className="p-0 text-left font-semibold text-ink">
-                        <HeroLink hero={duel.opponent} className="flex min-h-8 items-center px-2 wrap-anywhere hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
-                          {displayName(duel.opponent)}
-                        </HeroLink>
-                      </th>
-                      {duel.verdicts.map((verdict, index) => (
-                        <td key={index} className={`px-1 text-center ${VERDICT[verdict].tone}`}>{t(VERDICT[verdict].label)}</td>
-                      ))}
-                    </tr>
-                  ))}
+                <tbody>
+                  {data.duels.map((duel, rowIndex) => {
+                    const reasonText = formatMatchupReasons(duel.reasons, t);
+                    return (
+                      <Fragment key={duel.opponent}>
+                        <tr className={rowIndex > 0 ? "border-t border-line/50" : undefined}>
+                          <th scope="row" className="p-0 text-left font-semibold text-ink">
+                            <HeroLink hero={duel.opponent} className="flex min-h-8 items-center px-2 wrap-anywhere hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
+                              {displayName(duel.opponent)}
+                            </HeroLink>
+                          </th>
+                          {duel.verdicts.map((verdict, index) => (
+                            <td key={index} className={`px-1 text-center ${VERDICT[verdict].tone}`}>{t(VERDICT[verdict].label)}</td>
+                          ))}
+                        </tr>
+                        {reasonText && (
+                          <tr>
+                            <td colSpan={4} className="px-2 pt-0 pb-2 text-[11px] leading-snug wrap-anywhere text-muted">
+                              {reasonText}
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </section>

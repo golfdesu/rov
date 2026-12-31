@@ -1,5 +1,6 @@
 //! `/predict/ranked` request and response.
 
+use crate::matchup_reasons::ReasonCode;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +55,8 @@ pub struct RankedEnemyMatchup {
     pub lv15: String,
     pub same_lane: bool,
     pub counter_item: Option<RankedCounterItem>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reasons: Vec<ReasonCode>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

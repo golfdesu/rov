@@ -11,6 +11,7 @@ import type { LiveRoomConfig, LiveRoomState, ParticipantInfo, RoomSeatsPublic, R
 import { useTurnCue } from "../../hooks/useTurnCue";
 import { canSaveHistory, controlsSide, seriesWins, sideOfSeat } from "../../utils/liveRoomPermissions";
 import { displayName } from "../../utils/heroNames";
+import { formatMatchupExplanations } from "../../utils/matchupReasons";
 import { HeroGrid } from "../HeroGrid";
 import { HeroPortrait } from "../HeroPortrait";
 import { StableButtonLabel } from "../StableButtonLabel";
@@ -332,20 +333,27 @@ export function LiveRoomBoard({
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {(aiPrediction?.recommendations ?? []).slice(0, 5).map((rec) => (
-                    <button
-                      key={rec.hero_name}
-                      type="button"
-                      disabled={!canAct || unavailableHeroes.has(rec.hero_name)}
-                      onClick={() => handleSelectHero(rec.hero_name)}
-                      className="inline-flex min-h-8 items-center gap-1.5 clip-chamfer-sm bg-panel-2 px-2 py-1 text-xs text-ink hover:bg-line-strong disabled:opacity-45"
-                    >
-                      <span className="truncate font-brand font-semibold">{displayName(rec.hero_name)}</span>
-                      <span className="font-mono text-[11px] text-gold tabular-nums">
-                        {rec.probability_pct.toFixed(0)}%
-                      </span>
-                    </button>
-                  ))}
+                  {(aiPrediction?.recommendations ?? []).slice(0, 5).map((rec) => {
+                    const reasonText =
+                      rec.trigger_reason === "counter"
+                        ? formatMatchupExplanations(rec.matchup_explanations, t)
+                        : "";
+                    return (
+                      <button
+                        key={rec.hero_name}
+                        type="button"
+                        disabled={!canAct || unavailableHeroes.has(rec.hero_name)}
+                        title={reasonText || undefined}
+                        onClick={() => handleSelectHero(rec.hero_name)}
+                        className="inline-flex min-h-8 items-center gap-1.5 clip-chamfer-sm bg-panel-2 px-2 py-1 text-xs text-ink hover:bg-line-strong disabled:opacity-45"
+                      >
+                        <span className="truncate font-brand font-semibold">{displayName(rec.hero_name)}</span>
+                        <span className="font-mono text-[11px] text-gold tabular-nums">
+                          {rec.probability_pct.toFixed(0)}%
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

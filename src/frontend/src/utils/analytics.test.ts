@@ -48,7 +48,7 @@ function fakePosthog(stored: string | null) {
 async function pageLoad(stored: string | null) {
   vi.resetModules();
   const ph = fakePosthog(stored);
-  vi.doMock("posthog-js", () => ({ default: ph }));
+  vi.doMock("posthog-js/dist/module.slim.no-external", () => ({ default: ph }));
   vi.stubEnv("VITE_POSTHOG_KEY", "phc_test");
   vi.stubGlobal("window", { setTimeout: (cb: () => void) => cb() });
   const analytics = await import("./analytics");
@@ -62,7 +62,7 @@ async function pageLoad(stored: string | null) {
 
 describe("analytics identity across page loads", () => {
   afterEach(() => {
-    vi.doUnmock("posthog-js");
+    vi.doUnmock("posthog-js/dist/module.slim.no-external");
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });

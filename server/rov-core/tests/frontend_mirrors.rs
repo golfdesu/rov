@@ -4,6 +4,7 @@ use std::path::Path;
 
 use rov_core::catalog::HERO_OTHER_NAMES;
 use rov_core::draft_steps::DRAFT_STEPS;
+use rov_core::matchup_reasons::REASON_CATALOG;
 use rov_core::seo::pages::TIER_MODE_TABS;
 
 fn frontend(file: &str) -> String {
@@ -237,4 +238,20 @@ fn frontend_global_ban_limits_match_server() {
     assert_eq!(ts_const_usize("utils/draft.ts", "MAX_TEAM_GLOBAL_BANS"), rust_const("MAX_TEAM_GLOBAL_BANS"));
     assert_eq!(ts_const_usize("utils/draft.ts", "MAX_UNIVERSAL_GLOBAL_BANS"), rust_const("MAX_UNIVERSAL_GLOBAL_BANS"));
     assert_eq!(ts_const_usize("utils/draft.ts", "MAX_EFFECTIVE_MASKED_BANS"), rust_const("MAX_EFFECTIVE_GLOBAL_BANS"));
+}
+
+#[test]
+fn frontend_matchup_reason_labels_match_server_catalog() {
+    let src = frontend("utils/matchupReasons.ts");
+    let block = ts_block(&src, "MATCHUP_REASON_LABELS", '{', '}');
+    let pairs: Vec<(String, String)> = block
+        .lines()
+        .filter_map(|line| {
+            let (key, value) = line.trim().trim_end_matches(',').split_once(':')?;
+            Some((key.trim().to_string(), value.trim().trim_matches('"').to_string()))
+        })
+        .collect();
+    let expected: Vec<(String, String)> =
+        REASON_CATALOG.iter().map(|(_, code, th, _)| ((*code).to_string(), (*th).to_string())).collect();
+    assert_eq!(pairs, expected, "Frontend MATCHUP_REASON_LABELS drifted from rov-core REASON_CATALOG");
 }

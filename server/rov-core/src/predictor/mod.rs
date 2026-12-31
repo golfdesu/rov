@@ -239,6 +239,7 @@ impl Predictor {
             capabilities: self.tables.capabilities[h].clone(),
             triggered_by,
             trigger_reason: reason.map(str::to_string),
+            matchup_explanations: Vec::new(),
         }
     }
 

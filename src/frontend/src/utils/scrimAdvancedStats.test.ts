@@ -2,6 +2,28 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { gamesArb, TEAMS } from "../test/scrimArbitraries";
 import { computeScrimAdvancedStats } from "./scrimAdvancedStats";
+import { resolveComparisonTournaments } from "./scrimPeriodDiff";
+
+describe("resolveComparisonTournaments", () => {
+  it("falls back to valid tournaments when stored ids are stale or removed", () => {
+    const tournaments = [
+      { id: "t-latest", name: "RPL Winter" },
+      { id: "t-older", name: "APL Summer" },
+    ];
+    expect(resolveComparisonTournaments("deleted-a", "deleted-b", tournaments)).toEqual({
+      idA: "t-older",
+      idB: "t-latest",
+    });
+    expect(resolveComparisonTournaments("t-latest", "deleted-b", tournaments)).toEqual({
+      idA: "t-latest",
+      idB: "t-latest",
+    });
+    expect(resolveComparisonTournaments("t-older", "t-latest", tournaments)).toEqual({
+      idA: "t-older",
+      idB: "t-latest",
+    });
+  });
+});
 
 describe("computeScrimAdvancedStats lists stay complete", () => {
   it("keeps every hero per lane and per draft slot so the cards can show them all", () => {
