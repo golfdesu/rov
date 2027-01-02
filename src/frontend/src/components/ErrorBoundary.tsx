@@ -1,4 +1,3 @@
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Component, type ContextType, type ErrorInfo, type ReactNode } from "react";
 import { LanguageContext } from "../i18n/language";
 import { isStaleChunkError, tryRecoverFromStaleChunk } from "../utils/chunkRecovery";
@@ -60,7 +59,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           }}
           className="mt-3 inline-flex min-h-8 items-center border border-transparent bg-line px-3 py-1 text-xs text-ink hover:bg-line-strong focus-visible:outline-2 focus-visible:outline-gold"
         >
-          <StableButtonLabel message="ลองใหม่" />
+          {t("ลองใหม่")}
         </button>
       </div>
     );

@@ -1,18 +1,18 @@
 import { ToggleChip } from "./ui/ToggleChip";
 import {
+  Bin2 as Trash2,
   Check,
   Cloud,
   Copy,
   HardDrive,
   Link2,
-  Pencil,
+  Pen as Pencil,
   Plus,
   RotateCcw,
   Share2,
   Sparkles,
-  Trash2,
-  Undo2,
-} from "lucide-react";
+  Undo as Undo2,
+} from "@keyline-icons/react/sharp";
 import type { TierListSyncStatus } from "../hooks/useTierListSync";
 import { useLanguage } from "../i18n/language";
 import type { LaneKey } from "../types/draft";
@@ -24,7 +24,6 @@ import {
   MAX_TIER_LISTS,
 } from "../utils/customTierList";
 import { LANE_SHORT } from "../utils/draft";
-import { StableButtonLabel } from "./StableButtonLabel";
 
 function syncBadgeLabel(status: TierListSyncStatus): string {
   if (status === "loading" || status === "syncing") return "กำลังซิงก์…";
@@ -122,7 +121,7 @@ export function TierListToolbar({
               className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1 border border-dashed border-line-strong bg-panel-2 px-2 text-xs font-medium text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-40 sm:px-2.5"
             >
               <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline"><StableButtonLabel message="สร้างใหม่" /></span>
+              <span className="hidden sm:inline">{t("สร้างใหม่")}</span>
             </button>
             <button
               type="button"
@@ -133,7 +132,7 @@ export function TierListToolbar({
               className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1 border border-transparent bg-line px-2 text-xs text-muted transition-colors hover:bg-line-strong hover:text-ink disabled:opacity-40 sm:px-2.5"
             >
               <Copy className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline"><StableButtonLabel message="ทำสำเนา" /></span>
+              <span className="hidden md:inline">{t("ทำสำเนา")}</span>
             </button>
             <button
               type="button"
@@ -238,7 +237,7 @@ export function TierListToolbar({
           className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2.5 text-xs font-medium text-ink transition-colors hover:bg-line-strong disabled:opacity-45 sm:px-3"
         >
           <Plus className="size-3.5" aria-hidden="true" />
-          <StableButtonLabel message="เพิ่มแถว" />
+          {t("เพิ่มแถว")}
         </button>
         <button
           type="button"
@@ -258,7 +257,7 @@ export function TierListToolbar({
           className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2.5 text-xs font-medium text-muted transition-colors hover:text-ink disabled:opacity-45 sm:px-3"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
-          <StableButtonLabel message="ล้างทั้งหมด" />
+          {t("ล้างทั้งหมด")}
         </button>
         <div className="ml-auto flex items-center gap-1.5">
           <button
@@ -278,7 +277,7 @@ export function TierListToolbar({
             className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-45 sm:px-3.5"
           >
             <Share2 className="size-3.5" aria-hidden="true" />
-            <StableButtonLabel message="แชร์" />
+            {t("แชร์")}
           </button>
         </div>
       </div>

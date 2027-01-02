@@ -6,21 +6,18 @@ pub mod auth;
 pub mod config;
 pub mod ctx;
 pub mod error;
-pub mod model;
+pub mod extract;
 pub mod openapi;
-mod openapi_ops;
 mod predict_usage;
 pub mod ratelimit;
 pub mod request_log;
 pub mod rooms;
 pub mod routes;
-pub mod schema;
 pub mod schemas;
 pub mod security;
 pub mod state;
 pub mod static_files;
 pub mod stripe;
-pub mod validate;
 
 use std::sync::Arc;
 
@@ -28,11 +25,9 @@ use axum::Router;
 use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
-
-use crate::routes::{admin, billing, billing_team as team, combat, oauth, predict, seo, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
-use crate::routes::{auth as account, basic};
+use crate::routes::{admin, auth as account, basic, billing, billing_team as team, combat, oauth, predict, seo, sync};
 use crate::state::AppState;
 
 fn cors(st: &AppState) -> CorsLayer {
@@ -49,6 +44,41 @@ fn cors(st: &AppState) -> CorsLayer {
 
 /// The whole application with its middleware (request log outermost).
 pub fn build_app(st: Arc<AppState>) -> Router {
+    let billing_routes = Router::new()
+        .route("/billing", get(billing::billing_summary))
+        .route("/billing/promo/claim", post(billing::claim_promo))
+        .route("/billing/gift/claim", post(billing::claim_gift))
+        .route("/billing/checkout", post(billing::start_checkout))
+        .route("/billing/orders/{order_id}/cancel", post(billing::cancel_checkout))
+        .route("/billing/webhook", post(billing::billing_webhook))
+        .route("/billing/team", get(team::team_overview))
+        .route("/billing/team/invite", post(team::team_invite))
+        .route("/billing/team/history", post(team::save_team_history).get(team::team_history))
+        .route("/billing/team/history/batch", post(team::save_team_history_batch))
+        .route("/billing/team/history/tournament", put(team::assign_team_history_tournament))
+        .route("/billing/team/history/{game_id}", delete(team::delete_team_history))
+        .route("/billing/team/history/{game_id}/tournament", put(team::assign_team_series_tournament))
+        .route("/billing/team/history/{game_id}/name", put(team::rename_team_history_item))
+        .route("/billing/team/history/{game_id}/series", put(team::edit_team_history_series))
+        .route("/billing/team/history/{game_id}/notes", put(team::edit_team_history_notes))
+        .route("/billing/team/{action}/{account_id}", post(team::update_team))
+        .route("/billing/hero-pools", get(team::list_hero_pools).put(team::upsert_hero_pool))
+        .route("/billing/hero-pools/{pool_id}", delete(team::delete_hero_pool))
+        .route_layer(from_fn_with_state(st.clone(), extract::require_billing_mw));
+
+    let combat_routes = Router::new()
+        .route("/combat/catalog", get(combat::combat_catalog))
+        .route("/combat/stats", post(combat::combat_stats))
+        .route("/combat/duel", post(combat::combat_duel))
+        .route("/combat/rune-recommendation", get(combat::rune_recommendation))
+        .route("/combat/hero-screenshots/{hero}", get(combat::hero_screenshots))
+        .route("/combat/item-screenshots/{item_name}", get(combat::item_screenshots))
+        .route(
+            "/combat/builds",
+            get(combat::get_combat_builds).put(combat::save_combat_builds).delete(combat::clear_combat_builds),
+        )
+        .route_layer(from_fn_with_state(st.clone(), extract::require_development_mw));
+
     let mut api = Router::new()
         .route("/health", get(basic::health))
         .route("/heroes", get(basic::heroes))
@@ -69,33 +99,6 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/heroes/{hero}/counters", get(seo::hero_counters))
         .route("/tier/stats", get(seo::tier_stats))
         .route("/sitemap.xml", get(seo::sitemap))
-        .route("/billing", get(billing::billing_summary))
-        .route("/billing/promo/claim", post(billing::claim_promo))
-        .route("/billing/gift/claim", post(billing::claim_gift))
-        .route("/billing/checkout", post(billing::start_checkout))
-        .route("/billing/orders/{order_id}/cancel", post(billing::cancel_checkout))
-        .route("/billing/webhook", post(billing::billing_webhook))
-        .route("/billing/team", get(team::team_overview))
-        .route("/billing/team/invite", post(team::team_invite))
-        .route("/billing/team/history", post(team::save_team_history).get(team::team_history))
-        .route("/billing/team/history/batch", post(team::save_team_history_batch))
-        .route(
-            "/billing/team/history/tournament",
-            put(team::assign_team_history_tournament)
-                .delete(team::delete_team_history_static)
-                .post(team::update_team_history_static),
-        )
-        .route(
-            "/billing/team/history/{game_id}",
-            delete(team::delete_team_history).post(team::update_team_history_path),
-        )
-        .route("/billing/team/history/{game_id}/tournament", put(team::assign_team_series_tournament))
-        .route("/billing/team/history/{game_id}/name", put(team::rename_team_history_item))
-        .route("/billing/team/history/{game_id}/series", put(team::edit_team_history_series))
-        .route("/billing/team/history/{game_id}/notes", put(team::edit_team_history_notes))
-        .route("/billing/team/{action}/{account_id}", post(team::update_team))
-        .route("/billing/hero-pools", get(team::list_hero_pools).put(team::upsert_hero_pool))
-        .route("/billing/hero-pools/{pool_id}", delete(team::delete_hero_pool))
         .route("/rooms", post(rooms::routes::create_room))
         .route("/rooms/{code}", get(rooms::routes::get_room).delete(rooms::routes::delete_room))
         .route("/rooms/{code}/ws", get(rooms::routes::room_ws))
@@ -134,13 +137,13 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/admin/stats", get(admin::admin_stats))
         .route("/admin/feedback", get(admin::admin_feedback))
         .route("/admin/inbox/messages", get(admin::admin_inbox_list).post(admin::admin_inbox_send))
-        .route("/admin/inbox/messages/{message_id}", axum::routing::delete(admin::admin_inbox_delete))
+        .route("/admin/inbox/messages/{message_id}", delete(admin::admin_inbox_delete))
         .route("/admin/notifications", get(admin::admin_notifications_list))
         .route("/admin/notifications/read", post(admin::admin_notifications_read))
         .route("/admin/announcements", get(admin::admin_announcements_list).post(admin::admin_announcements_create))
         .route(
             "/admin/announcements/{announcement_id}",
-            axum::routing::put(admin::admin_announcements_update).delete(admin::admin_announcements_delete),
+            put(admin::admin_announcements_update).delete(admin::admin_announcements_delete),
         )
         .route("/admin/users", get(admin::admin_users))
         .route("/admin/analytics", get(admin::admin_analytics))
@@ -152,17 +155,9 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/predict/ranked", post(predict::predict_ranked))
         .route("/predict", post(predict::predict))
         .route("/practice/predict", post(predict::predict_practice))
-        .route("/combat/catalog", get(combat::combat_catalog))
-        .route("/combat/stats", post(combat::combat_stats))
-        .route("/combat/duel", post(combat::combat_duel))
-        .route("/combat/rune-recommendation", get(combat::rune_recommendation))
-        .route("/combat/hero-screenshots/{hero}", get(combat::hero_screenshots))
-        .route("/combat/item-screenshots/{item_name}", get(combat::item_screenshots))
         .route("/analytics/sample", get(combat::sample_analytics))
-        .route(
-            "/combat/builds",
-            get(combat::get_combat_builds).put(combat::save_combat_builds).delete(combat::clear_combat_builds),
-        );
+        .merge(billing_routes)
+        .merge(combat_routes);
     if st.config.frontend_dist().join("index.html").is_file() {
         for path in static_files::SPA_PAGE_PATHS {
             api = api.route(path, get(static_files::spa_index));

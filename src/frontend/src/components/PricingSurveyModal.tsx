@@ -2,7 +2,16 @@ import { IconButton } from "./ui/IconButton";
 import { getPlanLimits } from "../utils/planCatalog";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
-import { ArrowRight, BarChart3, Check, Gift, Megaphone, Send, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  ChartColumn as BarChart3,
+  Check,
+  Gift,
+  Megaphone,
+  Send,
+  Sparkles,
+  X,
+} from "@keyline-icons/react/sharp";
 import { type FormEvent, useId, useState } from "react";
 import { Modal } from "./Modal";
 import { Button } from "./ui/Button";
@@ -199,7 +208,7 @@ export function PricingSurveyModal({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <BarChart3 className="h-4 w-4 shrink-0" />
-                  <span><StableButtonLabel message="ลองดูวิเคราะห์ซ้อมทีม" /></span>
+                  <span>{t("ลองดูวิเคราะห์ซ้อมทีม")}</span>
                 </span>
                 <ArrowRight className="ml-auto h-4 w-4 shrink-0" />
               </Button>
@@ -240,7 +249,7 @@ export function PricingSurveyModal({
                   variant="primary"
                 >
                   <Send className="h-4 w-4 shrink-0" />
-                  <span><StableButtonLabel message="ส่ง Feedback" /></span>
+                  <span>{t("ส่ง Feedback")}</span>
                 </Button>
                 <Button
                   type="button"
@@ -251,7 +260,7 @@ export function PricingSurveyModal({
                     requestClose(onAcknowledge);
                   }}
                 >
-                  <StableButtonLabel message="รับทราบ / ปิด" />
+                  {t("รับทราบ / ปิด")}
                 </Button>
               </div>
             </form>

@@ -34,9 +34,9 @@ import { extractPlayerComfortHeroes, loadPracticeComfortCounts, mergeComfortHero
 import { getPlanLimits } from "../utils/planCatalog";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
+import { BroadcastBoardGrid } from "./BroadcastBoardGrid";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroGrid } from "./HeroGrid";
-import { StableButtonLabel } from "./StableButtonLabel";
 import type { Side } from "./practiceShared";
 import { PracticeHeaderBar } from "./practice/PracticeHeaderBar";
 import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
@@ -44,6 +44,7 @@ import { PredictQuotaNotice } from "./PredictQuotaNotice";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
 import { Button } from "./ui/Button";
+import { WinRateBar } from "./WinRateBar";
 
 const EMPTY_MISSING_LANES: string[] = [];
 
@@ -440,7 +441,6 @@ function PracticeRound({
   const safeBlue = Number.isFinite(draft.blueWinRate) ? draft.blueWinRate : 50.0;
   const bluePct = Math.min(Math.max(safeBlue, 0), 100);
   const redPct = 100 - bluePct;
-  const progressPct = Math.min(100, Math.round((currentStepIndex / draft.totalSteps) * 100));
 
   // Before the first ban or pick the board is an even 50/50, so show it neutral.
   const isBaseline = !hasAnyAction;
@@ -469,45 +469,20 @@ function PracticeRound({
         )}
       </div>
 
-      {showWinBar ? (
-        <div
-          className={`relative w-full overflow-hidden clip-chamfer-sm bg-panel-2 ${
-            compact ? "h-2" : "h-2.5 min-w-[40px] flex-1 sm:h-3 sm:min-w-[56px]"
-          }`}
-        >
-          <div
-            className={`absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
-            style={{ width: `${bluePct}%` }}
-          />
-          <div
-            className={`absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
-            style={{ width: `${redPct}%` }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-ink/70"
-          />
-          {isLoading && <div className="absolute inset-0 animate-pulse bg-ink/10" />}
-        </div>
-      ) : (
-        <div
-          role="progressbar"
-          aria-label={t("ความคืบหน้าดราฟต์")}
-          aria-valuenow={currentStepIndex}
-          aria-valuemin={0}
-          aria-valuemax={draft.totalSteps}
-          title={t("เปิดตัวช่วยเพื่อดูโอกาสชนะระหว่างดราฟต์")}
-          className={`relative w-full overflow-hidden clip-chamfer-sm bg-panel-2 ${compact ? "h-2" : "h-2.5 flex-1 sm:h-3"}`}
-        >
-          <div
-            className={`h-full transition-[width] duration-300 ease-out ${
-              playerTurn ? "bg-gold/80" : "bg-muted/60"
-            }`}
-            style={{ width: `${progressPct}%` }}
-          />
-          {aiTurn && <div className="absolute inset-0 animate-pulse bg-ink/10" />}
-        </div>
-      )}
+      <WinRateBar
+        showWinBar={showWinBar}
+        bluePct={bluePct}
+        redPct={redPct}
+        isBaseline={isBaseline}
+        isLoading={isLoading}
+        compact={compact}
+        progress={{
+          current: currentStepIndex,
+          total: draft.totalSteps,
+          barClassName: playerTurn ? "bg-gold/80" : "bg-muted/60",
+          pulse: aiTurn,
+        }}
+      />
 
       <div className="shrink-0 leading-none">
         {showWinBar ? (
@@ -610,7 +585,7 @@ function PracticeRound({
               size="sm" bold className="disabled:pointer-events-none sm:h-8.5"
             >
               <Undo className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline"><StableButtonLabel message="ย้อนกลับ" /></span>
+              <span className="hidden sm:inline">{t("ย้อนกลับ")}</span>
             </Button>
             <Button
               type="button"
@@ -658,26 +633,18 @@ function PracticeRound({
                   draft.retryPredict();
                 }}
               >
-                <StableButtonLabel message="ให้ AI ลองอีกครั้ง" />
+                {t("ให้ AI ลองอีกครั้ง")}
               </Button>
             </Alert>
           </div>
         )}
 
-        {/* Compact Top Matchup HUD (< lg) */}
-        <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:gap-2 lg:hidden">
-          <TeamColumn {...blueTeam} variant="compact" />
-          <TeamColumn {...redTeam} variant="compact" />
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-12 md:gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-3 xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-3.5 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
-          <div className="hidden min-h-0 flex-col lg:order-1 lg:flex">
-            <TeamColumn {...blueTeam} />
-          </div>
-          <div className="hidden min-h-0 flex-col lg:order-3 lg:flex">
-            <TeamColumn {...redTeam} />
-          </div>
-
+        <BroadcastBoardGrid
+          compactBlue={<TeamColumn {...blueTeam} variant="compact" />}
+          compactRed={<TeamColumn {...redTeam} variant="compact" />}
+          desktopBlue={<TeamColumn {...blueTeam} />}
+          desktopRed={<TeamColumn {...redTeam} />}
+          center={
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
             {currentStep ? (
               <>
@@ -764,7 +731,8 @@ function PracticeRound({
               </div>
             )}
           </div>
-        </div>
+          }
+        />
       </main>
 
       {confirmAction && (

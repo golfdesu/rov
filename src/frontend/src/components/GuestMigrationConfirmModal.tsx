@@ -1,5 +1,5 @@
 import { IconButton } from "./ui/IconButton";
-import { X } from "lucide-react";
+import { X } from "@keyline-icons/react/sharp";
 import { useId } from "react";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
@@ -79,7 +79,7 @@ export function GuestMigrationConfirmModal({
           onClick={onIgnore}
           className="min-h-9 border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <StableButtonLabel message="ข้าม" />
+          {t("ข้าม")}
         </button>
         <button
           type="button"

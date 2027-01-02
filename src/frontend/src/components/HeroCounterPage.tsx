@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@keyline-icons/react/sharp";
 import { Spinner } from "./ui/Spinner";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { isAbortError } from "../api/client";
@@ -13,7 +13,6 @@ import { handleSpaLinkClick } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { Alert } from "./Alert";
 import { HeroPortrait } from "./HeroPortrait";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, buttonClassName } from "./ui/Button";
 
 interface HeroCounterPageProps {
@@ -164,7 +163,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
             <Alert className="flex flex-wrap items-center justify-between gap-2">
               <span>{t("โหลดข้อมูลไม่สำเร็จ")}</span>
               <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
-                <StableButtonLabel message="ลองอีกครั้ง" />
+                {t("ลองอีกครั้ง")}
               </Button>
             </Alert>
           ) : (

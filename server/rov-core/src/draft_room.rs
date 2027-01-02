@@ -816,6 +816,21 @@ impl RoomState {
         if self.status == RoomStatus::Lobby {
             return Err(RoomActionError::InvalidState("cannot assign lanes in lobby"));
         }
+        let team_picks = if in_blue { &self.blue_picks } else { &self.red_picks };
+        let prev_lane = self.pick_lanes.get(hero).cloned();
+        if let Some(other) = team_picks
+            .iter()
+            .find(|other| {
+                other.as_str() != hero && self.pick_lanes.get(other.as_str()).map(String::as_str) == Some(lane)
+            })
+            .cloned()
+        {
+            if let Some(old_lane) = prev_lane {
+                self.pick_lanes.insert(other, old_lane);
+            } else {
+                self.pick_lanes.remove(&other);
+            }
+        }
         self.pick_lanes.insert(hero.to_string(), lane.to_string());
         if let Some(game) = self.games.last_mut().filter(|game| game.game_number == self.game_number) {
             game.pick_lanes = self.pick_lanes.clone();

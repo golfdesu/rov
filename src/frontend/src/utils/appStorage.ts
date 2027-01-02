@@ -4,7 +4,9 @@ import { TELEMETRY_CLIENT_ID_KEY as PRICING_SURVEY_CLIENT_ID_KEY } from "./telem
 import type { AuthUser } from "../types/auth";
 import type { DraftSessionPayload } from "../types/draft";
 import { restorePreviewAccountStorage } from "./auth";
-import { browserStorage } from "./storage";
+import { localCalendarDate } from "./draft";
+import { createRandomId } from "./id";
+import { browserSessionStorage, browserStorage } from "./storage";
 
 const GUEST_ENTERED_STORAGE_KEY = "minidraft_guest_entered_v1";
 export const AUTH_SYNC_STORAGE_KEY = "minidraft_auth_user_sync_v1";
@@ -12,7 +14,57 @@ export const ANNOUNCEMENT_VERSION = "2026-11-25";
 const ANNOUNCEMENT_STORAGE_KEY = "minidraft_announcement_v2";
 export { DRAFT_STORAGE_PREFIX };
 export const CUSTOM_TIER_LIST_STORAGE_KEY = "minidraft_custom_tier_list_v1";
+const CUSTOM_TIER_LIST_COLLECTION_STORAGE_KEY = "minidraft_custom_tier_lists_v2";
+const RANK_STATE_STORAGE_KEY = "minidraft_rank_state_v1";
+const RANK_SYNC_STORAGE_KEY = "minidraft_rank_sync_v1";
+const RANK_BOARD_SESSION_KEY = "minidraft_rank_board_v1";
+const PRACTICE_STORAGE_PREFIXES = [
+  "rov_practice_draft:v1",
+  "rov_practice_meta:v1",
+  "rov_practice_comfort:v1",
+] as const;
 const ACCOUNT_STORAGE_PREFIXES = [DRAFT_STORAGE_PREFIX, ANNOUNCEMENT_STORAGE_KEY];
+
+function copyScopedKey(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  prefix: string,
+  prevUsername: string,
+  nextUsername: string,
+): boolean {
+  try {
+    const oldKey = `${prefix}:user:${prevUsername}`;
+    const newKey = `${prefix}:user:${nextUsername}`;
+    const value = storage.getItem(oldKey);
+    if (value !== null && storage.getItem(newKey) === null) {
+      storage.setItem(newKey, value);
+      return true;
+    }
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+  return false;
+}
+
+/**
+ * Copies user-scoped client storage entries from `prevUsername` to `nextUsername` after a username
+ * change without overwriting existing destination data. Keeps ranked preferences and their sync
+ * marker paired so an orphaned `unsynced: true` marker can never push an empty pool to the server.
+ */
+export function migrateUserScopedStorage(prevUsername: string, nextUsername: string): void {
+  if (!prevUsername || !nextUsername || prevUsername === nextUsername) return;
+  for (const prefix of [
+    DRAFT_STORAGE_PREFIX,
+    CUSTOM_TIER_LIST_STORAGE_KEY,
+    CUSTOM_TIER_LIST_COLLECTION_STORAGE_KEY,
+    ...PRACTICE_STORAGE_PREFIXES,
+  ]) {
+    copyScopedKey(browserStorage, prefix, prevUsername, nextUsername);
+  }
+  if (copyScopedKey(browserStorage, RANK_STATE_STORAGE_KEY, prevUsername, nextUsername)) {
+    copyScopedKey(browserStorage, RANK_SYNC_STORAGE_KEY, prevUsername, nextUsername);
+  }
+  copyScopedKey(browserSessionStorage, RANK_BOARD_SESSION_KEY, prevUsername, nextUsername);
+}
 
 export function prepareAuthenticatedUser(user: AuthUser): void {
   restorePreviewAccountStorage(user, ACCOUNT_STORAGE_PREFIXES);
@@ -29,21 +81,11 @@ export interface AnnouncementStorage {
 }
 
 export function getLocalDateKey(now = new Date()): string {
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  return localCalendarDate(now);
 }
 
 function createSurveyClientId(): string {
-  try {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-      return crypto.randomUUID();
-    }
-  } catch {
-    // Fallback below
-  }
-  return `cid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+  return createRandomId("cid");
 }
 
 export function getOrCreateSurveyClientId(): string {
@@ -133,15 +175,44 @@ export function saveGuestEntered(enabled: boolean): void {
   }
 }
 
+const AUTH_BROADCAST_CHANNEL = "minidraft-auth";
+
 export function broadcastAuthChange(username: string | null): void {
+  const payload = { username, at: Date.now() };
   try {
-    browserStorage.setItem(
-      AUTH_SYNC_STORAGE_KEY,
-      JSON.stringify({ username, at: Date.now() }),
-    );
+    if (typeof BroadcastChannel === "function") {
+      const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+      ch.postMessage(payload);
+      ch.close();
+    }
+  } catch {
+    // Ignore BroadcastChannel errors (e.g. opaque origins)
+  }
+  try {
+    browserStorage.setItem(AUTH_SYNC_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage errors
   }
+}
+
+export function subscribeAuthChange(onChange: () => void): () => void {
+  let channel: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel === "function") {
+      channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+      channel.onmessage = () => onChange();
+    }
+  } catch {
+    channel = null;
+  }
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === AUTH_SYNC_STORAGE_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    channel?.close();
+  };
 }
 
 export interface PendingGuestDraft {

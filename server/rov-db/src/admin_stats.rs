@@ -1,17 +1,13 @@
 //! Owner dashboard statistics.
 
 use std::collections::{BTreeMap, HashSet};
-use std::sync::Arc;
 
 use chrono::{Duration, TimeZone};
 use indexmap::IndexMap;
 use rov_core::pyfloat::py_round;
-use rusqlite::functions::FunctionFlags;
-use rusqlite::types::ValueRef;
 use serde_json::{Value, json};
 
-use crate::conn::Begin;
-use crate::owner::exclude_owner_activity;
+use crate::owner::load_owner_filter;
 use crate::util::{Obj, all_obj, days_left, get_i64, one_obj, opt_str, py_str, scalar_i64, th, truthy};
 use crate::{DbResult, UserDatabase, group_capacity, thailand_tz};
 
@@ -61,43 +57,54 @@ impl UserDatabase {
             tz.from_local_datetime(&now_dt.date_naive().and_hms_opt(0, 0, 0).unwrap()).unwrap().timestamp();
         let today = now_dt.format("%Y-%m-%d").to_string();
         let cutoff_7d = (now_dt - Duration::days(6)).format("%Y-%m-%d").to_string();
-        self.tx(Begin::Lazy, |conn| {
+        self.read(|conn| {
             let both: Vec<&str> = admin_set.iter().chain(&test_set).map(String::as_str).collect();
-            exclude_owner_activity(conn, both)?;
-            let tests = Arc::new(test_set.clone());
-            conn.create_scalar_function("is_test_account", 1, FunctionFlags::SQLITE_UTF8, move |ctx| {
-                let name = match ctx.get_raw(0) {
-                    ValueRef::Text(t) => String::from_utf8_lossy(t).to_lowercase(),
-                    ValueRef::Integer(i) => i.to_string(),
-                    ValueRef::Null => "none".into(),
-                    _ => String::new(),
-                };
-                Ok(tests.contains(&name))
-            })?;
+            let owner = load_owner_filter(conn, both)?;
+            let mut sorted_tests: Vec<&str> = test_set.iter().map(String::as_str).collect();
+            sorted_tests.sort_unstable();
+            let test_names_json = serde_json::to_string(&sorted_tests).unwrap_or_else(|_| "[]".to_string());
+            let o_uids = owner.user_ids_json.as_str();
+            let o_cids = owner.client_ids_json.as_str();
+
             let count = |sql: &str, p: &[&dyn rusqlite::ToSql]| scalar_i64(conn, sql, p);
-            let total_users = count("SELECT COUNT(*) FROM users WHERE NOT is_owner(id)", &[])?;
-            let new_today = count("SELECT COUNT(*) FROM users WHERE created_at >= ? AND NOT is_owner(id)", &[&today_start])?;
-            let active_sessions =
-                count("SELECT COUNT(*) FROM auth_sessions WHERE expires_at > ? AND NOT is_owner(user_id)", &[&now])?;
-            let active_session_users = count(
-                "SELECT COUNT(DISTINCT user_id) FROM auth_sessions WHERE expires_at > ? AND NOT is_owner(user_id)",
-                &[&now],
+            let total_users = count(
+                "SELECT COUNT(*) FROM users WHERE id NOT IN (SELECT value FROM json_each(?))",
+                &[&o_uids],
             )?;
-            let saved_draft_states = count("SELECT COUNT(*) FROM user_draft_states WHERE NOT is_owner(user_id)", &[])?;
+            let new_today = count(
+                "SELECT COUNT(*) FROM users WHERE created_at >= ? AND id NOT IN (SELECT value FROM json_each(?))",
+                &[&today_start, &o_uids],
+            )?;
+            let active_sessions = count(
+                "SELECT COUNT(*) FROM auth_sessions WHERE expires_at > ? AND user_id NOT IN (SELECT value FROM json_each(?))",
+                &[&now, &o_uids],
+            )?;
+            let active_session_users = count(
+                "SELECT COUNT(DISTINCT user_id) FROM auth_sessions WHERE expires_at > ? AND user_id NOT IN (SELECT value FROM json_each(?))",
+                &[&now, &o_uids],
+            )?;
+            let saved_draft_states = count(
+                "SELECT COUNT(*) FROM user_draft_states WHERE user_id NOT IN (SELECT value FROM json_each(?))",
+                &[&o_uids],
+            )?;
             let oauth: IndexMap<String, i64> = all_obj(
                 conn,
-                "SELECT provider, COUNT(*) AS cnt FROM user_oauth_accounts WHERE NOT is_owner(user_id) GROUP BY provider",
-                [],
+                "SELECT provider, COUNT(*) AS cnt FROM user_oauth_accounts WHERE user_id NOT IN (SELECT value FROM json_each(?)) GROUP BY provider",
+                [o_uids],
             )?
             .iter()
             .map(|r| (py_str(&r["provider"]), get_i64(r, "cnt")))
             .collect();
             let password_only = count(
-                "SELECT COUNT(*) FROM users WHERE id NOT IN (SELECT user_id FROM user_oauth_accounts) AND NOT is_owner(id)",
-                &[],
+                "SELECT COUNT(*) FROM users WHERE id NOT IN (SELECT user_id FROM user_oauth_accounts) AND id NOT IN (SELECT value FROM json_each(?))",
+                &[&o_uids],
             )?;
             let mut by_day: BTreeMap<String, i64> = BTreeMap::new();
-            for r in all_obj(conn, "SELECT created_at FROM users WHERE NOT is_owner(id)", [])? {
+            for r in all_obj(
+                conn,
+                "SELECT created_at FROM users WHERE id NOT IN (SELECT value FROM json_each(?))",
+                [o_uids],
+            )? {
                 *by_day.entry(th(get_i64(&r, "created_at"), "%Y-%m-%d")).or_default() += 1;
             }
             let signups_by_day: Vec<Value> =
@@ -108,10 +115,11 @@ impl UserDatabase {
                 conn,
                 "
                 SELECT choice, is_guest, COUNT(*) AS cnt FROM pricing_survey_responses
-                WHERE NOT is_owner(user_id) AND NOT is_owner_client(client_id)
+                WHERE (user_id IS NULL OR user_id NOT IN (SELECT value FROM json_each(?)))
+                  AND (client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?)))
                 GROUP BY choice, is_guest
                 ",
-                [],
+                [o_uids, o_cids],
             )? {
                 let n = get_i64(&r, "cnt");
                 let guest = get_i64(&r, "is_guest") == 1;
@@ -131,11 +139,12 @@ impl UserDatabase {
                 SELECT p.id, p.choice, p.is_guest, p.updated_at, u.username, u.display_name, u.email
                 FROM pricing_survey_responses p
                 LEFT JOIN users u ON u.id = p.user_id
-                WHERE NOT is_owner(p.user_id) AND NOT is_owner_client(p.client_id)
+                WHERE (p.user_id IS NULL OR p.user_id NOT IN (SELECT value FROM json_each(?)))
+                  AND (p.client_id IS NULL OR p.client_id NOT IN (SELECT value FROM json_each(?)))
                 ORDER BY p.updated_at DESC, p.id DESC
                 LIMIT 500
                 ",
-                [],
+                [o_uids, o_cids],
             )?
             .iter()
             .map(|r| {
@@ -160,7 +169,7 @@ impl UserDatabase {
                         MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today,
                         MAX(CASE WHEN visit_date = ? AND user_id IS NULL THEN 1 ELSE 0 END) AS guest_today
                     FROM daily_visits
-                    WHERE NOT is_owner_client(client_id)
+                    WHERE client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?))
                     GROUP BY client_id
                 )
                 SELECT
@@ -177,7 +186,7 @@ impl UserDatabase {
                     COALESCE(SUM(CASE WHEN first_date < ? AND visit_days >= 2 THEN 1 ELSE 0 END), 0) AS d1_retained
                 FROM client_stats
                 ",
-                rusqlite::params![today, today, cutoff_7d, cutoff_7d, cutoff_7d, cutoff_7d, today, today, today, today],
+                rusqlite::params![today, today, o_cids, cutoff_7d, cutoff_7d, cutoff_7d, cutoff_7d, today, today, today, today],
             )?
             .unwrap_or_default();
             let g = |k: &str| get_i64(&ret, k);
@@ -188,7 +197,7 @@ impl UserDatabase {
                 WITH first_seen AS (
                     SELECT client_id, MIN(visit_date) AS first_date
                     FROM daily_visits
-                    WHERE NOT is_owner_client(client_id)
+                    WHERE client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?))
                     GROUP BY client_id
                 )
                 SELECT
@@ -202,7 +211,7 @@ impl UserDatabase {
                 ORDER BY dv.visit_date DESC
                 LIMIT 7
                 ",
-                [],
+                [o_cids],
             )?
             .iter()
             .map(|r| {
@@ -217,13 +226,14 @@ impl UserDatabase {
                     COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today
                 FROM user_feedback
-                WHERE NOT is_owner(user_id) AND NOT is_owner_client(client_id)
+                WHERE (user_id IS NULL OR user_id NOT IN (SELECT value FROM json_each(?)))
+                  AND (client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?)))
                 ",
-                [today_start],
+                rusqlite::params![today_start, o_uids, o_cids],
             )?
             .unwrap_or_default();
 
-            let billing = self.admin_billing_stats(conn, &admin_set, now)?;
+            let billing = self.admin_billing_stats(conn, &admin_set, &test_names_json, now)?;
             let mut out = Obj::new();
             out.insert("generated_at_th".into(), now_dt.format("%Y-%m-%d %H:%M:%S").to_string().into());
             out.insert(
@@ -271,6 +281,7 @@ impl UserDatabase {
         &self,
         conn: &rusqlite::Connection,
         admin_set: &HashSet<String>,
+        test_names_json: &str,
         now: i64,
     ) -> rusqlite::Result<Obj> {
         let pass_rows = all_obj(
@@ -307,15 +318,15 @@ impl UserDatabase {
                 FROM billing_passes bp
                 JOIN users u ON u.id = bp.user_id
                 LEFT JOIN paid_agg po ON po.user_id = bp.user_id
-                WHERE bp.expires_at > ? AND NOT is_test_account(u.username)
+                WHERE bp.expires_at > ? AND LOWER(u.username) NOT IN (SELECT value FROM json_each(?))
                 ",
-            [now],
+            rusqlite::params![now, test_names_json],
         )?;
         let total_promo_claims = all_obj(
             conn,
             "SELECT LOWER(u.username) AS uname FROM pass_gifts pc JOIN users u ON u.id = pc.user_id \
-             WHERE pc.kind = 'promo' AND NOT is_test_account(u.username)",
-            [],
+             WHERE pc.kind = 'promo' AND LOWER(u.username) NOT IN (SELECT value FROM json_each(?))",
+            [test_names_json],
         )?
         .iter()
         .filter(|r| !admin_set.contains(&py_str(&r["uname"])))
@@ -323,8 +334,8 @@ impl UserDatabase {
         let total_gift_claims = all_obj(
             conn,
             "SELECT LOWER(u.username) AS uname FROM pass_gifts pc JOIN users u ON u.id = pc.user_id \
-             WHERE pc.kind = 'gift' AND pc.claimed_at IS NOT NULL AND NOT is_test_account(u.username)",
-            [],
+             WHERE pc.kind = 'gift' AND pc.claimed_at IS NOT NULL AND LOWER(u.username) NOT IN (SELECT value FROM json_each(?))",
+            [test_names_json],
         )?
         .iter()
         .filter(|r| !admin_set.contains(&py_str(&r["uname"])))
@@ -343,9 +354,9 @@ impl UserDatabase {
                 SELECT o.amount, o.currency, LOWER(u.username) AS uname
                 FROM billing_orders o
                 JOIN users u ON u.id = o.user_id
-                WHERE o.status = 'paid' AND NOT is_test_account(u.username)
+                WHERE o.status = 'paid' AND LOWER(u.username) NOT IN (SELECT value FROM json_each(?))
                 ",
-            [],
+            [test_names_json],
         )? {
             let amt = get_i64(&r, "amount");
             let is_usd = py_str(&r["currency"]) == "usd";
@@ -450,10 +461,10 @@ impl UserDatabase {
                 "
                 JOIN users u ON u.id = tm.user_id
                 JOIN users owner ON owner.id = tm.owner_id
-                WHERE bp.expires_at > ? AND NOT is_test_account(u.username)
+                WHERE bp.expires_at > ? AND LOWER(u.username) NOT IN (SELECT value FROM json_each(?))
                 "
             ),
-            [now],
+            rusqlite::params![now, test_names_json],
         )? {
             let uid = get_i64(&mr, "user_id");
             let uname = py_str(&mr["username"]);
@@ -526,11 +537,11 @@ impl UserDatabase {
                     u.display_name
                 FROM billing_orders o
                 JOIN users u ON u.id = o.user_id
-                WHERE NOT is_test_account(u.username)
+                WHERE LOWER(u.username) NOT IN (SELECT value FROM json_each(?))
                 ORDER BY o.created_at DESC, o.id DESC
                 LIMIT 50
                 ",
-            [],
+            [test_names_json],
         )?
         .iter()
         .map(|r| {

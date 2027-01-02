@@ -9,9 +9,8 @@ import { ScrimDashboardResults } from "./scrim/ScrimDashboardResults";
 import { FILTER_CONTROL_CLASS, type DatePreset } from "./scrim/scrimFilters";
 import { SCRIM_TABS } from "./scrim/scrimPresentation";
 import { SeriesPicker } from "./scrim/ScrimSeriesPicker";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, ButtonLink } from "./ui/Button";
-import { findActiveReportSection, scrollToReportSection, SectionJumpNav } from "./ui/SectionJumpNav";
+import { scrollToReportSection, SectionJumpNav, useReportSectionSpy } from "./ui/SectionJumpNav";
 import { Select } from "./ui/Select";
 import { TextInput } from "./ui/TextInput";
 import { EmptyState } from "./ui/EmptyState";
@@ -148,6 +147,11 @@ export function ScrimDashboardView({
     ...(showAdvanced ? [{ id: "methods", title: t("วิธีคำนวณ") }] : []),
   ];
   const currentSection = scrimSections.some((s) => s.id === activeSection) ? activeSection : "overview";
+  useReportSectionSpy(
+    scrollRoot,
+    scrimSections.map((s) => s.id),
+    setActiveSection,
+  );
   const jumpToSection = (id: string) => {
     scrollToReportSection(scrollRoot.current, id);
     setActiveSection(id);
@@ -160,7 +164,6 @@ export function ScrimDashboardView({
   return (
     <main
       ref={scrollRoot}
-      onScroll={(event) => setActiveSection(findActiveReportSection(event.currentTarget, "overview"))}
       className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 pt-4 pb-20 sm:px-6 sm:pt-5 lg:pb-24"
     >
       <div className="mx-auto max-w-[1600px] space-y-5">
@@ -184,7 +187,7 @@ export function ScrimDashboardView({
             <div className="flex flex-wrap items-center gap-2">
               {!__DRAFT_ONLY__ && (
                 <Button size="sm" icon={Share2} onClick={() => setShareOpen(true)} title={t("แชร์รูปสถิติ")} disabled={!canShareCard}>
-                  <StableButtonLabel message="แชร์รูป" />
+                  {t("แชร์รูป")}
                 </Button>
               )}
               {/* The page's one gold action is the match brief, unless the sample banner below offers the upgrade. */}
@@ -199,7 +202,7 @@ export function ScrimDashboardView({
                   setReportOpen(true);
                 }}
               >
-                <StableButtonLabel message="สรุปแผน" />
+                {t("สรุปแผน")}
               </Button>
             </div>
           )}
@@ -246,7 +249,7 @@ export function ScrimDashboardView({
                   onClick={onOpenAuthModal}
                   className="w-full px-4 sm:w-auto"
                 >
-                  <StableButtonLabel message="เข้าสู่ระบบ" className="inline-grid text-center" />
+                  {t("เข้าสู่ระบบ")}
                 </Button>
               ) : (
                 <ButtonLink
@@ -257,7 +260,7 @@ export function ScrimDashboardView({
                   bold
                   className="w-full px-4 sm:w-auto"
                 >
-                  <StableButtonLabel message="ดูแพ็ก" className="inline-grid text-center" />
+                  {t("ดูแพ็ก")}
                 </ButtonLink>
               )}
             </div>
@@ -540,7 +543,7 @@ export function ScrimDashboardView({
                 </span>
                 {hasActiveFilters && (
                   <Button size="sm" icon={RotateCcw} onClick={resetFilters}>
-                    <StableButtonLabel message="ล้างตัวกรอง" />
+                    {t("ล้างตัวกรอง")}
                   </Button>
                 )}
               </div>
@@ -552,7 +555,7 @@ export function ScrimDashboardView({
           <Alert className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("โหลดประวัติทีมไม่สำเร็จ")}</span>
             <button type="button" onClick={reloadTeamHistory} className="clip-chamfer-sm min-h-8 border border-current px-2.5 font-display font-semibold">
-              <StableButtonLabel message="ลองใหม่" />
+              {t("ลองใหม่")}
             </button>
           </Alert>
         )}
@@ -561,7 +564,7 @@ export function ScrimDashboardView({
           <Alert className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("โหลดข้อมูลตัวอย่างไม่สำเร็จ")}</span>
             <button type="button" onClick={() => setSampleReload((c) => c + 1)} className="clip-chamfer-sm min-h-8 border border-current px-2.5 font-display font-semibold">
-              <StableButtonLabel message="ลองใหม่" />
+              {t("ลองใหม่")}
             </button>
           </Alert>
         ) : showSampleData && !sampleData ? (
@@ -601,7 +604,7 @@ export function ScrimDashboardView({
             )}
             {(showSampleData || activeGames.length > 0) && hasActiveFilters && (
               <Button size="sm" variant="secondary" icon={RotateCcw} onClick={resetFilters} className="mx-auto px-4">
-                <StableButtonLabel message="ล้างตัวกรอง" />
+                {t("ล้างตัวกรอง")}
               </Button>
             )}
           </EmptyState>

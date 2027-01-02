@@ -1,11 +1,16 @@
-//! Leave the owner's own testing out of admin figures.
+//! Leave the owner's own testing out of admin figures without registering SQLite UDFs on pooled connections.
 
 use std::collections::HashSet;
-use std::sync::Arc;
 
-use rusqlite::functions::FunctionFlags;
-use rusqlite::types::ValueRef;
 use rusqlite::{Connection, params_from_iter};
+
+/// Resolved owner/test account IDs and their browser client IDs, pre-serialized as JSON arrays for `json_each(?)`.
+pub(crate) struct OwnerFilter {
+    pub user_ids: HashSet<i64>,
+    pub client_ids: HashSet<String>,
+    pub user_ids_json: String,
+    pub client_ids_json: String,
+}
 
 /// Admin usernames: stripped, lowercased, de-duplicated and sorted (Python `sorted({...})`).
 pub(crate) fn admin_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
@@ -20,12 +25,12 @@ pub(crate) fn admin_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<S
     out
 }
 
-/// Define SQL `is_owner(user_id)` and `is_owner_client(client_id)` on `conn` and return the matching ids.
-/// A browser an owner ever signed in on counts as theirs, so their guest testing is left out as well.
-pub(crate) fn exclude_owner_activity<'a>(
+/// Load owner user IDs and every browser client ID an owner ever signed in on, so pure SQL `json_each(?)`
+/// filters can exclude their testing without attaching stateful UDF closures to pooled connections.
+pub(crate) fn load_owner_filter<'a>(
     conn: &Connection,
     admin_usernames: impl IntoIterator<Item = &'a str>,
-) -> rusqlite::Result<(HashSet<i64>, HashSet<String>)> {
+) -> rusqlite::Result<OwnerFilter> {
     let names = admin_names(admin_usernames);
     let mut owners = HashSet::new();
     if !names.is_empty() {
@@ -35,7 +40,8 @@ pub(crate) fn exclude_owner_activity<'a>(
     }
     let mut clients = HashSet::new();
     if !owners.is_empty() {
-        let ids: Vec<i64> = owners.iter().copied().collect();
+        let mut ids: Vec<i64> = owners.iter().copied().collect();
+        ids.sort_unstable();
         let marks = vec!["?"; ids.len()].join(",");
         let mut stmt = conn.prepare(&format!(
             "
@@ -46,14 +52,11 @@ pub(crate) fn exclude_owner_activity<'a>(
         let both: Vec<i64> = ids.iter().chain(&ids).copied().collect();
         clients = stmt.query_map(params_from_iter(&both), |r| r.get::<_, String>(0))?.collect::<Result<_, _>>()?;
     }
-    let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
-    let o = Arc::new(owners.clone());
-    conn.create_scalar_function("is_owner", 1, flags, move |ctx| {
-        Ok(matches!(ctx.get_raw(0), ValueRef::Integer(id) if o.contains(&id)))
-    })?;
-    let c = Arc::new(clients.clone());
-    conn.create_scalar_function("is_owner_client", 1, flags, move |ctx| {
-        Ok(matches!(ctx.get_raw(0), ValueRef::Text(t) if std::str::from_utf8(t).is_ok_and(|s| c.contains(s))))
-    })?;
-    Ok((owners, clients))
+    let mut sorted_ids: Vec<i64> = owners.iter().copied().collect();
+    sorted_ids.sort_unstable();
+    let mut sorted_clients: Vec<&str> = clients.iter().map(String::as_str).collect();
+    sorted_clients.sort_unstable();
+    let user_ids_json = serde_json::to_string(&sorted_ids).unwrap_or_else(|_| "[]".to_string());
+    let client_ids_json = serde_json::to_string(&sorted_clients).unwrap_or_else(|_| "[]".to_string());
+    Ok(OwnerFilter { user_ids: owners, client_ids: clients, user_ids_json, client_ids_json })
 }

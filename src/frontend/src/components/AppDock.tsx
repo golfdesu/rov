@@ -1,5 +1,15 @@
-import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User } from "@keyline-icons/react/sharp";
-import { Bell, Megaphone } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  CirclePlay,
+  Crown,
+  Gift,
+  LogIn,
+  Mail,
+  Megaphone,
+  Menu,
+  User,
+} from "@keyline-icons/react/sharp";
 import { useLayoutEffect, useRef, useState } from "react";
 import { DOCK_TAB_CLASS, tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";

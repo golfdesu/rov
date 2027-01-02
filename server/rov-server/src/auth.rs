@@ -26,7 +26,7 @@ pub fn session_cookie(h: &HeaderMap) -> Option<&str> {
 
 /// `get_optional_user`: the signed-in account, or None.
 pub fn optional_user(st: &AppState, ctx: &Ctx) -> ApiResult<Option<AuthUser>> {
-    let Some(token) = session_cookie(&ctx.headers).filter(|t| !t.is_empty()) else { return Ok(None) };
+    let Some(token) = ctx.session_token.as_deref().filter(|t| !t.is_empty()) else { return Ok(None) };
     let user = st.db.get_user_by_token(Some(token))?;
     if let (Some(u), Some(slot)) = (&user, &ctx.slot) {
         *slot.0.lock().unwrap() = Some(u.id);

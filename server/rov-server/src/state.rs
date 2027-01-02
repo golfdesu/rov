@@ -75,6 +75,8 @@ impl Limiters {
 pub struct AppState {
     pub config: Config,
     pub db: UserDatabase,
+    /// Shared outbound HTTP client pool (Stripe, OAuth, Cloudflare) to keep TLS/connection RSS lean on the 1 GiB VM.
+    pub http: reqwest::Client,
     pub predictor: Arc<Predictor>,
     pub val_loss: f64,
     /// `/heroes` bodies and precomputed weak ETags: every catalog field in dev, public subset in prod.
@@ -87,7 +89,7 @@ pub struct AppState {
     pub replay_review_permits: Arc<tokio::sync::Semaphore>,
     /// At most 2 concurrent Live Room AI inferences on the 2-vCPU VM.
     pub room_ai_permits: tokio::sync::Semaphore,
-    pub request_log: Option<RequestLog>,
+    pub request_log: Option<Arc<RequestLog>>,
     /// Combat engine, catalog body and sample analytics, loaded on first use (development routes).
     pub combat: std::sync::OnceLock<Result<rov_core::combat::engine::CombatEngine, String>>,
     pub combat_catalog: std::sync::OnceLock<Value>,
@@ -112,6 +114,8 @@ pub struct AppState {
     pub cf_stats: Arc<std::sync::Mutex<CfStats>>,
     /// SEO data and rendered pages.
     pub seo: crate::routes::seo::SeoState,
+    /// Single bounded cache entry for the built `index.html` SPA shell (zero-copy `Bytes`, keyed by mtime+len).
+    pub spa_index_cache: std::sync::Mutex<Option<crate::static_files::CachedSpaIndex>>,
     /// In-memory hub for Live Draft Rooms.
     pub rooms: Arc<crate::rooms::RoomHub>,
 }
@@ -158,11 +162,8 @@ impl AppState {
         mut db: UserDatabase,
         predictor: Arc<Predictor>,
     ) -> anyhow_like::Result<Self> {
-        // Team copies of saved games go through RecordedDraftGameSchema, as in the Python backend.
-        db.game_normalizer = Some(Arc::new(|game: &Value| {
-            crate::model::check(&crate::schemas::history::RECORDED_GAME, game)
-                .map_err(|errors| rov_core::pyjson::dumps(&Value::Array(errors)))
-        }));
+        // Team copies of saved games go through RecordedDraftGameSchema.
+        db.game_normalizer = Some(Arc::new(crate::schemas::history::normalize_recorded_game));
         db.set_paid_usernames(&config.admin_usernames);
         db.set_signup_gift_campaign(config.parsed_signup_gift_campaign());
         let base = config.base_dir.clone();
@@ -185,11 +186,13 @@ impl AppState {
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .and_then(|v| v.get("items").cloned())
             .unwrap_or_else(|| json!({}));
-        let request_log = config.request_log_dir.as_deref().and_then(RequestLog::open);
+        let request_log = config.request_log_dir.as_deref().and_then(RequestLog::open).map(Arc::new);
+        let http = crate::stripe::build_http_client();
         let rooms = Arc::new(crate::rooms::RoomHub::new(predictor.hero_names.clone()));
         Ok(AppState {
             config,
             db,
+            http,
             predictor,
             val_loss,
             heroes_json_dev,
@@ -213,6 +216,7 @@ impl AppState {
             admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
             cf_stats: Arc::new(std::sync::Mutex::new(CfStats::default())),
             seo: Default::default(),
+            spa_index_cache: std::sync::Mutex::new(None),
             rooms,
         })
     }

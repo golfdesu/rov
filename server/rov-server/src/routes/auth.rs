@@ -4,19 +4,21 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::body::Bytes;
 use axum::extract::{RawQuery, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use rov_db::{AuthUser, DbError, INBOX_LIMIT};
-use serde_json::{Value, json};
+use rov_db::{AuthUser, DbError, INBOX_LIMIT, Obj};
+use serde_json::{Map, Value, json};
 
-use crate::auth::{optional_user, paid_access, required_user, session_cookie, session_set_cookie, user_schema};
+use crate::auth::{optional_user, paid_access, session_set_cookie, user_schema};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson, no_content};
-use crate::schema::pick;
+use crate::extract::{AuthUserExt, ValidatedJson, parse_query_bool, parse_query_map};
+use crate::schemas::auth::{
+    AuthAppearanceRequest, AuthLoginRequest, AuthProfileRequest, AuthRegisterRequest, AuthUsernameRequest,
+    InboxReadRequest,
+};
 use crate::state::{AppState, blocking};
-use crate::validate::{Fields, Int, Str, read_body};
 
 /// Plan prices and limits derived directly from the server constants.
 pub fn plan_catalog() -> Value {
@@ -32,7 +34,7 @@ pub fn plan_catalog() -> Value {
             })
         })
         .collect();
-    let seats: serde_json::Map<String, Value> =
+    let seats: Map<String, Value> =
         rov_db::GROUP_CAPACITY.iter().map(|&(tier, cap)| (tier.to_string(), json!(cap))).collect();
     json!({
         "packages": packages,
@@ -109,28 +111,23 @@ pub async fn me(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> 
 }
 
 /// The signed-in account's own usage for its profile page; never another account's.
-pub async fn my_usage(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
-    blocking(&st, move |st| {
-        let user = required_user(st, &ctx)?;
-        Ok(PyJson::ok(json!(st.db.user_usage(user.id)?)))
-    })
-    .await
+pub async fn my_usage(State(st): State<Arc<AppState>>, AuthUserExt(user): AuthUserExt) -> ApiResult<PyJson> {
+    blocking(&st, move |st| Ok(PyJson::ok(json!(st.db.user_usage(user.id)?)))).await
 }
 
-pub async fn update_profile(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn update_profile(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<AuthProfileRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let user = optional_user(st, &ctx)?;
-        let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
-        let user_id = f.int("user_id", Int { gt: Some(0), ..Int::default() });
-        let name = f.string("display_name", Str { min: Some(1), max: Some(40), strip: true, ..Str::default() });
-        f.forbid_extra(&["user_id", "display_name"]);
-        f.finish()?;
-        let (user_id, name) = (user_id.unwrap(), name.unwrap());
-        let Some(user) = user else { return Err(ApiError::new(401, "Session expired or logged out")) };
-        if user.id != user_id {
+        let Some(user) = optional_user(st, &ctx)? else {
+            return Err(ApiError::new(401, "Session expired or logged out"));
+        };
+        if user.id != req.user_id {
             return Err(ApiError::new(409, "Active account changed in another session"));
         }
-        let updated = match st.db.update_display_name(&user, &name) {
+        let updated = match st.db.update_display_name(&user, &req.display_name) {
             Err(DbError::DisplayNameCooldown { available_at, retry_after }) => {
                 return Err(ApiError::new(429, json!({"code": "display_name_cooldown", "available_at": available_at}))
                     .with_header("retry-after", &retry_after.to_string()));
@@ -143,24 +140,22 @@ pub async fn update_profile(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
     .await
 }
 
-pub async fn update_username(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn update_username(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<AuthUsernameRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let user = optional_user(st, &ctx)?;
-        let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
-        let user_id = f.int("user_id", Int { gt: Some(0), ..Int::default() });
-        let username =
-            f.string("username", Str { min: Some(3), max: Some(32), strip: true, pattern: Some("^[a-zA-Z0-9_.-]+$") });
-        f.forbid_extra(&["user_id", "username"]);
-        f.finish()?;
-        let (user_id, username) = (user_id.unwrap(), username.unwrap());
-        let Some(user) = user else { return Err(ApiError::new(401, "Session expired or logged out")) };
-        if user.id != user_id {
+        let Some(user) = optional_user(st, &ctx)? else {
+            return Err(ApiError::new(401, "Session expired or logged out"));
+        };
+        if user.id != req.user_id {
             return Err(ApiError::new(409, "Active account changed in another session"));
         }
         if st.config.is_admin_username(&user.username) {
             return Err(ApiError::new(403, "Admin account username cannot be changed"));
         }
-        let norm = username.to_lowercase();
+        let norm = req.username.to_lowercase();
         if st.config.is_admin_username(&norm) {
             return Err(ApiError::new(409, "Username is already taken"));
         }
@@ -181,57 +176,27 @@ pub async fn update_username(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
     .await
 }
 
-pub async fn update_appearance(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn update_appearance(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<AuthAppearanceRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let user = optional_user(st, &ctx)?;
-        let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
-        let user_id = f.int("user_id", Int { gt: Some(0), ..Int::default() });
-        let theme =
-            f.opt_string("theme", Str { min: Some(1), max: Some(32), strip: true, ..Str::default() }).ok().flatten();
-        let frame = match f.map.get("name_frame_color").cloned() {
-            None => None,
-            Some(Value::Null) => Some(None),
-            Some(_) => f
-                .opt_string(
-                    "name_frame_color",
-                    Str { min: Some(7), max: Some(7), strip: true, pattern: Some("^#[0-9a-fA-F]{6}$") },
-                )
-                .ok()
-                .flatten()
-                .map(Some),
+        let Some(user) = optional_user(st, &ctx)? else {
+            return Err(ApiError::new(401, "Session expired or logged out"));
         };
-        f.forbid_extra(&["user_id", "theme", "name_frame_color"]);
-        f.finish()?;
-        let user_id = user_id.unwrap();
-        if let Some(ref t) = theme
-            && !rov_db::VALID_THEMES.contains(&t.as_str())
-        {
-            let allowed = rov_db::VALID_THEMES.iter().map(|s| format!("'{s}'")).collect::<Vec<_>>();
-            let msg = match allowed.split_last() {
-                Some((last, rest)) if !rest.is_empty() => format!("Input should be {} or {last}", rest.join(", ")),
-                Some((only, _)) => format!("Input should be {only}"),
-                None => "Invalid theme".to_string(),
-            };
-            return Err(crate::validate::unprocessable(vec![json!({
-                "type": "literal_error",
-                "loc": ["body", "theme"],
-                "msg": msg,
-                "input": t,
-            })]));
-        }
-        let Some(user) = user else { return Err(ApiError::new(401, "Session expired or logged out")) };
-        if user.id != user_id {
+        if user.id != req.user_id {
             return Err(ApiError::new(409, "Active account changed in another session"));
         }
         if !paid_access(st, Some(&user))? {
             return Err(ApiError::new(403, "Appearance customization requires a Pro plan or above"));
         }
-        let updated = st.db.update_appearance(&user, theme.as_deref(), frame.as_ref().map(|o| o.as_deref())).map_err(
-            |e| match e {
-                DbError::Value(msg) => ApiError::new(422, msg),
-                other => other.into(),
-            },
-        )?;
+        let theme = req.theme.as_option().flatten().map(String::as_str);
+        let frame = req.name_frame_color.as_option().map(|opt| opt.map(String::as_str));
+        let updated = st.db.update_appearance(&user, theme, frame).map_err(|e| match e {
+            DbError::Value(msg) => ApiError::new(422, msg),
+            other => other.into(),
+        })?;
         let Some(updated) = updated else { return Err(ApiError::new(401, "Account no longer exists")) };
         if !st.is_admin_activity(Some(&user), None) {
             let _ = st.db.record_site_events(&[("feat_appearance_save".into(), 1)]);
@@ -249,14 +214,11 @@ async fn scrypt_permit(st: &AppState) -> ApiResult<tokio::sync::SemaphorePermit<
     }
 }
 
-pub async fn register(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<Response> {
-    let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
-    let username =
-        f.string("username", Str { min: Some(3), max: Some(32), pattern: Some("^[a-zA-Z0-9_.-]+$"), ..Str::default() });
-    let password = f.string("password", Str { min: Some(6), max: Some(128), ..Str::default() });
-    let display_name = f.opt_string("display_name", Str { max: Some(40), ..Str::default() });
-    f.finish()?;
-    let (username, password, display_name) = (username.unwrap(), password.unwrap(), display_name.unwrap());
+pub async fn register(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<AuthRegisterRequest>,
+) -> ApiResult<Response> {
     let cfg = &st.config;
     let ip = ctx.client_ip(cfg);
     if !st.limiters.auth.check_and_record(&format!("reg:{ip}")) {
@@ -266,7 +228,8 @@ pub async fn register(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) ->
         return Err(ApiError::new(503, "Registration is temporarily unavailable, please try again later"));
     }
     let permit = scrypt_permit(&st).await?;
-    let result = blocking(&st, move |st| st.db.register_user(&username, &password, display_name.as_deref())).await;
+    let result =
+        blocking(&st, move |st| st.db.register_user(&req.username, &req.password, req.display_name.as_deref())).await;
     drop(permit);
     let user = match result {
         Ok(u) => u,
@@ -296,15 +259,14 @@ pub async fn register(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) ->
     .await
 }
 
-pub async fn login(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<Response> {
-    let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
-    let username = f.string("username", Str { min: Some(3), max: Some(32), ..Str::default() });
-    let password = f.string("password", Str { min: Some(1), max: Some(128), ..Str::default() });
-    f.finish()?;
-    let (username, password) = (username.unwrap(), password.unwrap());
+pub async fn login(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<AuthLoginRequest>,
+) -> ApiResult<Response> {
     let cfg = &st.config;
     let ip = ctx.client_ip(cfg);
-    let norm_user = username.trim().to_lowercase();
+    let norm_user = req.username.trim().to_lowercase();
     if !st.limiters.auth.check_and_record(&format!("login:{ip}")) {
         return Err(ApiError::new(429, "Too many login attempts, please try again in a minute"));
     }
@@ -316,7 +278,7 @@ pub async fn login(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> Ap
         return Err(ApiError::new(429, "Too many failed login attempts, please wait a few minutes"));
     }
     let permit = scrypt_permit(&st).await?;
-    let user = blocking(&st, move |st| st.db.authenticate_user(&username, &password)).await;
+    let user = blocking(&st, move |st| st.db.authenticate_user(&req.username, &req.password)).await;
     drop(permit);
     let Some(user) = user? else {
         if cfg.is_production() {
@@ -335,7 +297,7 @@ pub async fn login(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> Ap
 
 pub async fn logout(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        if let Some(token) = session_cookie(&ctx.headers).filter(|t| !t.is_empty()) {
+        if let Some(token) = ctx.session_token.as_deref().filter(|t| !t.is_empty()) {
             st.db.delete_session(Some(token))?;
         }
         let secure = ctx.is_https(&st.config);
@@ -364,47 +326,46 @@ pub fn verify_expected(user: Option<&AuthUser>, expected: Option<&str>) -> ApiRe
     }
 }
 
-const INBOX_MESSAGE_FIELDS: [(&str, Option<Value>); 11] = [
-    ("id", None),
-    ("category", None),
-    ("title", None),
-    ("body", None),
-    ("title_th", Some(Value::Null)),
-    ("body_th", Some(Value::Null)),
-    ("created_at", None),
-    ("reply_to_feedback_id", Some(Value::Null)),
-    ("quoted_feedback", Some(Value::Null)),
-    ("is_read", Some(Value::Bool(false))),
-    ("is_broadcast", Some(Value::Bool(false))),
-];
+fn inbox_message_json(m: &Obj) -> Value {
+    let get = |k: &str, default: Value| m.get(k).cloned().unwrap_or(default);
+    json!({
+        "id": get("id", Value::Null),
+        "category": get("category", Value::Null),
+        "title": get("title", Value::Null),
+        "body": get("body", Value::Null),
+        "title_th": get("title_th", Value::Null),
+        "body_th": get("body_th", Value::Null),
+        "created_at": get("created_at", Value::Null),
+        "reply_to_feedback_id": get("reply_to_feedback_id", Value::Null),
+        "quoted_feedback": get("quoted_feedback", Value::Null),
+        "is_read": get("is_read", Value::Bool(false)),
+        "is_broadcast": get("is_broadcast", Value::Bool(false)),
+    })
+}
 
 pub async fn inbox(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let guest = parse_query_bool(&query, "guest", false)?;
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let mut f = Fields::query(q.as_deref());
-        let guest = f.query_bool("guest", false);
-        f.finish()?;
         verify_expected_user(user.as_ref(), &ctx)?;
-        let user_id = user.as_ref().filter(|_| guest == Some(false)).map(|u| u.id);
+        let user_id = user.as_ref().filter(|_| !guest).map(|u| u.id);
         let (messages, unread) = st.db.get_inbox_messages(user_id, INBOX_LIMIT)?;
-        let messages: Vec<Value> = messages.iter().map(|m| pick(m, &INBOX_MESSAGE_FIELDS)).collect();
+        let messages: Vec<Value> = messages.iter().map(inbox_message_json).collect();
         Ok(PyJson::ok(json!({ "messages": messages, "unread_count": unread })))
     })
     .await
 }
 
-pub async fn inbox_read(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<Response> {
+pub async fn inbox_read(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<InboxReadRequest>,
+) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        let user = required_user(st, &ctx)?;
-        let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
-        let ids = f.opt_int_list(
-            "message_ids",
-            Int { strict: true, gt: Some(0), le: Some(i64::MAX), ..Int::default() },
-            Some(30),
-        );
-        f.finish()?;
         verify_expected_user(Some(&user), &ctx)?;
-        st.db.mark_inbox_read(user.id, ids.unwrap_or(None).as_deref())?;
+        st.db.mark_inbox_read(user.id, req.message_ids.as_deref())?;
         Ok(no_content())
     })
     .await

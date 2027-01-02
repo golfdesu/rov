@@ -1,8 +1,7 @@
 import { useId, useState } from "react";
-import { useLanguage } from "../i18n/language";
+import { useLanguage, translateMessage } from "../i18n/language";
 import type { TournamentRef } from "../types/draft";
 import { createDraftGroupId, findDuplicateTournament, HISTORY_NAME_MAX_LENGTH } from "../utils/draft";
-import { StableButtonLabel } from "./StableButtonLabel";
 
 const fieldClass = "clip-chamfer-sm w-full min-w-0 border border-line-strong bg-bg px-2.5 text-base text-ink focus-visible:border-gold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold sm:text-sm";
 
@@ -123,7 +122,7 @@ export function TournamentField({
           </p>
           <button type="button" onClick={() => select(duplicate)}
             className="min-h-8 max-w-full border border-gold/40 bg-bg px-2 text-xs font-semibold text-gold hover:bg-gold/15 focus-visible:outline-2 focus-visible:outline-gold">
-            <StableButtonLabel message={requireTournament ? "เพิ่มเข้าทัวร์นี้แทน" : "ใช้ทัวร์นี้แทน"} />
+            {translateMessage(t, requireTournament ? "เพิ่มเข้าทัวร์นี้แทน" : "ใช้ทัวร์นี้แทน")}
           </button>
         </div>
       )}

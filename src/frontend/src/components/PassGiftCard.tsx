@@ -1,4 +1,4 @@
-import { Gift } from "lucide-react";
+import { Gift } from "@keyline-icons/react/sharp";
 import type { components } from "../api/generated";
 import { useLanguage } from "../i18n/language";
 import { Button } from "./ui/Button";

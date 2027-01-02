@@ -14,6 +14,14 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parents[2]
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+
+from src.shared.match_meta import (
+    normalize_league_token as normalize_league_token,
+)
+from src.shared.match_meta import (
+    parse_match_date as _parse_match_date_shared,
+)
+
 DATA_DIR = BASE_DIR / "data"
 MATCHES_FULL_PATH = DATA_DIR / "matches_draft_full.json"
 TRUE_ORDER_PATH = DATA_DIR / "true_pick_order.json"
@@ -85,36 +93,8 @@ def load_true_pick_order_lookup():
 
 
 def parse_match_date(date_str: str) -> datetime | None:
-    if not date_str:
-        return None
-    raw = date_str.strip()
-    if len(raw) >= 10 and raw[4:5] == "-" and raw[7:8] == "-":
-        try:
-            return datetime.strptime(raw[:10], "%Y-%m-%d")
-        except ValueError:
-            pass
-    cleaned = raw.split(" - ")[0].split("–")[0].strip()
-    for fmt in ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(cleaned, fmt)
-        except ValueError:
-            continue
-    return None
-
-
-def normalize_league_token(league_str: str) -> str:
-    s = league_str.upper()
-    if "PRO LEAGUE" in s or "RPL" in s:
-        return "RPL"
-    if "GLORY" in s or "AOG" in s:
-        return "AOG"
-    if "CHALLENGER" in s or "GCS" in s:
-        return "GCS"
-    if "PREMIER LEAGUE" in s or "APL" in s:
-        return "APL"
-    if "INTERNATIONAL" in s or "AIC" in s:
-        return "AIC"
-    return s
+    d = _parse_match_date_shared(date_str)
+    return datetime(d.year, d.month, d.day) if d is not None else None
 
 
 def build_training_dataset(

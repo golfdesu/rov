@@ -920,8 +920,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "adc57b7550da1b341a7933c9ed03529edc6e24b1261ce8897ae36a259b0f7994",
-     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should have at least 3 characters\",\"input\":\"ab\",\"ctx\":{\"min_length\":3}},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"password\"],\"msg\":\"String should have at least 6 characters\",\"input\":\"123\",\"ctx\":{\"min_length\":6}}]}"
+     "body_sha256": "d1084916bc66ace50e5a39b8eead4e068fbb88db465468601835aa3c4748ba5d",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should have at least 3 character(s)\"},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"password\"],\"msg\":\"String should have at least 6 character(s)\"}]}"
     },
     {
      "status": 422,
@@ -932,8 +932,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "3348266c28e920cfb382de67c2767e7ec887f7b20cf378f01a851b671a93ba9d",
-     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_.-]+$'\",\"input\":\"bad name!\",\"ctx\":{\"pattern\":\"^[a-zA-Z0-9_.-]+$\"}},{\"type\":\"string_too_long\",\"loc\":[\"body\",\"display_name\"],\"msg\":\"String should have at most 40 characters\",\"input\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ctx\":{\"max_length\":40}}]}"
+     "body_sha256": "34c127e1b4fafeec24e1d7c097c22e9d326a9980839dc77a25c14f5480d54653",
+     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_.-]+$'\"},{\"type\":\"string_too_long\",\"loc\":[\"body\",\"display_name\"],\"msg\":\"String should have at most 40 character(s)\"}]}"
     },
     {
      "status": 422,
@@ -944,8 +944,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "e5de25d9ade89991f0f3e46aba7fccb6e0afc90e0b456e9316d0451593f6bfca",
-     "body": "{\"detail\":[{\"type\":\"string_type\",\"loc\":[\"body\",\"username\"],\"msg\":\"Input should be a valid string\",\"input\":123},{\"type\":\"string_type\",\"loc\":[\"body\",\"password\"],\"msg\":\"Input should be a valid string\",\"input\":null}]}"
+     "body_sha256": "815a612058133ed5cf4ed9b7443e8c4cc84701d1b8663dd1bb21b7bf4c21666b",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: integer `123`, expected a string at line 1 column 16\"}]}"
     },
     {
      "status": 422,
@@ -956,8 +956,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "6bd5aa01a5c3c3fe4c2475511d38766c30cdf0a0511d9fbbb9d9371b0b90626e",
-     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"username\"],\"msg\":\"Field required\",\"input\":{\"password\":\"secret1\"}}]}"
+     "body_sha256": "8c28fbfcab35266ce6a0c7025507f3ab10ed24463cb53d97357c690df7ede764",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"missing field `username` at line 1 column 23\"}]}"
     },
     {
      "status": 422,
@@ -968,8 +968,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "7f6e9812b1b98c59b7bead2243b35912b684bb55a54c89000412365ee52192e4",
-     "body": "{\"detail\":[{\"type\":\"model_attributes_type\",\"loc\":[\"body\"],\"msg\":\"Input should be a valid dictionary or object to extract fields from\",\"input\":[\"x\"]}]}"
+     "body_sha256": "56161f4a676cec8e30e2267a2802ff2b6199f8b64f8a0fb9228c3467faecfbea",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid length 1, expected struct AuthRegisterRequest with 3 elements at line 1 column 5\"}]}"
     },
     {
      "status": 422,
@@ -980,8 +980,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "d9074c92c1e824f4154954e70941ca26ea361a1e4238cd6062bd95562f36e06f",
-     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\"],\"msg\":\"Field required\",\"input\":null}]}"
+     "body_sha256": "232af1ebe8cbe859cc2fb63b8178111ed72037c23d11e879fb073e395b13b0f1",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\"],\"msg\":\"Field required\"}]}"
     },
     {
      "status": 422,
@@ -992,8 +992,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "abe90822d456f8bfe228acd5ba955e0d50297e560d9d08327177cdef6c0a6c2a",
-     "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\",1],\"msg\":\"JSON decode error\",\"input\":{},\"ctx\":{\"error\":\"Expecting property name enclosed in double quotes\"}}]}"
+     "body_sha256": "942b03dd4c01a32bdf83f8f9f4b436507d5dd972ccbc94b7b1e3bcb6b4a3532d",
+     "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\"],\"msg\":\"key must be a string at line 1 column 2\"}]}"
     },
     {
      "status": 201,
@@ -1078,8 +1078,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "5fa4d816d7626b2f78d1567c96cda1632c8861cefee883067bb0f8b772d10360",
-     "body": "{\"detail\":[{\"type\":\"extra_forbidden\",\"loc\":[\"body\",\"x\"],\"msg\":\"Extra inputs are not permitted\",\"input\":1}]}"
+     "body_sha256": "a316f242cb59fb88b338cd14ec9a6e5304a4e120a85af3e326a36788dd4d07b1",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"unknown field `x`, expected `user_id` or `display_name` at line 1 column 41\"}]}"
     },
     {
      "status": 422,
@@ -1090,8 +1090,20 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "fca6f4cbceeceae99e96746115d8dbae7e145607214ff650dffca940cc56b16f",
-     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"user_id\"],\"msg\":\"Input should be greater than 0\",\"input\":0,\"ctx\":{\"gt\":0}},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"display_name\"],\"msg\":\"String should have at least 1 character\",\"input\":\"   \",\"ctx\":{\"min_length\":1}}]}"
+     "body_sha256": "2c2a9707d593bb9c9151e220483c71dd9fd44468c92a404d44823a51f6ffdaa0",
+     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"user_id\"],\"msg\":\"Input should be greater than 0\"},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"display_name\"],\"msg\":\"String should have at least 1 character(s)\"}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "3a6406bb937b07aeb4d642315970525ab8082f1d8bcc0b31b84bebf3bea844db",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: string \\\"1\\\", expected i64 at line 1 column 15\"}]}"
     },
     {
      "status": 200,
@@ -1102,8 +1114,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "79290884c4858ec6bb2d920cc14332d969f363556474c1708e58ffc9b8acff01",
-     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al3\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al3\",\"display_name_changes_remaining\":1,\"display_name_next_change_at\":null,\"username_next_change_at\":null,\"theme\":\"violet\",\"name_frame_color\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"predict_weekly_used\":null,\"predict_weekly_limit\":null,\"predict_weekly_reset_at\":null,\"is_paid\":true,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null,\"plan_catalog\":{\"packages\":[{\"tier\":\"pro\",\"days\":7,\"amount\":1900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":5900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":90,\"amount\":13900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":30,\"amount\":10900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":90,\"amount\":25900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":30,\"amount\":23900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":90,\"amount\":56900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":249,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"pro\",\"days\":90,\"amount\":499,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":30,\"amount\":399,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":90,\"amount\":899,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":30,\"amount\":799,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":90,\"amount\":1899,\"currency\":\"usd\",\"payment_method\":\"card\"}],\"limits\":{\"free_weekly_predict\":180,\"guest_daily_predict\":36,\"free_weekly_practice\":15,\"guest_weekly_practice\":3,\"free_weekly_game_plan\":10,\"guest_history\":3,\"free_history\":7,\"paid_history\":500,\"free_hero_pools\":2,\"paid_hero_pools\":50,\"team_history\":500,\"team_hero_pools\":50,\"group_seats\":{\"duo\":2,\"business\":5},\"free_rooms\":5,\"paid_rooms\":5,\"free_room_hours\":24,\"paid_room_hours\":24,\"free_room_best_of\":7,\"room_best_of\":7,\"free_ranked_pool_per_lane\":5,\"ranked_pool_per_lane\":10,\"free_rank_hide\":2,\"trash_retention_days\":30}}}"
+     "body_sha256": "e5981c0a9295996c8637e0d1548bf2c00808248e60ec9f0056548547f99290fc",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al4\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al4\",\"display_name_changes_remaining\":1,\"display_name_next_change_at\":null,\"username_next_change_at\":null,\"theme\":\"violet\",\"name_frame_color\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"predict_weekly_used\":null,\"predict_weekly_limit\":null,\"predict_weekly_reset_at\":null,\"is_paid\":true,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null,\"plan_catalog\":{\"packages\":[{\"tier\":\"pro\",\"days\":7,\"amount\":1900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":5900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":90,\"amount\":13900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":30,\"amount\":10900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":90,\"amount\":25900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":30,\"amount\":23900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":90,\"amount\":56900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":249,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"pro\",\"days\":90,\"amount\":499,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":30,\"amount\":399,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":90,\"amount\":899,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":30,\"amount\":799,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":90,\"amount\":1899,\"currency\":\"usd\",\"payment_method\":\"card\"}],\"limits\":{\"free_weekly_predict\":180,\"guest_daily_predict\":36,\"free_weekly_practice\":15,\"guest_weekly_practice\":3,\"free_weekly_game_plan\":10,\"guest_history\":3,\"free_history\":7,\"paid_history\":500,\"free_hero_pools\":2,\"paid_hero_pools\":50,\"team_history\":500,\"team_hero_pools\":50,\"group_seats\":{\"duo\":2,\"business\":5},\"free_rooms\":5,\"paid_rooms\":5,\"free_room_hours\":24,\"paid_room_hours\":24,\"free_room_best_of\":7,\"room_best_of\":7,\"free_ranked_pool_per_lane\":5,\"ranked_pool_per_lane\":10,\"free_rank_hide\":2,\"trash_retention_days\":30}}}"
     },
     {
      "status": 200,
@@ -1114,20 +1126,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "8de9e5949162266ad97fe116e30b96aff00ab6e13621d9d41cd32c5cb11c145d",
-     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al4\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al4\",\"display_name_changes_remaining\":0,\"display_name_next_change_at\":1766209600,\"username_next_change_at\":null,\"theme\":\"violet\",\"name_frame_color\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"predict_weekly_used\":null,\"predict_weekly_limit\":null,\"predict_weekly_reset_at\":null,\"is_paid\":true,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null,\"plan_catalog\":{\"packages\":[{\"tier\":\"pro\",\"days\":7,\"amount\":1900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":5900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":90,\"amount\":13900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":30,\"amount\":10900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":90,\"amount\":25900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":30,\"amount\":23900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":90,\"amount\":56900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":249,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"pro\",\"days\":90,\"amount\":499,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":30,\"amount\":399,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":90,\"amount\":899,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":30,\"amount\":799,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":90,\"amount\":1899,\"currency\":\"usd\",\"payment_method\":\"card\"}],\"limits\":{\"free_weekly_predict\":180,\"guest_daily_predict\":36,\"free_weekly_practice\":15,\"guest_weekly_practice\":3,\"free_weekly_game_plan\":10,\"guest_history\":3,\"free_history\":7,\"paid_history\":500,\"free_hero_pools\":2,\"paid_hero_pools\":50,\"team_history\":500,\"team_hero_pools\":50,\"group_seats\":{\"duo\":2,\"business\":5},\"free_rooms\":5,\"paid_rooms\":5,\"free_room_hours\":24,\"paid_room_hours\":24,\"free_room_best_of\":7,\"room_best_of\":7,\"free_ranked_pool_per_lane\":5,\"ranked_pool_per_lane\":10,\"free_rank_hide\":2,\"trash_retention_days\":30}}}"
-    },
-    {
-     "status": 429,
-     "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-     },
-     "body_sha256": "b721f6c77ccdde8b7927365637f604f6883c56cee090c14c52864060ffe37132",
-     "body": "{\"detail\":{\"code\":\"display_name_cooldown\",\"available_at\":1766209600}}"
+     "body_sha256": "aea1a1d30e839b7b097f7ed7271fa83c396191e91a60557b5401de30dff36839",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al5\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al5\",\"display_name_changes_remaining\":0,\"display_name_next_change_at\":1766209600,\"username_next_change_at\":null,\"theme\":\"violet\",\"name_frame_color\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"predict_weekly_used\":null,\"predict_weekly_limit\":null,\"predict_weekly_reset_at\":null,\"is_paid\":true,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null,\"plan_catalog\":{\"packages\":[{\"tier\":\"pro\",\"days\":7,\"amount\":1900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":5900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":90,\"amount\":13900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":30,\"amount\":10900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":90,\"amount\":25900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":30,\"amount\":23900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":90,\"amount\":56900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":249,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"pro\",\"days\":90,\"amount\":499,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":30,\"amount\":399,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":90,\"amount\":899,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":30,\"amount\":799,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":90,\"amount\":1899,\"currency\":\"usd\",\"payment_method\":\"card\"}],\"limits\":{\"free_weekly_predict\":180,\"guest_daily_predict\":36,\"free_weekly_practice\":15,\"guest_weekly_practice\":3,\"free_weekly_game_plan\":10,\"guest_history\":3,\"free_history\":7,\"paid_history\":500,\"free_hero_pools\":2,\"paid_hero_pools\":50,\"team_history\":500,\"team_hero_pools\":50,\"group_seats\":{\"duo\":2,\"business\":5},\"free_rooms\":5,\"paid_rooms\":5,\"free_room_hours\":24,\"paid_room_hours\":24,\"free_room_best_of\":7,\"room_best_of\":7,\"free_ranked_pool_per_lane\":5,\"ranked_pool_per_lane\":10,\"free_rank_hide\":2,\"trash_retention_days\":30}}}"
     },
     {
      "status": 200,
@@ -1138,8 +1138,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "8de9e5949162266ad97fe116e30b96aff00ab6e13621d9d41cd32c5cb11c145d",
-     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al4\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al4\",\"display_name_changes_remaining\":0,\"display_name_next_change_at\":1766209600,\"username_next_change_at\":null,\"theme\":\"violet\",\"name_frame_color\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"predict_weekly_used\":null,\"predict_weekly_limit\":null,\"predict_weekly_reset_at\":null,\"is_paid\":true,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null,\"plan_catalog\":{\"packages\":[{\"tier\":\"pro\",\"days\":7,\"amount\":1900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":5900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":90,\"amount\":13900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":30,\"amount\":10900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":90,\"amount\":25900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":30,\"amount\":23900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":90,\"amount\":56900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":249,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"pro\",\"days\":90,\"amount\":499,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":30,\"amount\":399,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":90,\"amount\":899,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":30,\"amount\":799,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":90,\"amount\":1899,\"currency\":\"usd\",\"payment_method\":\"card\"}],\"limits\":{\"free_weekly_predict\":180,\"guest_daily_predict\":36,\"free_weekly_practice\":15,\"guest_weekly_practice\":3,\"free_weekly_game_plan\":10,\"guest_history\":3,\"free_history\":7,\"paid_history\":500,\"free_hero_pools\":2,\"paid_hero_pools\":50,\"team_history\":500,\"team_hero_pools\":50,\"group_seats\":{\"duo\":2,\"business\":5},\"free_rooms\":5,\"paid_rooms\":5,\"free_room_hours\":24,\"paid_room_hours\":24,\"free_room_best_of\":7,\"room_best_of\":7,\"free_ranked_pool_per_lane\":5,\"ranked_pool_per_lane\":10,\"free_rank_hide\":2,\"trash_retention_days\":30}}}"
+     "body_sha256": "aea1a1d30e839b7b097f7ed7271fa83c396191e91a60557b5401de30dff36839",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al5\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al5\",\"display_name_changes_remaining\":0,\"display_name_next_change_at\":1766209600,\"username_next_change_at\":null,\"theme\":\"violet\",\"name_frame_color\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"predict_weekly_used\":null,\"predict_weekly_limit\":null,\"predict_weekly_reset_at\":null,\"is_paid\":true,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null,\"plan_catalog\":{\"packages\":[{\"tier\":\"pro\",\"days\":7,\"amount\":1900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":5900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":90,\"amount\":13900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":30,\"amount\":10900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"duo\",\"days\":90,\"amount\":25900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":30,\"amount\":23900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"business\",\"days\":90,\"amount\":56900,\"currency\":\"thb\",\"payment_method\":\"promptpay\"},{\"tier\":\"pro\",\"days\":30,\"amount\":249,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"pro\",\"days\":90,\"amount\":499,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":30,\"amount\":399,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"duo\",\"days\":90,\"amount\":899,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":30,\"amount\":799,\"currency\":\"usd\",\"payment_method\":\"card\"},{\"tier\":\"business\",\"days\":90,\"amount\":1899,\"currency\":\"usd\",\"payment_method\":\"card\"}],\"limits\":{\"free_weekly_predict\":180,\"guest_daily_predict\":36,\"free_weekly_practice\":15,\"guest_weekly_practice\":3,\"free_weekly_game_plan\":10,\"guest_history\":3,\"free_history\":7,\"paid_history\":500,\"free_hero_pools\":2,\"paid_hero_pools\":50,\"team_history\":500,\"team_hero_pools\":50,\"group_seats\":{\"duo\":2,\"business\":5},\"free_rooms\":5,\"paid_rooms\":5,\"free_room_hours\":24,\"paid_room_hours\":24,\"free_room_best_of\":7,\"room_best_of\":7,\"free_ranked_pool_per_lane\":5,\"ranked_pool_per_lane\":10,\"free_rank_hide\":2,\"trash_retention_days\":30}}}"
     },
     {
      "status": 200,
@@ -1174,8 +1174,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "4bcc2b12875b210393a4bcfa5721cfef1e168e645bfab442d175b916866dcb00",
-     "body": "{\"detail\":[{\"type\":\"bool_parsing\",\"loc\":[\"query\",\"guest\"],\"msg\":\"Input should be a valid boolean, unable to interpret input\",\"input\":\"maybe\"}]}"
+     "body_sha256": "25199dcc1834386b3f27aed4fbf5bf1c8ace2805f1b804dd3d8c36d87fdd611a",
+     "body": "{\"detail\":[{\"type\":\"bool_parsing\",\"loc\":[\"query\",\"guest\"],\"msg\":\"Input should be a valid boolean\"}]}"
     },
     {
      "status": 409,
@@ -1234,8 +1234,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "b59ec2be16f21e460b73aa797f4b329c876d343629636917a3d23f2354e68e15",
-     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"message_ids\",0],\"msg\":\"Input should be greater than 0\",\"input\":0,\"ctx\":{\"gt\":0}},{\"type\":\"int_type\",\"loc\":[\"body\",\"message_ids\",1],\"msg\":\"Input should be a valid integer\",\"input\":\"3\"},{\"type\":\"int_type\",\"loc\":[\"body\",\"message_ids\",2],\"msg\":\"Input should be a valid integer\",\"input\":true}]}"
+     "body_sha256": "1e2a87ca73b61f68ede6f670259c8677d2829a8c33a2566659d31325767c95e6",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: string \\\"3\\\", expected i64 at line 1 column 30\"}]}"
     },
     {
      "status": 422,
@@ -1246,8 +1246,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "617dc177092312c689e9b3da6fa0a752dbbdabe52ca5871e702b0488057fe229",
-     "body": "{\"detail\":[{\"type\":\"too_long\",\"loc\":[\"body\",\"message_ids\"],\"msg\":\"List should have at most 30 items after validation, not 31\",\"input\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],\"ctx\":{\"field_type\":\"List\",\"max_length\":30,\"actual_length\":31}}]}"
+     "body_sha256": "abb4396176a8e9de7e84b97fca24eaa00686e0e3ebb9267629d3e3be2eb99ba1",
+     "body": "{\"detail\":[{\"type\":\"too_long\",\"loc\":[\"body\"],\"msg\":\"List should have at most 30 items, not 31\",\"input\":\"<list len=31>\"}]}"
     },
     {
      "status": 204,
@@ -1734,8 +1734,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "62c929805f5d8606ced71b238763d302c1cbe83fed27aa79e7577aec5e72eac4",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"pickLanes\"],\"msg\":\"Value error, Empty hero name in pickLanes\",\"input\":{\" \":\"Mid\"},\"ctx\":{\"error\":{}}},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"blueWinRate\"],\"msg\":\"Input should be less than or equal to 100\",\"input\":101,\"ctx\":{\"le\":100.0}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"seriesGames\",0,\"winner\"],\"msg\":\"Input should be 'A' or 'B'\",\"input\":\"C\",\"ctx\":{\"expected\":\"'A' or 'B'\"}}]}"
+     "body_sha256": "dbcce498a08706f10126b7e9e88cc74f1cf5ccff98d9560d7b9df29b1528430c",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"pickLanes\"],\"msg\":\"Empty hero name in pickLanes\"},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"blueWinRate\"],\"msg\":\"Input should be less than or equal to 100\"},{\"type\":\"literal_error\",\"loc\":[\"seriesGames\",\"body\",\"winner\"],\"msg\":\"winner must be 'A' or 'B'\"}]}"
     },
     {
      "status": 422,
@@ -1746,8 +1746,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "3f87e961e0405b86841ea1214b5f750b34f50a400273e9cc4abb78f63961d2ab",
-     "body": "{\"detail\":[{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"history\",0,\"stepIndex\"],\"msg\":\"Input should be less than or equal to 20\",\"input\":30,\"ctx\":{\"le\":20}},{\"type\":\"float_parsing\",\"loc\":[\"body\",\"winHistory\",2],\"msg\":\"Input should be a valid number, unable to parse string as a number\",\"input\":\"x\"},{\"type\":\"literal_error\",\"loc\":[\"body\",\"league\"],\"msg\":\"Input should be 'RPL', 'AOG', 'GCS', 'INTL', 'APL', 'AIC' or 'GLOBAL'\",\"input\":\"XYZ\",\"ctx\":{\"expected\":\"'RPL', 'AOG', 'GCS', 'INTL', 'APL', 'AIC' or 'GLOBAL'\"}},{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"globalBans\",\"tournament\",\"id\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_-]+$'\",\"input\":\"bad id\",\"ctx\":{\"pattern\":\"^[a-zA-Z0-9_-]+$\"}},{\"type\":\"value_error\",\"loc\":[\"body\",\"globalBans\",\"tournament\",\"name\"],\"msg\":\"Value error, Tournament name is required\",\"input\":\" \",\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "4dec548aaf54e233f5063cf8f296f61d00c52c9df90e600b6303a0c4d73d2c65",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: string \\\"x\\\", expected f64 at line 1 column 140\"}]}"
     },
     {
      "status": 200,
@@ -1782,8 +1782,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "838df897cf9f8e9ea93afbfaeb2c47a93e6a05618cb5cca97e1c41a644a7ac57",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"query\",\"scope\"],\"msg\":\"Input should be 'personal' or 'team'\",\"input\":\"bogus\",\"ctx\":{\"expected\":\"'personal' or 'team'\"}}]}"
+     "body_sha256": "86234239b00f163b3180b1f01be783df8f0cfe98ee8ee4e10e3b39881c3e0d9f",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"query\",\"scope\"],\"msg\":\"scope must be 'personal' or 'team'\"}]}"
     },
     {
      "status": 200,
@@ -1806,8 +1806,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "e5edc060cd2a64430dc34696ee1041a0f403f535185844e01aaa96cf2399cacf",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"scope\"],\"msg\":\"Input should be 'personal' or 'team'\",\"input\":\"x\",\"ctx\":{\"expected\":\"'personal' or 'team'\"}},{\"type\":\"too_short\",\"loc\":[\"body\",\"ids\"],\"msg\":\"List should have at least 1 item after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":1,\"actual_length\":0}}]}"
+     "body_sha256": "5b177c76afd0f89cd35a32c836ac392a8290cd7c0b0560309615a228209038ac",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"scope\"],\"msg\":\"scope must be 'personal' or 'team'\"},{\"type\":\"too_short\",\"loc\":[\"body\",\"ids\"],\"msg\":\"List should have at least 1 item\"}]}"
     },
     {
      "status": 409,
@@ -1878,8 +1878,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "8a6827225855ca305583af7ca10a2eaeecf9dba60d22908c109f046b50e201fc",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"entries\",0,\"gameCount\"],\"msg\":\"Input should be 1, 3, 5 or 7\",\"input\":2,\"ctx\":{\"expected\":\"1, 3, 5 or 7\"}},{\"type\":\"too_short\",\"loc\":[\"body\",\"entries\",0,\"bluePicks\"],\"msg\":\"List should have at least 5 items after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":5,\"actual_length\":0}},{\"type\":\"int_parsing\",\"loc\":[\"body\",\"entries\",0,\"previousEstimates\",\"x\",\"[key]\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}"
+     "body_sha256": "3bbad18a7a783ffb33d1c75e3ceab55225c2cd981cb7497bb2ada25b504b3e5b",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"entries\",\"body\",\"gameCount\"],\"msg\":\"gameCount must be 1, 3, 5, or 7\"},{\"type\":\"too_short\",\"loc\":[\"entries\",\"body\",\"bluePicks\"],\"msg\":\"List should have at least 5 item(s)\"},{\"type\":\"value_error\",\"loc\":[\"entries\",\"body\",\"previousEstimates\"],\"msg\":\"Game number in previousEstimates must be between 1 and 7\"}]}"
     },
     {
      "status": 200,
@@ -1938,8 +1938,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "60bd195d8c7975e7811cbc448f6c19c8cef9ed49518b4b45280617b944b3c9da",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"position\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\"}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"mode\"],\"msg\":\"Input should be 'off', 'boost' or 'only'\",\"input\":\"x\",\"ctx\":{\"expected\":\"'off', 'boost' or 'only'\"}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"lanes\",\"Top\",\"[key]\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\"}},{\"type\":\"int_type\",\"loc\":[\"body\",\"updated_at\"],\"msg\":\"Input should be a valid integer\",\"input\":\"5\"}]}"
+     "body_sha256": "0a8c4789ea4a4cc5d3b516972400b980643ebcd98f3b10f52f034d5ab23d00ad",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: string \\\"5\\\", expected i64 at line 1 column 72\"}]}"
     },
     {
      "status": 200,
@@ -1998,8 +1998,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "0f997f5123f45bfe645c67288df81b15dc20838ddc0a029a2b022c5f64288545",
-     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"lists\",0,\"id\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}},{\"type\":\"too_short\",\"loc\":[\"body\",\"lists\",0,\"rows\"],\"msg\":\"List should have at least 1 item after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":1,\"actual_length\":0}},{\"type\":\"int_type\",\"loc\":[\"body\",\"updatedAt\"],\"msg\":\"Input should be a valid integer\",\"input\":1.0}]}"
+     "body_sha256": "7c33810aafd1992fc1c04ff85c22d076ea6f0fc49cedc5039c530969670a8bec",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: floating point `1.0`, expected i64 at line 1 column 52\"}]}"
     },
     {
      "status": 200,
@@ -2240,8 +2240,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "18fe5a681b41e82532c2a5cb7f6afadaccdcbb23fae429fcb95e2bea40530f51",
-     "body": "{\"hero\":\"Valhein\",\"level\":12,\"is_ranged\":true,\"stats\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"attack_damage\":516.0,\"ability_power\":0.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"cooldown_reduction\":5.0,\"movement_speed\":360.0,\"life_steal\":0.0,\"magic_life_steal\":0.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0,\"armor_pierce_flat\":0.0,\"armor_pierce_pct\":0.0,\"magic_pierce_flat\":0.0,\"magic_pierce_pct\":0.0,\"damage_dealt_pct\":0.0,\"damage_taken_pct\":0.0,\"physical_damage_taken_pct\":0.0,\"resistance\":0.0,\"ultimate_cdr_bonus\":0.0,\"base_attack_damage\":336.0,\"bonus_attack_damage\":180.0,\"cooldown_reduction_uncapped\":5.0,\"attacks_per_sec\":1.33},\"sources\":{\"level\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_damage\":336.0,\"movement_speed\":360.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0},\"items\":{\"attack_damage\":180.0,\"cooldown_reduction\":5.0},\"arcana\":{},\"enchantments\":{}},\"build_cost\":2800,\"items_missing_price\":[],\"item_warnings\":[],\"enchantments_modeled\":[],\"enchantments_unmodeled\":[],\"skills\":null,\"basic_attack\":null,\"burst\":null,\"procs\":null}"
+     "body_sha256": "f8bf2d52819f82172f6a0fca8a0a278325b77604d0dda049ce2a4ab8f32434e0",
+     "body": "{\"hero\":\"Valhein\",\"level\":12,\"is_ranged\":true,\"stats\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"attack_damage\":516.0,\"ability_power\":0.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"cooldown_reduction\":5.0,\"movement_speed\":360.0,\"life_steal\":0.0,\"magic_life_steal\":0.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0,\"armor_pierce_flat\":0.0,\"armor_pierce_pct\":0.0,\"magic_pierce_flat\":0.0,\"magic_pierce_pct\":0.0,\"damage_dealt_pct\":0.0,\"damage_taken_pct\":0.0,\"physical_damage_taken_pct\":0.0,\"resistance\":0.0,\"ultimate_cdr_bonus\":0.0,\"base_attack_damage\":336.0,\"bonus_attack_damage\":180.0,\"cooldown_reduction_uncapped\":5.0,\"attacks_per_sec\":1.33},\"sources\":{\"level\":{\"max_hp\":6246,\"max_mana\":1485,\"armor\":370,\"magic_defense\":228,\"attack_damage\":336,\"movement_speed\":360,\"attack_speed\":33,\"critical_chance\":0,\"critical_damage\":200,\"hp_regen_5s\":70,\"mana_regen_5s\":32},\"items\":{\"attack_damage\":180.0,\"cooldown_reduction\":5.0},\"arcana\":{},\"enchantments\":{}},\"build_cost\":2800,\"items_missing_price\":[],\"item_warnings\":[],\"enchantments_modeled\":[],\"enchantments_unmodeled\":[],\"skills\":null,\"basic_attack\":null,\"burst\":null,\"procs\":null}"
     },
     {
      "status": 200,
@@ -2252,8 +2252,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "4669cc099c9576aa188f485e4b2caa4d24893eb3cd0a702d10d2a9cbe38faabc",
-     "body": "{\"hero\":\"Valhein\",\"level\":12,\"is_ranged\":true,\"stats\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"attack_damage\":516.0,\"ability_power\":0.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"cooldown_reduction\":5.0,\"movement_speed\":360.0,\"life_steal\":0.0,\"magic_life_steal\":0.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0,\"armor_pierce_flat\":0.0,\"armor_pierce_pct\":0.0,\"magic_pierce_flat\":0.0,\"magic_pierce_pct\":0.0,\"damage_dealt_pct\":0.0,\"damage_taken_pct\":0.0,\"physical_damage_taken_pct\":0.0,\"resistance\":0.0,\"ultimate_cdr_bonus\":0.0,\"base_attack_damage\":336.0,\"bonus_attack_damage\":180.0,\"cooldown_reduction_uncapped\":5.0,\"attacks_per_sec\":1.33},\"sources\":{\"level\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_damage\":336.0,\"movement_speed\":360.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0},\"items\":{\"attack_damage\":180.0,\"cooldown_reduction\":5.0},\"arcana\":{},\"enchantments\":{}},\"build_cost\":2800,\"items_missing_price\":[],\"item_warnings\":[],\"enchantments_modeled\":[],\"enchantments_unmodeled\":[],\"skills\":[{\"name\":\"Pocket Glaive\",\"slot\":\"Passive\",\"level_slot\":\"Passive\",\"type\":\"Special / Movement Speed\",\"damage_type\":\"none\",\"skill_level\":1,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":0.0},\"raw_damage\":0.0,\"mitigation_multiplier\":0.0,\"final_damage\":0.0,\"pct_target_hp\":0.0,\"cooldown\":0.0,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":0,\"description\":\"Every 3rd normal attack is replaced by a special glaive, granting 1 Hunter stack (+6% movement speed for 3s, up to 4 stacks, decaying one at a time). At 4 stacks, Valhein enters Hunter state for 3s (refreshable), firing empowered glaives on every normal attack. Damage to jungle monsters is reduced by 50% early, scaling down to 0% at max level. Red Glaive: AoE physical damage. Blue Glaive: reduces all skill cooldowns by 1s on hit. Yellow Glaive: stuns target for 0.25s on hit.\",\"desc_th\":\"การโจมตีปกติครั้งที่ 3 ของ Valhein จะถูกแทนที่ด้วยกงจักรพิเศษ การยิงกงจักรพิเศษจะทำให้เขาติดสัญลักษณ์ 1 อัน สัญลักษณ์แต่ละอันจะเพิ่มความเร็วเคลื่อนที่ 6% ให้กับตัวเขาเอง เป็นเวลา 3 วิ สะสมได้สูงสุด 4 อัน (ลดลงทีละอัน) เมื่อสะสมสัญลักษณ์นักล่าครบ 4 อันจะเข้าสู่สถานะนักล่า\\nซึ่งการโจมตีปกติแต่ละครั้งจะยิงกระสุนเสริมพลังแทน เป็นเวลา 3 วิ และสามารถรีเฟรชได้ ความเสียหายที่ Valhein สร้างต่อมอนสเตอร์ป่านั้นจะลดลง 50% แต่จะค่อยๆ แรงขึ้นตาม LV (เมื่อ LV เต็มจะกลายเป็น 0%)\\nกงจักรสีแดง: สร้างความเสียหายกายภาพเป็นวงกว้าง\\nกงจักรสีน้ำเงิน: โจมตีโดนศัตรูจะลดคูลดาวน์สกิลทั้งหมดลง 1 วิ\\nกงจักรสีเหลือง: โจมตีโดนศัตรูจะทำให้พวกเขาสตั๊น 0.25 วิ\",\"icon_url\":\"/skills/Valhein/0_pocketglaive.png\",\"base_damage\":[],\"scaling\":{},\"base_cooldown\":0.0,\"warnings\":[]},{\"name\":\"Bloody Hunt\",\"slot\":\"Skill 1\",\"level_slot\":\"Skill 1\",\"type\":\"Physical / AoE\",\"damage_type\":\"physical\",\"skill_level\":5,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":540.0,\"ad\":748.2},\"raw_damage\":1288.2,\"mitigation_multiplier\":0.6012,\"final_damage\":774.5,\"pct_target_hp\":10.1,\"cooldown\":5.51,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":50,\"description\":\"Valhein throws a red glaive at the target, dealing 300/360/420/480/540/600 (+145% AD) physical damage to the target and surrounding enemies, gaining 25% movement speed.\",\"desc_th\":\"Valhein ปาดาวกระจายสีแดงใส่เป้าหมาย สร้าง ความเสียหายกายภาพ 300 (+145%AD) แก่เป้าหมายและศัตรูโดยรอบ พร้อมเพิ่มความเร็วเคลื่อนที่ 25%\",\"icon_url\":\"/skills/Valhein/2_bloodyhunt.png\",\"base_damage\":[300,360,420,480,540,600],\"scaling\":{\"ad_pct\":145.0},\"base_cooldown\":5.8,\"warnings\":[]},{\"name\":\"Curse of Death\",\"slot\":\"Skill 2\",\"level_slot\":\"Skill 2\",\"type\":\"Physical / Stun\",\"damage_type\":\"physical\",\"skill_level\":4,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":288.0,\"ad\":361.2},\"raw_damage\":649.2,\"mitigation_multiplier\":0.6012,\"final_damage\":390.3,\"pct_target_hp\":5.1,\"cooldown\":8.36,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":70,\"description\":\"Valhein throws a golden glaive at the target, dealing 180/216/252/288/324/360 (+70% AD) physical damage and stunning the target for 0.75s, gaining 25% movement speed.\",\"desc_th\":\"Valhein ปาดาวกระจายสีทองใส่เป้าหมาย สร้าง ความเสียหายกายภาพ 180 (+70%AD) และสตั๊นเป้าหมาย 0.75 วิ พร้อมเพิ่มความเร็วเคลื่อนที่ 25%\",\"icon_url\":\"/skills/Valhein/1_curseofdeath.png\",\"base_damage\":[180,216,252,288,324,360],\"scaling\":{\"ad_pct\":70.0},\"base_cooldown\":8.8,\"warnings\":[]},{\"name\":\"Bullet Storm\",\"slot\":\"Ultimate\",\"level_slot\":\"Ultimate\",\"type\":\"Physical / AoE\",\"damage_type\":\"physical\",\"skill_level\":3,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":200.0,\"ad\":619.2},\"raw_damage\":819.2,\"mitigation_multiplier\":0.6012,\"final_damage\":492.5,\"pct_target_hp\":6.4,\"cooldown\":28.5,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":100,\"description\":\"Valhein fires 6 silver bullets in a cone, dealing 100/150/200 (+120% AD) physical damage per bullet. Hitting multiple bullets stacks movement and attack speed buffs.\",\"desc_th\":\"Valhein ยิงกระสุนเงิน 6 นัดเป็นรูปพัด สร้าง ความเสียหายกายภาพ 100 (+120%AD) ต่อนัด ยิ่งโดนหลายนัดยิ่งเพิ่มความเร็วเคลื่อนที่และความเร็วโจมตี\",\"icon_url\":\"/skills/Valhein/3_bulletstorm.png\",\"base_damage\":[100,150,200],\"scaling\":{\"ad_pct\":120.0},\"base_cooldown\":30.0,\"warnings\":[]}],\"basic_attack\":{\"raw_per_hit\":516.0,\"final_per_hit\":310.2,\"attacks_per_sec\":1.33,\"dps\":412.6},\"burst\":1657.3,\"procs\":[]}"
+     "body_sha256": "ae31ccea5054c31a93ef1ed63970d4429a3f37d6aa160ab571edce5d5fb4903e",
+     "body": "{\"hero\":\"Valhein\",\"level\":12,\"is_ranged\":true,\"stats\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"attack_damage\":516.0,\"ability_power\":0.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"cooldown_reduction\":5.0,\"movement_speed\":360.0,\"life_steal\":0.0,\"magic_life_steal\":0.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0,\"armor_pierce_flat\":0.0,\"armor_pierce_pct\":0.0,\"magic_pierce_flat\":0.0,\"magic_pierce_pct\":0.0,\"damage_dealt_pct\":0.0,\"damage_taken_pct\":0.0,\"physical_damage_taken_pct\":0.0,\"resistance\":0.0,\"ultimate_cdr_bonus\":0.0,\"base_attack_damage\":336.0,\"bonus_attack_damage\":180.0,\"cooldown_reduction_uncapped\":5.0,\"attacks_per_sec\":1.33},\"sources\":{\"level\":{\"max_hp\":6246,\"max_mana\":1485,\"armor\":370,\"magic_defense\":228,\"attack_damage\":336,\"movement_speed\":360,\"attack_speed\":33,\"critical_chance\":0,\"critical_damage\":200,\"hp_regen_5s\":70,\"mana_regen_5s\":32},\"items\":{\"attack_damage\":180.0,\"cooldown_reduction\":5.0},\"arcana\":{},\"enchantments\":{}},\"build_cost\":2800,\"items_missing_price\":[],\"item_warnings\":[],\"enchantments_modeled\":[],\"enchantments_unmodeled\":[],\"skills\":[{\"name\":\"Pocket Glaive\",\"slot\":\"Passive\",\"level_slot\":\"Passive\",\"type\":\"Special / Movement Speed\",\"damage_type\":\"none\",\"skill_level\":1,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":0.0},\"raw_damage\":0.0,\"mitigation_multiplier\":0.0,\"final_damage\":0.0,\"pct_target_hp\":0.0,\"cooldown\":0.0,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":0,\"description\":\"Every 3rd normal attack is replaced by a special glaive, granting 1 Hunter stack (+6% movement speed for 3s, up to 4 stacks, decaying one at a time). At 4 stacks, Valhein enters Hunter state for 3s (refreshable), firing empowered glaives on every normal attack. Damage to jungle monsters is reduced by 50% early, scaling down to 0% at max level. Red Glaive: AoE physical damage. Blue Glaive: reduces all skill cooldowns by 1s on hit. Yellow Glaive: stuns target for 0.25s on hit.\",\"desc_th\":\"การโจมตีปกติครั้งที่ 3 ของ Valhein จะถูกแทนที่ด้วยกงจักรพิเศษ การยิงกงจักรพิเศษจะทำให้เขาติดสัญลักษณ์ 1 อัน สัญลักษณ์แต่ละอันจะเพิ่มความเร็วเคลื่อนที่ 6% ให้กับตัวเขาเอง เป็นเวลา 3 วิ สะสมได้สูงสุด 4 อัน (ลดลงทีละอัน) เมื่อสะสมสัญลักษณ์นักล่าครบ 4 อันจะเข้าสู่สถานะนักล่า\\nซึ่งการโจมตีปกติแต่ละครั้งจะยิงกระสุนเสริมพลังแทน เป็นเวลา 3 วิ และสามารถรีเฟรชได้ ความเสียหายที่ Valhein สร้างต่อมอนสเตอร์ป่านั้นจะลดลง 50% แต่จะค่อยๆ แรงขึ้นตาม LV (เมื่อ LV เต็มจะกลายเป็น 0%)\\nกงจักรสีแดง: สร้างความเสียหายกายภาพเป็นวงกว้าง\\nกงจักรสีน้ำเงิน: โจมตีโดนศัตรูจะลดคูลดาวน์สกิลทั้งหมดลง 1 วิ\\nกงจักรสีเหลือง: โจมตีโดนศัตรูจะทำให้พวกเขาสตั๊น 0.25 วิ\",\"icon_url\":\"/skills/Valhein/0_pocketglaive.png\",\"base_damage\":[],\"scaling\":{},\"base_cooldown\":0.0,\"warnings\":[]},{\"name\":\"Bloody Hunt\",\"slot\":\"Skill 1\",\"level_slot\":\"Skill 1\",\"type\":\"Physical / AoE\",\"damage_type\":\"physical\",\"skill_level\":5,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":540.0,\"ad\":748.2},\"raw_damage\":1288.2,\"mitigation_multiplier\":0.6012,\"final_damage\":774.5,\"pct_target_hp\":10.1,\"cooldown\":5.51,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":50,\"description\":\"Valhein throws a red glaive at the target, dealing 300/360/420/480/540/600 (+145% AD) physical damage to the target and surrounding enemies, gaining 25% movement speed.\",\"desc_th\":\"Valhein ปาดาวกระจายสีแดงใส่เป้าหมาย สร้าง ความเสียหายกายภาพ 300 (+145%AD) แก่เป้าหมายและศัตรูโดยรอบ พร้อมเพิ่มความเร็วเคลื่อนที่ 25%\",\"icon_url\":\"/skills/Valhein/2_bloodyhunt.png\",\"base_damage\":[300,360,420,480,540,600],\"scaling\":{\"ad_pct\":145.0},\"base_cooldown\":5.8,\"warnings\":[]},{\"name\":\"Curse of Death\",\"slot\":\"Skill 2\",\"level_slot\":\"Skill 2\",\"type\":\"Physical / Stun\",\"damage_type\":\"physical\",\"skill_level\":4,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":288.0,\"ad\":361.2},\"raw_damage\":649.2,\"mitigation_multiplier\":0.6012,\"final_damage\":390.3,\"pct_target_hp\":5.1,\"cooldown\":8.36,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":70,\"description\":\"Valhein throws a golden glaive at the target, dealing 180/216/252/288/324/360 (+70% AD) physical damage and stunning the target for 0.75s, gaining 25% movement speed.\",\"desc_th\":\"Valhein ปาดาวกระจายสีทองใส่เป้าหมาย สร้าง ความเสียหายกายภาพ 180 (+70%AD) และสตั๊นเป้าหมาย 0.75 วิ พร้อมเพิ่มความเร็วเคลื่อนที่ 25%\",\"icon_url\":\"/skills/Valhein/1_curseofdeath.png\",\"base_damage\":[180,216,252,288,324,360],\"scaling\":{\"ad_pct\":70.0},\"base_cooldown\":8.8,\"warnings\":[]},{\"name\":\"Bullet Storm\",\"slot\":\"Ultimate\",\"level_slot\":\"Ultimate\",\"type\":\"Physical / AoE\",\"damage_type\":\"physical\",\"skill_level\":3,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":200.0,\"ad\":619.2},\"raw_damage\":819.2,\"mitigation_multiplier\":0.6012,\"final_damage\":492.5,\"pct_target_hp\":6.4,\"cooldown\":28.5,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":100,\"description\":\"Valhein fires 6 silver bullets in a cone, dealing 100/150/200 (+120% AD) physical damage per bullet. Hitting multiple bullets stacks movement and attack speed buffs.\",\"desc_th\":\"Valhein ยิงกระสุนเงิน 6 นัดเป็นรูปพัด สร้าง ความเสียหายกายภาพ 100 (+120%AD) ต่อนัด ยิ่งโดนหลายนัดยิ่งเพิ่มความเร็วเคลื่อนที่และความเร็วโจมตี\",\"icon_url\":\"/skills/Valhein/3_bulletstorm.png\",\"base_damage\":[100,150,200],\"scaling\":{\"ad_pct\":120.0},\"base_cooldown\":30.0,\"warnings\":[]}],\"basic_attack\":{\"raw_per_hit\":516.0,\"final_per_hit\":310.2,\"attacks_per_sec\":1.33,\"dps\":412.6},\"burst\":1657.3,\"procs\":[]}"
     },
     {
      "status": 422,
@@ -2276,8 +2276,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "08151508c15a3d1a3a8b0850333a3d0c2ea9688b8729f9398b4f56724858f008",
-     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"build\",\"hero\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}},{\"type\":\"int_type\",\"loc\":[\"body\",\"build\",\"level\"],\"msg\":\"Input should be a valid integer\",\"input\":\"3\"},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"build\",\"skill_charges\",\"s1\"],\"msg\":\"Input should be less than or equal to 1\",\"input\":2,\"ctx\":{\"le\":1.0}}]}"
+     "body_sha256": "82b8028b0007b171d9bffa55495726aaa5bb8bcd8cd2db6ab7d83e953e46ba6f",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: string \\\"3\\\", expected i64 at line 1 column 35\"}]}"
     },
     {
      "status": 200,
@@ -2312,8 +2312,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "b38a99436108b9d77ccc7f870738029d236e9e2a25cde71d05e351bf0c6ca457",
-     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"scenario\",\"pos_a\",1],\"msg\":\"Field required\",\"input\":[1]},{\"type\":\"greater_than_equal\",\"loc\":[\"body\",\"scenario\",\"attack_range_a\"],\"msg\":\"Input should be greater than or equal to 0.5\",\"input\":0.1,\"ctx\":{\"ge\":0.5}}]}"
+     "body_sha256": "8c079aea98eaabd3c90a845457110752bdb364332d52b54e5b480f1816a79127",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid length 1, expected a tuple of size 2 at line 1 column 156\"}]}"
     },
     {
      "status": 200,
@@ -2336,8 +2336,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "5035787e61d4df391c63866f9db50018222c8aa1f673a6a5a7323b5d75e110dc",
-     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"enemy_hero\"],\"msg\":\"Field required\",\"input\":null},{\"type\":\"literal_error\",\"loc\":[\"query\",\"lane\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane', 'Roam' or 'Support'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane', 'Roam' or 'Support'\"}},{\"type\":\"int_parsing\",\"loc\":[\"query\",\"level\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}"
+     "body_sha256": "5dbf01f7b4c5fd39f98fca2f5feb7aa782efb196c04b0fd4f27745396b5275a7",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"enemy_hero\"],\"msg\":\"Field required\"},{\"type\":\"literal_error\",\"loc\":[\"query\",\"lane\"],\"msg\":\"Invalid lane\"}]}"
     },
     {
      "status": 200,
@@ -2420,7 +2420,7 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "d420bf337455d11a0d3246b22cf191a178ed323c787d7044e61338135a12535e",
+     "body_sha256": "a14029a59190386e19a9fd7cf1c4f0ec6c5fab0ce3e7448b0a0d9e145116e95f",
      "body": null
     },
     {
@@ -2431,8 +2431,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "05eac8435893e5a9c03b905d436e1ebfc1ba6f5ee7ebae4598af9f89b906ac9a",
-     "body": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"team\"],\"msg\":\"String should have at most 32 characters\",\"input\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ctx\":{\"max_length\":32}},{\"type\":\"literal_error\",\"loc\":[\"query\",\"date_preset\"],\"msg\":\"Input should be 'all', 'last7' or 'last30'\",\"input\":\"bad\",\"ctx\":{\"expected\":\"'all', 'last7' or 'last30'\"}}]}"
+     "body_sha256": "d73a7f019907dcb78ecc7ce2c2d02c7e25983d5498abfbd8b9e38b01f8048399",
+     "body": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"team\"],\"msg\":\"team must be at most 32 characters\"},{\"type\":\"literal_error\",\"loc\":[\"query\",\"date_preset\"],\"msg\":\"Invalid date_preset\"}]}"
     },
     {
      "status": 422,
@@ -2515,8 +2515,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "0de4d2c122cb108fa100f8f3f25e2eba025327c3559699d468c6ad33168fe42f",
-     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"a\",\"hero\"],\"msg\":\"Field required\",\"input\":{\"level\":99}},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"a\",\"level\"],\"msg\":\"Input should be less than or equal to 15\",\"input\":99,\"ctx\":{\"le\":15}}]}"
+     "body_sha256": "590fb50227e31452429fc2db7f094c54e1c7ce3ff62c298b15e1e328a420ad10",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"missing field `hero` at line 1 column 19\"}]}"
     },
     {
      "status": 200,
@@ -2811,8 +2811,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "1cd77e377b1cb6bd71ea226705067528bbdeec1ac97ee48ce1f5b2350a108add",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, Duplicate hero 'valhein' in ally_picks\",\"input\":{\"ally_picks\":[\"Valhein\",\"valhein\"],\"enemy_bans\":[\"Krixi\",\" \"]},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "c7a8f826643ade03bd3b39d5adfc7e6e73c12b7f379c6c5f26cea90d71de31f7",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"ally_picks\"],\"msg\":\"Duplicate hero 'valhein' in ally_picks\"},{\"type\":\"value_error\",\"loc\":[\"body\",\"enemy_bans\"],\"msg\":\"Empty hero name in enemy_bans\"}]}"
     },
     {
      "status": 422,
@@ -2823,8 +2823,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "429398e42c961b9c6156a0931fb2bff0be242eb6155e70ed1d9957193460e91c",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, Overlapping heroes between ally_picks and enemy_picks: ['krixi', 'zuka']\",\"input\":{\"ally_picks\":[\"Krixi\",\"Zuka\"],\"enemy_picks\":[\"zuka\",\"Krixi\"]},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "ff5b640d47de433c30f8cdf3207de294fc3f3936a6d8664640f36d273a580154",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Overlapping heroes between ally_picks and enemy_picks: ['krixi', 'zuka']\"}]}"
     },
     {
      "status": 422,
@@ -2847,8 +2847,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "0e615d3866664eec1b6aab60df8696ff65ce4efce1c54974bead337f6bfedd82",
-     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"body\",\"phase\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"},{\"type\":\"greater_than_equal\",\"loc\":[\"body\",\"top_k\"],\"msg\":\"Input should be greater than or equal to 1\",\"input\":0,\"ctx\":{\"ge\":1}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"league\"],\"msg\":\"Input should be 'RPL', 'AOG', 'GCS', 'INTL', 'APL', 'AIC' or 'GLOBAL'\",\"input\":\"MPL\",\"ctx\":{\"expected\":\"'RPL', 'AOG', 'GCS', 'INTL', 'APL', 'AIC' or 'GLOBAL'\"}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"pool_mode\"],\"msg\":\"Input should be 'off', 'low' or 'high'\",\"input\":\"max\",\"ctx\":{\"expected\":\"'off', 'low' or 'high'\"}}]}"
+     "body_sha256": "eb2aa80de25ec58ab651c9eaca4de5a800451550da326b02ada058090a46c3d7",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: string \\\"x\\\", expected u8 at line 1 column 25\"}]}"
     },
     {
      "status": 200,
@@ -2883,8 +2883,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "5a55f9b309fee1697f6ee616ff0d4f1683de030f62833dde31602e1e5592d3cb",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A hero cannot be picked by both teams\",\"input\":{\"position\":\"Mid\",\"ally_picks\":[\"Krixi\"],\"enemy_picks\":[\"krixi\"]},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "971f1f7cc05948f7706cd1a24ce7c4125482c7f5fc73118b2f8a2c558992e130",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"A hero cannot be picked by both teams\"}]}"
     },
     {
      "status": 422,
@@ -2895,8 +2895,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "8559b6c519ef1f3bc67e0f0e28e4d43a50faf1bae3823843293f90061b7070f4",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"position\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\"}},{\"type\":\"int_type\",\"loc\":[\"body\",\"top_k\"],\"msg\":\"Input should be a valid integer\",\"input\":2.0}]}"
+     "body_sha256": "c82c59bfa4c5dd5f6f8aac6b6ce4cb0861ffbd590341ea151af21d4b6c394b60",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: floating point `2.0`, expected usize at line 1 column 32\"}]}"
     },
     {
      "status": 200,
@@ -2931,8 +2931,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "16fc2f5ce688cc32a23faac7ef1df59f9732775df5761ba6f7d3cb8c181c3d87",
-     "body": "{\"detail\":[{\"type\":\"too_short\",\"loc\":[\"body\",\"blue_picks\"],\"msg\":\"List should have at least 5 items after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":5,\"actual_length\":0}},{\"type\":\"missing\",\"loc\":[\"body\",\"red_picks\"],\"msg\":\"Field required\",\"input\":{\"blue_picks\":[],\"lang\":\"jp\"}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"lang\"],\"msg\":\"Input should be 'th' or 'en'\",\"input\":\"jp\",\"ctx\":{\"expected\":\"'th' or 'en'\"}}]}"
+     "body_sha256": "fc46c5da8ff7b55e2868758fef09a33588c5cc7c92914805ef34144a7aff20ae",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"missing field `red_picks` at line 1 column 32\"}]}"
     },
     {
      "status": 200,
@@ -2940,7 +2940,8 @@
       "content-type": "application/json",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "cache-control": "no-store"
      },
      "body_sha256": "9c8279ca5369831ed617925cf2e74af4c3e770bd707bd49b826e236c1feac448",
      "body": "{\"lanes\":[{\"Valhein\":\"Roam\",\"Krixi\":\"Mid\",\"Zuka\":\"Jungle\",\"Butterfly\":\"Jungle\",\"Lauriel\":\"DS_Lane\",\"Nakroth\":\"Jungle\",\"Murad\":\"DS_Lane\",\"Raz\":\"Mid\"}]}"
@@ -2951,10 +2952,11 @@
       "content-type": "application/json",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "cache-control": "no-store"
      },
-     "body_sha256": "7f850f961e536413252cb2eefb75807faf253f9bf2f4cfb97d4873922fd1c819",
-     "body": "{\"detail\":[{\"type\":\"too_short\",\"loc\":[\"body\",\"games\"],\"msg\":\"List should have at least 1 item after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":1,\"actual_length\":0}}]}"
+     "body_sha256": "808769bba567daf9fc84ce822fec8735b0c0c6a9e76179e065e1db41d09a92ce",
+     "body": "{\"detail\":[{\"type\":\"too_short\",\"loc\":[\"body\",\"games\"],\"msg\":\"List should have at least 1 item\"}]}"
     },
     {
      "status": 201,
@@ -3548,8 +3550,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "5845688937e1ee3d8faac91fb1aaf6898183964ba6f59b08521a4a4f4e05889b",
-     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"client_id\"],\"msg\":\"String should have at least 8 characters\",\"input\":\"short\",\"ctx\":{\"min_length\":8}}]}"
+     "body_sha256": "5b8a1f97ad70a98905ee65a8dd39b67000f2f50e47585c47dd2bc7444adc736b",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"client_id\"],\"msg\":\"String should have at least 8 character(s)\"}]}"
     },
     {
      "status": 422,
@@ -3560,8 +3562,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "a800602aa4a9b970a10ab1f3eadad2e5037a812b10fea81f1625cbdb179d9881",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"page\"],\"msg\":\"Input should be 'draft', 'practice', 'rank', 'tier', 'meta', 'counter', 'room', 'analytics', 'plans' or 'profile'\",\"input\":\"home\",\"ctx\":{\"expected\":\"'draft', 'practice', 'rank', 'tier', 'meta', 'counter', 'room', 'analytics', 'plans' or 'profile'\"}}]}"
+     "body_sha256": "2bc36f1285411e969d79f4fddf76b6bd3a4c6f35f41c7deffafa50f57404669d",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"page\"],\"msg\":\"Invalid page name\"}]}"
     },
     {
      "status": 422,
@@ -3572,8 +3574,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "dbbb508a082b154ab8187c2d3b40d3a9a8c77c6dceacf35b27a72e6204dea4e6",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"events\",\"bogus\",\"[key]\"],\"msg\":\"Input should be 'draft_completed_18', 'practice_completed_18', 'ai_adopt_top1', 'ai_adopt_top2_5', 'ai_adopt_top6_10', 'ai_adopt_offmeta', 'league_GLOBAL', 'league_RPL', 'league_GCS', 'league_AOG', 'league_INTL', 'mode_bo1', 'mode_bo3', 'mode_bo5', 'mode_bo7', 'feat_timer_start', 'feat_pick_lane', 'feat_replace_hero', 'feat_practice_hints_off', 'tab_practice', 'tab_rank', 'tab_room', 'tab_tier', 'rank_hide_hero', 'rank_game_started', 'tab_analytics', 'tab_plans', 'tab_profile', 'feat_scouting_pdf', 'feat_scouting_report', 'feat_opponent_prep', 'feat_hero_pools', 'feat_global_ban', 'feat_tier_custom', 'feat_meta_explorer', 'feat_replay_open', 'feat_history_export', 'feat_history_import', 'feat_practice_history', 'feat_practice_review', 'game_plan_vote_up', 'game_plan_vote_down', 'draft_save_limit_blocked', 'plans_cta_shown', 'plans_cta_clicked', 'rank_upgrade_toast_shown', 'rank_upgrade_cta_clicked', 'rank_engaged', 'rank_inspect_opened', 'rank_results_failed', 'feat_share_card', 'feat_share_scrim_card', 'ui_error_boundary', 'client_runtime_error', 'draft_started', 'practice_started' or 'auth_skip_guest'\",\"input\":\"bogus\",\"ctx\":{\"expected\":\"'draft_completed_18', 'practice_completed_18', 'ai_adopt_top1', 'ai_adopt_top2_5', 'ai_adopt_top6_10', 'ai_adopt_offmeta', 'league_GLOBAL', 'league_RPL', 'league_GCS', 'league_AOG', 'league_INTL', 'mode_bo1', 'mode_bo3', 'mode_bo5', 'mode_bo7', 'feat_timer_start', 'feat_pick_lane', 'feat_replace_hero', 'feat_practice_hints_off', 'tab_practice', 'tab_rank', 'tab_room', 'tab_tier', 'rank_hide_hero', 'rank_game_started', 'tab_analytics', 'tab_plans', 'tab_profile', 'feat_scouting_pdf', 'feat_scouting_report', 'feat_opponent_prep', 'feat_hero_pools', 'feat_global_ban', 'feat_tier_custom', 'feat_meta_explorer', 'feat_replay_open', 'feat_history_export', 'feat_history_import', 'feat_practice_history', 'feat_practice_review', 'game_plan_vote_up', 'game_plan_vote_down', 'draft_save_limit_blocked', 'plans_cta_shown', 'plans_cta_clicked', 'rank_upgrade_toast_shown', 'rank_upgrade_cta_clicked', 'rank_engaged', 'rank_inspect_opened', 'rank_results_failed', 'feat_share_card', 'feat_share_scrim_card', 'ui_error_boundary', 'client_runtime_error', 'draft_started', 'practice_started' or 'auth_skip_guest'\"}}]}"
+     "body_sha256": "17e64da1e3094d9b517c6b23eb6a0a9b920b94d0797add4d818299d598c5aad1",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"events\"],\"msg\":\"Invalid event increment for draft_started\"}]}"
     },
     {
      "status": 200,
@@ -3596,8 +3598,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "cd2385d168d9d1ad4578567d7a21073bed580d1971fff8d8bd419465fdc9e560",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"message\"],\"msg\":\"Value error, Feedback message must be at least 2 characters\",\"input\":\" x \",\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "53686f957341a604468887a4d9a44355571ba5fef30ac711d81ed3cb476a200e",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"message\"],\"msg\":\"Feedback message must be at least 2 characters\"}]}"
     },
     {
      "status": 422,
@@ -3608,8 +3610,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "f87c99460f5d0162813684618c99b8b15ce25a31b1e11888bee8f6041e7066d4",
-     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"page_context\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_-]+$'\",\"input\":\"bad ctx\",\"ctx\":{\"pattern\":\"^[a-zA-Z0-9_-]+$\"}}]}"
+     "body_sha256": "c964361d9d0a2ae5c8f390466b1005265b01739706579bd41f2beb475b207365",
+     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"page_context\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_-]+$'\"}]}"
     },
     {
      "status": 200,
@@ -3717,8 +3719,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "a9234848bb181df473de085cf69d1a2bd1e4a51d1c8795e4707d4b66cbb97440",
-     "body": "{\"detail\":[{\"type\":\"greater_than_equal\",\"loc\":[\"query\",\"limit\"],\"msg\":\"Input should be greater than or equal to 1\",\"input\":\"0\",\"ctx\":{\"ge\":1}}]}"
+     "body_sha256": "06116594931b6aa205a3dc681873798bd8f6932f0af35f4e63f16a715ac3e430",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"query\",\"limit\"],\"msg\":\"Input should be between 1 and 500\"}]}"
     },
     {
      "status": 200,
@@ -3741,8 +3743,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "cbbb59d8756404c27af871932dc1b679835d8b8c291c245285a251b1b9c307f6",
-     "body": "{\"generated_at_th\":\"2025-12-06 12:46:40\",\"markov_retention\":{\"transitions\":{\"new_to_active_pct\":0.0,\"new_sample\":0,\"retained_to_active_pct\":0.0,\"retained_sample\":0,\"dormant_to_resurrect_pct\":0.0,\"dormant_sample\":0},\"matrix_3x3\":[{\"from_state\":\"New (D0)\",\"sample\":0,\"to_new_pct\":0.0,\"to_active_pct\":0.0,\"to_dormant_pct\":0.0},{\"from_state\":\"Active (D1+)\",\"sample\":0,\"to_new_pct\":0.0,\"to_active_pct\":0.0,\"to_dormant_pct\":0.0},{\"from_state\":\"Dormant\",\"sample\":0,\"to_new_pct\":0.0,\"to_active_pct\":0.0,\"to_dormant_pct\":0.0}],\"steady_state_active_pct\":0.0,\"steady_state_dormant_pct\":100.0,\"expected_active_days_14d\":1.0,\"expected_active_streak_days\":1.0,\"retention_half_life_days\":null,\"survival_curve\":[{\"day\":0,\"eligible\":2,\"survived\":2,\"pct\":100.0}]},\"kaplan_meier_survival\":{\"overall\":[{\"day\":0,\"at_risk\":2,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0},{\"day\":1,\"at_risk\":2,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0}],\"member\":[{\"day\":0,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0},{\"day\":1,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0}],\"guest\":[{\"day\":0,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0},{\"day\":1,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0}]},\"btyd_alive\":{\"total_clients\":2,\"expected_alive_clients\":2.0,\"expected_7d_repeat_visits\":2.1,\"member_avg_p_alive_pct\":100.0,\"guest_avg_p_alive_pct\":100.0,\"segments\":{\"new_today\":2,\"active_core\":0,\"slipping\":0,\"dormant\":0},\"params\":{\"r_shape\":0.45,\"alpha_scale\":3.0,\"a_bg\":1.0,\"b_bg\":0.25}},\"bayesian_wtp\":{\"prior\":\"Beta(1, 3) (25% baseline)\",\"engaged\":{\"n\":1,\"willing\":1,\"empirical_pct\":100.0,\"wilson_ci_95\":[20.7,100.0],\"bayes_posterior_pct\":40.0,\"bayes_sd_pct\":20.0},\"casual\":{\"n\":0,\"willing\":0,\"empirical_pct\":0.0,\"wilson_ci_95\":[0.0,0.0],\"bayes_posterior_pct\":25.0,\"bayes_sd_pct\":19.4},\"all_members\":{\"n\":1,\"willing\":1,\"empirical_pct\":100.0,\"wilson_ci_95\":[20.7,100.0],\"bayes_posterior_pct\":40.0,\"bayes_sd_pct\":20.0},\"guests\":{\"n\":1,\"willing\":0,\"empirical_pct\":0.0,\"wilson_ci_95\":[0.0,79.3],\"bayes_posterior_pct\":20.0,\"bayes_sd_pct\":16.3},\"engaged_vs_casual_test\":{\"diff_pct\":0.0,\"z_stat\":0.0,\"p_value\":1.0,\"significant_95\":false},\"willing_vs_not_willing_engaged_rate\":{\"willing_engaged_pct\":100.0,\"not_willing_engaged_pct\":0.0,\"diff_pct\":0.0,\"z_stat\":0.0,\"p_value\":1.0,\"significant_95\":false},\"spearman_engagement_vs_wtp\":{\"n\":1,\"rho\":0.0,\"p_value\":1.0}},\"member_vs_guest_retention\":{\"member\":{\"n\":1,\"returning\":0,\"rate_pct\":0.0,\"ci_95\":[0.0,79.3]},\"guest\":{\"n\":1,\"returning\":0,\"rate_pct\":0.0,\"ci_95\":[0.0,79.3]},\"relative_risk\":0.0,\"rr_ci_95\":[0.0,0.0],\"p_value\":1.0,\"significant_95\":false},\"usage_distribution\":{\"total_users\":1,\"users_with_saved_games\":1,\"mean_games_per_user\":4.0,\"variance_games\":0.0,\"dispersion_index\":0.0,\"process_regime\":\"Poisson-like\",\"gini_coefficient\":0.0,\"top_10pct_share_pct\":100.0,\"top_20pct_share_pct\":100.0},\"load_forecast\":{\"dau_next_day\":{\"observed_days\":1,\"expected_next_day\":3.8,\"ci_low\":0,\"ci_high\":10},\"predicts_next_day\":{\"observed_days\":1,\"expected_next_day\":3.8,\"ci_low\":0,\"ci_high\":10}},\"ai_trust\":{\"total_logged_picks\":0,\"top1_count\":0,\"top2_5_count\":0,\"top6_10_count\":0,\"offmeta_count\":0,\"top1_pct\":0.0,\"top5_pct\":0.0,\"top5_wilson_ci_95\":[0.0,0.0],\"top5_bayes_posterior_pct\":50.0,\"top10_pct\":0.0,\"random_top5_baseline_pct\":3.85,\"binomial_z_vs_random\":0.0,\"p_value\":1.0},\"latency\":{\"total_requests\":2,\"mean_ms\":0.0,\"p50_ms\":12.5,\"p95_ms\":23.8,\"buckets\":{\"lt_25ms\":2,\"ms_25_100\":0,\"ms_100_500\":0,\"gt_500ms\":0}},\"guest_vs_member_predicts\":{\"member\":1,\"guest\":1,\"total\":2,\"member_share_pct\":50.0,\"guest_share_pct\":50.0},\"feature_usage\":{\"draft_started\":2,\"draft_completed_18\":0,\"practice_started\":0,\"practice_completed_18\":5,\"devices\":{\"mobile\":1,\"desktop\":1},\"tabs\":{\"practice\":0,\"rank\":0,\"room\":0,\"tier\":0,\"analytics\":0,\"plans\":0,\"profile\":0},\"funnel\":{\"auth_skip_guest\":0},\"leagues\":{\"GLOBAL\":0,\"RPL\":0,\"GCS\":0,\"AOG\":0,\"INTL\":0},\"practice_modes\":{\"bo1\":0,\"bo3\":0,\"bo5\":0,\"bo7\":0},\"tools\":{\"timer_start\":0,\"pick_lane\":0,\"replace_hero\":0,\"practice_hints_off\":0,\"scouting_pdf\":0,\"scouting_report\":0,\"opponent_prep\":0,\"hero_pools\":0,\"global_ban\":0,\"practice_history\":0,\"practice_review\":0,\"game_plan\":0,\"replay_open\":0,\"replay_review_ai\":0,\"room_created\":0,\"room_game_completed\":0,\"room_ai_predict\":0,\"predict_ranked\":0,\"tier_custom\":0,\"meta_explorer\":0,\"tier_list_save\":0,\"history_export\":0,\"history_import\":0,\"appearance_save\":0,\"game_plan_vote_up\":0,\"game_plan_vote_down\":0,\"draft_save_limit_blocked\":0,\"plans_cta_shown\":0,\"plans_cta_clicked\":0,\"rank_upgrade_toast_shown\":0,\"rank_upgrade_cta_clicked\":0,\"rank_engaged\":0,\"rank_inspect_opened\":0,\"rank_results_failed\":0,\"feat_share_card\":0,\"feat_share_scrim_card\":0,\"ui_error_boundary\":0,\"client_runtime_error\":0}},\"behavioral_signals\":[{\"key\":\"active_days\",\"label\":\"Active Days (>= 2d)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0},{\"key\":\"predict_calls\",\"label\":\"AI Predict Calls (>= 5)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0},{\"key\":\"draft_games\",\"label\":\"Saved Draft Games (>= 1)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":1,\"high_wtp_pct\":100.0,\"low_n\":0,\"low_wtp_pct\":0.0,\"lift\":0.0},{\"key\":\"practice_games\",\"label\":\"Practice vs AI (>= 1)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":1,\"high_wtp_pct\":100.0,\"low_n\":0,\"low_wtp_pct\":0.0,\"lift\":0.0},{\"key\":\"oauth_linked\",\"label\":\"OAuth Linked (Google/Discord)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0},{\"key\":\"tenure_days\",\"label\":\"Account Age (>= 1d)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0}],\"experiment_guardrails\":{\"member_vs_guest_retention\":{\"achieved_power_pct\":2.5,\"required_n_per_arm_mde10\":1,\"min_arm_n\":1,\"p_value\":1.0,\"status\":\"underpowered_do_not_peek\"},\"wtp_engaged_vs_casual\":{\"achieved_power_pct\":0.0,\"required_n_per_arm_mde10\":384,\"min_arm_n\":0,\"status\":\"underpowered_do_not_peek\"},\"latency_sla\":{\"target_p95_ms\":500.0,\"observed_p95_ms\":23.8,\"status\":\"pass\"}},\"user_btyd_scores\":{\"1\":{\"p_alive_pct\":100.0,\"btyd_tier\":\"New\",\"behavior_score\":41}}}"
+     "body_sha256": "91c2b4d275105d8b56ec75ec04a4bd6e016de371bcfb3b750bb35a8176e4e0c3",
+     "body": "{\"markov_retention\":{\"transitions\":{\"new_to_active_pct\":0.0,\"new_sample\":0,\"retained_to_active_pct\":0.0,\"retained_sample\":0,\"dormant_to_resurrect_pct\":0.0,\"dormant_sample\":0},\"matrix_3x3\":[{\"from_state\":\"New (D0)\",\"sample\":0,\"to_new_pct\":0.0,\"to_active_pct\":0.0,\"to_dormant_pct\":0.0},{\"from_state\":\"Active (D1+)\",\"sample\":0,\"to_new_pct\":0.0,\"to_active_pct\":0.0,\"to_dormant_pct\":0.0},{\"from_state\":\"Dormant\",\"sample\":0,\"to_new_pct\":0.0,\"to_active_pct\":0.0,\"to_dormant_pct\":0.0}],\"steady_state_active_pct\":0.0,\"steady_state_dormant_pct\":100.0,\"expected_active_days_14d\":1.0,\"expected_active_streak_days\":1.0,\"retention_half_life_days\":null,\"survival_curve\":[{\"day\":0,\"eligible\":2,\"survived\":2,\"pct\":100.0}]},\"kaplan_meier_survival\":{\"overall\":[{\"day\":0,\"at_risk\":2,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0},{\"day\":1,\"at_risk\":2,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0}],\"member\":[{\"day\":0,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0},{\"day\":1,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0}],\"guest\":[{\"day\":0,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0},{\"day\":1,\"at_risk\":1,\"events\":0,\"survival_pct\":100.0,\"ci_low\":100.0,\"ci_high\":100.0}]},\"btyd_alive\":{\"total_clients\":2,\"expected_alive_clients\":2.0,\"expected_7d_repeat_visits\":2.1,\"member_avg_p_alive_pct\":100.0,\"guest_avg_p_alive_pct\":100.0,\"segments\":{\"new_today\":2,\"active_core\":0,\"slipping\":0,\"dormant\":0},\"params\":{\"r_shape\":0.45,\"alpha_scale\":3.0,\"a_bg\":1.0,\"b_bg\":0.25}},\"bayesian_wtp\":{\"prior\":\"Beta(1, 3) (25% baseline)\",\"engaged\":{\"n\":1,\"willing\":1,\"empirical_pct\":100.0,\"wilson_ci_95\":[20.7,100.0],\"bayes_posterior_pct\":40.0,\"bayes_sd_pct\":20.0},\"casual\":{\"n\":0,\"willing\":0,\"empirical_pct\":0.0,\"wilson_ci_95\":[0.0,0.0],\"bayes_posterior_pct\":25.0,\"bayes_sd_pct\":19.4},\"all_members\":{\"n\":1,\"willing\":1,\"empirical_pct\":100.0,\"wilson_ci_95\":[20.7,100.0],\"bayes_posterior_pct\":40.0,\"bayes_sd_pct\":20.0},\"guests\":{\"n\":1,\"willing\":0,\"empirical_pct\":0.0,\"wilson_ci_95\":[0.0,79.3],\"bayes_posterior_pct\":20.0,\"bayes_sd_pct\":16.3},\"engaged_vs_casual_test\":{\"diff_pct\":0.0,\"z_stat\":0.0,\"p_value\":1.0,\"significant_95\":false},\"willing_vs_not_willing_engaged_rate\":{\"willing_engaged_pct\":100.0,\"not_willing_engaged_pct\":0.0,\"diff_pct\":0.0,\"z_stat\":0.0,\"p_value\":1.0,\"significant_95\":false},\"spearman_engagement_vs_wtp\":{\"n\":1,\"rho\":0.0,\"p_value\":1.0}},\"member_vs_guest_retention\":{\"member\":{\"n\":1,\"returning\":0,\"rate_pct\":0.0,\"ci_95\":[0.0,79.3]},\"guest\":{\"n\":1,\"returning\":0,\"rate_pct\":0.0,\"ci_95\":[0.0,79.3]},\"relative_risk\":0.0,\"rr_ci_95\":[0.0,0.0],\"p_value\":1.0,\"significant_95\":false},\"usage_distribution\":{\"total_users\":1,\"users_with_saved_games\":1,\"mean_games_per_user\":4.0,\"variance_games\":0.0,\"dispersion_index\":0.0,\"process_regime\":\"Poisson-like\",\"gini_coefficient\":0.0,\"top_10pct_share_pct\":100.0,\"top_20pct_share_pct\":100.0},\"load_forecast\":{\"dau_next_day\":{\"observed_days\":1,\"expected_next_day\":3.8,\"ci_low\":0,\"ci_high\":10},\"predicts_next_day\":{\"observed_days\":1,\"expected_next_day\":3.8,\"ci_low\":0,\"ci_high\":10}},\"ai_trust\":{\"total_logged_picks\":0,\"top1_count\":0,\"top2_5_count\":0,\"top6_10_count\":0,\"offmeta_count\":0,\"top1_pct\":0.0,\"top5_pct\":0.0,\"top5_wilson_ci_95\":[0.0,0.0],\"top5_bayes_posterior_pct\":50.0,\"top10_pct\":0.0,\"random_top5_baseline_pct\":3.85,\"binomial_z_vs_random\":0.0,\"p_value\":1.0},\"latency\":{\"total_requests\":2,\"mean_ms\":0.0,\"p50_ms\":12.5,\"p95_ms\":23.8,\"buckets\":{\"lt_25ms\":2,\"ms_25_100\":0,\"ms_100_500\":0,\"gt_500ms\":0}},\"guest_vs_member_predicts\":{\"member\":1,\"guest\":1,\"total\":2,\"member_share_pct\":50.0,\"guest_share_pct\":50.0},\"feature_usage\":{\"draft_started\":2,\"draft_completed_18\":0,\"practice_started\":0,\"practice_completed_18\":5,\"devices\":{\"mobile\":1,\"desktop\":1},\"tabs\":{\"practice\":0,\"rank\":0,\"room\":0,\"tier\":0,\"analytics\":0,\"plans\":0,\"profile\":0},\"funnel\":{\"auth_skip_guest\":0},\"leagues\":{\"GLOBAL\":0,\"RPL\":0,\"GCS\":0,\"AOG\":0,\"INTL\":0},\"practice_modes\":{\"bo1\":0,\"bo3\":0,\"bo5\":0,\"bo7\":0},\"tools\":{\"timer_start\":0,\"pick_lane\":0,\"replace_hero\":0,\"practice_hints_off\":0,\"scouting_pdf\":0,\"scouting_report\":0,\"opponent_prep\":0,\"hero_pools\":0,\"global_ban\":0,\"practice_history\":0,\"practice_review\":0,\"game_plan\":0,\"replay_open\":0,\"replay_review_ai\":0,\"room_created\":0,\"room_game_completed\":0,\"room_ai_predict\":0,\"predict_ranked\":0,\"tier_custom\":0,\"meta_explorer\":0,\"tier_list_save\":0,\"history_export\":0,\"history_import\":0,\"appearance_save\":0,\"game_plan_vote_up\":0,\"game_plan_vote_down\":0,\"draft_save_limit_blocked\":0,\"plans_cta_shown\":0,\"plans_cta_clicked\":0,\"rank_upgrade_toast_shown\":0,\"rank_upgrade_cta_clicked\":0,\"rank_engaged\":0,\"rank_inspect_opened\":0,\"rank_results_failed\":0,\"feat_share_card\":0,\"feat_share_scrim_card\":0,\"ui_error_boundary\":0,\"client_runtime_error\":0}},\"behavioral_signals\":[{\"key\":\"active_days\",\"label\":\"Active Days (>= 2d)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0},{\"key\":\"predict_calls\",\"label\":\"AI Predict Calls (>= 5)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0},{\"key\":\"draft_games\",\"label\":\"Saved Draft Games (>= 1)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":1,\"high_wtp_pct\":100.0,\"low_n\":0,\"low_wtp_pct\":0.0,\"lift\":0.0},{\"key\":\"practice_games\",\"label\":\"Practice vs AI (>= 1)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":1,\"high_wtp_pct\":100.0,\"low_n\":0,\"low_wtp_pct\":0.0,\"lift\":0.0},{\"key\":\"oauth_linked\",\"label\":\"OAuth Linked (Google/Discord)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0},{\"key\":\"tenure_days\",\"label\":\"Account Age (>= 1d)\",\"rho\":0.0,\"p_value\":1.0,\"high_n\":0,\"high_wtp_pct\":0.0,\"low_n\":1,\"low_wtp_pct\":100.0,\"lift\":0.0}],\"experiment_guardrails\":{\"member_vs_guest_retention\":{\"achieved_power_pct\":2.5,\"required_n_per_arm_mde10\":1,\"min_arm_n\":1,\"p_value\":1.0,\"status\":\"underpowered_do_not_peek\"},\"wtp_engaged_vs_casual\":{\"achieved_power_pct\":0.0,\"required_n_per_arm_mde10\":384,\"min_arm_n\":0,\"status\":\"underpowered_do_not_peek\"},\"latency_sla\":{\"target_p95_ms\":500.0,\"observed_p95_ms\":23.8,\"status\":\"pass\"}},\"user_btyd_scores\":{\"1\":{\"p_alive_pct\":100.0,\"btyd_tier\":\"New\",\"behavior_score\":41}},\"generated_at_th\":\"2025-12-06 12:46:40\"}"
     },
     {
      "status": 200,
@@ -3789,8 +3791,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "da47ba20b3ebdae73b7f73fd192c5ad2bb59740158cd7e2c3a936b89e7069094",
-     "body": "{\"detail\":[{\"type\":\"bool_parsing\",\"loc\":[\"query\",\"only_unknown\"],\"msg\":\"Input should be a valid boolean, unable to interpret input\",\"input\":\"maybe\"},{\"type\":\"less_than_equal\",\"loc\":[\"query\",\"limit\"],\"msg\":\"Input should be less than or equal to 300\",\"input\":\"999\",\"ctx\":{\"le\":300}}]}"
+     "body_sha256": "c76d07c41b328110195588550fe4be9696d05bc5f2a3cfb3b31206667d427556",
+     "body": "{\"detail\":[{\"type\":\"bool_parsing\",\"loc\":[\"query\",\"only_unknown\"],\"msg\":\"Input should be a valid boolean\"}]}"
     },
     {
      "status": 201,
@@ -3813,8 +3815,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "05010c309c6e0f366384b27dbc2aa4ef7e8d28ed3c97a7f589cdce9bb9431202",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A personal inbox message requires a recipient\",\"input\":{\"title\":\"Update\",\"body\":\"New patch data is live\"},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "3c55b20c450b56e56068bf0793a1115cdcb66a142888526858f42c869dd9b573",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"A personal inbox message requires a recipient\"}]}"
     },
     {
      "status": 404,
@@ -3837,8 +3839,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "b9b689186bd487742f2d1933dae75e19860044aa93481392b520a1818ac1cbe5",
-     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"title\"],\"msg\":\"String should have at least 1 character\",\"input\":\" \",\"ctx\":{\"min_length\":1}}]}"
+     "body_sha256": "cf8e09b7689c7240ccdae7e754ac366a470c1ad86547988eba574a24db38eb86",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"title\"],\"msg\":\"String should have at least 1 character(s)\"},{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Specify a single recipient\"}]}"
     },
     {
      "status": 422,
@@ -3849,8 +3851,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "257a6e2dd4588ec24e4bde4a415e30097acf4362727a8440fb10e65a78de22d1",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A personal inbox message requires a recipient\",\"input\":{\"category\":\"direct\",\"title\":\"x\",\"body\":\"y\"},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "3c55b20c450b56e56068bf0793a1115cdcb66a142888526858f42c869dd9b573",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"A personal inbox message requires a recipient\"}]}"
     },
     {
      "status": 200,
@@ -3909,8 +3911,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "f127a12d72d50b0357b03a9efeb4bd0a41e136fc5cd106748400270e4c6b3ec7",
-     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"path\",\"message_id\"],\"msg\":\"Input should be greater than 0\",\"input\":\"0\",\"ctx\":{\"gt\":0}}]}"
+     "body_sha256": "82c3a3b34adb3d40afb4339df059687b5a2f6f075fe10ed247b9dab1d3966098",
+     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"message_id\"],\"msg\":\"message_id must be a positive 64-bit integer\"}]}"
     },
     {
      "status": 422,
@@ -3921,8 +3923,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "d81105ee4b162d291ba27561d21b60749b20e687559c3283e2d57b05b07dbb5a",
-     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"message_id\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"abc\"}]}"
+     "body_sha256": "82c3a3b34adb3d40afb4339df059687b5a2f6f075fe10ed247b9dab1d3966098",
+     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"message_id\"],\"msg\":\"message_id must be a positive 64-bit integer\"}]}"
     },
     {
      "status": 200,
@@ -4660,8 +4662,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "29eda38d9a6c8effdc7003902e6f9a260f64fb1fca3d9fe0a0565ae02d32ffa1",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, Unsupported tier, duration and payment method combination\",\"input\":{\"tier\":\"duo\",\"days\":7,\"expected_username\":\"buyer_1\"},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "baab74d4215774b34eca5854c31fb91ab62f4e6afe4493446106e67593a007b9",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Unsupported tier, duration and payment method combination\"}]}"
     },
     {
      "status": 422,
@@ -4672,8 +4674,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "abe90822d456f8bfe228acd5ba955e0d50297e560d9d08327177cdef6c0a6c2a",
-     "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\",1],\"msg\":\"JSON decode error\",\"input\":{},\"ctx\":{\"error\":\"Expecting property name enclosed in double quotes\"}}]}"
+     "body_sha256": "942b03dd4c01a32bdf83f8f9f4b436507d5dd972ccbc94b7b1e3bcb6b4a3532d",
+     "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\"],\"msg\":\"key must be a string at line 1 column 2\"}]}"
     },
     {
      "status": 403,
@@ -5020,8 +5022,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "4982f6e596edac20c9c953bc83a1e7702c91b8b0af8d7fee0812bb51b641348a",
-     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"expected_username\"],\"msg\":\"Field required\",\"input\":{}}]}"
+     "body_sha256": "8cb10f01996a46d5a6a19a4454602507f03c2590c839b7ed2c1734a45a676a46",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"missing field `expected_username` at line 1 column 2\"}]}"
     },
     {
      "status": 200,
@@ -5029,7 +5031,8 @@
       "content-type": "application/json",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "cache-control": "no-store"
      },
      "body_sha256": "c296cfcffc3f14cda2efc39d73edd056c82572643db45a82fbef3ad378dd64a8",
      "body": "{\"used\":1,\"limit\":null,\"reset_at\":1765126800}"
@@ -5040,7 +5043,8 @@
       "content-type": "application/json",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "cache-control": "no-store"
      },
      "body_sha256": "c296cfcffc3f14cda2efc39d73edd056c82572643db45a82fbef3ad378dd64a8",
      "body": "{\"used\":1,\"limit\":null,\"reset_at\":1765126800}"
@@ -5360,8 +5364,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "2f5f59ccd6fd21b2d87a792e1e236f0118b771b25071ffd7e6f1b131ee71ed8a",
-     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_.-]+$'\",\"input\":\"bad name\",\"ctx\":{\"pattern\":\"^[a-zA-Z0-9_.-]+$\"}}]}"
+     "body_sha256": "6023b01eabaa15ee2c3a772f7a055f89d55b3a2bc75ddfe307cc0745373853a7",
+     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_.-]+$'\"}]}"
     },
     {
      "status": 403,
@@ -5420,8 +5424,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "b645a1091b1b34c4a489e4e26c5ed1c0b3718a9720e3f146ea9dafa9a5efbed6",
-     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"owner_id\"],\"msg\":\"Input should be greater than 0\",\"input\":0,\"ctx\":{\"gt\":0}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"tier\"],\"msg\":\"Input should be 'duo' or 'business'\",\"input\":\"solo\",\"ctx\":{\"expected\":\"'duo' or 'business'\"}},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"source_id\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}},{\"type\":\"missing\",\"loc\":[\"body\",\"game\",\"timestamp\"],\"msg\":\"Field required\",\"input\":{\"id\":\"x\"}},{\"type\":\"missing\",\"loc\":[\"body\",\"game\",\"blueTeamName\"],\"msg\":\"Field required\",\"input\":{\"id\":\"x\"}},{\"type\":\"missing\",\"loc\":[\"body\",\"game\",\"redTeamName\"],\"msg\":\"Field required\",\"input\":{\"id\":\"x\"}}]}"
+     "body_sha256": "0773412fc002f3204c584d2fff804b2ba0dca7c245677fd9d642f6d698d458af",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid group tier 'solo' at line 1 column 30\"}]}"
     },
     {
      "status": 422,
@@ -5432,8 +5436,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "4c04606807743e312d4de7897d995b84f33e8fd58e57ce7060b0f367160eeec6",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"source_ids\"],\"msg\":\"Value error, Each source ID must be between 1 and 128 characters\",\"input\":[\"a\",\"a\",\"\"],\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "b40b2748f43dc0ac6b6a43acb867681a1b81397477a16c626394b4c38ecaf775",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"source_ids\"],\"msg\":\"Each source ID must be between 1 and 128 characters\"}]}"
     },
     {
      "status": 403,
@@ -5456,8 +5460,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "d76a7dd37af78b70403a4254b5eaaba9e120941b490adc6c27bbcca3f9e936e8",
-     "body": "{\"detail\":[{\"type\":\"too_short\",\"loc\":[\"body\",\"game_ids\"],\"msg\":\"List should have at least 1 item after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":1,\"actual_length\":0}}]}"
+     "body_sha256": "24f79644e19719bb2be5b8e2c647a90d3046c5df601e24dd42d969f52e51f28c",
+     "body": "{\"detail\":[{\"type\":\"too_short\",\"loc\":[\"body\",\"game_ids\"],\"msg\":\"List should have at least 1 item\"}]}"
     },
     {
      "status": 403,
@@ -5480,8 +5484,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "a04933447361630f3286815d686d3020488b68d8ba3916421892e14673d25b9c",
-     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"game_id\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"abc\"},{\"type\":\"model_attributes_type\",\"loc\":[\"body\",\"tournament\"],\"msg\":\"Input should be a valid dictionary or object to extract fields from\",\"input\":5}]}"
+     "body_sha256": "3268a9de151079c4ed589a0b96df0efb8143c0571b8ba59d35a6c9fb7f20b492",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid type: integer `5`, expected struct TournamentRefSchema at line 1 column 16\"}]}"
     },
     {
      "status": 422,
@@ -5492,8 +5496,56 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "73408812b2c80337346fd278103fca63190d99d91a64edac40704241a88f9ef0",
-     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"path\",\"game_id\"],\"msg\":\"Input should be greater than 0\",\"input\":\"0\",\"ctx\":{\"gt\":0}}]}"
+     "body_sha256": "6b777f28cfb047551fec20b9611ca5048e67464cb3a21b5fbade322c710a03db",
+     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"game_id\"],\"msg\":\"game_id must be a positive 64-bit integer\"}]}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "32a7bd6572401125ef71207eea131cdbe533ed31419ddea873811ef09f836cfe",
+     "body": "{\"detail\":\"membership_required\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "b1f1b804b537d9518ada45309a28b20a686dac95e09d155d0dc907be239bd1e7",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"A tournament or series name is required\"}]}"
     },
     {
      "status": 403,
@@ -5516,8 +5568,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "ab53aca6e44f06e57938de2be12253b67fd5561c567eac7bc305341c9b20a728",
-     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"game_id\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"tournament\"}]}"
+     "body_sha256": "5b73cd3146992d6077c2aa24edd1464c90f71dfc7d1de019bacbe84ce28cba2a",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Provide at least one change\"}]}"
     },
     {
      "status": 422,
@@ -5528,56 +5580,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "a1a55e6a9958da9abe25eca9d365fd1134ce789224d6efcb7d5d1c9b3a948ced",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"path\",\"action\"],\"msg\":\"Input should be 'accept', 'decline', 'revoke', 'remove' or 'leave'\",\"input\":\"history\",\"ctx\":{\"expected\":\"'accept', 'decline', 'revoke', 'remove' or 'leave'\"}}]}"
-    },
-    {
-     "status": 422,
-     "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-     },
-     "body_sha256": "ead9695d99f27363b3bbf96e406cfebf422bcd0e1a96c0eaeb37750680912418",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A tournament or series name is required\",\"input\":{\"target\":\"series\",\"name\":null},\"ctx\":{\"error\":{}}}]}"
-    },
-    {
-     "status": 403,
-     "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-     },
-     "body_sha256": "32a7bd6572401125ef71207eea131cdbe533ed31419ddea873811ef09f836cfe",
-     "body": "{\"detail\":\"membership_required\"}"
-    },
-    {
-     "status": 422,
-     "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-     },
-     "body_sha256": "7e0b503a3eecb6827d5f3bde20d82400f55550b3cfb4b4902b402cc2948532bc",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, Provide at least one change\",\"input\":{},\"ctx\":{\"error\":{}}}]}"
-    },
-    {
-     "status": 422,
-     "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-     },
-     "body_sha256": "7e7536c4a071250725fb391f172d070b2a55ca16368fecff8805b8cf6a89aa6f",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, Series and team names cannot be empty\",\"input\":{\"seriesTitle\":null},\"ctx\":{\"error\":{}}}]}"
+     "body_sha256": "8376888ef2c6ebf05e3cd3c14276239ac9be046290f84d9fe437cd646c6e15f3",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Series and team names cannot be empty\"}]}"
     },
     {
      "status": 403,
@@ -5612,8 +5616,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "dfa5dd1557f3897734f610ce71f4ab93666aee737d18faf028fd7c943670c160",
-     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"path\",\"action\"],\"msg\":\"Input should be 'accept', 'decline', 'revoke', 'remove' or 'leave'\",\"input\":\"kick\",\"ctx\":{\"expected\":\"'accept', 'decline', 'revoke', 'remove' or 'leave'\"}}]}"
+     "body_sha256": "d2476f7836794f715fc8a11168f8acb17d34b6fe0a6198cdca88094d568cf8a6",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"path\",\"action\"],\"msg\":\"Invalid team action\"}]}"
     },
     {
      "status": 422,
@@ -5624,8 +5628,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "c8e1ea07f2dcb8554f87e702bf83d9ae28f5f0c72a0fd7f87918de54aa4eafc7",
-     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"account_id\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}"
+     "body_sha256": "e50a774acd8afd4dcb5707beea1731fa339748ee7f8e35355d2808a8303943b3",
+     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"account_id\"],\"msg\":\"account_id must be a positive 64-bit integer\"}]}"
     },
     {
      "status": 200,
@@ -5660,8 +5664,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "dc1668b18dafcd5f3303b084d0a2f179fe01096fcc52abe7b32e00642d425afb",
-     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"team_name\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"lanes\",\"Top\",\"[key]\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\"}}]}"
+     "body_sha256": "af4233ae909f4b1e9422704cf6cead51187ccd91c5846cf610a7196ea4da9bf1",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"team_name\"],\"msg\":\"String should have at least 1 character(s)\"},{\"type\":\"literal_error\",\"loc\":[\"body\",\"lanes\"],\"msg\":\"Invalid lane 'Top'\"}]}"
     },
     {
      "status": 403,
@@ -5720,8 +5724,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "52d672eb2dbac240f050cc0c1d800e2f3bda6a9947734a37259d919ae7087d80",
-     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"pool_id\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}"
+     "body_sha256": "72ca486e4d75988c34b34b063e3f63a1ecec8b5198270f414f6b66c215c0f547",
+     "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"path\",\"pool_id\"],\"msg\":\"pool_id must be a positive 64-bit integer\"}]}"
     },
     {
      "status": 200,
@@ -5742,7 +5746,8 @@
       "content-type": "application/json",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "cache-control": "no-store"
      },
      "body_sha256": "218396edac694ce64095c667511fd41760d6b043ca6fac16d0591082b32bfe5a",
      "body": "{\"used\":0,\"limit\":null,\"reset_at\":1765126800}"
@@ -5812,7 +5817,8 @@
       "content-type": "application/json",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "cache-control": "no-store"
      },
      "body_sha256": "218396edac694ce64095c667511fd41760d6b043ca6fac16d0591082b32bfe5a",
      "body": "{\"used\":0,\"limit\":null,\"reset_at\":1765126800}"
@@ -5854,7 +5860,7 @@
      "body": "{\"detail\":\"Not Found\"}"
     },
     {
-     "status": 422,
+     "status": 404,
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
@@ -5862,8 +5868,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "abe90822d456f8bfe228acd5ba955e0d50297e560d9d08327177cdef6c0a6c2a",
-     "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\",1],\"msg\":\"JSON decode error\",\"input\":{},\"ctx\":{\"error\":\"Expecting property name enclosed in double quotes\"}}]}"
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
     }
    ]
   },

@@ -428,7 +428,7 @@ export function LiveRoomLobby({
                 <p role="alert" className="text-xs text-red">{t(joinError)}</p>
               )}
               <Button type="submit" fullWidth icon={ArrowRight}>
-                <StableButtonLabel message="เข้าสู่ห้อง" />
+                {t("เข้าสู่ห้อง")}
               </Button>
             </form>
 

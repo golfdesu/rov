@@ -1,10 +1,10 @@
 import { IconButton } from "./ui/IconButton";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
-import { MenuRow as SharedMenuRow } from "./ui/MenuRow";
+import { MenuRow } from "./ui/MenuRow";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
 import {
+  Bell,
   ChartColumn,
   ChevronRight,
   CirclePlay,
@@ -14,24 +14,22 @@ import {
   LogIn,
   LogOut,
   Mail,
+  Megaphone,
+  MessageSquare,
   Share,
   Users,
   X,
-  type IconProps,
 } from "@keyline-icons/react/sharp";
-import { Bell, Megaphone, MessageSquare } from "lucide-react";
-import { type ComponentProps, type ComponentType, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { DRAWER_TAB_CLASS, type Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
 import { getNameAccentStyle, getNameFrameStyle } from "../utils/theme";
 import { MiniDraftLogo } from "./MiniDraftLogo";
+import { Modal } from "./Modal";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
-import { acquireBodyScrollLock } from "../utils/scrollLock";
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
 const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["draft", 0],
   ["rank", 1],
@@ -40,11 +38,6 @@ const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["room", 4],
   ["tier", 5],
 ]);
-// MenuRow renders icons with className and aria-hidden, both supported by Sharp icons.
-type DrawerMenuRowProps = Omit<ComponentProps<typeof SharedMenuRow>, "icon"> & {
-  icon: ComponentType<IconProps>;
-};
-const MenuRow = SharedMenuRow as ComponentType<DrawerMenuRowProps>;
 
 
 export interface MobileDrawerTabItem<T extends string> {
@@ -115,93 +108,9 @@ export function MobileNavDrawer<T extends string>({
     (DRAWER_TAB_PRIORITY.get(b.key) ?? DRAWER_TAB_PRIORITY.size)
   );
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-  const closeTimerRef = useRef<number | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
 
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  const requestClose = useCallback((afterClose?: () => void) => {
-    setIsClosing(true);
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
-      onCloseRef.current();
-      afterClose?.();
-      return;
-    }
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null;
-      onCloseRef.current();
-      afterClose?.();
-    }, 260);
-  }, []);
-
-  useEffect(() => {
-    const panel = panelRef.current;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const releaseScrollLock = acquireBodyScrollLock();
-    (closeButtonRef.current ?? panel)?.focus();
-    let secondRafId: number | null = null;
-    const firstRafId = window.requestAnimationFrame(() => {
-      secondRafId = window.requestAnimationFrame(() => {
-        setIsVisible(true);
-      });
-    });
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.defaultPrevented || (e.key !== "Escape" && e.key !== "Tab")) return;
-      const topDialog = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
-        .findLast((dialog) => dialog.getClientRects().length > 0 && window.getComputedStyle(dialog).visibility === "visible");
-      if (topDialog !== panel) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        requestClose();
-        return;
-      }
-      if (e.key !== "Tab" || !panel) return;
-      const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.cancelAnimationFrame(firstRafId);
-      if (secondRafId !== null) window.cancelAnimationFrame(secondRafId);
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
-      }
-      window.removeEventListener("keydown", onKeyDown);
-      releaseScrollLock();
-      if (document.activeElement === document.body || panel?.contains(document.activeElement)) {
-        previouslyFocused?.focus();
-      }
-    };
-  }, [requestClose]);
-
-  function renderTab(item: MobileDrawerTabItem<T>) {
+  function renderTab(item: MobileDrawerTabItem<T>, requestClose: (afterClose?: () => void) => void) {
     const visibilityClass = DRAWER_TAB_CLASS[item.key as Tab] ?? "lg:hidden";
     return (
       <MenuRow
@@ -222,26 +131,15 @@ export function MobileNavDrawer<T extends string>({
   const initial = (accountName.replace(/^@/, "").trim()[0] ?? "?").toUpperCase();
 
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center overlay-scrim p-3 transition-opacity duration-300 ease-out motion-reduce:transition-none sm:p-4 ${
-        isVisible && !isClosing ? "opacity-100" : "opacity-0"
-      }`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) requestClose();
-      }}
+    <Modal
+      labelledBy={titleId}
+      initialFocusRef={closeButtonRef}
+      dialogKind="drawer"
+      onClose={onClose}
+      className="max-h-[82dvh] max-w-md min-w-0 overflow-hidden surface-card border-line-strong bg-panel/98 lg:max-h-[calc(100dvh-5rem)] lg:max-w-sm"
     >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`flex max-h-[82dvh] w-full max-w-md min-w-0 flex-col clip-chamfer surface-card border border-line-strong bg-panel/98 surface-overlay outline-none transition-[opacity,transform,translate] motion-reduce:transition-none lg:max-h-[calc(100dvh-5rem)] lg:max-w-sm ${
-          isClosing
-            ? "translate-y-12 opacity-0 duration-[260ms] ease-in"
-            : `duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${isVisible ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0"}`
-        }`}
-      >
+      {(requestClose) => (
+        <>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <MiniDraftLogo className="h-5 w-5 shrink-0" />
@@ -289,7 +187,7 @@ export function MobileNavDrawer<T extends string>({
               <>
                 <span className="truncate px-1 font-display text-[11px] text-muted">{t("โหมด Guest · บันทึกในเครื่องนี้")}</span>
                 <Button variant="primary" icon={LogIn} fullWidth onClick={() => requestClose(onOpenAuth)}>
-                  <StableButtonLabel message="เข้าสู่ระบบ / สมัครสมาชิก" />
+                  {t("เข้าสู่ระบบ / สมัครสมาชิก")}
                 </Button>
               </>
             )}
@@ -300,17 +198,17 @@ export function MobileNavDrawer<T extends string>({
                 fullWidth
                 onClick={() => requestClose(plansAction)}
               >
-                <StableButtonLabel message="ดูแพ็กเกจ" />
+                {t("ดูแพ็กเกจ")}
               </Button>
             )}
             {(orderedTabs.length > 0 || heroPoolsAction) && (
               <nav className={`mt-1 flex min-w-0 flex-col border-t border-line/60 pt-2 ${heroPoolsAction ? "" : "min-[1680px]:hidden"}`}>
                 <div className="flex min-w-0 flex-col">
-                  {orderedTabs.map(renderTab)}
+                  {orderedTabs.map((item) => renderTab(item, requestClose))}
                 </div>
                 {heroPoolsAction && (
                   <MenuRow className="clip-chamfer-sm" icon={Users} onClick={() => requestClose(heroPoolsAction)}>
-                    <StableButtonLabel message="Hero Pools" />
+                    {t("Hero Pools")}
                   </MenuRow>
                 )}
               </nav>
@@ -318,7 +216,7 @@ export function MobileNavDrawer<T extends string>({
           </div>
 
           <div className="flex min-w-0 flex-col border-t border-line pt-2.5">
-            <SharedMenuRow
+            <MenuRow
               className="clip-chamfer-sm"
               icon={Megaphone}
               aria-label={unreadAnnouncements > 0 ? t("ประกาศ · ใหม่ {0}", unreadAnnouncements) : undefined}
@@ -331,8 +229,8 @@ export function MobileNavDrawer<T extends string>({
                 )
               }
             >
-              <StableButtonLabel message="ประกาศ" className="inline-grid text-left" />
-            </SharedMenuRow>
+              {t("ประกาศ")}
+            </MenuRow>
             {authUser ? (
               <MenuRow
                 className="clip-chamfer-sm"
@@ -347,19 +245,19 @@ export function MobileNavDrawer<T extends string>({
                   )
                 }
               >
-                <StableButtonLabel message="กล่องข้อความ" className="inline-grid text-left" />
+                {t("กล่องข้อความ")}
               </MenuRow>
             ) : (
-              <SharedMenuRow
+              <MenuRow
                 className="clip-chamfer-sm"
                 icon={MessageSquare}
                 onClick={() => requestClose(onOpenFeedback)}
               >
-                <StableButtonLabel message="ส่งความคิดเห็น" className="inline-grid text-left" />
-              </SharedMenuRow>
+                {t("ส่งความคิดเห็น")}
+              </MenuRow>
             )}
             <MenuRow className="clip-chamfer-sm" icon={CirclePlay} onClick={() => requestClose(onOpenGuide)}>
-              <StableButtonLabel message="คู่มือการใช้งาน" className="inline-grid text-left" />
+              {t("คู่มือการใช้งาน")}
             </MenuRow>
 
             {(canInstall || canInstallIos) && (
@@ -378,7 +276,7 @@ export function MobileNavDrawer<T extends string>({
                     }
                   }}
                 >
-                  <StableButtonLabel message="ติดตั้งแอป" className="inline-grid text-left" />
+                  {t("ติดตั้งแอป")}
                 </MenuRow>
                 {canInstallIos && showIosGuide && (
                   <div className="mx-3 mb-1 clip-chamfer-sm border-l-2 border-gold/60 bg-bg/60 px-3 py-2 text-[11px] leading-relaxed text-ink">
@@ -399,11 +297,11 @@ export function MobileNavDrawer<T extends string>({
             )}
 
             <MenuRow className="clip-chamfer-sm" icon={Coffee} onClick={() => requestClose(onOpenDonate)}>
-              <StableButtonLabel message="สนับสนุนผู้พัฒนา" className="inline-grid text-left" />
+              {t("สนับสนุนผู้พัฒนา")}
             </MenuRow>
 
             {isAdmin && onOpenAdminNotifications && (
-              <SharedMenuRow
+              <MenuRow
                 className="clip-chamfer-sm"
                 icon={Bell}
                 aria-label={
@@ -420,13 +318,13 @@ export function MobileNavDrawer<T extends string>({
                   )
                 }
               >
-                <StableButtonLabel message="แจ้งเตือนแอดมิน" className="inline-grid text-left" />
-              </SharedMenuRow>
+                {t("แจ้งเตือนแอดมิน")}
+              </MenuRow>
             )}
 
             {isAdmin && onOpenAdminDashboard && (
               <MenuRow className="clip-chamfer-sm" icon={ChartColumn} onClick={() => requestClose(onOpenAdminDashboard)}>
-                <StableButtonLabel message="สถิติระบบ" className="inline-grid text-left" />
+                {t("สถิติระบบ")}
               </MenuRow>
             )}
           </div>
@@ -435,11 +333,12 @@ export function MobileNavDrawer<T extends string>({
         {authUser && (
           <div className="shrink-0 border-t border-line px-3 py-2">
             <MenuRow className="clip-chamfer-sm" icon={LogOut} tone="danger" onClick={() => requestClose(onLogout)}>
-              <StableButtonLabel message="ออกจากระบบ" />
+              {t("ออกจากระบบ")}
             </MenuRow>
           </div>
         )}
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import { Info, X } from "lucide-react";
+import { Info, X } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 
 /** Shown after sign-in when a full account history left some guest games in guest storage. */

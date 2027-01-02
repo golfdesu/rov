@@ -1,4 +1,5 @@
 import { currentBangkokWeekKey, nextBangkokMondayTs } from "./bangkokTime";
+import { createRandomId } from "./id";
 import { browserStorage } from "./storage";
 import { getPlanLimits } from "./planCatalog";
 import type { DraftStep } from "../types/draft";
@@ -146,10 +147,7 @@ function practiceMetaStorageKey(scope: string): string {
 }
 
 export function createPracticeSessionId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return createRandomId("p");
 }
 
 function sanitizeSide(value: unknown): PracticeSide {

@@ -1,7 +1,6 @@
 import { IconButton } from "./ui/IconButton";
 import { useLanguage } from "../i18n/language";
-import { StableButtonLabel } from "./StableButtonLabel";
-import { Coffee, Download, X } from "lucide-react";
+import { Coffee, Download, X } from "@keyline-icons/react/sharp";
 import { useId } from "react";
 import { Modal } from "./Modal";
 
@@ -55,7 +54,7 @@ export function DonateModal({ onClose }: DonateModalProps) {
           className="inline-flex h-10 w-full items-center justify-center gap-2 border border-transparent bg-gold/10 px-4 font-display text-sm font-bold text-gold transition-colors hover:bg-gold/25"
         >
           <Download className="h-4 w-4 shrink-0" />
-          <StableButtonLabel message="บันทึก QR" />
+          {t("บันทึก QR")}
         </a>
 
         <p className="w-full border border-transparent bg-red/10 px-3 py-2 text-xs leading-relaxed text-red sm:text-[13px]">

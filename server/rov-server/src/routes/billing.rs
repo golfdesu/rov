@@ -1,5 +1,5 @@
-//! Billing and Stripe Checkout routes. Team and hero pool routes live in
-//! `billing_team.rs`.
+//! Billing and Stripe Checkout routes (guarded by `/billing/*` sub-router middleware).
+//! Team and hero pool routes live in `billing_team.rs`.
 
 use std::sync::Arc;
 
@@ -10,17 +10,19 @@ use rov_core::pyjson::truthy;
 use rov_db::{AuthUser, DbError, Obj};
 use serde_json::{Value, json};
 
-use crate::auth::{optional_user, required_user};
+use crate::auth::optional_user;
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson, no_content};
-use crate::model;
+use crate::extract::{AuthUserExt, ValidatedJson};
 use crate::predict_usage::{GUEST_PRACTICE_IP_LIMIT, ip_key, no_client_key};
 use crate::routes::auth::{verify_expected, verify_expected_user};
-use crate::schemas::billing::*;
+use crate::schemas::billing::{
+    BILLING_PACKAGES, BillingOrder, BillingPass, CancelCheckoutRequest, CheckoutRequest, GiftClaimRequest, PassGift,
+    PromoClaimRequest, billing_package,
+};
 use crate::security::extract_origin;
 use crate::state::{AppState, blocking};
 use crate::stripe::{Stripe, StripeError, WebhookError, construct_event};
-use crate::validate::read_body;
 
 const BILLING_EVENT_TYPES: [&str; 4] = [
     "checkout.session.completed",
@@ -33,10 +35,6 @@ pub(crate) fn internal() -> ApiError {
     ApiError::new(500, "Internal Server Error")
 }
 
-pub(crate) fn require_billing(st: &AppState) -> ApiResult<()> {
-    if st.config.billing_enabled() { Ok(()) } else { Err(ApiError::new(404, "Not Found")) }
-}
-
 fn too_many_checkouts(st: &AppState, user: &AuthUser) -> ApiResult<()> {
     if st.limiters.billing.check_and_record(&format!("billing:{}", user.id)) {
         Ok(())
@@ -45,15 +43,9 @@ fn too_many_checkouts(st: &AppState, user: &AuthUser) -> ApiResult<()> {
     }
 }
 
-/// `urlparse(origin).hostname`: the host without port or brackets, lowercased.
 fn hostname(origin: &str) -> Option<String> {
-    let netloc = origin.split_once("://")?.1;
-    let host = netloc.rsplit_once('@').map_or(netloc, |(_, h)| h);
-    if let Some(rest) = host.strip_prefix('[') {
-        return rest.split_once(']').map(|(h, _)| h.to_lowercase());
-    }
-    let h = host.split(':').next().unwrap_or("");
-    (!h.is_empty()).then(|| h.to_lowercase())
+    let parsed = url::Url::parse(origin).ok()?;
+    parsed.host_str().map(|h| h.trim_matches(['[', ']']).to_lowercase())
 }
 
 /// `_billing_request_origin`: where checkout returns to, only from an allowed origin.
@@ -81,8 +73,6 @@ pub(crate) fn request_origin(st: &AppState, ctx: &Ctx) -> ApiResult<String> {
     if ok { Ok(origin) } else { Err(ApiError::new(403, "Invalid checkout origin")) }
 }
 
-/// What a checkout step failed with: Stripe (502), a `ValueError` (409, or 400 for a webhook), or anything
-/// else (500).
 pub enum BillErr {
     Stripe(StripeError),
     Value(String),
@@ -112,10 +102,9 @@ fn checkout_error(e: BillErr, what: &str) -> ApiError {
 }
 
 fn stripe(st: &AppState) -> Stripe<'_> {
-    Stripe { base: &st.config.stripe_api_base, key: &st.config.stripe_secret_key }
+    Stripe { http: &st.http, base: &st.config.stripe_api_base, key: &st.config.stripe_secret_key }
 }
 
-/// A Stripe object attribute; a missing one is an `AttributeError`.
 fn attr<'a>(session: &'a Value, key: &str) -> Result<&'a Value, BillErr> {
     session.get(key).ok_or(BillErr::Internal)
 }
@@ -166,20 +155,18 @@ fn validate_session_matches_order(session: &Value, order: &Obj, livemode: bool) 
     Ok(())
 }
 
-/// `checkout_session`: the order's Checkout Session, created on first use.
-fn checkout_session(
-    st: &AppState,
-    client: &Stripe,
+async fn checkout_session(
+    st: &Arc<AppState>,
     order: &Obj,
     livemode: bool,
     customer_email: Option<&str>,
 ) -> Result<Value, BillErr> {
-    let db = &st.db;
+    let client = stripe(st);
     let text = |k: &str| order.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     let num = |k: &str| order.get(k).and_then(Value::as_i64).unwrap_or(0);
     let order_id = text("id");
     if let Some(sid) = order.get("stripe_session_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-        let session = client.retrieve_session(sid).map_err(BillErr::Stripe)?;
+        let session = client.retrieve_session(sid).await.map_err(BillErr::Stripe)?;
         validate_session_matches_order(&session, order, livemode)?;
         return Ok(session);
     }
@@ -197,8 +184,6 @@ fn checkout_session(
     let locale = if payment_method == "promptpay" { "th" } else { "auto" };
     let mode_prefix = if livemode { "live" } else { "sandbox" };
     let origin = text("return_origin");
-    // Lock THB checkouts strictly to PromptPay; omit on USD card checkouts (Value::Null is dropped
-    // by `stripe::api_encode`) so Stripe Dashboard dynamically controls Card, Apple Pay, Google Pay, and Link.
     let mut params = json!({
         "mode": "payment",
         "locale": locale,
@@ -208,7 +193,7 @@ fn checkout_session(
         "metadata": {"minidraft_order_id": order_id},
         "success_url": format!("{origin}/profile"),
         "cancel_url": format!("{origin}/profile"),
-        "expires_at": (num("created_at") + 3600).max(db.now() + 1860),
+        "expires_at": (num("created_at") + 3600).max(st.db.now() + 1860),
         "line_items": [{
             "quantity": 1,
             "price_data": {
@@ -227,35 +212,35 @@ fn checkout_session(
         params["customer_email"] = json!(email);
     }
     let params = params.as_object().cloned().unwrap_or_default();
-    let session = match client.create_session(&params, &format!("minidraft-{mode_prefix}-{order_id}")) {
+    let session = match client.create_session(&params, &format!("minidraft-{mode_prefix}-{order_id}")).await {
         Ok(s) => s,
         Err(e) => {
-            // An idempotency error means an earlier attempt reached Stripe with other parameters and its reply was
-            // lost: nobody received that session's URL, so close the order and let the next attempt start anew.
             let close = match &e {
                 StripeError::Idempotency => true,
                 StripeError::InvalidRequest(code) => code.as_deref() != Some("idempotency_key_in_use"),
                 StripeError::Other(..) => false,
             };
             if close {
-                db.close_uncreated_billing_order(&order_id)?;
+                let oid = order_id.clone();
+                blocking(st, move |st| st.db.close_uncreated_billing_order(&oid)).await?;
             }
             return Err(BillErr::Stripe(e));
         }
     };
     validate_session_matches_order(&session, order, livemode)?;
     let session_id = attr_str(&session, "id")?.to_string();
-    match db.attach_billing_session(&order_id, &session_id) {
+    let oid = order_id.clone();
+    let sid = session_id.clone();
+    match blocking(st, move |st| st.db.attach_billing_session(&oid, &sid)).await {
         Ok(status) => {
             if status == "paid" && attr_str(&session, "status")? == "open" {
-                return client.retrieve_session(&session_id).map_err(BillErr::Stripe);
+                return client.retrieve_session(&session_id).await.map_err(BillErr::Stripe);
             }
             Ok(session)
         }
         Err(DbError::Value(m)) => {
             if m == "checkout_closed" && attr_str(&session, "status")? == "open" {
-                // An unlinked session expires on its own even if Stripe is unavailable.
-                let _ = client.expire_session(&session_id);
+                let _ = client.expire_session(&session_id).await;
             }
             Err(BillErr::Value(m))
         }
@@ -263,23 +248,23 @@ fn checkout_session(
     }
 }
 
-/// `hosted_checkout_url`: the session's payment page, only when it is open and hosted by Stripe.
 fn hosted_checkout_url(session: &Value, expected_livemode: bool) -> Result<String, BillErr> {
-    let url = session.get("url").and_then(Value::as_str).unwrap_or("");
-    let (scheme, rest) = url.split_once("://").unwrap_or(("", ""));
-    let netloc = rest.split(['/', '?', '#']).next().unwrap_or("");
-    if attr_str(session, "status")? != "open"
-        || truthy(attr(session, "livemode")?) != expected_livemode
-        || !scheme.eq_ignore_ascii_case("https")
-        || netloc != "checkout.stripe.com"
+    let raw_url = session.get("url").and_then(Value::as_str).unwrap_or("");
+    let parsed = url::Url::parse(raw_url).ok();
+    let valid_host = parsed.is_some_and(|u| {
+        u.scheme() == "https"
+            && u.host_str() == Some("checkout.stripe.com")
+            && u.port().is_none()
+            && u.username().is_empty()
+            && u.password().is_none()
+    });
+    if attr_str(session, "status")? != "open" || truthy(attr(session, "livemode")?) != expected_livemode || !valid_host
     {
         return Err(BillErr::Value("checkout_unavailable".into()));
     }
-    Ok(url.to_string())
+    Ok(raw_url.to_string())
 }
 
-/// `apply_checkout_result`: settle the order a completed, failed or expired session belongs to (the webhook,
-/// the checkout return and `rov-cli subscription reconcile-order`).
 pub fn apply_checkout_result(
     db: &rov_db::UserDatabase,
     session: &Value,
@@ -337,17 +322,24 @@ fn promo_until(st: &AppState) -> Option<i64> {
     if st.config.free_promo_active(st.db.now()) { st.config.free_promo_until_ts() } else { None }
 }
 
-pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+fn typed_json<T: serde::de::DeserializeOwned + serde::Serialize>(obj: Obj) -> ApiResult<Value> {
+    let parsed: T = serde_json::from_value(Value::Object(obj)).map_err(|_| internal())?;
+    serde_json::to_value(&parsed).map_err(|_| internal())
+}
+
+pub async fn billing_summary(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = required_user(st, &ctx)?;
         verify_expected_user(Some(&user), &ctx)?;
         let promo_until = promo_until(st);
         let (active, orders, pass_status, claimable, gift) = st.db.get_billing_snapshot(user.id, promo_until)?;
         let current = match active {
             Some(mut pass) => {
                 pass.insert("source".into(), pass_status.map_or(Value::Null, |p| Value::String(p.source)));
-                Some(model::dump(&BILLING_PASS, &Value::Object(pass)).ok_or_else(internal)?)
+                Some(typed_json::<BillingPass>(pass)?)
             }
             None => None,
         };
@@ -366,14 +358,8 @@ pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
                 })
             })
             .collect();
-        let mut order_list = Vec::new();
-        for o in orders {
-            order_list.push(model::dump(&BILLING_ORDER, &Value::Object(o)).ok_or_else(internal)?);
-        }
-        let gift = match gift {
-            Some(g) => Some(model::dump(&PASS_GIFT, &Value::Object(g)).ok_or_else(internal)?),
-            None => None,
-        };
+        let order_list: Vec<Value> = orders.into_iter().map(typed_json::<BillingOrder>).collect::<ApiResult<_>>()?;
+        let gift = gift.map(typed_json::<PassGift>).transpose()?;
         Ok(PyJson::ok(json!({
             "packages": packages,
             "active_pass": current,
@@ -387,20 +373,20 @@ pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
     .await
 }
 
-pub async fn claim_promo(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn claim_promo(
+    State(st): State<Arc<AppState>>,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<PromoClaimRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = required_user(st, &ctx)?;
-        let p = model::body(&EXPECTED_USER_REQ, raw)?;
-        verify_expected(Some(&user), p["expected_username"].as_str())?;
+        verify_expected(Some(&user), Some(&req.expected_username))?;
         too_many_checkouts(st, &user)?;
         match st.db.claim_free_pro_promo(user.id, promo_until(st)) {
             Ok(pass) => {
                 if let Some(expires_at) = pass.get("expires_at").and_then(Value::as_i64) {
                     crate::admin_notify::notify_promo_claim(st, &user, expires_at);
                 }
-                model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal)
+                Ok(PyJson::ok(typed_json::<BillingPass>(pass)?))
             }
             Err(DbError::Value(reason)) => Err(ApiError::new(if reason == "promo_ended" { 410 } else { 409 }, reason)),
             Err(e) => Err(e.into()),
@@ -409,23 +395,23 @@ pub async fn claim_promo(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
     .await
 }
 
-pub async fn claim_gift(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn claim_gift(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<GiftClaimRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = required_user(st, &ctx)?;
         verify_expected_user(Some(&user), &ctx)?;
-        let p = model::body(&GIFT_CLAIM_REQ, raw)?;
         too_many_checkouts(st, &user)?;
-        let gift_id = p["gift_id"].as_i64().unwrap_or_default();
-        match st.db.claim_pass_gift(user.id, gift_id) {
+        match st.db.claim_pass_gift(user.id, req.gift_id) {
             Ok(pass) => {
                 let tier = pass.get("tier").and_then(Value::as_str).unwrap_or("pro");
                 let is_campaign = pass.get("campaign_key").and_then(Value::as_str).is_some_and(|k| !k.is_empty());
                 if !is_campaign && let Some(expires_at) = pass.get("expires_at").and_then(Value::as_i64) {
-                    crate::admin_notify::notify_gift_claim(st, &user, gift_id, tier, expires_at);
+                    crate::admin_notify::notify_gift_claim(st, &user, req.gift_id, tier, expires_at);
                 }
-                model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal)
+                Ok(PyJson::ok(typed_json::<BillingPass>(pass)?))
             }
             Err(DbError::Value(reason)) => {
                 let status = match reason.as_str() {
@@ -441,58 +427,50 @@ pub async fn claim_gift(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) 
     .await
 }
 
-pub async fn start_checkout(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
-    blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = required_user(st, &ctx)?;
-        let p = tier_body(&CHECKOUT_REQ, raw)?;
+pub async fn start_checkout(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<CheckoutRequest>,
+) -> ApiResult<PyJson> {
+    let (order, email, livemode) = blocking(&st, move |st| {
         let origin = request_origin(st, &ctx)?;
-        verify_expected(Some(&user), p["expected_username"].as_str())?;
+        verify_expected(Some(&user), Some(&req.expected_username))?;
         too_many_checkouts(st, &user)?;
         let livemode = st.config.stripe_livemode();
-        let (tier, days, payment_method) = (
-            p["tier"].as_str().unwrap_or_default(),
-            p["days"].as_i64().unwrap_or(0),
-            p["payment_method"].as_str().unwrap_or("promptpay"),
-        );
-        let run = || -> Result<Value, BillErr> {
-            let pkg = billing_package(tier, days, payment_method).ok_or(BillErr::Internal)?;
-            let order = st.db.reserve_billing_order(
-                user.id,
-                pkg.tier,
-                pkg.days,
-                pkg.amount,
-                pkg.currency,
-                pkg.payment_method,
-                &origin,
-            )?;
-            let client = stripe(st);
-            let session = checkout_session(st, &client, &order, livemode, user.email.as_deref())?;
-            if attr_str(&session, "status")? != "open" {
-                apply_checkout_and_notify(st, &session, "", livemode)?;
-                return Ok(json!({"url": null}));
-            }
-            Ok(json!({"url": hosted_checkout_url(&session, livemode)?}))
-        };
-        run().map(PyJson::ok).map_err(|e| checkout_error(e, "start"))
+        let pkg = billing_package(&req.tier, req.days.0, &req.payment_method).ok_or_else(internal)?;
+        let order = st
+            .db
+            .reserve_billing_order(user.id, pkg.tier, pkg.days, pkg.amount, pkg.currency, pkg.payment_method, &origin)
+            .map_err(|e| checkout_error(e.into(), "start"))?;
+        Ok::<_, ApiError>((order, user.email, livemode))
     })
-    .await
+    .await?;
+
+    let session =
+        checkout_session(&st, &order, livemode, email.as_deref()).await.map_err(|e| checkout_error(e, "start"))?;
+    let status = attr_str(&session, "status").map_err(|e| checkout_error(e, "start"))?;
+    if status != "open" {
+        let session_for_db = session.clone();
+        blocking(&st, move |st| apply_checkout_and_notify(st, &session_for_db, "", livemode))
+            .await
+            .map_err(|e| checkout_error(e, "start"))?;
+        return Ok(PyJson::ok(json!({"url": null})));
+    }
+    let url = hosted_checkout_url(&session, livemode).map_err(|e| checkout_error(e, "start"))?;
+    Ok(PyJson::ok(json!({"url": url})))
 }
 
 pub async fn cancel_checkout(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(order_id): UrlPath<String>,
-    body: Bytes,
+    ValidatedJson(req): ValidatedJson<CancelCheckoutRequest>,
 ) -> ApiResult<Response> {
-    blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = required_user(st, &ctx)?;
-        let p = model::body(&EXPECTED_USER_REQ, raw)?;
+    let maybe_order = blocking(&st, move |st| {
         request_origin(st, &ctx)?;
-        verify_expected(Some(&user), p["expected_username"].as_str())?;
+        verify_expected(Some(&user), Some(&req.expected_username))?;
         too_many_checkouts(st, &user)?;
         let db = &st.db;
         let Some(mut order) = db.get_billing_order(user.id, &order_id)? else {
@@ -500,48 +478,51 @@ pub async fn cancel_checkout(
         };
         let pending = |o: &Obj| o.get("status").and_then(Value::as_str) == Some("pending");
         if !pending(&order) {
-            return Ok(no_content());
+            return Ok(None);
         }
         if !order.get("stripe_session_id").is_some_and(truthy) {
             let id = order.get("id").and_then(Value::as_str).unwrap_or_default().to_string();
             if db.close_uncreated_billing_order(&id)? {
-                return Ok(no_content());
+                return Ok(None);
             }
             match db.get_billing_order(user.id, &order_id)? {
                 Some(o) if pending(&o) => order = o,
-                _ => return Ok(no_content()),
+                _ => return Ok(None),
             }
         }
-        let livemode = st.config.stripe_livemode();
-        let client = stripe(st);
-        let run = || -> Result<Value, BillErr> {
-            let mut session = checkout_session(st, &client, &order, livemode, None)?;
-            if attr_str(&session, "status")? == "open" {
-                let id = attr_str(&session, "id")?.to_string();
-                session = match client.expire_session(&id) {
-                    Ok(s) => s,
-                    // A payment can complete between retrieval and expiration.
-                    Err(StripeError::InvalidRequest(_)) => client.retrieve_session(&id).map_err(BillErr::Stripe)?,
-                    Err(e) => return Err(BillErr::Stripe(e)),
-                };
-            }
-            apply_checkout_and_notify(st, &session, "", livemode)?;
-            Ok(session)
-        };
-        let session = run().map_err(|e| checkout_error(e, "cancellation"))?;
-        let status = session.get("status").and_then(Value::as_str).ok_or_else(internal)?;
-        let unpaid = || session.get("payment_status").and_then(Value::as_str) != Some("paid");
-        if status == "open" || (status == "complete" && unpaid()) {
-            return Err(ApiError::new(409, "checkout_pending"));
-        }
-        Ok(no_content())
+        Ok(Some(order))
     })
-    .await
+    .await?;
+
+    let Some(order) = maybe_order else { return Ok(no_content()) };
+    let livemode = st.config.stripe_livemode();
+    let client = stripe(&st);
+    let mut session =
+        checkout_session(&st, &order, livemode, None).await.map_err(|e| checkout_error(e, "cancellation"))?;
+    if attr_str(&session, "status").map_err(|e| checkout_error(e, "cancellation"))? == "open" {
+        let id = attr_str(&session, "id").map_err(|e| checkout_error(e, "cancellation"))?.to_string();
+        session = match client.expire_session(&id).await {
+            Ok(s) => s,
+            Err(StripeError::InvalidRequest(_)) => {
+                client.retrieve_session(&id).await.map_err(|e| checkout_error(BillErr::Stripe(e), "cancellation"))?
+            }
+            Err(e) => return Err(checkout_error(BillErr::Stripe(e), "cancellation")),
+        };
+    }
+    let session_for_db = session.clone();
+    blocking(&st, move |st| apply_checkout_and_notify(st, &session_for_db, "", livemode))
+        .await
+        .map_err(|e| checkout_error(e, "cancellation"))?;
+    let status = session.get("status").and_then(Value::as_str).ok_or_else(internal)?;
+    let unpaid = || session.get("payment_status").and_then(Value::as_str) != Some("paid");
+    if status == "open" || (status == "complete" && unpaid()) {
+        return Err(ApiError::new(409, "checkout_pending"));
+    }
+    Ok(no_content())
 }
 
 pub async fn billing_webhook(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        require_billing(st)?;
         let livemode = st.config.stripe_livemode();
         let reject = |kind: &str| {
             eprintln!("Rejected billing checkout event ({kind})");

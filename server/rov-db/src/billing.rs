@@ -17,6 +17,74 @@ use crate::{
 
 const DAY: i64 = 24 * 60 * 60;
 
+/// Active Duo or Business group membership resolved from `billing_passes` / `team_memberships`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ActiveTeam {
+    pub owner_id: i64,
+    pub owner_username: String,
+    pub tier: String,
+    pub expires_at: i64,
+    pub is_owner: bool,
+}
+
+impl ActiveTeam {
+    fn from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        Ok(Self {
+            owner_id: r.get(0)?,
+            owner_username: r.get(1)?,
+            tier: r.get(2)?,
+            expires_at: r.get(3)?,
+            is_owner: r.get::<_, i64>(4)? != 0,
+        })
+    }
+
+    pub(crate) fn to_obj(&self) -> Obj {
+        let mut out = Obj::new();
+        out.insert("owner_id".into(), self.owner_id.into());
+        out.insert("owner_username".into(), self.owner_username.clone().into());
+        out.insert("tier".into(), self.tier.clone().into());
+        out.insert("expires_at".into(), self.expires_at.into());
+        out.insert("is_owner".into(), i64::from(self.is_owner).into());
+        out
+    }
+
+    pub(crate) fn as_pass_status(&self) -> PassStatus {
+        PassStatus { tier: self.tier.clone(), source: "team_member".into(), expires_at: self.expires_at }
+    }
+}
+
+/// Active personal pass row from `billing_passes`.
+#[derive(Clone, Debug)]
+struct OwnPassRow {
+    tier: String,
+    expires_at: i64,
+    paid_until: i64,
+    grant_source: Option<String>,
+}
+
+impl OwnPassRow {
+    fn from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        Ok(Self {
+            tier: r.get(0)?,
+            expires_at: r.get(1)?,
+            paid_until: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
+            grant_source: r.get(3)?,
+        })
+    }
+
+    fn to_public_obj(&self) -> Obj {
+        let mut out = Obj::new();
+        out.insert("tier".into(), self.tier.clone().into());
+        out.insert("expires_at".into(), self.expires_at.into());
+        out
+    }
+
+    fn status(&self, now: i64) -> PassStatus {
+        let source = crate::grants::pass_source(self.paid_until, self.grant_source.as_deref(), now).to_string();
+        PassStatus { tier: self.tier.clone(), source, expires_at: self.expires_at }
+    }
+}
+
 /// A user's pass: tier, where it came from (paid, promo_free, gift, manual, team_member) and when it ends.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PassStatus {
@@ -248,13 +316,14 @@ impl UserDatabase {
         let now = self.now();
         self.deferred_tx(|conn| {
             let team = Self::active_team(conn, user_id, now)?;
-            let own = one_obj(conn, OWN_PASS_SQL, params![user_id, now])?;
+            let own = Self::own_pass(conn, user_id, now)?;
             let pass_status = Self::resolve_pass_status(team.as_ref(), own.as_ref(), now);
             let orders = all_obj(conn, ORDERS_SQL, [user_id])?;
             let is_paid = self.is_paid_user(conn, user_id, now)?;
             let promo_claimable = Self::promo_claimable_in(conn, user_id, promo_until, is_paid, now)?;
             let gift = Self::pending_pass_gift_in(conn, user_id, now)?;
-            Ok((team.or(own.map(public_pass)), orders, pass_status, promo_claimable, gift))
+            let active = team.map(|t| t.to_obj()).or_else(|| own.map(|o| o.to_public_obj()));
+            Ok((active, orders, pass_status, promo_claimable, gift))
         })
     }
 
@@ -263,8 +332,8 @@ impl UserDatabase {
         self.deferred_tx(|conn| {
             let now = self.now();
             let active = match Self::active_team(conn, user_id, now)? {
-                Some(t) => Some(t),
-                None => one_obj(conn, OWN_PASS_SQL, params![user_id, now])?.map(public_pass),
+                Some(t) => Some(t.to_obj()),
+                None => Self::own_pass(conn, user_id, now)?.map(|o| o.to_public_obj()),
             };
             Ok((active, all_obj(conn, ORDERS_SQL, [user_id])?))
         })
@@ -291,7 +360,7 @@ impl UserDatabase {
         self.tx(Begin::Immediate, |conn| {
             let now = self.now();
             if let Some(team) = Self::active_team(conn, user_id, now)?
-                && get_i64(&team, "is_owner") == 0
+                && !team.is_owner
             {
                 return value_err("group_member");
             }
@@ -567,9 +636,12 @@ impl UserDatabase {
         })
     }
 
-    pub(crate) fn active_team(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
-        one_obj(
-            conn,
+    fn own_pass(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<OwnPassRow>> {
+        conn.query_row(OWN_PASS_SQL, params![user_id, now], OwnPassRow::from_row).optional()
+    }
+
+    pub(crate) fn active_team(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<ActiveTeam>> {
+        conn.query_row(
             concat!(
                 "
             SELECT owner_id, owner_username, tier, expires_at, is_owner FROM (
@@ -588,11 +660,13 @@ impl UserDatabase {
             "
             ),
             params![user_id, now, user_id, now],
+            ActiveTeam::from_row,
         )
+        .optional()
     }
 
-    pub(crate) fn active_business(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
-        Ok(Self::active_team(conn, user_id, now)?.filter(|t| get_str(t, "tier") == "business"))
+    pub(crate) fn active_business(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<ActiveTeam>> {
+        Ok(Self::active_team(conn, user_id, now)?.filter(|t| t.tier == "business"))
     }
 
     pub(crate) fn is_paid_user(&self, conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<bool> {
@@ -611,18 +685,11 @@ impl UserDatabase {
         Ok(if self.is_paid_user(conn, user_id, self.now())? { PAID_HISTORY_LIMIT } else { FREE_HISTORY_LIMIT })
     }
 
-    fn own_pass_status(own: &Obj, now: i64) -> PassStatus {
-        let tier = crate::util::py_str(&own["tier"]);
-        let grant = own.get("grant_source").and_then(Value::as_str);
-        let source = crate::grants::pass_source(get_i64(own, "paid_until"), grant, now).to_string();
-        PassStatus { tier, source, expires_at: get_i64(own, "expires_at") }
-    }
-
-    fn resolve_pass_status(team: Option<&Obj>, own: Option<&Obj>, now: i64) -> Option<PassStatus> {
+    fn resolve_pass_status(team: Option<&ActiveTeam>, own: Option<&OwnPassRow>, now: i64) -> Option<PassStatus> {
         match (team, own) {
-            (Some(t), _) if get_i64(t, "is_owner") == 0 => Some(team_status(t)),
-            (_, Some(o)) => Some(Self::own_pass_status(o, now)),
-            (Some(t), None) => Some(team_status(t)),
+            (Some(t), _) if !t.is_owner => Some(t.as_pass_status()),
+            (_, Some(o)) => Some(o.status(now)),
+            (Some(t), None) => Some(t.as_pass_status()),
             (None, None) => None,
         }
     }
@@ -646,7 +713,7 @@ impl UserDatabase {
         now: i64,
     ) -> rusqlite::Result<Option<PassStatus>> {
         let team = Self::active_team(conn, user_id, now)?;
-        let own = one_obj(conn, OWN_PASS_SQL, params![user_id, now])?;
+        let own = Self::own_pass(conn, user_id, now)?;
         Ok(Self::resolve_pass_status(team.as_ref(), own.as_ref(), now))
     }
 
@@ -764,25 +831,11 @@ impl UserDatabase {
         })
     }
 
-    pub(crate) fn team_member_count(conn: &Connection, team: &Obj) -> rusqlite::Result<i64> {
+    pub(crate) fn team_member_count(conn: &Connection, team: &ActiveTeam) -> rusqlite::Result<i64> {
         Ok(1 + scalar_i64(
             conn,
             "SELECT COUNT(*) FROM team_memberships WHERE owner_id = ? AND tier = ?",
-            params![get_i64(team, "owner_id"), get_str(team, "tier")],
+            params![team.owner_id, &team.tier],
         )?)
-    }
-}
-
-/// The own pass as the billing endpoints return it: tier and end only.
-fn public_pass(mut own: Obj) -> Obj {
-    own.retain(|k, _| k == "tier" || k == "expires_at");
-    own
-}
-
-fn team_status(t: &Obj) -> PassStatus {
-    PassStatus {
-        tier: get_str(t, "tier").to_string(),
-        source: "team_member".into(),
-        expires_at: get_i64(t, "expires_at"),
     }
 }

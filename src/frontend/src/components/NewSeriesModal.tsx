@@ -1,10 +1,16 @@
 import { IconButton } from "./ui/IconButton";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 import { usePopover } from "../hooks/usePopover";
 import { useLanguage } from "../i18n/language";
-import { ChevronDown, Info, PlusCircle, Swords, Users, X } from "lucide-react";
+import {
+  ChevronDown,
+  CirclePlus as PlusCircle,
+  Info,
+  Swords,
+  Users,
+  X,
+} from "@keyline-icons/react/sharp";
 import { useCallback, useId, useRef, useState } from "react";
 import type { TournamentRef } from "../types/draft";
 import { findDuplicateTournament, HISTORY_NAME_MAX_LENGTH, normalizeTournament, TEAM_NAME_MAX_LENGTH } from "../utils/draft";
@@ -358,7 +364,7 @@ export function NewSeriesModal({
             onClick={() => requestClose()}
             className="min-h-9"
           >
-            <StableButtonLabel message="ยกเลิก" />
+            {t("ยกเลิก")}
           </Button>
           <Button
             size="sm"
@@ -368,7 +374,7 @@ export function NewSeriesModal({
             disabled={submitting || !!duplicate}
             className="min-h-9"
           >
-            <span><StableButtonLabel message="เริ่มแมตช์ใหม่" /></span>
+            <span>{t("เริ่มแมตช์ใหม่")}</span>
           </Button>
         </div>
       </form>

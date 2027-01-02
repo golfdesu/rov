@@ -24,6 +24,21 @@ export const DRAWER_TAB_CLASS: Partial<Record<Tab, string>> = {
   tier: "min-[1680px]:hidden",
 };
 
+// Declarative route table: first match wins.
+const ROUTES: ReadonlyArray<{ tab: Tab; match: (path: string) => boolean }> = [
+  { tab: "admin", match: (p) => p === "/admin" },
+  { tab: "analytics", match: (p) => p === "/analytics" },
+  { tab: "profile", match: (p) => p === "/profile" },
+  { tab: "plans", match: (p) => p === "/plans" },
+  { tab: "practice", match: (p) => p === "/practice" },
+  { tab: "rank", match: (p) => p === "/rank" },
+  { tab: "room", match: (p) => p === "/room" || p.startsWith("/room/") },
+  {
+    tab: "tier",
+    match: (p) => p === "/tier" || p === "/meta" || p === "/pro-pools" || p.startsWith("/counter/"),
+  },
+];
+
 // Same order as the mobile menu: board, ranked, practice, analytics, live room, then Tier List.
 export function visibleTabs(billingEnabled: boolean): { key: Tab; label: string }[] {
   const [draft, practice, rank] = TABS;
@@ -38,15 +53,11 @@ export function tabPath(tab: Tab): string {
   return tab === "draft" ? "/" : `/${tab}`;
 }
 
+export function tabFromPathname(pathname: string): Tab {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return ROUTES.find((route) => route.match(path))?.tab ?? "draft";
+}
+
 export function initialTab(): Tab {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/admin") return "admin";
-  if (path === "/analytics") return "analytics";
-  if (path === "/profile") return "profile";
-  if (path === "/plans") return "plans";
-  if (path === "/practice") return "practice";
-  if (path === "/rank") return "rank";
-  if (path === "/room" || path.startsWith("/room/")) return "room";
-  if (path === "/tier" || path === "/meta" || path === "/pro-pools" || path.startsWith("/counter/")) return "tier";
-  return "draft";
+  return tabFromPathname(window.location.pathname);
 }

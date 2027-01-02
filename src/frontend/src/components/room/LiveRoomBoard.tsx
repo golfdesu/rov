@@ -12,9 +12,9 @@ import { useTurnCue } from "../../hooks/useTurnCue";
 import { canSaveHistory, controlsSide, seriesWins, sideOfSeat } from "../../utils/liveRoomPermissions";
 import { displayName } from "../../utils/heroNames";
 import { formatMatchupExplanations } from "../../utils/matchupReasons";
+import { BroadcastBoardGrid } from "../BroadcastBoardGrid";
 import { HeroGrid } from "../HeroGrid";
 import { HeroPortrait } from "../HeroPortrait";
-import { StableButtonLabel } from "../StableButtonLabel";
 import { TeamColumn } from "../TeamColumn";
 import { Button } from "../ui/Button";
 import { Tabs } from "../ui/Tabs";
@@ -38,6 +38,8 @@ interface LiveRoomBoardProps {
   remainingMs: number | null;
   /** True while the five-second start countdown covers the board. */
   countdownActive: boolean;
+  /** False while the room socket is reconnecting so lock/hover actions cannot silently drop. */
+  connected?: boolean;
   aiPrediction: DraftPredictionResponse | null;
   aiLoading: boolean;
   bothCoachesOnline: boolean;
@@ -68,6 +70,7 @@ export function LiveRoomBoard({
   isPaid,
   remainingMs,
   countdownActive,
+  connected = true,
   aiPrediction,
   aiLoading,
   bothCoachesOnline,
@@ -82,6 +85,7 @@ export function LiveRoomBoard({
   const currentStep = state.step_index < 18 ? CANONICAL_DRAFT_STEPS[state.step_index] : null;
   const activeRole = currentStep ? currentStep.side : null;
   const canAct =
+    connected &&
     state.status === "drafting" &&
     currentStep !== null &&
     controlsSide(you, state, seats, currentStep.side);
@@ -265,42 +269,40 @@ export function LiveRoomBoard({
         </section>
 
         {/* Active 3-column draft layout */}
-        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 sm:gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-3.5 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
-          {/* Compact mobile/tablet teams */}
-          <div className="grid min-w-0 grid-cols-2 gap-2 lg:hidden">
-            <div className="min-w-0">
-              <TeamColumn
-                side="blue"
-                teamName={blueTeamName}
-                picks={state.blue_picks}
-                bans={state.blue_bans}
-                previewHero={blueHover}
-                pickLanes={state.pick_lanes}
-                usedHeroes={globalBanActive ? blueUsed : undefined}
-                gameNumber={globalBanActive ? state.game_number : 1}
-                heroMap={heroMap}
-                currentStep={currentStep}
-                variant="compact"
-              />
-            </div>
-            <div className="min-w-0">
-              <TeamColumn
-                side="red"
-                teamName={redTeamName}
-                picks={state.red_picks}
-                bans={state.red_bans}
-                previewHero={redHover}
-                pickLanes={state.pick_lanes}
-                usedHeroes={globalBanActive ? redUsed : undefined}
-                gameNumber={globalBanActive ? state.game_number : 1}
-                heroMap={heroMap}
-                currentStep={currentStep}
-                variant="compact"
-              />
-            </div>
-          </div>
-
-          <div className="hidden min-h-0 min-w-0 lg:block">
+        <BroadcastBoardGrid
+          compactClassName="grid shrink-0 min-w-0 grid-cols-2 gap-2 lg:hidden"
+          gridClassName="flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-3.5 2xl:grid-cols-[340px_minmax(0,1fr)_340px]"
+          compactBlue={
+            <TeamColumn
+              side="blue"
+              teamName={blueTeamName}
+              picks={state.blue_picks}
+              bans={state.blue_bans}
+              previewHero={blueHover}
+              pickLanes={state.pick_lanes}
+              usedHeroes={globalBanActive ? blueUsed : undefined}
+              gameNumber={globalBanActive ? state.game_number : 1}
+              heroMap={heroMap}
+              currentStep={currentStep}
+              variant="compact"
+            />
+          }
+          compactRed={
+            <TeamColumn
+              side="red"
+              teamName={redTeamName}
+              picks={state.red_picks}
+              bans={state.red_bans}
+              previewHero={redHover}
+              pickLanes={state.pick_lanes}
+              usedHeroes={globalBanActive ? redUsed : undefined}
+              gameNumber={globalBanActive ? state.game_number : 1}
+              heroMap={heroMap}
+              currentStep={currentStep}
+              variant="compact"
+            />
+          }
+          desktopBlue={
             <TeamColumn
               side="blue"
               teamName={blueTeamName}
@@ -314,10 +316,24 @@ export function LiveRoomBoard({
               currentStep={currentStep}
               variant="full"
             />
-          </div>
-
-          {/* Center Column (independently scrollable hero grid on desktop) */}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
+          }
+          desktopRed={
+            <TeamColumn
+              side="red"
+              teamName={redTeamName}
+              picks={state.red_picks}
+              bans={state.red_bans}
+              previewHero={redHover}
+              pickLanes={state.pick_lanes}
+              usedHeroes={globalBanActive ? redUsed : undefined}
+              gameNumber={globalBanActive ? state.game_number : 1}
+              heroMap={heroMap}
+              currentStep={currentStep}
+              variant="full"
+            />
+          }
+          center={
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 lg:order-2">
             {/* Optional Private AI Strip (never shown to Spectators or when ai_mode=off) */}
             {config.ai_mode === "private" && currentStep && state.status === "drafting" &&
               (you.seat !== "spectator" || controlsSide(you, state, seats, currentStep.side)) && (
@@ -412,23 +428,8 @@ export function LiveRoomBoard({
               </div>
             )}
           </div>
-
-          <div className="hidden min-h-0 min-w-0 lg:block">
-            <TeamColumn
-              side="red"
-              teamName={redTeamName}
-              picks={state.red_picks}
-              bans={state.red_bans}
-              previewHero={redHover}
-              pickLanes={state.pick_lanes}
-              usedHeroes={globalBanActive ? redUsed : undefined}
-              gameNumber={globalBanActive ? state.game_number : 1}
-              heroMap={heroMap}
-              currentStep={currentStep}
-              variant="full"
-            />
-          </div>
-        </div>
+          }
+        />
       </div>
 
       {/* Confirm sits just above the bottom navigation, where a thumb rests; the chosen hero previews in its slot. */}
@@ -446,7 +447,7 @@ export function LiveRoomBoard({
                 <HeroPortrait name={pendingCandidate} hero={heroMap.get(pendingCandidate)} />
               </span>
             )}
-            <StableButtonLabel message="ยืนยันตัวละคร" />
+            {t("ยืนยันตัวละคร")}
           </Button>
         </div>
       )}

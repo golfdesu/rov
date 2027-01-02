@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { LiveRoomShareModal } from "./LiveRoomShareModal";
 import { LiveRoomWaitingRoom } from "./LiveRoomWaitingRoom";
 import { coachA, config, owner, seats, state } from "../../utils/roomTestFixtures";
 
@@ -47,4 +48,31 @@ it("moves directly to an open team slot or to the spectators slot", () => {
   expect(onClaimSeat).toHaveBeenCalledWith("team_b");
   fireEvent.click(within(screen.getByRole("region", { name: "ผู้ชม" })).getByRole("button", { name: "ไปนั่งผู้ชม" }));
   expect(onClaimSeat).toHaveBeenCalledWith("spectator");
+});
+
+it("LiveRoomShareModal renders tokenless join URL when tokens are absent and spectator URL when present", () => {
+  const { rerender } = render(<LiveRoomShareModal roomCode="ABCD2345" tokens={null} onClose={vi.fn()} />);
+  const input = screen.getByRole("textbox", { name: "ลิงก์เข้าร่วมห้อง" }) as HTMLInputElement;
+  expect(input.value).toMatch(/\/room\/ABCD2345$/);
+  expect(input.value).not.toContain("#t=");
+
+  rerender(
+    <LiveRoomShareModal
+      roomCode="ABCD2345"
+      tokens={{
+        roomCode: "ABCD2345",
+        hostToken: "host-secret",
+        blueToken: "blue-secret",
+        redToken: "red-secret",
+        spectatorToken: "spec-public",
+        expiresAt: Date.now() + 3_600_000,
+      }}
+      onClose={vi.fn()}
+    />,
+  );
+  const inputWithSpec = screen.getByRole("textbox", { name: "ลิงก์เข้าร่วมห้อง" }) as HTMLInputElement;
+  expect(inputWithSpec.value).toContain("#t=spec-public");
+  expect(inputWithSpec.value).not.toContain("host-secret");
+  expect(inputWithSpec.value).not.toContain("blue-secret");
+  expect(inputWithSpec.value).not.toContain("red-secret");
 });

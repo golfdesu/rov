@@ -205,7 +205,7 @@ ROV/
 │   │   │   ├── rooms.ts             # Live room HTTP requests, fragment invite links, persistent client identity, stored tokens and recorded-game conversion
 │   │   │   ├── rooms.test.ts        # Room link parsing, storage expiry/cap and history conversion
 │   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useAdminNotifications (owner-only /admin/notifications polling and read state), useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
+│   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & BroadcastChannel cross-tab sync), useVersionedSync (shared versioned load/retry/conflict sync core for Ranked pool and Tier Lists), useRankedPoolSync (Ranked position, pool mode & comfort pool sync), useTierListSync (subscriber-only custom Tier List multi-board sync), usePolledFeed (shared visibility-aware polling core for Inbox and Admin Notifications), useHeroCatalog, useDraftTimer, useInbox, useAdminNotifications (owner-only /admin/notifications polling and read state), useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── hooks/useAnimatedNumber.ts # Reduced-motion-aware win percentage interpolation with frame cancellation
 │   │   ├── hooks/usePopover.ts      # Shared outside-click and Escape dismissal for menus and popovers
@@ -255,7 +255,8 @@ ROV/
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching (other names mirror `rov-core` `HERO_OTHER_NAMES`)
 │   │   │   ├── matchupReasons.ts    # Bilingual matchup reason code catalog & formatters (mirrors `rov-core` `REASON_CATALOG`)
 │   │   │   ├── bangkokTime.ts       # Bangkok time zone, calendar date and quota-week helpers shared by every date display and local quota
-│   │   │   ├── scrollLock.ts        # Reference-counted body scroll lock for dialogs and drawers
+│   │   │   ├── dialogRegistry.ts    # Open-dialog registry (useSyncExternalStore) coordinating announcements and board shortcuts across native <dialog> modals
+│   │   │   ├── id.ts                # Shared createRandomId helper (crypto.randomUUID with fallback)
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
 │   │       ├── ui/                 # Shared UI primitives
@@ -288,6 +289,8 @@ ROV/
 │   │       ├── ScoreBar.tsx         # Draft step, timer, win estimate, league, assistant, undo/redo, and reset; phone slot for the Draft Board view switch
 │   │       ├── DraftBoardModals.tsx # Lazy modal aggregator, loaded after the board and mounted while a dialog is open (hasOpenDialog): confirm, history, share, finish, Global Ban, pools, new series, pick lane, hero picker
 │   │       ├── DraftBoardWorkspace.tsx # Backdrop + main board: matchup bar, alerts, team columns, hero grid & Game Plan
+│   │       ├── BroadcastBoardGrid.tsx # Shared 3-column broadcast draft grid shell used by DraftBoardWorkspace and PracticeDraftView
+│   │       ├── WinRateBar.tsx       # Shared animated Blue/Red win-rate bar used by ScoreBar and PracticeDraftView
 │   │       ├── DraftBoardMobileNav.tsx # Phone icon switch (heroes/AI/board) placed in the ScoreBar win-rate row
 │   │       ├── TimerSettingsDialog.tsx # Lazy draft timer settings dialog opened from the ScoreBar clock
 │   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state
@@ -374,6 +377,7 @@ ROV/
 │   │   ├── __init__.py              # Package note: league.rs, encoding.rs and draft_steps.rs are the server's copies
 │   │   ├── league_utils.py          # League code helpers (encode_league_id, get_league_vector, weights)
 │   │   ├── draft_mcts.py            # DRAFT_STEPS, ModelInput/encode_batch/run_model, find_matching_step
+│   │   ├── match_meta.py            # Shared match date parsing and tournament/year normalization
 │   │   └── tiers.py                 # tier_for: hero tier from pro presence (S+ 45, S 25, A 12, B 4), as the server shows it
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
 │       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the modules below
@@ -382,7 +386,9 @@ ROV/
 │       ├── sota_tensors.py          # Target-independent 14-input tensor builder, pick ordering (legacy + propensity), simultaneous-pair metadata
 │       ├── sota_model.py            # Relational hero GNN and RoVDraftGNNTransformer (v2 + v2.1 flags; re-exports GPUTensorBatcher/eval from sota_eval.py)
 │       ├── sota_eval.py             # GPUTensorBatcher (with GPU sim-swap), CleanMultiheadAttention, policy loss, global/grouped calibration, single-sync GPU eval
-│       ├── sota_refit.py            # Stage-2 matched-step budget, EMA/tail floating-point weight averager, shared v2.1 recipe helpers
+│       ├── sota_refit.py            # Stage-2 matched-step budget, EMA/tail floating-point weight averager
+│       ├── censor_imputation.py     # Shared right-censored match-duration imputation helpers
+│       ├── v21_recipe.py            # Shared SOTA v2.1 recipe flags, defaults, and CLI wiring (train, HPO, compare_candidates)
 │       ├── hpo_sota_optuna.py       # GPU-resident Optuna HPO engine (45d default, recipe-aware, saves Top 5 trials)
 │       ├── compare_candidates.py    # Ablation matrix (`ablate`), rolling-fold selection (`select`, series bootstrap CI), unseen scoring (`score`)
 │       ├── predict_draft_cli.py     # CLI draft simulator & tournament scenario runner (--mode pick|ban)
@@ -481,8 +487,8 @@ ROV/
 │   ├── rov-db/                      # SQLite accounts, sessions and per-user state (port of db.py + userdb/)
 │   │   ├── src/lib.rs               # Constants, username/password/session helpers, AuthUser, DbError
 │   │   ├── src/clock.rs             # Injectable Clock and TokenSource (system and deterministic test versions)
-│   │   ├── src/conn.rs              # UserDatabase: connection reuse, Python-style transactions, ensure_schema
-│   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
+│   │   ├── src/conn.rs              # UserDatabase: pooled connection, RAII read(&Connection) / write(&mut Transaction), ensure_schema
+│   │   ├── src/schema.rs            # CREATE script, PRAGMA user_version fast-path, and schema migrations
 │   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
 │   │   ├── src/billing.rs           # PromptPay orders, pass status, history/practice limits
 │   │   ├── src/gifts.rs             # Per-account pass gifts in the shared grant ledger: creation, pending lookup and atomic claim
@@ -500,9 +506,9 @@ ROV/
 │   │   ├── src/admin_reports.rs     # Growth report, per-user usage counters, users report
 │   │   ├── src/analytics.rs         # Owner statistical analytics (retention, survival, willingness to pay, telemetry)
 │   │   ├── src/analytics_stats.rs   # Wilson/Beta/Z-test, Spearman, Gini, Markov, Kaplan-Meier, BG/NBD, forecasts
-│   │   ├── src/owner.rs             # SQL is_owner/is_owner_client functions that leave owner testing out
+│   │   ├── src/owner.rs             # OwnerFilter SQL exclusion predicates (via SQLite json_each) leaving owner/test accounts out
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
-│   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
+│   │   ├── src/dispatch.rs          # Feature-gated (`dispatch`) JSON method dispatcher with typed DispatchError (tests, rov-cli)
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
 │   │   ├── tests/admin_notifications.rs # Admin notifications deduplication, per-admin reads, retention, OAuth/survey change detection
 │   │   ├── tests/billing_rules.rs   # Gift claims, paid_until backfill, win-back list, prune, weekly quotas (settable clock)
@@ -522,14 +528,14 @@ ROV/
 │   │   ├── src/answer_cache.rs      # LRU of draft/practice (512) and ranked (256) answers keyed by the validated request
 │   │   ├── src/predict_usage.rs     # 30-minute actor and request deduplication, striped actor locks and bounded guest IP quotas (AI calls per day, Draft vs AI games per week)
 │   │   ├── src/request_log.rs       # Daily request log without IPs, cookies or bodies (request_log.py)
-│   │   ├── src/ctx.rs               # Ctx extractor: headers, peer address, log slot
+│   │   ├── src/ctx.rs               # Ctx extractor: request metadata extracted once per request (IP, cookies, expected-user, headers)
 │   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema
 │   │   ├── src/error.rs             # PyJson (Starlette JSON bytes) and ApiError ({"detail": ...})
-│   │   ├── src/static_files.rs      # Built UI and media folders as Starlette StaticFiles serves them
-│   │   ├── src/validate.rs          # FastAPI 422 bodies: pydantic v2 errors, json.loads error messages
-│   │   ├── src/schema.rs            # Response-model field picking with defaults
-│   │   ├── src/model.rs             # Declarative pydantic stand-in: lax validation, v2 error formats, model_dump
-│   │   ├── src/schemas/common.rs    # Shared field types (HeroStr, LaneKey, FinitePct, PickLaneAssignments, hero alias keys)
+│   │   ├── src/extract.rs           # ValidatedJson<T>, Validate trait, zero-amplification bounded vec deserializers, PatchField<T>, query/path parsers, auth/billing/dev route middleware
+│   │   ├── src/static_files.rs      # Built UI and media folders via tower-http ServeDir + CachedSpaIndex + metadata ETag
+│   │   ├── src/schemas/common.rs    # Shared field types (HeroStr, LaneKey, FinitePct, PickLaneAssignments, hero alias keys, literal enum macro)
+│   │   ├── src/schemas/auth.rs      # Account, profile, appearance, usage, inbox, and health request/response schemas
+│   │   ├── src/schemas/seo.rs       # /heroes, /draft/steps, /tier/stats, /heroes/{hero}/counters, /meta/explorer, /meta/pro-pools schemas
 │   │   ├── src/schemas/history.rs   # Draft session, saved game, trash and Draft vs AI history models (schemas_history.py)
 │   │   ├── src/schemas/sync.rs      # Ranked pool and custom tier list models
 │   │   ├── src/schemas/rooms.rs     # Live room create requests, token response and public room metadata
@@ -537,15 +543,12 @@ ROV/
 │   │   │   ├── mod.rs               # Room modules
 │   │   │   ├── routes.rs            # POST /rooms, GET /rooms/{code}, WebSocket upgrade
 │   │   │   ├── ai.rs                # Private AI request built from the room for a seated side (no player quota)
-│   │   │   ├── hub.rs               # Active rooms, presence, broadcast, persistence and timeout handling
-│   │   │   └── ws.rs                # Authenticate first frame and process role-authorized messages
-│   │   ├── src/schemas/billing.rs   # Checkout, billing summary, team and hero pool models, package prices (billing.py)
-│   │   ├── src/schemas/admin.rs     # Telemetry, survey, feedback, admin inbox and owner dashboard models (schemas_admin.py)
-│   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds (schemas_combat.py)
-│   │   ├── src/schemas/spec_only.rs # Models only the OpenAPI spec needs (responses built inline, Fields-checked bodies)
-│   │   ├── src/openapi.rs           # OpenAPI 3.1 spec built like FastAPI/pydantic; `rov-server --openapi` prints it
-│   │   ├── src/openapi_ops.rs     # Route entries for the OpenAPI spec (re-exporting openapi_ops/core_ops.rs and app_ops.rs)
-│   │   ├── src/schemas/pro_pools.rs # Typed OpenAPI response models for GET /meta/pro-pools
+│   │   │   ├── hub.rs               # Active rooms, presence, pre-masked RoomBroadcast::{Shared, HoverAware}, persistence and timeout handling
+│   │   │   └── ws.rs                # Typed AuthFrame/ClientMsg/RoomConfigPatch handling and WsSession<'a> dispatch
+│   │   ├── src/schemas/billing.rs   # Checkout, billing summary, team and hero pool models, package prices
+│   │   ├── src/schemas/admin.rs     # Telemetry, survey, feedback, admin inbox and owner dashboard models
+│   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds
+│   │   ├── src/openapi.rs           # OpenAPI 3.1 spec derived via utoipa::OpenApi; `rov-server --openapi` prints it
 │   │   ├── src/schemas/predict.rs   # Draft, Ranked Helper, game plan and saved-game lane requests with their validators
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
 │   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read

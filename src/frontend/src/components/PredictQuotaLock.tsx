@@ -1,4 +1,4 @@
-import { LockKeyhole } from "lucide-react";
+import { Lock as LockKeyhole } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type PredictQuota } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";

@@ -8,6 +8,7 @@ data/true_pick_order.json.
 """
 
 import argparse
+import bisect
 import json
 import re
 import shutil
@@ -134,7 +135,8 @@ TEAM_CODES = {
 def load_templates():
     templates = {}
     for p in TEMPLATES_DIR.glob("*.png"):
-        templates[p.stem] = np.array(Image.open(p).convert("RGB"), dtype=np.float32)
+        with Image.open(p) as im:
+            templates[p.stem] = np.array(im.convert("RGB"), dtype=np.float32)
     return templates
 
 
@@ -167,24 +169,56 @@ def _parse_series_index(series_id: str) -> int:
     return int(digits[-1]) if digits else 0
 
 
-def score_image_against_game(b_crops, r_crops, g, templates):
+def precompute_side_distances(
+    crops: list[np.ndarray], template_names: list[str], template_stack: np.ndarray
+) -> dict[str, np.ndarray]:
+    """Compute a (5,) mean-L1 distance vector per template once per image side."""
+    if not template_names:
+        return {}
+    crop_stack = np.stack(crops, axis=0)  # (5, H, W, 3)
+    # Broadcast (5, 1, H, W, 3) - (1, T, H, W, 3) -> (5, T)
+    diffs = np.mean(np.abs(crop_stack[:, None, ...] - template_stack[None, ...]), axis=(2, 3, 4))
+    return {name: diffs[:, idx] for idx, name in enumerate(template_names)}
+
+
+def score_image_against_game(
+    b_crops,
+    r_crops,
+    g,
+    templates,
+    *,
+    b_dists: dict[str, np.ndarray] | None = None,
+    r_dists: dict[str, np.ndarray] | None = None,
+):
     bp, rp = g["blue_picks"], g["red_picks"]
 
-    C_b = np.zeros((5, 5), dtype=np.float32)
-    for i in range(5):
-        for j in range(5):
-            tmpl = templates.get(bp[j])
-            C_b[i, j] = float(np.mean(np.abs(b_crops[i] - tmpl))) if tmpl is not None else 255.0
+    C_b = np.full((5, 5), 255.0, dtype=np.float32)
+    for j, hero in enumerate(bp):
+        if b_dists is not None:
+            vec = b_dists.get(hero)
+            if vec is not None:
+                C_b[:, j] = vec
+        else:
+            tmpl = templates.get(hero)
+            if tmpl is not None:
+                for i in range(5):
+                    C_b[i, j] = float(np.mean(np.abs(b_crops[i] - tmpl)))
     r_b, c_b = linear_sum_assignment(C_b)
     cost_b = float(C_b[r_b, c_b].sum())
     assign_b = [bp[c] for c in c_b]
     max_slot_b = float(C_b[r_b, c_b].max())
 
-    C_r = np.zeros((5, 5), dtype=np.float32)
-    for i in range(5):
-        for j in range(5):
-            tmpl = templates.get(rp[j])
-            C_r[i, j] = float(np.mean(np.abs(r_crops[i] - tmpl))) if tmpl is not None else 255.0
+    C_r = np.full((5, 5), 255.0, dtype=np.float32)
+    for j, hero in enumerate(rp):
+        if r_dists is not None:
+            vec = r_dists.get(hero)
+            if vec is not None:
+                C_r[:, j] = vec
+        else:
+            tmpl = templates.get(hero)
+            if tmpl is not None:
+                for i in range(5):
+                    C_r[i, j] = float(np.mean(np.abs(r_crops[i] - tmpl)))
     r_r, c_r = linear_sum_assignment(C_r)
     cost_r = float(C_r[r_r, c_r].sum())
     assign_r = [rp[c] for c in c_r]
@@ -261,6 +295,35 @@ def format_international_filename(league, series_id, game_num, blue_team, red_te
     return f"2026_{league}/{folder_name}/{fname}"
 
 
+_AOG_WINTER_SCHEDULE: tuple[tuple[int, int, int], ...] = (
+    (2, 1, 1),
+    (4, 1, 2),
+    (6, 1, 3),
+    (10, 2, 4),
+    (14, 2, 5),
+    (17, 2, 6),
+    (19, 3, 7),
+    (22, 3, 8),
+    (25, 3, 9),
+    (28, 3, 10),
+    (31, 4, 11),
+    (34, 4, 12),
+    (36, 4, 13),
+    (908, 5, 14),
+    (911, 5, 15),
+    (914, 5, 16),
+    (917, 5, 17),
+    (920, 6, 18),
+    (923, 6, 19),
+    (926, 6, 20),
+    (929, 6, 21),
+    (932, 7, 22),
+    (935, 7, 23),
+    (938, 8, 24),
+)
+_AOG_WINTER_CUTOFFS = [entry[0] for entry in _AOG_WINTER_SCHEDULE]
+
+
 def format_aog_filename(series_id, game_num, blue_team, red_team):
     s_idx = _parse_series_index(series_id)
     t1_code = TEAM_CODES.get(blue_team, blue_team.lower().replace(" ", ""))
@@ -270,33 +333,13 @@ def format_aog_filename(series_id, game_num, blue_team, red_team):
         fname = f"2026_po_m{s_idx}_g{game_num}_win_aog_{t1_code}_vs_{t2_code}.png"
         return f"2026_aog_winter/playoffs/{fname}"
 
-    match_num = s_idx
-    if s_idx <= 6:
-        week = 1
-        day = 1 if s_idx <= 2 else (2 if s_idx <= 4 else 3)
-    elif s_idx <= 17:
-        week = 2
-        day = 4 if s_idx <= 10 else (5 if s_idx <= 14 else 6)
-    elif s_idx <= 28:
-        week = 3
-        day = 7 if s_idx <= 19 else (8 if s_idx <= 22 else (9 if s_idx <= 25 else 10))
-    elif s_idx <= 36:
-        week = 4
-        day = 11 if s_idx <= 31 else (12 if s_idx <= 34 else 13)
-    elif s_idx <= 917:
-        week = 5
-        day = 14 if s_idx <= 908 else (15 if s_idx <= 911 else (16 if s_idx <= 914 else 17))
-    elif s_idx <= 929:
-        week = 6
-        day = 18 if s_idx <= 920 else (19 if s_idx <= 923 else (20 if s_idx <= 926 else 21))
-    elif s_idx <= 935:
-        week = 7
-        day = 22 if s_idx <= 932 else 23
+    pos = bisect.bisect_left(_AOG_WINTER_CUTOFFS, s_idx)
+    if pos < len(_AOG_WINTER_SCHEDULE):
+        _, week, day = _AOG_WINTER_SCHEDULE[pos]
     else:
-        week = 8
-        day = 24 if s_idx <= 938 else 25
+        week, day = 8, 25
 
-    fname = f"2026_w{week}_d{day}_m{match_num}_g{game_num}_win_aog_{t1_code}_vs_{t2_code}.png"
+    fname = f"2026_w{week}_d{day}_m{s_idx}_g{game_num}_win_aog_{t1_code}_vs_{t2_code}.png"
     return f"2026_aog_winter/week{week}/{fname}"
 
 
@@ -361,10 +404,10 @@ def overlay_aic_bar_templates(templates: dict[str, np.ndarray], true_order_data:
         shot_path = DATA_DIR / "draft_screenshots" / shot
         if not shot_path.exists():
             continue
-        im = Image.open(shot_path)
-        if im.size[1] == 0 or (im.size[0] / im.size[1]) <= 3.5:
-            continue
-        bc, rc = extract_crops(im, bar_layout)
+        with Image.open(shot_path) as im:
+            if im.size[1] == 0 or (im.size[0] / im.size[1]) <= 3.5:
+                continue
+            bc, rc = extract_crops(im, bar_layout)
         for hero, crop in zip(g.get("blue_picks", []), bc):
             aic_crops.setdefault(hero, []).append(crop)
         for hero, crop in zip(g.get("red_picks", []), rc):
@@ -388,7 +431,12 @@ def process_screenshots(input_files, dry_run=False, league="aog", input_dir: Pat
         true_order_data = json.load(f)
 
     if league == "aic":
-        has_bar = any((im.size[1] > 0 and im.size[0] / im.size[1] > 3.5) for f in input_files for im in [Image.open(f)])
+        has_bar = False
+        for f in input_files:
+            with Image.open(f) as im:
+                if im.size[1] > 0 and im.size[0] / im.size[1] > 3.5:
+                    has_bar = True
+                    break
         if has_bar:
             templates = overlay_aic_bar_templates(templates, true_order_data)
 
@@ -416,12 +464,21 @@ def process_screenshots(input_files, dry_run=False, league="aog", input_dir: Pat
     assignments_b = [[None] * n_cands for _ in range(n_imgs)]
     assignments_r = [[None] * n_cands for _ in range(n_imgs)]
 
+    template_names = sorted(templates.keys())
+    template_stack = (
+        np.stack([templates[name] for name in template_names], axis=0) if template_names else np.empty((0,))
+    )
+
     for i, fpath in enumerate(input_files):
-        im = Image.open(fpath)
-        layout = select_layout_for_image(im, league)
-        b_crops, r_crops = extract_crops(im, layout)
+        with Image.open(fpath) as im:
+            layout = select_layout_for_image(im, league)
+            b_crops, r_crops = extract_crops(im, layout)
+        b_dists = precompute_side_distances(b_crops, template_names, template_stack)
+        r_dists = precompute_side_distances(r_crops, template_names, template_stack)
         for j, g in enumerate(candidate_games):
-            cost, ab, ar, max_slot_err = score_image_against_game(b_crops, r_crops, g, templates)
+            cost, ab, ar, max_slot_err = score_image_against_game(
+                b_crops, r_crops, g, templates, b_dists=b_dists, r_dists=r_dists
+            )
             cost_matrix[i, j] = cost
             max_slot_matrix[i, j] = max_slot_err
             assignments_b[i][j] = ab

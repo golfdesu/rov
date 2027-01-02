@@ -8,6 +8,7 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use rand::RngExt;
 use serde_json::Value;
 use sha2::Sha256;
+use subtle::ConstantTimeEq;
 
 /// The API version the Python client pins.
 const API_VERSION: &str = "2026-11-18.endive";
@@ -72,41 +73,56 @@ pub fn form_body(params: &serde_json::Map<String, Value>) -> String {
     encoded.replace("%5B", "[").replace("%5D", "]")
 }
 
+/// Shared outbound HTTP client configuration used by `AppState` and CLI tools.
+pub fn build_http_client() -> reqwest::Client {
+    reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client")
+}
+
 pub struct Stripe<'a> {
+    pub http: &'a reqwest::Client,
     pub base: &'a str,
     pub key: &'a str,
 }
 
 impl Stripe<'_> {
-    pub fn create_session(&self, params: &serde_json::Map<String, Value>, key: &str) -> Result<Value, StripeError> {
-        self.call("POST", "/v1/checkout/sessions", Some(form_body(params)), Some(key))
+    pub async fn create_session(
+        &self,
+        params: &serde_json::Map<String, Value>,
+        key: &str,
+    ) -> Result<Value, StripeError> {
+        self.call("POST", "/v1/checkout/sessions", Some(form_body(params)), Some(key)).await
     }
 
     /// `checkout.sessions.list(params)`: the query string is the parameters in order, encoded as a form.
-    pub fn list_sessions(&self, params: &serde_json::Map<String, Value>) -> Result<Value, StripeError> {
-        self.call("GET", &format!("/v1/checkout/sessions?{}", form_body(params)), None, None)
+    pub async fn list_sessions(&self, params: &serde_json::Map<String, Value>) -> Result<Value, StripeError> {
+        self.call("GET", &format!("/v1/checkout/sessions?{}", form_body(params)), None, None).await
     }
 
-    pub fn retrieve_session(&self, id: &str) -> Result<Value, StripeError> {
-        self.call("GET", &format!("/v1/checkout/sessions/{}", quote_plus(id)), None, None)
+    pub async fn retrieve_session(&self, id: &str) -> Result<Value, StripeError> {
+        self.call("GET", &format!("/v1/checkout/sessions/{}", quote_plus(id)), None, None).await
     }
 
-    pub fn expire_session(&self, id: &str) -> Result<Value, StripeError> {
-        self.call("POST", &format!("/v1/checkout/sessions/{}/expire", quote_plus(id)), Some(String::new()), None)
+    pub async fn expire_session(&self, id: &str) -> Result<Value, StripeError> {
+        self.call("POST", &format!("/v1/checkout/sessions/{}/expire", quote_plus(id)), Some(String::new()), None).await
     }
 
-    /// One request with at most one retry, from a blocking thread inside the Tokio runtime.
-    fn call(&self, method: &str, path: &str, body: Option<String>, key: Option<&str>) -> Result<Value, StripeError> {
+    /// One async request with at most one retry (never pins Tokio blocking pool threads).
+    async fn call(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<String>,
+        key: Option<&str>,
+    ) -> Result<Value, StripeError> {
         let idempotency = match (method, key) {
             (_, Some(k)) => Some(k.to_string()),
             ("POST", None) => Some(random_key()),
             _ => None,
         };
         let url = format!("{}{}", self.base.trim_end_matches('/'), path);
-        let rt = tokio::runtime::Handle::current();
         let mut tries = 0;
         loop {
-            let reply = rt.block_on(self.send(method, &url, body.clone(), idempotency.as_deref()));
+            let reply = self.send(method, &url, body.clone(), idempotency.as_deref()).await;
             let retry = tries < 1
                 && match &reply {
                     Err(e) => e.is_connect() || e.is_timeout(),
@@ -118,7 +134,7 @@ impl Stripe<'_> {
                 };
             if retry {
                 tries += 1;
-                std::thread::sleep(RETRY_DELAY);
+                tokio::time::sleep(RETRY_DELAY).await;
                 continue;
             }
             let (status, _, text) = reply
@@ -134,9 +150,8 @@ impl Stripe<'_> {
         body: Option<String>,
         idempotency: Option<&str>,
     ) -> reqwest::Result<(u16, Option<String>, String)> {
-        static STRIPE_HTTP: std::sync::LazyLock<reqwest::Client> =
-            std::sync::LazyLock::new(|| reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client"));
-        let mut rb = STRIPE_HTTP
+        let mut rb = self
+            .http
             .request(reqwest::Method::from_bytes(method.as_bytes()).unwrap_or(reqwest::Method::GET), url)
             .bearer_auth(self.key)
             .header("Stripe-Version", API_VERSION)
@@ -220,10 +235,7 @@ pub fn construct_event(payload: &[u8], header: &str, secret: &str, now: f64) -> 
     mac.update(format!("{timestamp}.{text}").as_bytes());
     let expected = hex::encode(mac.finalize().into_bytes());
     // Constant-time, like stripe-python's `hmac.compare_digest`.
-    let same = |s: &str| {
-        s.len() == expected.len() && s.bytes().zip(expected.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
-    };
-    if !signatures.iter().any(|s| same(s)) {
+    if !signatures.iter().any(|s| bool::from(s.as_bytes().ct_eq(expected.as_bytes()))) {
         return Err(WebhookError::Signature);
     }
     if (timestamp as f64) < now - WEBHOOK_TOLERANCE {

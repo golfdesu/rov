@@ -1,10 +1,9 @@
-import { ChevronDown, Share2 } from "lucide-react";
+import { ChevronDown, Share2 } from "@keyline-icons/react/sharp";
 import { useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { Hero, RecordedDraftGame } from "../../types/draft";
 import { displayName } from "../../utils/heroNames";
 import { HeroPortrait } from "../HeroPortrait";
-import { StableButtonLabel } from "../StableButtonLabel";
 
 export function ShareSeriesButton({ onClick }: { onClick: () => void }) {
   const { t } = useLanguage();
@@ -18,7 +17,7 @@ export function ShareSeriesButton({ onClick }: { onClick: () => void }) {
       className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-transparent bg-line text-xs font-semibold text-muted hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:w-auto lg:px-2"
     >
       <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="hidden lg:inline"><StableButtonLabel message="แชร์" /></span>
+      <span className="hidden lg:inline">{t("แชร์")}</span>
     </button>
   );
 }

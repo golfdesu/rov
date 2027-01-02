@@ -121,10 +121,6 @@ fn ranked_pool_from_row(row: &Obj) -> Obj {
     out
 }
 
-fn team_key(team: &Obj) -> (i64, String) {
-    (get_i64(team, "owner_id"), get_str(team, "tier").to_string())
-}
-
 impl UserDatabase {
     pub fn team_overview(&self, user_id: i64) -> DbResult<Obj> {
         self.ensure_schema()?;
@@ -149,7 +145,7 @@ impl UserDatabase {
                 out.insert("received".into(), received.into());
                 return Ok(out);
             };
-            let (owner_id, tier) = team_key(&team);
+            let (owner_id, tier) = (team.owner_id, team.tier.clone());
             let members = all_obj(
                 conn,
                 "
@@ -158,7 +154,7 @@ impl UserDatabase {
                 ",
                 params![owner_id, tier],
             )?;
-            let sent = if get_i64(&team, "is_owner") != 0 {
+            let sent = if team.is_owner {
                 all_obj(
                     conn,
                     "
@@ -170,9 +166,9 @@ impl UserDatabase {
             } else {
                 Vec::new()
             };
-            let mut t = team.clone();
+            let mut t = team.to_obj();
             t.insert("capacity".into(), group_capacity(&tier).into());
-            let mut all_members = vec![json!({"id": owner_id, "username": team["owner_username"]})];
+            let mut all_members = vec![json!({"id": owner_id, "username": &team.owner_username})];
             all_members.extend(members.into_iter().map(Value::Object));
             t.insert("members".into(), all_members.into());
             t.insert("sent".into(), sent.into_iter().map(Value::Object).collect::<Vec<_>>().into());
@@ -188,14 +184,14 @@ impl UserDatabase {
         self.tx(Begin::Immediate, |conn| {
             let now = self.now();
             let team = Self::active_team(conn, owner_id, now)?;
-            let Some(team) = team.filter(|t| get_i64(t, "is_owner") != 0) else {
+            let Some(team) = team.filter(|t| t.is_owner) else {
                 return permission_err("owner_required");
             };
             let target = one_obj(conn, "SELECT id FROM users WHERE username = ?", [&username])?;
             let Some(member_id) = target.map(|t| get_i64(&t, "id")).filter(|id| *id != owner_id) else {
                 return value_err("invite_unavailable");
             };
-            let tier = get_str(&team, "tier").to_string();
+            let tier = team.tier.clone();
             if Self::active_team(conn, member_id, now)?.is_some() {
                 return value_err("already_in_group");
             }
@@ -220,10 +216,10 @@ impl UserDatabase {
                 ON CONFLICT(owner_id, user_id)
                 DO UPDATE SET tier = excluded.tier, expires_at = excluded.expires_at
                 ",
-                params![owner_id, member_id, tier, get_i64(&team, "expires_at")],
+                params![owner_id, member_id, tier, team.expires_at],
             )?;
             if !existing {
-                let owner = get_str(&team, "owner_username");
+                let owner = team.owner_username.as_str();
                 let name = pass_tier_name(&tier).unwrap_or_default();
                 Self::insert_system_inbox_message(
                     conn,
@@ -257,8 +253,8 @@ impl UserDatabase {
                 )?;
                 let current = Self::active_team(conn, user_id, now)?;
                 if let Some(c) = &current
-                    && get_i64(c, "owner_id") == owner_id
-                    && get_i64(c, "is_owner") == 0
+                    && c.owner_id == owner_id
+                    && !c.is_owner
                 {
                     conn.execute(
                         "DELETE FROM team_invites WHERE owner_id = ? AND user_id = ?",
@@ -266,10 +262,9 @@ impl UserDatabase {
                     )?;
                     return Ok(());
                 }
-                let Some(team) = team.filter(|t| {
-                    get_i64(t, "is_owner") != 0
-                        && invite.as_ref().is_some_and(|i| get_str(i, "tier") == get_str(t, "tier"))
-                }) else {
+                let Some(team) =
+                    team.filter(|t| t.is_owner && invite.as_ref().is_some_and(|i| get_str(i, "tier") == t.tier))
+                else {
                     return lookup_err("invite_unavailable");
                 };
                 if current.is_some() {
@@ -282,7 +277,7 @@ impl UserDatabase {
                 )? {
                     return value_err("pending_order");
                 }
-                if Self::team_member_count(conn, &team)? >= group_capacity(get_str(&team, "tier")).unwrap_or(0) {
+                if Self::team_member_count(conn, &team)? >= group_capacity(&team.tier).unwrap_or(0) {
                     return value_err("team_full");
                 }
                 conn.execute(
@@ -290,7 +285,7 @@ impl UserDatabase {
                     INSERT INTO team_memberships(user_id, owner_id, tier) VALUES (?, ?, ?)
                     ON CONFLICT(user_id) DO UPDATE SET owner_id = excluded.owner_id, tier = excluded.tier
                     ",
-                    params![user_id, owner_id, get_str(&team, "tier")],
+                    params![user_id, owner_id, &team.tier],
                 )?;
             }
             conn.execute("DELETE FROM team_invites WHERE owner_id = ? AND user_id = ?", params![owner_id, user_id])?;
@@ -302,13 +297,13 @@ impl UserDatabase {
         self.ensure_schema()?;
         self.tx(Begin::Immediate, |conn| {
             let team = Self::active_team(conn, owner_id, self.now())?;
-            let Some(team) = team.filter(|t| get_i64(t, "is_owner") != 0) else {
+            let Some(team) = team.filter(|t| t.is_owner) else {
                 return permission_err("owner_required");
             };
             let table = if revoke_invite { "team_invites" } else { "team_memberships" };
             conn.execute(
                 &format!("DELETE FROM {table} WHERE owner_id = ? AND tier = ? AND user_id = ?"),
-                params![owner_id, get_str(&team, "tier"), member_id],
+                params![owner_id, &team.tier, member_id],
             )?;
             Ok(())
         })
@@ -331,7 +326,6 @@ impl UserDatabase {
             let Some(team) = Self::active_business(conn, user_id, self.now())? else {
                 return permission_err("membership_required");
             };
-            let (owner_id, tier) = team_key(&team);
             Ok(all_obj(
                 conn,
                 "
@@ -339,7 +333,7 @@ impl UserDatabase {
                 FROM team_history h LEFT JOIN users u ON u.id = h.author_id
                 WHERE h.owner_id = ? AND h.tier = ? ORDER BY h.id DESC
                 ",
-                params![owner_id, tier],
+                params![team.owner_id, &team.tier],
             )?)
         })?;
         Ok(rows
@@ -434,12 +428,11 @@ impl UserDatabase {
         let Some(team) = Self::active_business(conn, user_id, self.now())? else {
             return permission_err("membership_required");
         };
-        let (owner_id, tier) = team_key(&team);
-        let games = Self::team_group_rows(conn, owner_id, &tier)?
+        let games = Self::team_group_rows(conn, team.owner_id, &team.tier)?
             .into_iter()
             .map(|r| (get_i64(&r, "id"), (r["author_id"].clone(), parse_game(get_str(&r, "game_json")))))
             .collect();
-        Ok((get_i64(&team, "is_owner") != 0, games))
+        Ok((team.is_owner, games))
     }
 
     fn existing_team_tournament(tournament: &Value, games: &TeamGames) -> Value {
@@ -600,7 +593,7 @@ impl UserDatabase {
 
     fn check_team(&self, conn: &Connection, user_id: i64, owner_id: i64, tier: &str) -> DbResult<()> {
         match Self::active_business(conn, user_id, self.now())? {
-            Some(t) if team_key(&t) == (owner_id, tier.to_string()) => Ok(()),
+            Some(t) if t.owner_id == owner_id && t.tier == tier => Ok(()),
             _ => permission_err("membership_required"),
         }
     }
@@ -737,14 +730,14 @@ impl UserDatabase {
             let Some(team) = Self::active_business(conn, user_id, self.now())? else {
                 return permission_err("membership_required");
             };
-            let (owner_id, tier) = team_key(&team);
+            let (owner_id, tier) = (team.owner_id, team.tier);
             let Some(row) = one_obj(
                 conn,
                 "
                 DELETE FROM team_history WHERE id = ? AND owner_id = ? AND tier = ? AND (author_id = ? OR ?)
                 RETURNING author_id, source_id, game_json
                 ",
-                params![game_id, owner_id, tier, user_id, get_i64(&team, "is_owner")],
+                params![game_id, owner_id, tier, user_id, i64::from(team.is_owner)],
             )?
             else {
                 return lookup_err("game_not_found");
@@ -821,7 +814,7 @@ impl UserDatabase {
                     WHERE owner_id = ? AND scope = 'team' AND tier = ?
                     ORDER BY updated_at DESC, id DESC
                     ",
-                    params![get_i64(t, "owner_id"), get_str(t, "tier")],
+                    params![t.owner_id, &t.tier],
                 )?,
                 None => Vec::new(),
             };
@@ -835,7 +828,7 @@ impl UserDatabase {
             );
             out.insert("team_limit".into(), (if team.is_some() { TEAM_HERO_POOL_LIMIT } else { 0 }).into());
             out.insert("is_paid".into(), is_paid.into());
-            out.insert("team_tier".into(), team.map_or(Value::Null, |t| py_str(&t["tier"]).into()));
+            out.insert("team_tier".into(), team.map_or(Value::Null, |t| t.tier.into()));
             Ok(out)
         })
     }
@@ -871,8 +864,7 @@ impl UserDatabase {
                     let Some(team) = Self::active_business(conn, user_id, now)? else {
                         return permission_err("membership_required");
                     };
-                    let (o, t) = team_key(&team);
-                    (o, t, TEAM_HERO_POOL_LIMIT)
+                    (team.owner_id, team.tier, TEAM_HERO_POOL_LIMIT)
                 }
                 _ => return value_err("invalid_scope"),
             };
@@ -966,7 +958,7 @@ impl UserDatabase {
                 }
             } else {
                 let team = Self::active_business(conn, user_id, self.now())?;
-                if team.is_none_or(|t| team_key(&t) != (get_i64(&row, "owner_id"), py_str(&row["tier"]))) {
+                if team.is_none_or(|t| t.owner_id != get_i64(&row, "owner_id") || t.tier != get_str(&row, "tier")) {
                     return permission_err("membership_required");
                 }
             }

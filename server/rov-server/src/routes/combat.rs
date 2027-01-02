@@ -1,10 +1,9 @@
-//! Combat lab routes (development only), synced combat builds and sample scrim analytics.
+//! Combat lab routes (development only via sub-router middleware), synced combat builds and sample scrim analytics.
 
 use std::cmp::Ordering;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, RawQuery, State};
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
@@ -13,45 +12,37 @@ use rov_core::combat::build::Build;
 use rov_core::combat::engine::CombatEngine;
 use serde_json::{Value, json};
 
-use crate::auth::required_user;
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
-use crate::model::{self, Extra, Model, Ty, field, opt};
+use crate::extract::{AuthUserExt, Validate, ValidatedJson, ValidationErrors, parse_query_i64, parse_query_map};
 use crate::routes::auth::verify_expected_user;
-use crate::schemas::combat::*;
-use crate::schemas::common::{int_c, str_c};
+use crate::schemas::combat::{CombatBuildsSyncSchema, CombatDuelRequest, CombatStatsRequest};
 use crate::state::{AppState, blocking};
-use crate::validate::read_body;
 
-/// `require_development`: the combat lab is not served in production.
-fn require_development(st: &AppState) -> ApiResult<()> {
-    if st.config.is_production() { Err(ApiError::new(404, "Not Found")) } else { Ok(()) }
-}
+const RUNE_LANES: [&str; 6] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam", "Support"];
+const SAMPLE_DATE_PRESETS: [&str; 3] = ["all", "last7", "last30"];
+const SAMPLE_PERIOD_MODES: [&str; 2] = ["split_half", "last7_vs_prev"];
+const SAMPLE_DATASETS: [&str; 3] = ["rpl-2026-winter", "rpl-2026-summer", "sample-league-2026"];
 
 fn engine_error(e: impl ToString) -> ApiError {
     ApiError::new(422, e.to_string())
 }
 
-fn build_of(v: &Value) -> ApiResult<Build> {
-    serde_json::from_value(v.clone()).map_err(|e| ApiError::new(500, e.to_string()))
-}
-
 pub async fn combat_catalog(State(st): State<Arc<AppState>>) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
         let engine = st.combat_engine()?;
         let catalog = st.combat_catalog.get_or_init(|| engine.catalog());
-        model::respond(&CATALOG_RESP, catalog)
+        Ok(PyJson::ok(catalog.clone()))
     })
     .await
 }
 
-fn stats_value(engine: &CombatEngine, req: &Value) -> ApiResult<Value> {
-    let mut build = build_of(&req["build"])?;
+fn stats_value(engine: &CombatEngine, req: CombatStatsRequest) -> ApiResult<Value> {
+    let mut build: Build = req.build.into();
     let result = engine.build_stats(&mut build).map_err(engine_error)?;
     let mut out = serde_json::to_value(&result).map_err(engine_error)?;
-    if !req["target"].is_null() {
-        let mut target_build = build_of(&req["target"])?;
+    if let Some(target_req) = req.target {
+        let mut target_build: Build = target_req.into();
         let target = engine.build_stats(&mut target_build).map_err(engine_error)?;
         let skills = engine.skill_damage(&result, &target, &build, 1.0);
         out["skills"] = serde_json::to_value(&skills).map_err(engine_error)?;
@@ -61,61 +52,67 @@ fn stats_value(engine: &CombatEngine, req: &Value) -> ApiResult<Value> {
         out["burst"] = json!(rov_core::pyfloat::py_round(burst.value, 1));
         let procs = engine.procs(&result, &build, &target, &skills);
         out["procs"] = Value::Array(procs.iter().map(|p| p.to_json(&build.hero)).collect());
+    } else {
+        out["skills"] = Value::Null;
+        out["basic_attack"] = Value::Null;
+        out["burst"] = Value::Null;
+        out["procs"] = Value::Null;
     }
     Ok(out)
 }
 
-pub async fn combat_stats(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
-    blocking(&st, move |st| {
-        require_development(st)?;
-        let req = model::body(&COMBAT_STATS_REQ, read_body(&ctx.headers, &body)?)?;
-        model::respond(&STATS_RESP, &stats_value(st.combat_engine()?, &req)?)
-    })
-    .await
+pub async fn combat_stats(
+    State(st): State<Arc<AppState>>,
+    ValidatedJson(req): ValidatedJson<CombatStatsRequest>,
+) -> ApiResult<PyJson> {
+    blocking(&st, move |st| Ok(PyJson::ok(stats_value(st.combat_engine()?, req)?))).await
 }
 
-pub async fn combat_duel(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn combat_duel(
+    State(st): State<Arc<AppState>>,
+    ValidatedJson(req): ValidatedJson<CombatDuelRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
-        let req = model::body(&COMBAT_DUEL_REQ, read_body(&ctx.headers, &body)?)?;
         let engine = st.combat_engine()?;
-        let (mut a, mut b) = (build_of(&req["a"])?, build_of(&req["b"])?);
-        let scenario = (!req["scenario"].is_null()).then(|| &req["scenario"]);
-        let result = engine.duel(&mut a, &mut b, true, scenario).map_err(engine_error)?;
-        model::respond(&DUEL_RESP, &result)
+        let mut a: Build = req.a.into();
+        let mut b: Build = req.b.into();
+        let scenario_val = req
+            .scenario
+            .map(|s| serde_json::to_value(&s).map_err(|e| ApiError::new(500, e.to_string())))
+            .transpose()?;
+        let result = engine.duel(&mut a, &mut b, true, scenario_val.as_ref()).map_err(engine_error)?;
+        Ok(PyJson::ok(result))
     })
     .await
 }
-
-fn ds_lane() -> Value {
-    json!("DS_Lane")
-}
-fn level_two() -> Value {
-    json!(2)
-}
-
-static RUNE_QUERY: Model = Model {
-    name: "query",
-    fields: &[
-        field("my_hero", Ty::Str(str_c(None, None))),
-        field("enemy_hero", Ty::Str(str_c(None, None))),
-        opt("lane", Ty::StrLit(&["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam", "Support"]), ds_lane),
-        opt("level", Ty::Int(int_c(false, Some(1), Some(15))), level_two),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
 
 pub async fn rune_recommendation(State(st): State<Arc<AppState>>, RawQuery(q): RawQuery) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let mut errs = ValidationErrors::new();
+    let my_hero = match query.get("my_hero") {
+        Some(v) => v.clone(),
+        None => {
+            errs.push("missing", &["query", "my_hero"], "Field required");
+            String::new()
+        }
+    };
+    let enemy_hero = match query.get("enemy_hero") {
+        Some(v) => v.clone(),
+        None => {
+            errs.push("missing", &["query", "enemy_hero"], "Field required");
+            String::new()
+        }
+    };
+    let lane = query.get("lane").cloned().unwrap_or_else(|| "DS_Lane".into());
+    if !RUNE_LANES.contains(&lane.as_str()) {
+        errs.push("literal_error", &["query", "lane"], "Invalid lane");
+    }
+    errs.finish()?;
+    let level = parse_query_i64(&query, "level", 2, 1, 15)?;
     blocking(&st, move |st| {
-        require_development(st)?;
-        let p = model::query(&RUNE_QUERY, q.as_deref())?;
-        let s = |k: &str| p[k].as_str().unwrap_or_default().to_string();
-        let level = p["level"].as_i64().unwrap_or(2);
         let engine = st.combat_engine()?;
-        let result =
-            engine.recommend_matchup_runes(&s("my_hero"), &s("enemy_hero"), &s("lane"), level).map_err(engine_error)?;
-        model::respond(&RUNE_RESP, &result)
+        let result = engine.recommend_matchup_runes(&my_hero, &enemy_hero, &lane, level).map_err(engine_error)?;
+        Ok(PyJson::ok(result))
     })
     .await
 }
@@ -195,8 +192,6 @@ fn unsafe_name(name: &str) -> bool {
     trimmed.is_empty() || trimmed == "." || ["..", "/", "\\", ":"].iter().any(|t| name.contains(t))
 }
 
-/// `Path.resolve()`: the canonical path, resolving the nearest existing parent when the path itself is missing
-/// (canonicalizing only the existing side would compare `\\?\C:\...` with `C:\...` on Windows).
 fn resolve(p: &Path) -> PathBuf {
     if let Ok(c) = std::fs::canonicalize(p) {
         return c;
@@ -207,14 +202,12 @@ fn resolve(p: &Path) -> PathBuf {
     }
 }
 
-/// `base / name` stays a direct child of `base` once resolved.
 fn contained(base: &Path, target: &Path) -> bool {
     resolve(target).parent() == Some(resolve(base).as_path())
 }
 
 pub async fn hero_screenshots(State(st): State<Arc<AppState>>, UrlPath(hero): UrlPath<String>) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
         let invalid = || ApiError::new(400, "Invalid hero name");
         if unsafe_name(&hero) {
             return Err(invalid());
@@ -250,7 +243,6 @@ pub async fn hero_screenshots(State(st): State<Arc<AppState>>, UrlPath(hero): Ur
 
 pub async fn item_screenshots(State(st): State<Arc<AppState>>, UrlPath(item): UrlPath<String>) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
         let invalid = || ApiError::new(400, "Invalid item name");
         if unsafe_name(&item) {
             return Err(invalid());
@@ -279,44 +271,36 @@ pub async fn item_screenshots(State(st): State<Arc<AppState>>, UrlPath(item): Ur
     .await
 }
 
-fn empty_str() -> Value {
-    json!("")
-}
-fn all_opponents() -> Value {
-    json!("ALL")
-}
-fn all_dates() -> Value {
-    json!("all")
-}
-fn split_half() -> Value {
-    json!("split_half")
-}
-fn winter() -> Value {
-    json!("rpl-2026-winter")
-}
-
-static SAMPLE_QUERY: Model = Model {
-    name: "query",
-    fields: &[
-        opt("team", Ty::Str(str_c(None, Some(32))), empty_str),
-        opt("opponent", Ty::Str(str_c(None, Some(32))), all_opponents),
-        opt("date_preset", Ty::StrLit(&["all", "last7", "last30"]), all_dates),
-        opt("period_mode", Ty::StrLit(&["split_half", "last7_vs_prev"]), split_half),
-        opt("dataset", Ty::StrLit(&["rpl-2026-winter", "rpl-2026-summer", "sample-league-2026"]), winter),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
 pub async fn sample_analytics(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> ApiResult<Response> {
+    let query = parse_query_map(q.as_deref());
+    let mut errs = ValidationErrors::new();
+    let team_raw = query.get("team").cloned().unwrap_or_default();
+    let opp_raw = query.get("opponent").cloned().unwrap_or_else(|| "ALL".into());
+    let preset = query.get("date_preset").cloned().unwrap_or_else(|| "all".into());
+    let mode = query.get("period_mode").cloned().unwrap_or_else(|| "split_half".into());
+    let dataset = query.get("dataset").cloned().unwrap_or_else(|| "rpl-2026-winter".into());
+    if team_raw.chars().count() > 32 {
+        errs.push("string_too_long", &["query", "team"], "team must be at most 32 characters");
+    }
+    if opp_raw.chars().count() > 32 {
+        errs.push("string_too_long", &["query", "opponent"], "opponent must be at most 32 characters");
+    }
+    if !SAMPLE_DATE_PRESETS.contains(&preset.as_str()) {
+        errs.push("literal_error", &["query", "date_preset"], "Invalid date_preset");
+    }
+    if !SAMPLE_PERIOD_MODES.contains(&mode.as_str()) {
+        errs.push("literal_error", &["query", "period_mode"], "Invalid period_mode");
+    }
+    if !SAMPLE_DATASETS.contains(&dataset.as_str()) {
+        errs.push("literal_error", &["query", "dataset"], "Invalid dataset");
+    }
+    errs.finish()?;
+
     blocking(&st, move |st| {
-        let p = model::query(&SAMPLE_QUERY, q.as_deref())?;
         if !st.limiters.sample_analytics.check_and_record(&format!("sample:{}", ctx.client_ip(&st.config))) {
             return Err(ApiError::new(429, "Too many analytics requests. Please slow down."));
         }
-        let s = |k: &str| p[k].as_str().unwrap_or_default().to_string();
-        let (team, opponent) = (s("team").trim().to_lowercase(), s("opponent").trim().to_lowercase());
-        let (preset, mode, dataset) = (s("date_preset"), s("period_mode"), s("dataset"));
+        let (team, opponent) = (team_raw.trim().to_lowercase(), opp_raw.trim().to_lowercase());
         let key = [team.as_str(), &opponent, &preset, &mode, &dataset].join("\u{1f}");
         let cached = st.sample_bodies.lock().unwrap().get(&key).cloned();
         let body = match cached {
@@ -346,42 +330,61 @@ pub async fn sample_analytics(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuer
     .await
 }
 
-pub async fn get_combat_builds(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+fn parse_stored_builds(raw: Option<rov_db::Obj>) -> Value {
+    let default_val = || serde_json::to_value(CombatBuildsSyncSchema::default()).unwrap();
+    let Some(map) = raw.filter(|m| !m.is_empty()) else {
+        return default_val();
+    };
+    serde_json::from_value::<CombatBuildsSyncSchema>(Value::Object(map))
+        .ok()
+        .and_then(|mut s| s.validate().ok().and_then(|()| serde_json::to_value(&s).ok()))
+        .unwrap_or_else(default_val)
+}
+
+pub async fn get_combat_builds(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
-        let user = required_user(st, &ctx)?;
         verify_expected_user(Some(&user), &ctx)?;
-        let empty = || model::dump(&BUILDS_SYNC, &json!({})).unwrap();
-        let state = match st.db.get_user_combat_builds(user.id)? {
-            Some(raw) if !raw.is_empty() => model::dump(&BUILDS_SYNC, &Value::Object(raw)).unwrap_or_else(empty),
-            _ => empty(),
-        };
-        Ok(PyJson::ok(state))
+        let raw = st.db.get_user_combat_builds(user.id)?;
+        Ok(PyJson::ok(parse_stored_builds(raw)))
     })
     .await
 }
 
-pub async fn save_combat_builds(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn save_combat_builds(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(builds): ValidatedJson<CombatBuildsSyncSchema>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
-        let user = required_user(st, &ctx)?;
-        let builds = model::body(&BUILDS_SYNC, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(Some(&user), &ctx)?;
-        let payload = builds.as_object().cloned().unwrap_or_default();
-        let updated_at = builds["updatedAt"].as_i64().unwrap_or(0);
+        let updated_at = builds.updatedAt;
+        let payload = serde_json::to_value(&builds)
+            .map_err(|_| ApiError::new(500, "Internal Server Error"))?
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
         let stored = st.db.save_user_combat_builds(user.id, &payload, updated_at)?;
-        model::respond(&BUILDS_SYNC, &Value::Object(stored))
+        let validated: CombatBuildsSyncSchema =
+            serde_json::from_value(Value::Object(stored)).map_err(|_| ApiError::new(500, "Internal Server Error"))?;
+        Ok(PyJson::ok(serde_json::to_value(&validated).map_err(|_| ApiError::new(500, "Internal Server Error"))?))
     })
     .await
 }
 
-pub async fn clear_combat_builds(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+pub async fn clear_combat_builds(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_development(st)?;
-        let user = required_user(st, &ctx)?;
         verify_expected_user(Some(&user), &ctx)?;
         st.db.clear_user_combat_builds(user.id)?;
-        Ok(PyJson::ok(model::dump(&BUILDS_SYNC, &json!({})).unwrap()))
+        Ok(PyJson::ok(serde_json::to_value(CombatBuildsSyncSchema::default()).unwrap()))
     })
     .await
 }

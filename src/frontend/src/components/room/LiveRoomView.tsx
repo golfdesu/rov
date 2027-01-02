@@ -19,7 +19,6 @@ import type { SeatId, StoredRoomTokens } from "../../types/rooms";
 import { accountLabel } from "../../utils/auth";
 import { forgetLastRoom, rememberLastRoom } from "../../utils/lastLiveRoom";
 import { handleSpaLinkClick, navigateTo, useLocationKey } from "../../utils/navigation";
-import { StableButtonLabel } from "../StableButtonLabel";
 import { Modal } from "../Modal";
 import { Button, ButtonLink } from "../ui/Button";
 import { LiveRoomBoard } from "./LiveRoomBoard";
@@ -206,7 +205,8 @@ export function LiveRoomView({
     }
   }
 
-  const joinUrl = buildRoomShareUrl(roomCode, roomTokens?.spectatorToken ?? (!isOwner && effectiveToken ? effectiveToken : null));
+  // General join link uses only the spectator token (or a tokenless URL) so Blue/Red/Host tokens never leak.
+  const joinUrl = buildRoomShareUrl(roomCode, roomTokens?.spectatorToken ?? null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-bg">
@@ -219,7 +219,7 @@ export function LiveRoomView({
           <span className="font-mono text-xs font-bold tabular-nums text-gold">{formatRoomCode(roomCode)}</span>
           {room.you && (
             <span className="inline-flex min-w-0 items-center gap-1 clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-display text-xs font-semibold text-muted">
-              {room.you.is_owner && <Crown className="size-4 shrink-0 text-gold" aria-label={t("เจ้าของห้อง")} />}
+              {room.you.is_owner && <Crown className="size-4 shrink-0 text-gold" role="img" aria-hidden={false} aria-label={t("เจ้าของห้อง")} />}
               {t(SEAT_LABELS[room.you.seat])}
             </span>
           )}
@@ -252,7 +252,7 @@ export function LiveRoomView({
           )}
           {recordedGames.length > 0 && (
             <Button size="toolbar" icon={Share2} onClick={() => setSeriesShareOpen(true)} aria-label={t("แชร์ผล")}>
-              <span className="hidden sm:inline"><StableButtonLabel message="แชร์ผล" /></span>
+              <span className="hidden sm:inline">{t("แชร์ผล")}</span>
             </Button>
           )}
           <Button
@@ -263,7 +263,7 @@ export function LiveRoomView({
             onClick={() => setShareOpen(true)}
             aria-label={t("ลิงก์ห้อง")}
           >
-            <span className="hidden sm:inline"><StableButtonLabel message="ลิงก์ห้อง" /></span>
+            <span className="hidden sm:inline">{t("ลิงก์ห้อง")}</span>
           </Button>
           {isOwner && (
             <Button
@@ -274,11 +274,18 @@ export function LiveRoomView({
               onClick={() => void handleCloseRoom()}
               aria-label={t("ปิดห้อง")}
             >
-              <span className="hidden sm:inline"><StableButtonLabel message="ปิดห้อง" /></span>
+              <span className="hidden sm:inline">{t("ปิดห้อง")}</span>
             </Button>
           )}
         </div>
       </header>
+
+      {room.status === "reconnecting" && (
+        <output className="flex shrink-0 items-center gap-2 bg-gold/15 px-3 py-2 text-xs font-medium text-gold sm:px-4">
+          <WifiX className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0">{t("การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…")}</span>
+        </output>
+      )}
 
       {room.lastError && (
         <div role="alert" className="flex shrink-0 items-center justify-between gap-2 clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red sm:px-4">
@@ -300,7 +307,7 @@ export function LiveRoomView({
             <>
               <p role="alert" className="min-w-0 text-gold">{t("ประวัติเต็ม กรุณาเพิ่มพื้นที่บันทึกเกม")}</p>
               <ButtonLink size="sm" variant="secondary" href="/plans" onClick={(event) => handleSpaLinkClick(event, "/plans")}>
-                <StableButtonLabel message="ดูแพ็กเกจ" />
+                {t("ดูแพ็กเกจ")}
               </ButtonLink>
             </>
           ) : (
@@ -344,6 +351,7 @@ export function LiveRoomView({
           isPaid={isPaid}
           remainingMs={room.remainingMs}
           countdownActive={room.countdownMs !== null}
+          connected={room.status === "connected"}
           aiPrediction={room.aiPrediction}
           aiLoading={room.aiLoading}
           bothCoachesOnline={room.bothCoachesOnline}
@@ -403,8 +411,6 @@ export function LiveRoomView({
         <LiveRoomShareModal
           roomCode={roomCode}
           tokens={isOwner ? roomTokens : null}
-          isOwner={isOwner}
-          currentToken={effectiveToken}
           onClose={() => setShareOpen(false)}
         />
       )}

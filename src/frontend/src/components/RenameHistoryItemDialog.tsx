@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pen as Pencil } from "@keyline-icons/react/sharp";
 import { teamErrorMessage } from "../api/team";
 import { useLanguage } from "../i18n/language";
 import type { HistorySeriesEdit } from "../types/draft";
@@ -28,7 +28,7 @@ export function RenameHistoryButton({ target, onClick, disabled }: {
     <button type="button" title={label} aria-label={label} disabled={disabled} onClick={onClick}
       className={`inline-flex h-8 shrink-0 items-center justify-center border border-line bg-bg text-muted hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 ${target === "series" ? "w-8 gap-1.5 text-xs font-semibold lg:w-auto lg:px-2" : "w-8"}`}>
       <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
-      {target === "series" && <span className="hidden lg:inline"><StableButtonLabel message="แก้ไข" /></span>}
+      {target === "series" && <span className="hidden lg:inline">{t("แก้ไข")}</span>}
     </button>
   );
 }
@@ -131,7 +131,7 @@ export function RenameHistoryItemDialog(props: HistoryNameEditor & { onClose: ()
           </div>
           <footer className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-2 border-t border-line bg-bg/60 px-4 py-3 sm:flex sm:justify-end sm:px-5">
             <Button type="button" disabled={busy} onClick={() => requestClose()}>
-              <StableButtonLabel message="ยกเลิก" />
+              {t("ยกเลิก")}
             </Button>
             <Button type="submit" disabled={busy || !valid || !changed} variant="primary">
               <StableButtonLabel message={busy ? "กำลังบันทึก…" : saveLabel} alternatives={["กำลังบันทึก…", saveLabel]} />

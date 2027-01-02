@@ -14,7 +14,7 @@ import type { AppTheme } from "./utils/theme";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
 import { computeTransitionDir, type TransitionDir } from "./utils/navigation";
-import { useAppUpdateAvailable } from "./utils/pwa";
+import { applyAppUpdate, useAppUpdateAvailable } from "./utils/pwa";
 import { Button } from "./components/ui/Button";
 import { TenacityCelebrationBanner } from "./components/TenacityCelebration";
 
@@ -220,14 +220,6 @@ export function Workspace({
   const [visitedTabs, setVisitedTabs] = useState<Tab[]>(() =>
     KEEP_ALIVE_TABS.has(tab) ? [tab] : [],
   );
-  useEffect(() => {
-    if (!KEEP_ALIVE_TABS.has(tab)) return;
-    setVisitedTabs((prev) => {
-      if (prev[prev.length - 1] === tab && prev.length <= maxKeepAlive) return prev;
-      const next = [...prev.filter((t) => t !== tab), tab];
-      return next.length > maxKeepAlive ? next.slice(next.length - maxKeepAlive) : next;
-    });
-  }, [tab, maxKeepAlive]);
 
   useEffect(() => {
     if (shouldSkipIdlePreload()) return;
@@ -245,27 +237,39 @@ export function Workspace({
     return () => window.clearTimeout(timer);
   }, []);
 
+  const prevTabRef = useRef<Tab>(tab);
   const [transition, setTransition] = useState<{
     tab: Tab;
     leaving: Tab | null;
     dir: TransitionDir;
     seq: number;
   }>({ tab, leaving: null, dir: "none", seq: 0 });
-  if (transition.tab !== tab) {
-    const prev = transition.tab;
+
+  useLayoutEffect(() => {
+    if (KEEP_ALIVE_TABS.has(tab)) {
+      setVisitedTabs((prev) => {
+        if (prev[prev.length - 1] === tab && prev.length <= maxKeepAlive) return prev;
+        const next = [...prev.filter((t) => t !== tab), tab];
+        return next.length > maxKeepAlive ? next.slice(next.length - maxKeepAlive) : next;
+      });
+    }
+    const prev = prevTabRef.current;
+    if (prev === tab) return;
+    prevTabRef.current = tab;
     const reduced =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const dir = computeTransitionDir(tabPath(prev), tabPath(tab));
     const isMobile = typeof window !== "undefined" && window.innerWidth < 1024;
-    setTransition({
+    setTransition((cur) => ({
       tab,
       leaving: isMobile && !reduced && KEEP_ALIVE_TABS.has(prev) ? prev : null,
       dir,
-      seq: transition.seq + 1,
-    });
-  }
+      seq: cur.seq + 1,
+    }));
+  }, [tab, maxKeepAlive]);
+
   const leavingTab = transition.leaving;
 
   const hasDraft = tab === "draft" || leavingTab === "draft" || visitedTabs.includes("draft");
@@ -491,7 +495,7 @@ export function Workspace({
             <span className="min-w-0">{t("มีเวอร์ชันใหม่")}</span>
             <Button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={applyAppUpdate}
               variant="primary" size="sm" className="shrink-0"
             >
               {t("รีโหลด")}

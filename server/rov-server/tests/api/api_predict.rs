@@ -574,3 +574,166 @@ fn test_replay_review_endpoint_and_paid_gate() {
         }
     }
 }
+
+#[test]
+fn test_replay_review_fast_path_differential_parity_and_skipped_bans() {
+    use rov_core::draft_steps::DRAFT_STEPS;
+    use rov_core::predictor::types::DraftStateRequest;
+
+    let round1 = |v: f64| (v * 10.0).round() / 10.0;
+
+    // Reference implementation calling full `Predictor::predict()` at every step + final_req.
+    let reference_replay = |body: &Value| -> (Vec<(f64, f64, Vec<String>)>, f64) {
+        let to_vec = |k: &str| -> Vec<String> {
+            body.get(k)
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                .unwrap_or_default()
+        };
+        let (full_bb, full_rb, full_bp, full_rp) =
+            (to_vec("blue_bans"), to_vec("red_bans"), to_vec("blue_picks"), to_vec("red_picks"));
+        let (gb, bgb, rgb) = (to_vec("global_bans"), to_vec("blue_global_bans"), to_vec("red_global_bans"));
+        let league = body.get("league").and_then(Value::as_str).unwrap_or("GLOBAL").to_string();
+
+        let (mut cur_bp, mut cur_rp, mut cur_bb, mut cur_rb) =
+            (Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new());
+        let mut cursor = [0usize; 4];
+        let mut befores = Vec::with_capacity(18);
+        let mut rec_names = Vec::with_capacity(18);
+
+        for ds in DRAFT_STEPS {
+            let is_blue = ds.side == 0;
+            let req = DraftStateRequest {
+                mode: if ds.action == 1 { "pick" } else { "ban" }.into(),
+                side: if is_blue { "blue" } else { "red" }.into(),
+                phase: ds.phase,
+                ally_picks: if is_blue { cur_bp.clone() } else { cur_rp.clone() },
+                enemy_picks: if is_blue { cur_rp.clone() } else { cur_bp.clone() },
+                ally_bans: if is_blue { cur_bb.clone() } else { cur_rb.clone() },
+                enemy_bans: if is_blue { cur_rb.clone() } else { cur_bb.clone() },
+                global_bans: gb.clone(),
+                blue_global_bans: bgb.clone(),
+                red_global_bans: rgb.clone(),
+                top_k: 3,
+                league: league.clone(),
+                skip_forecasts: true,
+                ..Default::default()
+            };
+            let ans = APP.st.predictor.predict(&req).unwrap();
+            befores.push(ans.board_win_rate_pct);
+            rec_names.push(ans.recommendations.into_iter().map(|r| r.hero_name).collect::<Vec<_>>());
+            let slot = ds.list_slot();
+            let idx = cursor[slot];
+            cursor[slot] += 1;
+            let src = match slot {
+                0 => &full_bp,
+                1 => &full_rp,
+                2 => &full_bb,
+                _ => &full_rb,
+            };
+            if let Some(hero) = src.get(idx).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+                match slot {
+                    0 => cur_bp.push(hero),
+                    1 => cur_rp.push(hero),
+                    2 => cur_bb.push(hero),
+                    _ => cur_rb.push(hero),
+                }
+            }
+        }
+        let final_req = DraftStateRequest {
+            mode: "ban".into(),
+            side: "blue".into(),
+            phase: 2,
+            ally_picks: cur_bp,
+            enemy_picks: cur_rp,
+            ally_bans: cur_bb,
+            enemy_bans: cur_rb,
+            global_bans: gb,
+            blue_global_bans: bgb,
+            red_global_bans: rgb,
+            top_k: 1,
+            league,
+            skip_forecasts: true,
+            ..Default::default()
+        };
+        let final_wr = APP.st.predictor.predict(&final_req).unwrap().board_win_rate_pct;
+        let steps = (0..18)
+            .map(|i| {
+                let after = if i + 1 < 18 { befores[i + 1] } else { final_wr };
+                (round1(befores[i]), round1(after), rec_names[i].clone())
+            })
+            .collect();
+        (steps, round1(final_wr))
+    };
+
+    let cases = [
+        // Complete 18-step draft with asymmetric global bans (exercises single-row fast path).
+        json!({
+            "blue_bans": ["Goverra", "Dyadia", "Mina", "Florentino"],
+            "red_bans": ["Heino", "Billow", "Riktor", "Yena"],
+            "blue_picks": ["Omen", "Nakroth", "Iggy", "Violet", "Toro"],
+            "red_picks": ["Qi", "Krixi", "Hayate", "Thane", "Aoi"],
+            "global_bans": ["Marja"],
+            "blue_global_bans": ["Tulen", "Murad"],
+            "red_global_bans": ["Lauriel"],
+            "league": "RPL",
+        }),
+        // Empty draft.
+        json!({ "league": "GLOBAL" }),
+        // Partial picks-only draft (no bans -> nearest-step fallback).
+        json!({
+            "blue_picks": ["Omen", "Nakroth", "Iggy"],
+            "red_picks": ["Qi", "Krixi"],
+            "league": "GLOBAL",
+        }),
+        // Tournament-mode skipped bans ("") preserving chronological ban slots.
+        json!({
+            "blue_bans": ["", "Dyadia", "Mina", "Florentino"],
+            "red_bans": ["Heino", "", "Riktor", "Yena"],
+            "blue_picks": ["Omen", "Nakroth", "Iggy", "Violet", "Toro"],
+            "red_picks": ["Qi", "Krixi", "Hayate", "Thane", "Aoi"],
+            "league": "RPL",
+        }),
+    ];
+
+    for (case_idx, body) in cases.iter().enumerate() {
+        let res = post("/draft/replay-review", body.clone());
+        assert_eq!(res.status, 200, "case {case_idx}: {}", res.text());
+        let data = res.json();
+        let (expected_steps, expected_final) = reference_replay(body);
+        assert_eq!(data["final_blue_win_rate_pct"].as_f64().unwrap(), expected_final, "case {case_idx} final WR");
+        let got_steps = data["steps"].as_array().unwrap();
+        assert_eq!(got_steps.len(), 18);
+        for (i, got) in got_steps.iter().enumerate() {
+            let (exp_before, exp_after, ref exp_recs) = expected_steps[i];
+            assert_eq!(got["blue_win_rate_before"].as_f64().unwrap(), exp_before, "case {case_idx} step {i} before");
+            assert_eq!(got["blue_win_rate_after"].as_f64().unwrap(), exp_after, "case {case_idx} step {i} after");
+            let got_recs: Vec<String> = got["recommendations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["hero_name"].as_str().unwrap().to_string())
+                .collect();
+            assert_eq!(&got_recs, exp_recs, "case {case_idx} step {i} recs");
+        }
+        if case_idx == 3 {
+            assert!(got_steps[0]["actual_hero"].is_null());
+            assert_eq!(got_steps[2]["actual_hero"], "Dyadia");
+            assert!(got_steps[3]["actual_hero"].is_null());
+        }
+    }
+
+    // HTTP /draft/game-plan also accepts Tournament-mode skipped bans ("") cleanly.
+    let gp_res = post(
+        "/draft/game-plan",
+        json!({
+            "blue_picks": ["Omen", "Nakroth", "Iggy", "Violet", "Toro"],
+            "red_picks": ["Qi", "Krixi", "Hayate", "Thane", "Aoi"],
+            "blue_bans": ["", "Dyadia", "Mina", "Florentino"],
+            "red_bans": ["Heino", "", "Riktor", "Yena"],
+            "perspective": "blue",
+            "lang": "en",
+        }),
+    );
+    assert_eq!(gp_res.status, 200, "{}", gp_res.text());
+}

@@ -1,5 +1,5 @@
 import { ToggleChip } from "./ui/ToggleChip";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@keyline-icons/react/sharp";
 import { useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { PRESET_DRAFT_TAGS, type GameNotesEdit } from "../types/draft";

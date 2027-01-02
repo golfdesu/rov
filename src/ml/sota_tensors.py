@@ -27,11 +27,11 @@ from src.ml.sota_common import (
     load_hero_release_ordinals,
     load_hero_rework_ordinals,
 )
+from src.shared.match_meta import parse_game_sort_key as _parse_game_sort_key
 
 SIMULTANEOUS_PARTNER_STEP = {5: 6, 7: 8, 15: 16}
 SIMULTANEOUS_PAIR_STARTS = (5, 7, 15)
 _PICK_SUBSETS_5C3 = tuple(itertools.combinations(range(5), 3))
-_TIME_RE = re.compile(r"(\d{1,2}):(\d{2})")
 _NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
 _INVERSE_STAT_KEYWORDS = ("cooldown", "cd", "cost", "mana", "energy", "interval", "delay", "charge time", "recharge")
 _POSITIVE_STAT_KEYWORDS = (
@@ -56,44 +56,6 @@ _POSITIVE_STAT_KEYWORDS = (
     "ratio",
     "scaling",
 )
-
-
-def _extract_hhmm(raw: str) -> tuple[int, int]:
-    m = _TIME_RE.search(raw)
-    if not m:
-        return 0, 0
-    hh, mm = int(m.group(1)), int(m.group(2))
-    return (hh, mm) if (0 <= hh <= 23 and 0 <= mm <= 59) else (0, 0)
-
-
-def _parse_game_sort_key(g: dict) -> tuple[int, int, int, int, int, str, int]:
-    """Chronological sort key (year, month, day, hour, minute, series_id, game_number)."""
-    y_raw = str(g.get("year", "2025"))
-    y = int(y_raw) if y_raw.isdigit() else 2025
-    sid = str(g.get("series_id", ""))
-    gnum = int(g.get("game_number", 0))
-    date_str = str(g.get("date", "") or g.get("timestamp", "")).strip()
-    time_str = str(g.get("time", "") or g.get("timestamp", "")).strip()
-    hh, mm = _extract_hhmm(time_str) if time_str else (0, 0)
-    if date_str:
-        if hh == 0 and mm == 0 and ("-" in date_str or "T" in date_str or ":" in date_str):
-            if "T" in date_str:
-                hh, mm = _extract_hhmm(date_str.split("T", 1)[1])
-            elif " - " in date_str:
-                hh, mm = _extract_hhmm(date_str.split(" - ", 1)[1])
-        try:
-            dt = datetime.strptime(date_str[:10], "%Y-%m-%d")
-            return (dt.year, dt.month, dt.day, hh, mm, sid, gnum)
-        except ValueError:
-            pass
-        cleaned = date_str.split("-")[0].strip()
-        for fmt in ("%B %d, %Y", "%b %d, %Y"):
-            try:
-                dt = datetime.strptime(cleaned, fmt)
-                return (dt.year, dt.month, dt.day, hh, mm, sid, gnum)
-            except ValueError:
-                pass
-    return (y, 1, 1, hh, mm, sid, gnum)
 
 
 def _compute_match_recency_weight(

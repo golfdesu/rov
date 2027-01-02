@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 use crate::clock::{Clock, SystemClock, SystemTokens, TokenSource};
 use crate::{DbError, DbResult, MAX_USERS_DEFAULT};
@@ -41,10 +41,8 @@ pub struct UserDatabase {
     pub(crate) paid_usernames: HashSet<String>,
     /// Optional active campaign gift automatically issued to newly registered accounts until `claim_until`.
     pub(crate) signup_gift_campaign: Option<crate::gifts::SignupGiftCampaign>,
-    #[allow(dead_code)] // read by mixins not yet ported
     pub(crate) page_visits_pruned_on: Mutex<Option<String>>,
     /// Day number (ms / 86 400 000) of the last history-log prune.
-    #[allow(dead_code)] // read by mixins not yet ported
     pub(crate) history_pruned_day: Mutex<Option<i64>>,
 }
 
@@ -118,13 +116,51 @@ impl UserDatabase {
         let conn = Connection::open(&self.db_path)?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch(
-            "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; \
+            "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; \
              PRAGMA temp_store=MEMORY; PRAGMA cache_size=-4000;",
         )?;
         Ok(conn)
     }
 
-    /// Run `f` inside one transaction: commit when it returns Ok, roll back on Err (Python `with conn:`).
+    fn take_connection(&self) -> DbResult<Connection> {
+        match self.pool.lock().unwrap_or_else(|p| p.into_inner()).pop() {
+            Some(c) => Ok(c),
+            None => self.open_connection(),
+        }
+    }
+
+    fn return_connection(&self, conn: Connection) {
+        if conn.is_autocommit() {
+            let mut pool = self.pool.lock().unwrap_or_else(|p| p.into_inner());
+            if pool.len() < 4 {
+                pool.push(conn);
+            }
+        }
+    }
+
+    /// Run read-only queries on a pooled connection without opening a write transaction.
+    pub(crate) fn read<T>(&self, f: impl FnOnce(&Connection) -> DbResult<T>) -> DbResult<T> {
+        let conn = self.take_connection()?;
+        let result = f(&conn);
+        self.return_connection(conn);
+        result
+    }
+
+    /// Run a read-modify-write sequence inside an RAII `BEGIN IMMEDIATE` transaction.
+    #[allow(dead_code)]
+    pub(crate) fn write<T>(&self, f: impl FnOnce(&mut Transaction<'_>) -> DbResult<T>) -> DbResult<T> {
+        let mut conn = self.take_connection()?;
+        let result = (|| {
+            let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let value = f(&mut tx)?;
+            tx.commit()?;
+            Ok(value)
+        })();
+        self.return_connection(conn);
+        result
+    }
+
+    /// Run `f` inside one transaction: commit when it returns Ok, roll back on Err (RAII).
     pub(crate) fn tx<T>(&self, begin: Begin, f: impl FnOnce(&Connection) -> DbResult<T>) -> DbResult<T> {
         self.tx_once(begin, f)
     }
@@ -142,37 +178,39 @@ impl UserDatabase {
     }
 
     fn tx_once<T>(&self, begin: Begin, f: impl FnOnce(&Connection) -> DbResult<T>) -> DbResult<T> {
-        let conn = match self.pool.lock().unwrap_or_else(|p| p.into_inner()).pop() {
-            Some(c) => c,
-            None => self.open_connection()?,
+        let mut conn = self.take_connection()?;
+        let result = match begin {
+            Begin::Immediate => (|| {
+                let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                let value = f(&tx)?;
+                tx.commit()?;
+                Ok(value)
+            })(),
+            Begin::Deferred => (|| {
+                let tx = conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+                let value = f(&tx)?;
+                tx.commit()?;
+                Ok(value)
+            })(),
+            Begin::Lazy => {
+                let res = f(&conn);
+                if !conn.is_autocommit() {
+                    match &res {
+                        Ok(_) => {
+                            if let Err(e) = conn.execute_batch("COMMIT") {
+                                self.return_connection(conn);
+                                return Err(e.into());
+                            }
+                        }
+                        Err(_) => {
+                            let _ = conn.execute_batch("ROLLBACK");
+                        }
+                    }
+                }
+                res
+            }
         };
-        let result = (|| {
-            match begin {
-                Begin::Immediate => conn.execute_batch("BEGIN IMMEDIATE")?,
-                Begin::Deferred => conn.execute_batch("BEGIN")?,
-                Begin::Lazy => {}
-            }
-            match f(&conn) {
-                Ok(v) => {
-                    if !conn.is_autocommit() {
-                        conn.execute_batch("COMMIT")?;
-                    }
-                    Ok(v)
-                }
-                Err(e) => {
-                    if !conn.is_autocommit() {
-                        let _ = conn.execute_batch("ROLLBACK");
-                    }
-                    Err(e)
-                }
-            }
-        })();
-        if conn.is_autocommit() {
-            let mut pool = self.pool.lock().unwrap_or_else(|p| p.into_inner());
-            if pool.len() < 4 {
-                pool.push(conn);
-            }
-        }
+        self.return_connection(conn);
         result
     }
 
@@ -187,8 +225,8 @@ impl UserDatabase {
         }
         // A recreated file must not be written through connections to the old one.
         self.pool.lock().unwrap_or_else(|p| p.into_inner()).clear();
-        let conn = self.open_connection()?;
-        crate::schema::create_and_migrate(&conn)?;
+        let mut conn = self.open_connection()?;
+        crate::schema::create_and_migrate(&mut conn)?;
         self.pool.lock().unwrap_or_else(|p| p.into_inner()).push(conn);
         *done = true;
         Ok(())

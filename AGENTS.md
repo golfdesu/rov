@@ -55,7 +55,7 @@ Items marked (enforced) fail `verify` automatically.
 ### ML and pro-match data (only when training or updating data)
 
 10. **Liquipedia pick order trap**: `t1b1..t1b4` are chronological bans (Phase 1 = b1,b2; Phase 2 = b3,b4), but `t1h1..t1h5` are lanes (`DS_Lane, Jungle, Mid, Dragon_Lane, Roam`), NOT pick order. Use `order_team_picks_by_draft_logic()` (`src/ml/sota_data.py`, imported from `src/ml/train_sota_model.py`) for Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`).
-11. **Training data**: `data/matches_draft_full.json` (4,516 games, 2024–2026) is archival. Never train production on 2024 data. `data/matches_training.json` (2,807 games, 2025-08-01..2026; 71.1% true pick order) is auto-loaded by `src/ml/train_sota_model.py`; regenerate only via `python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01`.
+11. **Training data**: `data/matches_draft_full.json` (<!-- meta:total_matches -->4,516<!-- /meta:total_matches --> games, 2024–2026) is archival. Never train production on 2024 data. `data/matches_training.json` (<!-- meta:training_matches -->2,807<!-- /meta:training_matches --> games, 2025-08-01..2026; <!-- meta:true_order_pct -->71.1%<!-- /meta:true_order_pct --> true pick order) is auto-loaded by `src/ml/train_sota_model.py`; regenerate only via `python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01`.
 12. **`augment_factor`**: never above 2, never shuffle across Phase 1/2 (val loss > 4.30). Production and HPO use 1. (enforced: `tests/test_hard_constraints.py`, CLI choices)
 13. **Locked capacity**: production `d_model=256, num_layers=1, nhead=4` (2.47M params; 3+ layers overfit). Edge CPU candidate `d_model=128` (643K). (enforced)
 14. **CLI flag**: `predict_draft_cli.py --mode pick|ban`. (enforced)

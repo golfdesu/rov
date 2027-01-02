@@ -170,7 +170,7 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
             {error && <Alert>{error}</Alert>}
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" size="sm" disabled={busy} onClick={() => requestClose()}>
-                <StableButtonLabel message="ยกเลิก" />
+                {t("ยกเลิก")}
               </Button>
               <Button type="submit" disabled={busy || !tournament || selected.length === 0} variant="primary" size="sm">
                 <StableButtonLabel

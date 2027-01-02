@@ -1,5 +1,14 @@
 import { IconButton } from "./ui/IconButton";
-import { Check, Copy, Pencil, Plus, Trash2, Trophy, Users, X } from "lucide-react";
+import {
+  Bin2 as Trash2,
+  Check,
+  Copy,
+  Pen as Pencil,
+  Plus,
+  Trophy,
+  Users,
+  X,
+} from "@keyline-icons/react/sharp";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
 import {
@@ -27,7 +36,6 @@ import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { LaneBar } from "./ui/LaneBar";
 import { SearchField } from "./ui/SearchField";
 import { Button, ButtonLink } from "./ui/Button";
@@ -349,7 +357,7 @@ export function HeroPoolsModal({
                 }}
                 className="min-h-8 border border-transparent bg-line px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-gold/15 aria-pressed:text-gold"
               >
-                <StableButtonLabel message="Pool ส่วนตัว" /> ({overview?.personal.length ?? 0}/
+                {t("Pool ส่วนตัว")} ({overview?.personal.length ?? 0}/
                 {overview?.personal_limit ?? planLimits.free_hero_pools})
               </button>
               {overview?.team_tier && (
@@ -365,7 +373,7 @@ export function HeroPoolsModal({
                   }}
                   className="min-h-8 border border-transparent bg-line px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-blue/15 aria-pressed:text-blue"
                 >
-                  <StableButtonLabel message="Pool ร่วมทีม" /> ({overview.team.length}/{overview.team_limit})
+                  {t("Pool ร่วมทีม")} ({overview.team.length}/{overview.team_limit})
                 </button>
               )}
             </div>
@@ -479,7 +487,7 @@ export function HeroPoolsModal({
                         size="sm"
                       >
                         <Copy className="size-3.5" aria-hidden="true" />
-                        <StableButtonLabel message="คัดลอกเข้าทีม" />
+                        {t("คัดลอกเข้าทีม")}
                       </Button>
                     )}
                     <Button
@@ -493,7 +501,7 @@ export function HeroPoolsModal({
                       variant="secondary" size="sm" bold
                     >
                       <Pencil className="size-3.5" />
-                      <StableButtonLabel message="แก้ไข" />
+                      {t("แก้ไข")}
                     </Button>
                     <Button
                       type="button"
@@ -693,7 +701,7 @@ export function HeroPoolsModal({
                     onClick={handleCancelEdit}
                     size="sm"
                   >
-                    <StableButtonLabel message="ยกเลิก" />
+                    {t("ยกเลิก")}
                   </Button>
                 )}
                 <Button
@@ -701,7 +709,7 @@ export function HeroPoolsModal({
                   disabled={busy || !teamName.trim() || isDuplicateName || (selectedId === "new" && atLimit)}
                   variant="primary" size="sm"
                 >
-                  <StableButtonLabel message="บันทึก Pool" /> ({totalHeroesCount})
+                  {t("บันทึก Pool")} ({totalHeroesCount})
                 </Button>
               </div>
             </form>
@@ -764,7 +772,7 @@ export function HeroPoolsModal({
                       }}
                       variant="primary"
                     >
-                      <StableButtonLabel message="ดูแพ็ก" />
+                      {t("ดูแพ็ก")}
                     </ButtonLink>
                   </div>
                 </>

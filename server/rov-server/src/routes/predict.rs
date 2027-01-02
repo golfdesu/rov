@@ -1,32 +1,28 @@
-//! Draft prediction, Ranked Helper, game plan and saved-game lane routes.
+//! Draft prediction, Ranked Helper, game plan, saved-game lane, and replay review routes.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use crate::predict_usage::{GUEST_IP_LIMIT, ip_key, no_client_key};
-use axum::body::Bytes;
 use axum::extract::State;
-use rov_db::{PredictQuota, predict_daily_window, valid_predict_client_id};
+use rov_db::{
+    FREE_RANK_HIDE_ALLOWANCE, FREE_RANKED_POOL_LANE_LIMIT, PredictQuota, predict_daily_window, valid_predict_client_id,
+};
 use serde_json::{Value, json};
 
 use crate::auth::{optional_user, paid_access};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
-use crate::model;
+use crate::extract::ValidatedJson;
+use crate::predict_usage::{GUEST_IP_LIMIT, ip_key, no_client_key};
 use crate::routes::auth::verify_expected_user;
 use crate::schemas::common::canon_hero_key;
-use crate::schemas::predict::{DRAFT_STATE_REQ, GAME_LANES_REQ, GAME_PLAN_REQ, RANKED_REQ, REPLAY_REVIEW_REQ};
+use crate::schemas::predict::{
+    DraftStateRequest, GameLanesRequest, GamePlanRequest, RankedPredictRequest, ReplayReviewRequest,
+};
 use crate::state::{AppState, blocking};
-use crate::validate::read_body;
-
-use rov_db::{FREE_RANK_HIDE_ALLOWANCE, FREE_RANKED_POOL_LANE_LIMIT};
 
 fn to_value<T: serde::Serialize>(v: &T) -> ApiResult<Value> {
     serde_json::to_value(v).map_err(|e| ApiError::new(500, e.to_string()))
-}
-
-fn from_value<T: serde::de::DeserializeOwned>(v: &Value) -> ApiResult<T> {
-    serde_json::from_value(v.clone()).map_err(|e| ApiError::new(500, e.to_string()))
 }
 
 /// One finished draft for the weekly Game Plan quota: both sides' picks, order-free, so switching the side or
@@ -40,18 +36,21 @@ fn game_plan_key(req: &rov_core::game_plan::types::GamePlanRequest) -> String {
     format!("{}|{}", side(&req.blue_picks), side(&req.red_picks))
 }
 
-pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn game_plan(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<GamePlanRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let payload = model::body(&GAME_PLAN_REQ, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(user.as_ref(), &ctx)?;
         if !st.limiters.game_plan.check_and_record(&ctx.client_ip(&st.config)) {
             return Err(ApiError::new(429, "Too many requests"));
         }
         let tables = st.plan_tables()?;
-        let req: rov_core::game_plan::types::GamePlanRequest = from_value(&payload)?;
+        let core_req: rov_core::game_plan::types::GamePlanRequest = req.into();
         let mut plan = rov_core::game_plan::plan::build_game_plan(
-            &req,
+            &core_req,
             &st.predictor,
             &tables.facts,
             &tables.knowledge,
@@ -64,7 +63,8 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
             match &user {
                 None => locked = Some("sign_in"),
                 Some(u) => {
-                    let (used, limit, reset_at, allowed) = st.db.consume_game_plan_quota(u.id, &game_plan_key(&req))?;
+                    let (used, limit, reset_at, allowed) =
+                        st.db.consume_game_plan_quota(u.id, &game_plan_key(&core_req))?;
                     quota = Some(json!({"used": used, "limit": limit, "reset_at": reset_at}));
                     if !allowed {
                         locked = Some("quota");
@@ -73,7 +73,6 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
             }
         }
         if locked.is_some() {
-            // Free preview: tempo and archetypes; the macro calls, teamfight plan, combos, lanes and alerts are Pro.
             plan.teamfight_plan.clear();
             plan.combos.clear();
             plan.lanes.clear();
@@ -98,18 +97,19 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
     .await
 }
 
-pub async fn saved_game_lanes(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn saved_game_lanes(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<GameLanesRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let payload = model::body(&GAME_LANES_REQ, read_body(&ctx.headers, &body)?)?;
         if !st.limiters.game_plan.check_and_record(&format!("lanes:{}", ctx.client_ip(&st.config))) {
             return Err(ApiError::new(429, "Too many requests"));
         }
-        let mut lanes = Vec::new();
-        for game in payload["games"].as_array().into_iter().flatten() {
-            let picks = |k: &str| -> Vec<String> { from_value(&game[k]).unwrap_or_default() };
-            let pick_lanes: indexmap::IndexMap<String, String> = from_value(&game["pick_lanes"])?;
-            let mut merged = st.predictor.saved_game_lanes(&picks("blue_picks"), &pick_lanes);
-            for (k, v) in st.predictor.saved_game_lanes(&picks("red_picks"), &pick_lanes) {
+        let mut lanes = Vec::with_capacity(req.games.len());
+        for game in &req.games {
+            let mut merged = st.predictor.saved_game_lanes(&game.blue_picks, &game.pick_lanes);
+            for (k, v) in st.predictor.saved_game_lanes(&game.red_picks, &game.pick_lanes) {
                 merged.insert(k, v);
             }
             lanes.push(to_value(&merged)?);
@@ -123,20 +123,24 @@ fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
 
-pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn replay_review(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<ReplayReviewRequest>,
+) -> ApiResult<PyJson> {
     if !st.limiters.replay_review.check_and_record(&ctx.client_ip(&st.config)) {
         return Err(ApiError::new(429, "Too many requests"));
     }
-    let payload = model::body(&REPLAY_REVIEW_REQ, read_body(&ctx.headers, &body)?)?;
-    let list = |k: &str| -> Vec<String> { from_value(&payload[k]).unwrap_or_default() };
-    let full_bb = list("blue_bans");
-    let full_rb = list("red_bans");
-    let full_bp = list("blue_picks");
-    let full_rp = list("red_picks");
-    let global_bans = list("global_bans");
-    let blue_global_bans = list("blue_global_bans");
-    let red_global_bans = list("red_global_bans");
-    let league = payload["league"].as_str().unwrap_or("GLOBAL").to_string();
+    let ReplayReviewRequest {
+        blue_bans: full_bb,
+        red_bans: full_rb,
+        blue_picks: full_bp,
+        red_picks: full_rp,
+        global_bans,
+        blue_global_bans,
+        red_global_bans,
+        league,
+    } = req;
     let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id).map(str::to_owned);
 
     // Authenticate, enforce paid access, and validate every supplied hero name BEFORE acquiring an inference permit.
@@ -188,11 +192,23 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
             recs: Vec<rov_core::predictor::types::HeroRecommendation>,
         }
         let mut raw_steps = Vec::with_capacity(18);
+        let mut canonical_so_far = true;
+        let mut carried_blue_wr = 50.0;
         for ds in rov_core::draft_steps::DRAFT_STEPS {
             let is_blue = ds.side == 0;
             let side = if is_blue { "blue" } else { "red" };
             let action = if ds.action == 1 { "pick" } else { "ban" };
-            let req = rov_core::predictor::types::DraftStateRequest {
+            let slot = ds.list_slot();
+            let idx = cursor[slot];
+            cursor[slot] += 1;
+            let source = match slot {
+                0 => &full_bp,
+                1 => &full_rp,
+                2 => &full_bb,
+                _ => &full_rb,
+            };
+            let actual = source.get(idx).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+            let step_req = rov_core::predictor::types::DraftStateRequest {
                 mode: action.into(),
                 side: side.into(),
                 phase: ds.phase,
@@ -208,26 +224,18 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
                 skip_forecasts: true,
                 ..Default::default()
             };
-            let answer = st.predictor.predict(&req).map_err(|e| {
-                ApiError::new(
-                    422,
-                    if st.config.is_production() {
-                        "Invalid draft request or unknown hero name".to_string()
-                    } else {
-                        e.to_string()
-                    },
-                )
-            })?;
-            let slot = ds.list_slot();
-            let idx = cursor[slot];
-            cursor[slot] += 1;
-            let source = match slot {
-                0 => &full_bp,
-                1 => &full_rp,
-                2 => &full_bb,
-                _ => &full_rb,
-            };
-            let actual = source.get(idx).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+            let (answer, actual_blue_after) =
+                st.predictor.predict_replay_step(&step_req, actual.as_deref(), canonical_so_far).map_err(|e| {
+                    ApiError::new(
+                        422,
+                        if st.config.is_production() {
+                            "Invalid draft request or unknown hero name".to_string()
+                        } else {
+                            e.to_string()
+                        },
+                    )
+                })?;
+            let blue_before = if canonical_so_far { carried_blue_wr } else { answer.board_win_rate_pct };
             if let Some(ref hero) = actual {
                 match slot {
                     0 => cur_bp.push(hero.clone()),
@@ -235,6 +243,14 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
                     2 => cur_bb.push(hero.clone()),
                     _ => cur_rb.push(hero.clone()),
                 }
+                if canonical_so_far {
+                    match actual_blue_after {
+                        Some(wr) => carried_blue_wr = wr,
+                        None => canonical_so_far = false,
+                    }
+                }
+            } else {
+                canonical_so_far = false;
             }
             raw_steps.push(RawStep {
                 step: ds.idx,
@@ -242,41 +258,44 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
                 action,
                 phase: ds.phase,
                 actual_hero: actual,
-                blue_before: answer.board_win_rate_pct,
+                blue_before,
                 recs: answer.recommendations,
             });
         }
 
-        let final_req = rov_core::predictor::types::DraftStateRequest {
-            mode: "ban".into(),
-            side: "blue".into(),
-            phase: 2,
-            ally_picks: cur_bp,
-            enemy_picks: cur_rp,
-            ally_bans: cur_bb,
-            enemy_bans: cur_rb,
-            global_bans,
-            blue_global_bans,
-            red_global_bans,
-            top_k: 1,
-            league,
-            skip_forecasts: true,
-            ..Default::default()
+        let final_blue_wr = if canonical_so_far {
+            carried_blue_wr
+        } else {
+            let final_req = rov_core::predictor::types::DraftStateRequest {
+                mode: "ban".into(),
+                side: "blue".into(),
+                phase: 2,
+                ally_picks: cur_bp,
+                enemy_picks: cur_rp,
+                ally_bans: cur_bb,
+                enemy_bans: cur_rb,
+                global_bans,
+                blue_global_bans,
+                red_global_bans,
+                top_k: 1,
+                league,
+                skip_forecasts: true,
+                ..Default::default()
+            };
+            st.predictor
+                .predict(&final_req)
+                .map_err(|e| {
+                    ApiError::new(
+                        422,
+                        if st.config.is_production() {
+                            "Invalid draft request or unknown hero name".to_string()
+                        } else {
+                            e.to_string()
+                        },
+                    )
+                })?
+                .board_win_rate_pct
         };
-        let final_blue_wr = st
-            .predictor
-            .predict(&final_req)
-            .map_err(|e| {
-                ApiError::new(
-                    422,
-                    if st.config.is_production() {
-                        "Invalid draft request or unknown hero name".to_string()
-                    } else {
-                        e.to_string()
-                    },
-                )
-            })?
-            .board_win_rate_pct;
 
         let mut steps_json = Vec::with_capacity(raw_steps.len());
         let mut turning_points: Vec<(f64, Value)> = Vec::new();
@@ -384,26 +403,30 @@ fn top_names(result: &Value) -> BTreeSet<String> {
         .collect()
 }
 
-pub async fn predict_ranked(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn predict_ranked(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(mut req): ValidatedJson<RankedPredictRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let mut payload = model::body(&RANKED_REQ, read_body(&ctx.headers, &body)?)?;
         if !st.limiters.predict.check_and_record(&format!("rank:{}", ctx.client_ip(&st.config))) {
             return Err(ApiError::new(429, "Too many prediction requests, please slow down"));
         }
         let paid = paid_access(st, user.as_ref())?;
-        if !paid && let Some(pool) = payload["pool_heroes"].as_array_mut() {
-            pool.truncate(FREE_RANKED_POOL_LANE_LIMIT);
+        if !paid {
+            req.pool_heroes.truncate(FREE_RANKED_POOL_LANE_LIMIT);
         }
         let scorer = st.ranked_scorer()?;
-        let run = |req: &Value| -> ApiResult<Value> {
-            st.ranked_cache.get_or_compute(req, || {
-                let parsed = from_value(req)?;
-                let result = scorer.predict(&st.predictor, &parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
+        let run = |r: &RankedPredictRequest| -> ApiResult<Value> {
+            let key = to_value(r)?;
+            st.ranked_cache.get_or_compute(&key, || {
+                let core_req: rov_core::ranked::types::RankedPredictRequest = r.into();
+                let result = scorer.predict(&st.predictor, &core_req).map_err(|e| ApiError::new(422, e.to_string()))?;
                 to_value(&result)
             })
         };
-        let mut result = run(&payload)?;
+        let mut result = run(&req)?;
         let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
         if !st.is_admin_activity(user.as_ref(), client_id) {
             let _ = st.db.record_site_events(&[("predict_ranked".into(), 1)]);
@@ -411,12 +434,9 @@ pub async fn predict_ranked(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
         if paid {
             return Ok(PyJson::ok(result));
         }
-        let excluded = payload["excluded_heroes"].as_array().map_or(0, Vec::len);
-        let visible = if excluded > FREE_RANK_HIDE_ALLOWANCE {
-            let mut allowed = payload.clone();
-            if let Some(list) = allowed["excluded_heroes"].as_array_mut() {
-                list.truncate(FREE_RANK_HIDE_ALLOWANCE);
-            }
+        let visible = if req.excluded_heroes.len() > FREE_RANK_HIDE_ALLOWANCE {
+            let mut allowed = req.clone();
+            allowed.excluded_heroes.truncate(FREE_RANK_HIDE_ALLOWANCE);
             top_names(&run(&allowed)?)
         } else {
             top_names(&result)
@@ -436,24 +456,34 @@ pub async fn predict_ranked(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
     .await
 }
 
-fn key_set(v: &Value) -> BTreeSet<String> {
-    v.as_array().into_iter().flatten().filter_map(Value::as_str).map(canon_hero_key).collect()
+fn key_set(items: &[String]) -> BTreeSet<String> {
+    items.iter().map(|s| canon_hero_key(s)).collect()
 }
 
-pub async fn predict(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
-    predict_draft(st, ctx, body, false).await
+pub async fn predict(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<DraftStateRequest>,
+) -> ApiResult<PyJson> {
+    predict_draft(st, ctx, req, false).await
 }
 
-pub async fn predict_practice(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
-    predict_draft(st, ctx, body, true).await
+pub async fn predict_practice(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<DraftStateRequest>,
+) -> ApiResult<PyJson> {
+    predict_draft(st, ctx, req, true).await
 }
 
 /// One draft prediction with no quota or usage bookkeeping, for callers that checked access themselves (the Live
 /// Room's private AI, which the room owner's plan covers).
-pub(crate) fn predict_unmetered(st: &AppState, raw: Value) -> ApiResult<Value> {
-    let req = model::body(&DRAFT_STATE_REQ, Some(raw))?;
-    let parsed: rov_core::predictor::types::DraftStateRequest = from_value(&req)?;
-    st.predict_cache.get_or_compute(&req, || {
+pub(crate) fn predict_unmetered(
+    st: &AppState,
+    parsed: rov_core::predictor::types::DraftStateRequest,
+) -> ApiResult<Value> {
+    let cache_key = to_value(&parsed)?;
+    st.predict_cache.get_or_compute(&cache_key, || {
         let mut answer = st.predictor.predict(&parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
         if rov_core::matchup_reasons::needs_draft_explanations(&answer) {
             let matchups = st.matchups();
@@ -463,19 +493,18 @@ pub(crate) fn predict_unmetered(st: &AppState, raw: Value) -> ApiResult<Value> {
     })
 }
 
-async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool) -> ApiResult<PyJson> {
+async fn predict_draft(st: Arc<AppState>, ctx: Ctx, mut req: DraftStateRequest, practice: bool) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let mut req = model::body(&DRAFT_STATE_REQ, read_body(&ctx.headers, &body)?)?;
         let prod = st.config.is_production();
         if prod {
             if !st.limiters.predict.check_and_record(&format!("pred:{}", ctx.client_ip(&st.config))) {
                 return Err(ApiError::new(429, "Too many prediction requests, please slow down"));
             }
-            let universal = key_set(&req["global_bans"]);
-            let (blue, red) = (key_set(&req["blue_global_bans"]), key_set(&req["red_global_bans"]));
-            let ally_side = req["side"] == "blue";
-            let masked = if (req["mode"] == "ban") == ally_side { &red } else { &blue };
+            let universal = key_set(&req.global_bans);
+            let (blue, red) = (key_set(&req.blue_global_bans), key_set(&req.red_global_bans));
+            let ally_side = req.side == "blue";
+            let masked = if (req.mode == "ban") == ally_side { &red } else { &blue };
             let effective: BTreeSet<&String> = universal.iter().chain(masked.iter()).collect();
             if universal.len() > crate::schemas::common::MAX_UNIVERSAL_GLOBAL_BANS
                 || blue.len() > crate::schemas::common::MAX_TEAM_GLOBAL_BANS
@@ -484,14 +513,19 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
             {
                 return Err(ApiError::new(400, "Global Ban count exceeds single-series limit"));
             }
-            if req["top_k"].as_i64().unwrap_or(0) > 50 {
-                req["top_k"] = json!(50);
+            if req.top_k > 50 {
+                req.top_k = 50;
             }
         }
         let started = std::time::Instant::now();
-        let parsed: rov_core::predictor::types::DraftStateRequest = from_value(&req)?;
+        let active = !req.ally_bans.is_empty()
+            || !req.enemy_bans.is_empty()
+            || !req.ally_picks.is_empty()
+            || !req.enemy_picks.is_empty();
+        let parsed: rov_core::predictor::types::DraftStateRequest = req.into();
+        let cache_key = to_value(&parsed)?;
         let compute = || {
-            st.predict_cache.get_or_compute(&req, || {
+            st.predict_cache.get_or_compute(&cache_key, || {
                 let mut answer = st.predictor.predict(&parsed).map_err(|e| {
                     let detail =
                         if prod { "Invalid draft request or unknown hero name".to_string() } else { e.to_string() };
@@ -504,9 +538,6 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
                 to_value(&answer)
             })
         };
-        let active = ["ally_bans", "enemy_bans", "ally_picks", "enemy_picks"]
-            .iter()
-            .any(|k| req[*k].as_array().is_some_and(|a| !a.is_empty()));
         let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
         let uid = user.as_ref().map(|u| u.id);
         let ip = ip_key(&ctx.client_ip(&st.config));
@@ -539,7 +570,7 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
         let mut result = st.predict_usage.with_board(
             (&actor, guest_ip),
             practice,
-            &req,
+            &cache_key,
             |counted| {
                 if record
                     && !counted
@@ -555,8 +586,6 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
             |counted, mut answer| {
                 let charge = record && !counted;
                 let quota = if charge {
-                    // Another request may have charged the last call during inference. Recheck the
-                    // shared IP guard under its stripe, then recheck and charge the DB quota atomically.
                     if let Some(q) = ip_quota() {
                         return Err(predict_quota_error(&q));
                     }
@@ -609,8 +638,6 @@ fn predict_quota_error(quota: &PredictQuota) -> ApiError {
     ApiError::new(403, "predict_quota_exhausted").with_extra(detail)
 }
 
-/// The request schema checks shape and duplicates. At the quota boundary, check catalog names without
-/// running the model so malformed requests still get their validation error.
 fn validate_predict_names(
     st: &AppState,
     req: &rov_core::predictor::types::DraftStateRequest,

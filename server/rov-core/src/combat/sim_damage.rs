@@ -30,13 +30,13 @@ impl Hit {
 
 /// `_emit_damage`: returns whether damage landed.
 pub fn emit_damage(a: &mut Side, d: &mut Side, name: &str, raw: f64, dtype: &str, t: f64, hit: Hit) -> bool {
-    if a.reviving() || (a.n("stasis_until") > t && (hit.is_attack || hit.is_skill)) {
+    if a.reviving() || (a.s.stasis_until > t && (hit.is_attack || hit.is_skill)) {
         return false;
     }
-    if d.reviving() || d.n("invuln_until") > t {
+    if d.reviving() || d.s.invuln_until > t {
         return false;
     }
-    if dtype == "physical" && d.n("phys_immune_until") > t {
+    if dtype == "physical" && d.s.phys_immune_until > t {
         return false;
     }
     let dmg = hit.precalculated.unwrap_or_else(|| calc_live_damage(a, d, raw, dtype, t));
@@ -48,32 +48,32 @@ pub fn emit_damage(a: &mut Side, d: &mut Side, name: &str, raw: f64, dtype: &str
     a.breakdown.insert(name.to_string(), cur + dmg);
 
     if a.hero == "Max" || ["Curse of Death", "Soul Scroll", "Mantle of Ra"].iter().any(|it| a.has_item(it)) {
-        d.set("anti_heal_until", d.n("anti_heal_until").max(t + 3.0));
+        d.s.anti_heal_until = d.s.anti_heal_until.max(t + 3.0);
     }
     if hit.is_attack {
         let mut ls = a.steal_physical;
-        if a.n("hercules_ls_until") > t {
+        if a.s.hercules_ls_until > t {
             ls += 0.20;
         }
-        if a.n("bow_ls_until") > t {
+        if a.s.bow_ls_until > t {
             ls += 0.60;
         }
-        if a.n("errol_until") > t {
-            ls += 0.05 * a.n("errol_stacks");
+        if a.s.errol_until > t {
+            ls += 0.05 * a.s.errol_stacks;
         }
-        if a.n("hero_ls_until") > t {
-            ls += a.n("hero_ls_pct") / 100.0;
+        if a.s.hero_ls_until > t {
+            ls += a.s.hero_ls_pct / 100.0;
         }
         apply_heal(a, dmg * ls, t);
     } else if hit.is_skill && dtype == "magic" && !hit.is_proc {
         let mut mls = a.steal_magic;
-        if a.n("sacred_prot_ls_until") > t {
+        if a.s.sacred_prot_ls_until > t {
             mls += 0.20;
         }
         apply_heal(a, dmg * mls, t);
     }
-    if hit.is_attack && !hit.is_reflect && d.f("omen_s2_reflect_ready") && d.n("hero_dr_until") > t {
-        d.set_f("omen_s2_reflect_ready", false);
+    if hit.is_attack && !hit.is_reflect && d.s.omen_s2_reflect_ready && d.s.hero_dr_until > t {
+        d.s.omen_s2_reflect_ready = false;
         let ref_raw = current_ba_raw(a, t, true);
         emit_damage(d, a, "Untouchable (Reflect)", ref_raw, "physical", t, Hit::REFLECT);
     }
@@ -81,23 +81,23 @@ pub fn emit_damage(a: &mut Side, d: &mut Side, name: &str, raw: f64, dtype: &str
     true
 }
 
-fn ready(side: &Side, key: &str, t: f64) -> bool {
-    t + 1e-9 >= side.n(key)
+fn ready(ready_at: f64, t: f64) -> bool {
+    t + 1e-9 >= ready_at
 }
 
 /// `_take_damage`.
 pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is_reflect: bool, is_proc: bool) {
-    if dmg <= 0.0 || d.reviving() || d.n("invuln_until") > t {
+    if dmg <= 0.0 || d.reviving() || d.s.invuln_until > t {
         return;
     }
     if d.enable_actives && !is_reflect {
-        if d.has_item("Mail of Pain") && ready(d, "counter_stab_ready", t) {
-            d.set("counter_stab_ready", t + 75.0);
-            d.set("counter_stab_until", t + 3.0);
+        if d.has_item("Mail of Pain") && ready(d.s.counter_stab_ready, t) {
+            d.s.counter_stab_ready = t + 75.0;
+            d.s.counter_stab_until = t + 3.0;
         }
-        if d.has_item("The Diminisher") && ready(d, "diminisher_sturdy_ready", t) && d.hp < 0.65 * d.max_hp {
-            d.set("diminisher_sturdy_ready", t + 90.0);
-            d.set("sturdy_until", t + 2.0);
+        if d.has_item("The Diminisher") && ready(d.s.diminisher_sturdy_ready, t) && d.hp < 0.65 * d.max_hp {
+            d.s.diminisher_sturdy_ready = t + 90.0;
+            d.s.sturdy_until = t + 2.0;
         }
     }
     d.shields.retain(|sh| sh.expires_at > t && sh.amount > 0.0);
@@ -113,20 +113,20 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
         }
     }
     if remaining > 0.0 {
-        if d.hero == "Dirak" && d.n("dirak_mana") > 0.0 && d.hp - remaining <= 0.0 {
+        if d.hero == "Dirak" && d.s.dirak_mana > 0.0 && d.hp - remaining <= 0.0 {
             if d.hp <= 1.0 {
-                let cap = d.n("dirak_mana") * 1.5;
+                let cap = d.s.dirak_mana * 1.5;
                 let blocked = remaining.min(cap);
-                d.add("dirak_mana", -(blocked / 1.5));
+                d.s.dirak_mana += -(blocked / 1.5);
                 remaining -= blocked;
                 if remaining <= 0.0 {
                     d.dmg_history.push((t, blocked));
                 }
             } else {
                 let overflow = remaining - 0.0f64.max(d.hp);
-                let cap = d.n("dirak_mana") * 1.5;
+                let cap = d.s.dirak_mana * 1.5;
                 let blocked = overflow.min(cap);
-                d.add("dirak_mana", -(blocked / 1.5));
+                d.s.dirak_mana += -(blocked / 1.5);
                 remaining -= blocked;
                 if blocked >= overflow - 1e-6 {
                     d.hp = 1.0;
@@ -142,11 +142,11 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
     }
 
     d.dmg_history.retain(|(ts, _)| t - ts <= 3.0);
-    if d.has_ench("Sacred Protection") && ready(d, "sacred_prot_ready", t) {
+    if d.has_ench("Sacred Protection") && ready(d.s.sacred_prot_ready, t) {
         let total = crate::pyfloat::py_sum(d.dmg_history.iter().map(|(_, amt)| *amt));
         if total > 0.30 * d.max_hp {
-            d.set("sacred_prot_ready", t + 30.0);
-            d.set("sacred_prot_ls_until", t + 6.0);
+            d.s.sacred_prot_ready = t + 30.0;
+            d.s.sacred_prot_ls_until = t + 6.0;
             let amt = lerp(400.0, 820.0, d.level);
             add_shield(d, amt, t + 6.0, "all");
         }
@@ -154,85 +154,85 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
 
     let hp_ratio = if d.max_hp > 0.0 { d.hp / d.max_hp } else { 0.0 };
     let lvl = d.level;
-    if d.has_item("Hercules's Madness") && ready(d, "hercules_ready", t) && 0.0 < hp_ratio && hp_ratio < 0.40 {
-        d.set("hercules_ready", t + 60.0);
-        d.set("hercules_ls_until", t + 8.0);
+    if d.has_item("Hercules's Madness") && ready(d.s.hercules_ready, t) && 0.0 < hp_ratio && hp_ratio < 0.40 {
+        d.s.hercules_ready = t + 60.0;
+        d.s.hercules_ls_until = t + 8.0;
         add_shield(d, 800.0 + lvl as f64 * 80.0, t + 8.0, "all");
     }
-    if d.has_item("Uriel's Brand") && ready(d, "uriel_ready", t) && 0.0 < hp_ratio && hp_ratio < 0.40 {
-        d.set("uriel_ready", t + 75.0);
+    if d.has_item("Uriel's Brand") && ready(d.s.uriel_ready, t) && 0.0 < hp_ratio && hp_ratio < 0.40 {
+        d.s.uriel_ready = t + 75.0;
         add_shield(d, lerp(600.0, 2000.0, lvl), t + 5.0, "magic");
     }
-    if d.has_item("Carano's Pledge") && ready(d, "carano_ready", t) && 0.0 < hp_ratio && hp_ratio < 0.30 {
-        d.set("carano_ready", t + 75.0);
+    if d.has_item("Carano's Pledge") && ready(d.s.carano_ready, t) && 0.0 < hp_ratio && hp_ratio < 0.30 {
+        d.s.carano_ready = t + 75.0;
         let amt = lerp(510.0, 1000.0, lvl) + d.rs("ability_power") + 0.08 * d.bonus_hp;
         add_shield(d, amt, t + 4.0, "all");
     }
-    if d.has_item("The Beast") && ready(d, "beast_ready", t) && 0.0 < hp_ratio && hp_ratio < 0.30 {
-        d.set("beast_ready", t + 20.0);
+    if d.has_item("The Beast") && ready(d.s.beast_ready, t) && 0.0 < hp_ratio && hp_ratio < 0.30 {
+        d.s.beast_ready = t + 20.0;
         let heal_total = lerp(400.0, 610.0, lvl);
         d.hots.push(Hot { per_dt: heal_total / (5.0 / DUEL_DT), until: t + 5.0 });
     }
 
     if d.enable_actives && d.hp > 0.0 {
-        if d.has_item("Rock Shield") && ready(d, "rock_shield_ready", t) && hp_ratio < 0.60 {
-            d.set("rock_shield_ready", t + 60.0);
-            d.set("rock_shield_ad_until", t + 3.0);
+        if d.has_item("Rock Shield") && ready(d.s.rock_shield_ready, t) && hp_ratio < 0.60 {
+            d.s.rock_shield_ready = t + 60.0;
+            d.s.rock_shield_ad_until = t + 3.0;
             let amt = 0.30 * d.max_hp + 0.10 * 0.0f64.max(d.max_hp - d.hp);
             add_shield(d, amt, t + 3.0, "all");
         }
         if ["Wildfire - Barrier", "Mother Earth - Barrier"].iter().any(|it| d.has_item(it))
-            && ready(d, "barrier_ready", t)
+            && ready(d.s.barrier_ready, t)
             && hp_ratio < 0.70
         {
-            d.set("barrier_ready", t + 60.0);
+            d.s.barrier_ready = t + 60.0;
             add_shield(d, lerp(680.0, 1800.0, lvl), t + 3.0, "all");
         }
         if ["Wildfire - Rejuvenate", "Mother Earth - Rejuvenate", "Aquaflame - Rejuvenate"]
             .iter()
             .any(|it| d.has_item(it))
-            && ready(d, "rejuv_ready", t)
+            && ready(d.s.rejuv_ready, t)
             && hp_ratio < 0.75
         {
-            d.set("rejuv_ready", t + 50.0);
+            d.s.rejuv_ready = t + 50.0;
             let heal_total = 0.20 * (lerp(500.0, 1000.0, lvl) + 0.20 * d.max_hp);
             d.hots.push(Hot { per_dt: heal_total / (5.0 / DUEL_DT), until: t + 5.0 });
         }
-        if d.has_item("Bow of Slaughter") && d.is_ranged && ready(d, "bow_ready", t) && hp_ratio < 0.75 {
-            d.set("bow_ready", t + 60.0);
-            d.set("bow_ls_until", t + 3.0);
+        if d.has_item("Bow of Slaughter") && d.is_ranged && ready(d.s.bow_ready, t) && hp_ratio < 0.75 {
+            d.s.bow_ready = t + 60.0;
+            d.s.bow_ls_until = t + 3.0;
         }
-        if d.has_item("Arctic Orb") && ready(d, "arctic_ready", t) && hp_ratio < 0.35 {
-            d.set("arctic_ready", t + 75.0);
-            for k in ["invuln_until", "stasis_until", "silence_until"] {
-                d.set(k, d.n(k).max(t + 2.0));
-            }
-            d.set_o("arctic_shield_at", Some(py_round(t + 2.0, 4)));
+        if d.has_item("Arctic Orb") && ready(d.s.arctic_ready, t) && hp_ratio < 0.35 {
+            d.s.arctic_ready = t + 75.0;
+            d.s.invuln_until = d.s.invuln_until.max(t + 2.0);
+            d.s.stasis_until = d.s.stasis_until.max(t + 2.0);
+            d.s.silence_until = d.s.silence_until.max(t + 2.0);
+            d.s.arctic_shield_at = Some(py_round(t + 2.0, 4));
         }
     }
 
     if !is_reflect && d.hp > 0.0 {
-        if d.hero == "Mina" && !is_proc && ready(d, "mina_spin_ready", t) {
-            d.add("mina_stacks", 1.0);
-            d.set("mina_until", t + 5.0);
-            if d.n("mina_stacks") >= 10.0 {
-                d.add("mina_stacks", -10.0);
-                d.set("mina_spin_ready", t + 2.5);
+        if d.hero == "Mina" && !is_proc && ready(d.s.mina_spin_ready, t) {
+            d.s.mina_stacks += 1.0;
+            d.s.mina_until = t + 5.0;
+            if d.s.mina_stacks >= 10.0 {
+                d.s.mina_stacks += -10.0;
+                d.s.mina_spin_ready = t + 2.5;
                 let spin_raw = 350.0 + 0.60 * d.rs("attack_damage") + 0.09 * d.max_hp;
                 emit_damage(d, a, "Sweet Revenge (True Spin)", spin_raw, "true", t, Hit::REFLECT);
                 let heal = 140.0 + 0.08 * 0.0f64.max(d.max_hp - d.hp);
                 apply_heal(d, heal, t);
             }
         }
-        if d.hero == "Arduin" && d.hp < 0.5 * d.max_hp && ready(d, "arduin_bloodlust_ready", t) {
-            d.set("arduin_bloodlust_ready", t + 25.0);
-            d.set("arduin_bloodlust_until", t + 8.0);
+        if d.hero == "Arduin" && d.hp < 0.5 * d.max_hp && ready(d.s.arduin_bloodlust_ready, t) {
+            d.s.arduin_bloodlust_ready = t + 25.0;
+            d.s.arduin_bloodlust_until = t + 8.0;
         }
-        if d.hero == "Thane" && 0.0 < d.hp && d.hp < 0.30 * d.max_hp && ready(d, "thane_passive_ready", t) {
-            d.set("thane_passive_ready", t + 75.0);
-            let cur_dr = if d.n("hero_dr_until") > t { d.n("hero_dr_pct") } else { 0.0 };
-            d.set("hero_dr_pct", cur_dr.max(40.0));
-            d.set("hero_dr_until", d.n("hero_dr_until").max(t + 4.0));
+        if d.hero == "Thane" && 0.0 < d.hp && d.hp < 0.30 * d.max_hp && ready(d.s.thane_passive_ready, t) {
+            d.s.thane_passive_ready = t + 75.0;
+            let cur_dr = if d.s.hero_dr_until > t { d.s.hero_dr_pct } else { 0.0 };
+            d.s.hero_dr_pct = cur_dr.max(40.0);
+            d.s.hero_dr_until = d.s.hero_dr_until.max(t + 4.0);
             let heal_total = 0.24 * d.max_hp;
             d.hots.push(Hot { per_dt: heal_total / (4.0 / DUEL_DT), until: t + 4.0 });
         }
@@ -240,7 +240,7 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
 
     if !is_reflect {
         if d.has_item("Mail of Pain") {
-            let mut pct = if d.n("counter_stab_until") > t { 0.25 } else { 0.05 };
+            let mut pct = if d.s.counter_stab_until > t { 0.25 } else { 0.05 };
             if a.is_ranged {
                 pct *= 0.50;
             }
@@ -249,13 +249,13 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
             emit_damage(d, a, "Mail of Pain (Reflect)", amt, "true", t, hit);
         }
         if d.has_item("Shield of the Lost") {
-            a.set("sentinel_until", a.n("sentinel_until").max(t + 2.0));
+            a.s.sentinel_until = a.s.sentinel_until.max(t + 2.0);
         }
         if d.has_item("Odin's Will") {
-            d.set("odin_stacks", 5.0f64.min(d.n("odin_stacks") + 1.0));
+            d.s.odin_stacks = 5.0f64.min(d.s.odin_stacks + 1.0);
         }
-        if d.has_item("Gaia's Standard") && ready(d, "gaia_ready", t) {
-            d.set("gaia_ready", t + 10.0);
+        if d.has_item("Gaia's Standard") && ready(d.s.gaia_ready, t) {
+            d.s.gaia_ready = t + 10.0;
             d.hots.push(Hot { per_dt: (0.04 * d.max_hp) / (2.0 / DUEL_DT), until: t + 2.0 });
         }
         for i in 0..d.procs.len() {
@@ -263,11 +263,11 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
                 continue;
             }
             let is_exp_shield = d.procs[i].canonical_name.as_deref() == Some("Explosive Shield");
-            if is_exp_shield && t + 1e-9 < d.n("exp_shield_icd_until") {
+            if is_exp_shield && t + 1e-9 < d.s.exp_shield_icd_until {
                 continue;
             }
             if is_exp_shield {
-                d.set("exp_shield_icd_until", t + 1.0);
+                d.s.exp_shield_icd_until = t + 1.0;
             }
             d.procs[i].hits += 1.0;
             let p = &d.procs[i];
@@ -291,15 +291,15 @@ pub fn take_damage(d: &mut Side, a: &mut Side, dmg: f64, dtype: &str, t: f64, is
     }
 
     if d.hp <= 0.0 {
-        if d.has_item("Death Sickle") && ready(d, "death_sickle_ready", t) {
-            d.set("death_sickle_ready", t + 120.0);
+        if d.has_item("Death Sickle") && ready(d.s.death_sickle_ready, t) {
+            d.s.death_sickle_ready = t + 120.0;
             d.hp = 1.0;
-            d.set("invuln_until", d.n("invuln_until").max(t + 0.75));
-            d.set("death_sickle_as_until", d.n("death_sickle_as_until").max(t + 0.75));
-        } else if d.has_item("Blade of Eternity") && !d.f("boE_used") {
-            d.set_f("boE_used", true);
+            d.s.invuln_until = d.s.invuln_until.max(t + 0.75);
+            d.s.death_sickle_as_until = d.s.death_sickle_as_until.max(t + 0.75);
+        } else if d.has_item("Blade of Eternity") && !d.s.boe_used {
+            d.s.boe_used = true;
             d.hp = 0.0;
-            d.set_o("revive_pending_until", Some(py_round(t + 2.0, 4)));
+            d.s.revive_pending_until = Some(py_round(t + 2.0, 4));
         }
     }
 }

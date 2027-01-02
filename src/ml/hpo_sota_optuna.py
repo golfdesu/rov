@@ -40,40 +40,23 @@ try:
 except Exception:  # noqa: BLE001
     HAS_MLFLOW = False
 
-try:
-    from src.ml.compare_candidates import load_production_trial
-    from src.ml.sota_refit import DEFAULT_V21_RECIPE, NO_DECAY_KEYS, load_recipe_from_json, model_config_from_recipe
-    from src.ml.train_sota_model import (
-        BEST_PARAMS_DIR,
-        MODEL_DIR,
-        SEED,
-        GPUTensorBatcher,
-        RoVDraftGNNTransformer,
-        build_tensor_dataset,
-        calibrate_grouped_value_temperatures,
-        calibrate_value_head_temperature,
-        compute_policy_step_loss,
-        compute_rolling_team_elo,
-        evaluate_sota_model,
-        load_sota_data_and_graphs,
-    )
-except ImportError:
-    from compare_candidates import load_production_trial
-    from sota_refit import DEFAULT_V21_RECIPE, NO_DECAY_KEYS, model_config_from_recipe
-    from train_sota_model import (
-        BEST_PARAMS_DIR,
-        MODEL_DIR,
-        SEED,
-        GPUTensorBatcher,
-        RoVDraftGNNTransformer,
-        build_tensor_dataset,
-        calibrate_grouped_value_temperatures,
-        calibrate_value_head_temperature,
-        compute_policy_step_loss,
-        compute_rolling_team_elo,
-        evaluate_sota_model,
-        load_sota_data_and_graphs,
-    )
+from src.ml.compare_candidates import load_production_trial
+from src.ml.sota_common import ensure_output_dirs
+from src.ml.sota_refit import DEFAULT_V21_RECIPE, load_recipe_from_json, model_config_from_recipe
+from src.ml.train_sota_model import (
+    BEST_PARAMS_DIR,
+    MODEL_DIR,
+    SEED,
+    GPUTensorBatcher,
+    RoVDraftGNNTransformer,
+    build_tensor_dataset,
+    calibrate_grouped_value_temperatures,
+    calibrate_value_head_temperature,
+    compute_rolling_team_elo,
+    evaluate_sota_model,
+    load_sota_data_and_graphs,
+)
+from src.ml.v21_recipe import build_adamw_optimizer, compute_sota_step_loss
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
@@ -165,6 +148,7 @@ def parse_args():
 
 def main():
     global HAS_MLFLOW
+    ensure_output_dirs()
     args = parse_args()
     set_seed(SEED)
 
@@ -352,64 +336,27 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print(f"Warning: MLflow start_run error on trial {trial.number}: {e}", flush=True)
 
-        elo_alpha_param = torch.nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if use_v2 else None
-        side_bias_param = torch.nn.Parameter(torch.tensor(0.0, dtype=torch.float32, device=device)) if use_v2 else None
-        no_decay_params = [
-            p for n, p in model.named_parameters() if any(k in n for k in NO_DECAY_KEYS) and p.requires_grad
-        ]
-        if elo_alpha_param is not None:
-            no_decay_params.append(elo_alpha_param)
-        if side_bias_param is not None:
-            no_decay_params.append(side_bias_param)
-        param_groups = [
-            {
-                "params": [
-                    p for n, p in model.named_parameters() if not any(k in n for k in NO_DECAY_KEYS) and p.requires_grad
-                ],
-                "weight_decay": weight_decay,
-            },
-            {
-                "params": no_decay_params,
-                "weight_decay": 0.0,
-            },
-        ]
-        optimizer = torch.optim.AdamW([g for g in param_groups if g["params"]], lr=lr)
+        optimizer, elo_alpha_param, side_bias_param = build_adamw_optimizer(
+            model,
+            lr=lr,
+            weight_decay=weight_decay,
+            use_elo_deconfound=use_v2,
+            device=device,
+        )
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, args.scheduler_t_max))
+        set_mass_w = float(recipe.get("set_mass_loss_weight", 0.0))
 
         def _trial_forward_and_loss(batch_tensors):
-            ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, target, win_lbl = batch_tensors[:14]
-            sw_pol = batch_tensors[14] if len(batch_tensors) > 14 else torch.ones_like(win_lbl)
-            sw_win = batch_tensors[15] if len(batch_tensors) > 15 else sw_pol
-            elo_diff = batch_tensors[16] if len(batch_tensors) > 16 else torch.zeros_like(win_lbl)
-            agb = batch_tensors[18] if len(batch_tensors) > 18 else None
-            egb = batch_tensors[19] if len(batch_tensors) > 19 else None
-            partner_t = batch_tensors[20] if (use_v2 and len(batch_tensors) > 20) else None
-
-            if model.use_dual_global_ban and agb is not None and egb is not None:
-                policy_logits, q_win_logits = model(ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, agb, egb)
-            else:
-                policy_logits, q_win_logits = model(ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
-
-            if use_v2:
-                pol_raw = compute_policy_step_loss(
-                    policy_logits,
-                    target,
-                    mask,
-                    partner_target=partner_t,
-                    label_smoothing=label_smoothing,
-                    set_mass_loss_weight=float(recipe.get("set_mass_loss_weight", 0.0)),
-                )
-            else:
-                pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
-            pol_loss = (pol_raw * sw_pol).sum() / torch.clamp(sw_pol.sum(), min=1e-5)
-            chosen_q = q_win_logits.gather(1, target.unsqueeze(1)).squeeze(1)
-            if elo_alpha_param is not None:
-                chosen_q = chosen_q + F.softplus(elo_alpha_param) * elo_diff
-            if side_bias_param is not None:
-                chosen_q = chosen_q + side_bias_param * (1.0 - 2.0 * mctx[:, 3])
-            win_raw = F.binary_cross_entropy_with_logits(chosen_q, win_lbl, reduction="none")
-            win_loss = (win_raw * sw_win).sum() / torch.clamp(sw_win.sum(), min=1e-5)
-            return policy_logits, pol_loss + win_loss_weight * win_loss, sw_pol, target
+            return compute_sota_step_loss(
+                model,
+                batch_tensors,
+                use_v2=use_v2,
+                label_smoothing=label_smoothing,
+                win_loss_weight=win_loss_weight,
+                set_mass_loss_weight=set_mass_w,
+                elo_alpha_param=elo_alpha_param,
+                side_bias_param=side_bias_param,
+            )
 
         best_trial_loss = float("inf")
         best_trial_train_loss = float("inf")

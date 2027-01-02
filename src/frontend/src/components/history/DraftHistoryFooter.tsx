@@ -3,7 +3,6 @@ import { MAX_SERIES_GAMES } from "../../hooks/useDraft";
 import { usePlanCatalog } from "../../utils/planCatalog";
 import type { RecordedDraftGame } from "../../types/draft";
 import type { TeamGame } from "../../api/team";
-import { StableButtonLabel } from "../StableButtonLabel";
 
 interface DraftHistoryFooterProps {
   showTeamHistory: boolean;
@@ -50,7 +49,7 @@ export function DraftHistoryFooter({
         onClick={() => requestClose()}
         className="ml-auto shrink-0 border border-transparent bg-line px-3 py-1.5 font-display text-xs font-bold tracking-wider whitespace-nowrap text-ink transition-colors hover:bg-line-strong hover:text-gold sm:px-4 lg:text-sm"
       >
-        <StableButtonLabel message="ปิดหน้าต่าง" />
+        {t("ปิดหน้าต่าง")}
       </button>
     </div>
   );

@@ -604,3 +604,34 @@ fn owner_restarts_a_finished_series_in_the_lobby_with_seats_kept() {
     assert_eq!(state.seats, seats);
     assert_eq!(state.rev, rev + 1);
 }
+
+#[test]
+fn assign_lane_swaps_or_clears_teammate_on_duplicate_lane_without_affecting_opponents() {
+    let cfg = RoomConfig::default();
+    let valid = heroes();
+    let mut state = started(&cfg);
+    // Lock 4 bans + 4 picks so Blue has hero(4), hero(7) and Red has hero(5), hero(6).
+    lock_steps(&mut state, &cfg, &valid, 8, 0);
+    let b1 = hero(4);
+    let b2 = hero(7);
+    let r1 = hero(5);
+
+    // Assign Red Mid and Blue Mid -> opposite sides may share the same lane name.
+    state.assign_lane(OWNER, &r1, "Mid").unwrap();
+    state.assign_lane(OWNER, &b1, "Mid").unwrap();
+    assert_eq!(state.pick_lanes.get(&r1).map(String::as_str), Some("Mid"));
+    assert_eq!(state.pick_lanes.get(&b1).map(String::as_str), Some("Mid"));
+
+    // Assigning b2 (currently unassigned) to Blue Mid clears b1's displaced Mid entry, keeping Red Mid intact.
+    state.assign_lane(OWNER, &b2, "Mid").unwrap();
+    assert_eq!(state.pick_lanes.get(&b2).map(String::as_str), Some("Mid"));
+    assert!(!state.pick_lanes.contains_key(&b1));
+    assert_eq!(state.pick_lanes.get(&r1).map(String::as_str), Some("Mid"));
+
+    // Assigning b1 to Jungle, then reassigning b1 to Mid swaps b2 into Jungle.
+    state.assign_lane(OWNER, &b1, "Jungle").unwrap();
+    state.assign_lane(OWNER, &b1, "Mid").unwrap();
+    assert_eq!(state.pick_lanes.get(&b1).map(String::as_str), Some("Mid"));
+    assert_eq!(state.pick_lanes.get(&b2).map(String::as_str), Some("Jungle"));
+    assert_eq!(state.pick_lanes.get(&r1).map(String::as_str), Some("Mid"));
+}

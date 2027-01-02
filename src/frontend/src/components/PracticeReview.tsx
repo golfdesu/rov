@@ -1,9 +1,9 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
-import { ArrowRight, RotateCcw, Share2, Trophy } from "lucide-react";
+import { ArrowRight, RotateCcw, Share2, Trophy } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import type { useDraft } from "../hooks/useDraft";
-import { useLanguage } from "../i18n/language";
+import { useLanguage, translateMessage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS } from "../types/draft";
 import {
   heroesByStep,
@@ -16,7 +16,6 @@ import { type PracticeGameCount } from "../utils/practiceHistory";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { SIDES, type Side } from "./practiceShared";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 
 const DraftShareModal = lazy(() =>
@@ -118,7 +117,7 @@ export function PracticeReview({
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-red">
                   <span>{t("ยังประเมินดราฟต์ไม่ได้")}</span>
                   <Button type="button" size="sm" onClick={draft.retryPredict}>
-                    <StableButtonLabel message="ลองอีกครั้ง" />
+                    {t("ลองอีกครั้ง")}
                   </Button>
                 </div>
               ) : (
@@ -150,7 +149,7 @@ export function PracticeReview({
               variant="secondary" size="sm"
             >
               <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
-              <StableButtonLabel message="แชร์รูป" />
+              {t("แชร์รูป")}
             </Button>
           </div>
         </div>
@@ -169,7 +168,7 @@ export function PracticeReview({
               <SegmentedControl
                 options={SIDES.map(({ value, label, color }) => ({
                   value,
-                  label: <span className={nextSide === value ? color : undefined}><StableButtonLabel message={label} /></span>,
+                  label: <span className={nextSide === value ? color : undefined}>{translateMessage(t, label)}</span>,
                 }))}
                 value={nextSide}
                 onChange={setNextSide}
@@ -184,7 +183,7 @@ export function PracticeReview({
               disabled={quotaExhausted || (playerEstimate === null && !evaluationFailed)}
               onClick={() => onNextGame(nextSide)}
             >
-              <StableButtonLabel message="เกมถัดไป" />
+              {t("เกมถัดไป")}
               <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </Button>
           </div>
@@ -268,7 +267,7 @@ export function PracticeReview({
                 </div>
                 <span className="flex shrink-0 items-center gap-1 border border-transparent bg-gold/10 px-2 py-1 font-display text-[11px] font-bold text-gold transition-colors group-hover:bg-gold group-hover:text-bg">
                   <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline"><StableButtonLabel message="ลองใหม่" /></span>
+                  <span className="hidden sm:inline">{t("ลองใหม่")}</span>
                 </span>
               </button>
             );

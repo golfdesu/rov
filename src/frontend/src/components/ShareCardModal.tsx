@@ -1,5 +1,12 @@
 import { IconButton } from "./ui/IconButton";
-import { Check, Copy, Download, Image as ImageIcon, Share2, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  Image as ImageIcon,
+  Share2,
+  X,
+} from "@keyline-icons/react/sharp";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import {
@@ -193,7 +200,7 @@ export function ShareCardModal<T>({
                   variant="primary"
                 >
                   <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <StableButtonLabel message="แชร์รูป" />
+                  {t("แชร์รูป")}
                 </Button>
               )}
 

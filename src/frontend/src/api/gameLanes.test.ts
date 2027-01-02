@@ -53,3 +53,21 @@ test("lanes saved with a game are used as they are, without asking the server", 
   expect(withGameLanes([saved])[0]!.pickLanes).toEqual({ Taara: "Roam", Murad: "Jungle", Nakroth: "Mid" });
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+test("missing response slots are not cached as empty objects and retry on the next call", async () => {
+  const games = [game("short-1", ["Tulen"]), game("short-2", ["Krixi"])];
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ lanes: [{ Tulen: "Mid", Nakroth: "Jungle" }] }))
+    .mockResolvedValueOnce(Response.json({ lanes: [{ Krixi: "Mid", Nakroth: "Jungle" }] }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  expect(await loadGameLanes(games, new AbortController().signal)).toBe(true);
+  expect(withGameLanes(games)[0]!.pickLanes).toEqual({ Tulen: "Mid", Nakroth: "Jungle" });
+  expect(withGameLanes(games)[1]!.pickLanes).toEqual({});
+
+  // Second call only retries the missing second game.
+  expect(await loadGameLanes(games, new AbortController().signal)).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(withGameLanes(games)[1]!.pickLanes).toEqual({ Krixi: "Mid", Nakroth: "Jungle" });
+});

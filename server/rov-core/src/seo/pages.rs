@@ -633,15 +633,22 @@ pub fn render_sitemap(data: &SeoData) -> Vec<u8> {
 
 pub fn render_sitemap_with_pro_pools(data: &SeoData, pro_pools_lastmod: Option<&str>) -> Vec<u8> {
     let lastmod = data.updated.map(|u| format!("<lastmod>{}</lastmod>", u.format("%Y-%m-%d"))).unwrap_or_default();
-    let mut urls = vec![format!("<url><loc>{SITE}/</loc></url>"), format!("<url><loc>{SITE}/privacy</loc></url>")];
-    let paths = std::iter::once("/tier".to_string())
-        .chain(std::iter::once("/meta".to_string()))
-        .chain(data.heroes.values().filter(|h| h.indexable).map(counter_path));
-    urls.extend(paths.map(|p| format!("<url><loc>{SITE}{p}</loc>{lastmod}</url>")));
+    let mut urls = vec![
+        format!("<url><loc>{SITE}/</loc></url>"),
+        format!("<url><loc>{SITE}/privacy</loc></url>"),
+        format!("<url><loc>{SITE}/tier</loc>{lastmod}</url>"),
+        format!("<url><loc>{SITE}/meta</loc>{lastmod}</url>"),
+    ];
     if let Some(pp_date) = pro_pools_lastmod {
         let pp_tag = if pp_date.is_empty() { String::new() } else { format!("<lastmod>{}</lastmod>", esc(pp_date)) };
-        urls.insert(4, format!("<url><loc>{SITE}/pro-pools</loc>{pp_tag}</url>"));
+        urls.push(format!("<url><loc>{SITE}/pro-pools</loc>{pp_tag}</url>"));
     }
+    urls.extend(
+        data.heroes
+            .values()
+            .filter(|h| h.indexable)
+            .map(|h| format!("<url><loc>{SITE}{}</loc>{lastmod}</url>", counter_path(h))),
+    );
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{}\n</urlset>\n",
         urls.join("\n")

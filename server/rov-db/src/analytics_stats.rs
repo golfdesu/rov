@@ -22,9 +22,7 @@ pub(crate) fn iso(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").ok().filter(|d| d.format("%Y-%m-%d").to_string() == s)
 }
 
-pub(crate) fn normal_cdf(z: f64) -> f64 {
-    0.5 * (1.0 + libm::erf(z / 2.0_f64.sqrt()))
-}
+pub(crate) use rov_core::analytics::sample::stats::normal_cdf;
 
 fn clamp01(x: f64) -> f64 {
     x.min(1.0).max(0.0)

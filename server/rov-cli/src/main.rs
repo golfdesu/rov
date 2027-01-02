@@ -83,18 +83,13 @@ fn call(db: &UserDatabase, line: &str) -> Value {
         }
     }
     let saved = HashMap::new();
-    let result =
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| dispatch::call(db, method, &args, &users, &saved)));
-    match result {
-        Ok(Ok((v, _))) => json!({"ok": v}),
-        Ok(Err(e)) => json!({"error": dispatch::error_json(&e)}),
-        Err(_) => json!({"error": {"error": "NotImplemented", "msg": format!("rov-cli db has no method {method}")}}),
+    match dispatch::call(db, method, &args, &users, &saved) {
+        Ok((v, _)) => json!({"ok": v}),
+        Err(e) => json!({"error": dispatch::dispatch_error_json(&e)}),
     }
 }
 
 fn db_loop(path: &str) {
-    // A method rov-cli cannot call (or bad arguments) becomes an error reply, not a panic message.
-    std::panic::set_hook(Box::new(|_| {}));
     let db = UserDatabase::new(std::path::Path::new(path));
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();

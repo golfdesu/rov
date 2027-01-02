@@ -1,9 +1,17 @@
-import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { acquireBodyScrollLock } from "../utils/scrollLock";
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { registerDialog } from "../utils/dialogRegistry";
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-const MODAL = '[role="dialog"][aria-modal="true"]';
 
 function isVisible(element: HTMLElement): boolean {
   return element.getClientRects().length > 0 && window.getComputedStyle(element).visibility === "visible";
@@ -13,6 +21,13 @@ function getTabStops(panel: HTMLElement): HTMLElement[] {
   return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
     (element) => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert]") && isVisible(element),
   );
+}
+
+function isOutsideDialogBox(dialog: HTMLDialogElement, clientX: number, clientY: number): boolean {
+  if (clientX === 0 && clientY === 0) return false;
+  const rect = dialog.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return false;
+  return clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom;
 }
 
 interface ModalProps {
@@ -25,13 +40,13 @@ interface ModalProps {
   dismissDisabled?: boolean;
   /** When true, plays the smooth exit (fade + scale-down) transition before unmounting */
   isClosing?: boolean;
-  /** Optional marker exposed as `data-dialog-kind` on the `[role="dialog"]` element */
+  /** Optional marker exposed as `data-dialog-kind` on the `<dialog>` element */
   dialogKind?: string;
   onClose: () => void;
   children: ReactNode | ((requestClose: (afterClose?: () => void) => void) => ReactNode);
 }
 
-/** Accessible dialog: Escape/backdrop close, focus trap, body scroll lock, focus restore on close. */
+/** Accessible native `<dialog>` modal: top-layer stacking, Escape/backdrop close, scroll lock via CSS `:has(dialog[open])`, and touch-safe focus. */
 export function Modal({
   labelledBy,
   className = "",
@@ -42,10 +57,10 @@ export function Modal({
   onClose,
   children,
 }: ModalProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
   const dismissDisabledRef = useRef(dismissDisabled);
-  const mouseDownTargetRef = useRef<EventTarget | null>(null);
+  const backdropDownRef = useRef(false);
   const [isEntered, setIsEntered] = useState(false);
   const [internalClosing, setInternalClosing] = useState(false);
   const [afterCloseCb, setAfterCloseCb] = useState<(() => void) | null>(null);
@@ -80,103 +95,110 @@ export function Modal({
     return () => window.clearTimeout(timerId);
   }, [internalClosing, afterCloseCb]);
 
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const unregister = registerDialog(dialogKind);
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const releaseScrollLock = acquireBodyScrollLock();
+    const supportsShowModal = typeof dialog.showModal === "function";
+
+    if (supportsShowModal) {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "");
+    }
+
     const isCoarsePointer =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(pointer: coarse)").matches;
     const preferred = initialFocusRef?.current;
     const candidate =
-      preferred && panel.contains(preferred) && isVisible(preferred) && !preferred.matches(":disabled")
+      preferred && dialog.contains(preferred) && isVisible(preferred) && !preferred.matches(":disabled")
         ? preferred
-        : getTabStops(panel)[0] ?? panel;
+        : getTabStops(dialog)[0] ?? dialog;
     const isTextEntry = candidate.tagName === "INPUT" || candidate.tagName === "TEXTAREA";
-    const initialTarget = isCoarsePointer && isTextEntry ? panel : candidate;
+    const initialTarget = isCoarsePointer && isTextEntry ? dialog : candidate;
     initialTarget.focus({ preventScroll: true });
+
     const rafId = window.requestAnimationFrame(() => {
       setIsEntered(true);
     });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      releaseScrollLock();
-      previouslyFocused?.focus();
+
+    // Fallback Escape listener only for test environments without native HTMLDialogElement.showModal (jsdom).
+    const onFallbackKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.key !== "Escape") return;
+      const openDialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+      if (openDialogs[openDialogs.length - 1] !== dialog) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!dismissDisabledRef.current) requestClose();
     };
-  }, [initialFocusRef]);
-
-  // Keys are handled from a layout effect, so Escape and the focus trap work from the frame the dialog appears:
-  // a passive effect can run later on a busy device, and a key pressed in between would be lost.
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.defaultPrevented || (e.key !== "Escape" && e.key !== "Tab")) return;
-      const topDialog = Array.from(document.querySelectorAll<HTMLElement>(MODAL)).findLast(isVisible);
-      if (topDialog !== panel) return;
-
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!dismissDisabledRef.current) requestClose();
-        return;
-      }
-
-      const items = getTabStops(panel);
-      const active = document.activeElement;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!active || !items.some((item) => item === active)) {
-        e.preventDefault();
-        ((e.shiftKey ? last : first) ?? panel).focus();
-      } else if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
+    if (!supportsShowModal) {
+      window.addEventListener("keydown", onFallbackKeyDown);
     }
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [requestClose]);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (!supportsShowModal) {
+        window.removeEventListener("keydown", onFallbackKeyDown);
+      }
+      if (typeof dialog.close === "function") {
+        if (dialog.open) dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+      }
+      unregister();
+      if (previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
+  }, [dialogKind, initialFocusRef, requestClose]);
+
+  const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    e.preventDefault();
+    if (!dismissDisabledRef.current) requestClose();
+  };
+
+  const handleMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
+    const dialog = dialogRef.current;
+    backdropDownRef.current =
+      Boolean(dialog && e.target === dialog && isOutsideDialogBox(dialog, e.clientX, e.clientY));
+  };
+
+  const handleClick = (e: MouseEvent<HTMLDialogElement>) => {
+    e.stopPropagation();
+    const dialog = dialogRef.current;
+    if (
+      !dismissDisabled &&
+      dialog &&
+      e.target === dialog &&
+      backdropDownRef.current &&
+      isOutsideDialogBox(dialog, e.clientX, e.clientY)
+    ) {
+      requestClose();
+    }
+    backdropDownRef.current = false;
+  };
 
   const show = isEntered && !isClosing && !internalClosing;
-  const content = (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center overlay-scrim p-3 transition-opacity duration-200 ease-out motion-reduce:transition-none ${
-        show ? "opacity-100" : "opacity-0"
-      }`}
-      onMouseDown={(e) => {
-        mouseDownTargetRef.current = e.target;
-      }}
-      onClick={(e) => {
-        if (!dismissDisabled && e.target === e.currentTarget && mouseDownTargetRef.current === e.currentTarget) {
-          requestClose();
-        }
-      }}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        data-dialog-kind={dialogKind}
-        tabIndex={-1}
-        className={`flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-line-strong/80 bg-panel surface-overlay outline-none transition-all duration-200 ease-out motion-reduce:transition-none clip-chamfer ${
-          show ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
-        } ${className}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {typeof children === "function" ? children(requestClose) : children}
-      </div>
-    </div>
-  );
 
-  if (typeof document === "undefined") return content;
-  return createPortal(content, document.body);
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      data-dialog-kind={dialogKind}
+      data-dialog-visible={show ? "true" : undefined}
+      tabIndex={-1}
+      onCancel={handleCancel}
+      onMouseDown={handleMouseDown}
+      onClick={handleClick}
+      className={`minidraft-dialog open:flex max-h-[92dvh] w-[calc(100dvw-1.5rem)] flex-col overflow-y-auto border border-line-strong/80 bg-panel surface-overlay outline-none transition-all duration-200 ease-out motion-reduce:transition-none clip-chamfer ${
+        show ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
+      } ${className}`}
+    >
+      {typeof children === "function" ? children(requestClose) : children}
+    </dialog>
+  );
 }

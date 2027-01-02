@@ -703,3 +703,72 @@ fn test_replay_review_validates_all_heroes_before_permit_and_returns_503_when_sa
     assert_eq!(busy.status, 503, "{}", busy.text());
     drop(permits);
 }
+
+#[test]
+fn test_practice_start_and_draft_lanes_carry_no_store_header() {
+    let app = TestApp::new();
+    let r_practice = app.client().post("/practice/start", json!({"session_id": "s1"}));
+    assert_eq!(r_practice.header("cache-control"), Some("no-store"));
+    let r_lanes = app
+        .client()
+        .post("/draft/lanes", json!({"games": [{"blue_picks": ["Omen"], "red_picks": ["Qi"], "pick_lanes": {}}]}));
+    assert_eq!(r_lanes.status, 200, "{}", r_lanes.text());
+    assert_eq!(r_lanes.header("cache-control"), Some("no-store"));
+}
+
+#[test]
+fn test_spa_index_cache_preserves_http_semantics_and_invalidates() {
+    let dist_dir = std::env::temp_dir().join(format!("rov_spa_cache_test_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dist_dir);
+    let dist_sub = dist_dir.join("src/frontend/dist");
+    std::fs::create_dir_all(&dist_sub).unwrap();
+    let index_path = dist_sub.join("index.html");
+    std::fs::write(&index_path, "<!doctype html><title>v1</title>").unwrap();
+
+    let app = TestApp::with(|c| {
+        c.frontend_dist_override = Some(dist_sub.clone());
+    });
+
+    // GET /practice populates cache with ETag, Last-Modified, and Cache-Control: no-cache.
+    let first = app.client().get("/practice");
+    assert_eq!(first.status, 200);
+    assert_eq!(first.text(), "<!doctype html><title>v1</title>");
+    assert_eq!(first.header("cache-control"), Some("no-cache"));
+    let etag = first.header("etag").unwrap().to_string();
+    let last_modified = first.header("last-modified").unwrap().to_string();
+
+    // Weak comma-separated If-None-Match hits 304 with no body and keeps Cache-Control.
+    let not_mod = app.client().header("if-none-match", &format!("\"other\", W/{etag}")).get("/practice");
+    assert_eq!(not_mod.status, 304);
+    assert!(not_mod.body.is_empty());
+    assert_eq!(not_mod.header("cache-control"), Some("no-cache"));
+
+    // If-Modified-Since without If-None-Match also returns 304.
+    let ims = app.client().header("if-modified-since", &last_modified).get("/practice");
+    assert_eq!(ims.status, 304);
+
+    // HEAD returns 200 with ETag and empty body; /room returns no-store + X-Robots-Tag.
+    let head = app.client().send("HEAD", "/practice", None, &[]);
+    assert_eq!(head.status, 200);
+    assert!(head.body.is_empty());
+    assert_eq!(head.header("etag"), Some(etag.as_str()));
+
+    let room = app.client().get("/room");
+    assert_eq!(room.status, 200);
+    assert_eq!(room.header("cache-control"), Some("no-store"));
+    assert_eq!(room.header("x-robots-tag"), Some("noindex, nofollow"));
+
+    // Modifying index.html (different length) invalidates the cache immediately.
+    std::fs::write(&index_path, "<!doctype html><title>version-2-updated</title>").unwrap();
+    let updated = app.client().get("/practice");
+    assert_eq!(updated.status, 200);
+    assert_eq!(updated.text(), "<!doctype html><title>version-2-updated</title>");
+    assert_ne!(updated.header("etag"), Some(etag.as_str()));
+
+    // Removing index.html returns 404 instead of serving stale cached HTML.
+    std::fs::remove_file(&index_path).unwrap();
+    let missing = app.client().get("/practice");
+    assert_eq!(missing.status, 404);
+
+    let _ = std::fs::remove_dir_all(&dist_dir);
+}

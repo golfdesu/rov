@@ -1,6 +1,6 @@
 /** State, team history loading, export and import of the draft history dialog. */
 import { formatMatchCount, useLanguage } from "../i18n/language";
-import { type ChangeEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type ReactNode, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { deleteJson, getJson } from "../api/client";
 import { loadGameLanes, withGameLanes } from "../api/gameLanes";
 import {
@@ -128,8 +128,8 @@ export function useDraftHistoryModal({
   const teamSnapshot = useRef<RecordedDraftGame | null>(null);
   const teamBusyRef = useRef(false);
   const lastTeamFocusRefreshRef = useRef(0);
-  const translateRef = useRef(t);
-  translateRef.current = t;
+  const shareLanesAbortRef = useRef<AbortController | null>(null);
+  const formatTeamLoadError = useEffectEvent((error: unknown) => t(teamErrorMessage(error)));
 
   useEffect(() => {
     if (!manageOpen) return;
@@ -148,6 +148,7 @@ export function useDraftHistoryModal({
 
   useEffect(() => {
     return () => {
+      shareLanesAbortRef.current?.abort();
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -201,9 +202,12 @@ export function useDraftHistoryModal({
       language,
     });
     // Games saved without lanes get them from the server a moment later; without a reply the card stays as it is.
-    loadGameLanes([game], new AbortController().signal).then(
+    shareLanesAbortRef.current?.abort();
+    const lanesCtrl = new AbortController();
+    shareLanesAbortRef.current = lanesCtrl;
+    loadGameLanes([game], lanesCtrl.signal).then(
       (loaded) => {
-        if (!loaded) return;
+        if (!loaded || lanesCtrl.signal.aborted) return;
         const { pickLanes } = withGameLanes([game])[0]!;
         setShareCardData((card) => (card?.bluePicks === game.bluePicks ? { ...card, pickLanes } : card));
       },
@@ -245,6 +249,22 @@ export function useDraftHistoryModal({
     }
     return restricted;
   }, [team, teamGames, teamHistoryUsername]);
+  const matchesGameSearch = (game: RecordedDraftGame, q: string, includeNotes = false): boolean => {
+    if (
+      game.gameName?.toLowerCase().includes(q) ||
+      game.blueTeamName.toLowerCase().includes(q) ||
+      game.redTeamName.toLowerCase().includes(q)
+    ) {
+      return true;
+    }
+    if (includeNotes && (game.notes?.toLowerCase().includes(q) || game.tags?.some((tag) => tag.toLowerCase().includes(q)))) {
+      return true;
+    }
+    return [...game.bluePicks, ...game.redPicks, ...game.blueBans, ...game.redBans].some(
+      (hero) => hero.toLowerCase().includes(q) || displayName(hero).toLowerCase().includes(q),
+    );
+  };
+
   const displayedTeamGroups = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
     return teamGroups
@@ -255,15 +275,7 @@ export function useDraftHistoryModal({
           ...group,
           visibleItems: group.items.filter(({ author, game }) => {
             if (activeUploader && (author ?? UNKNOWN_UPLOADER) !== activeUploader) return false;
-            if (groupMatches) return true;
-            if (game.gameName?.toLowerCase().includes(q) || game.blueTeamName.toLowerCase().includes(q) || game.redTeamName.toLowerCase().includes(q)) return true;
-            if (game.notes?.toLowerCase().includes(q) || game.tags?.some((tag) => tag.toLowerCase().includes(q))) return true;
-            return (
-              game.bluePicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-              game.redPicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-              game.blueBans.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-              game.redBans.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q))
-            );
+            return groupMatches || matchesGameSearch(game, q, true);
           }),
         };
       })
@@ -326,7 +338,7 @@ export function useDraftHistoryModal({
       .catch((error: unknown) => {
       if (!ctrl.signal.aborted) {
         setTeamGames(null);
-        setTeamLoadError(translateRef.current(teamErrorMessage(error)));
+        setTeamLoadError(formatTeamLoadError(error));
       }
     });
     return () => ctrl.abort();
@@ -451,20 +463,12 @@ export function useDraftHistoryModal({
   const filteredExportGroups = useMemo(() => {
     const q = exportSearch.trim().toLowerCase();
     if (!q) return exportGroups;
-    return exportGroups.filter((grp) => {
-      if (grp.name.toLowerCase().includes(q) || grp.tournament?.name.toLowerCase().includes(q)) return true;
-      return grp.items.some((g) => {
-        if (g.gameName?.toLowerCase().includes(q) || g.blueTeamName.toLowerCase().includes(q) || g.redTeamName.toLowerCase().includes(q)) {
-          return true;
-        }
-        return (
-          g.bluePicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-          g.redPicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-          g.blueBans.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-          g.redBans.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q))
-        );
-      });
-    });
+    return exportGroups.filter(
+      (grp) =>
+        grp.name.toLowerCase().includes(q) ||
+        grp.tournament?.name.toLowerCase().includes(q) ||
+        grp.items.some((g) => matchesGameSearch(g, q)),
+    );
   }, [exportGroups, exportSearch]);
 
   const selectedExportGroupList = useMemo(
@@ -614,18 +618,12 @@ export function useDraftHistoryModal({
     const byGroup = activeGroup === "ALL" ? groups : groups.filter((grp) => grp.key === activeGroup);
     const q = historySearch.trim().toLowerCase();
     if (!q) return byGroup;
-    return byGroup.filter((grp) => {
-      if (grp.name.toLowerCase().includes(q) || grp.tournament?.name.toLowerCase().includes(q)) return true;
-      return grp.items.some((g) => {
-        if (g.gameName?.toLowerCase().includes(q) || g.blueTeamName.toLowerCase().includes(q) || g.redTeamName.toLowerCase().includes(q)) return true;
-        return (
-          g.bluePicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-          g.redPicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-          g.blueBans.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
-          g.redBans.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q))
-        );
-      });
-    });
+    return byGroup.filter(
+      (grp) =>
+        grp.name.toLowerCase().includes(q) ||
+        grp.tournament?.name.toLowerCase().includes(q) ||
+        grp.items.some((g) => matchesGameSearch(g, q)),
+    );
   }, [groups, activeGroup, historySearch]);
 
   const scopeGroupsCount = showTeamHistory ? teamGroups.length : personalGroups.length;

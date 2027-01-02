@@ -1,5 +1,5 @@
 import { browserStorage } from "../utils/storage";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { CANONICAL_DRAFT_STEPS, type DraftStep } from "../types/draft";
 
 /** Groups consecutive steps of the same side/action/phase (e.g., Red Pick 1-2, Blue Pick 2-3, Blue Pick 4-5) so double-pick turns share one clock. */
@@ -70,14 +70,12 @@ export const TIMER_PRESETS: readonly TimerPresetOption[] = [
 const TIMER_PREFS_STORAGE_KEY = "minidraft_timer_prefs_v1";
 
 interface TimerPrefs {
-  enabled: boolean;
   preset: TimerPresetId;
   soundEnabled: boolean;
   autoLock: boolean;
 }
 
 const DEFAULT_PREFS: TimerPrefs = {
-  enabled: false,
   preset: "pro",
   soundEnabled: true,
   autoLock: false,
@@ -98,7 +96,6 @@ function loadTimerPrefs(): TimerPrefs {
         ? parsed.preset
         : DEFAULT_PREFS.preset;
     return {
-      enabled: false,
       preset: validPreset,
       soundEnabled: parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : DEFAULT_PREFS.soundEnabled,
       autoLock: Boolean(parsed.autoLock),
@@ -216,19 +213,17 @@ export function useDraftTimer({
   onExpireAutoLock,
 }: UseDraftTimerOptions) {
   const [leftClock] = useState(() => readLeftClock(resetSignal, currentStepIndex));
-  const [prefs, setPrefs] = useState<TimerPrefs>(() => ({ ...loadTimerPrefs(), enabled: leftClock !== null }));
+  const [prefs, setPrefs] = useState<TimerPrefs>(loadTimerPrefs);
+  const [enabledForSig, setEnabledForSig] = useState<string | null>(() => (leftClock !== null ? resetSignal : null));
   const [manualNonce, setManualNonce] = useState(0);
-  const [activeResetSig, setActiveResetSig] = useState(resetSignal);
 
-  if (activeResetSig !== resetSignal) {
-    setActiveResetSig(resetSignal);
-    if (prefs.enabled) {
-      setPrefs((prev) => ({ ...prev, enabled: false }));
+  const enabled = enabledForSig === resetSignal && currentStep !== null;
+
+  useEffect(() => {
+    if (!currentStep && enabledForSig !== null) {
+      setEnabledForSig(null);
     }
-  }
-  if (!currentStep && prefs.enabled) {
-    setPrefs((prev) => ({ ...prev, enabled: false }));
-  }
+  }, [currentStep, enabledForSig]);
 
   const totalSeconds = useMemo(
     () => getDurationForStep(prefs.preset, currentStep),
@@ -247,43 +242,29 @@ export function useDraftTimer({
     secondsLeft: leftClock?.secondsLeft ?? totalSeconds,
   }));
 
-  // Reset display & clear stale Pause state immediately on turn-group/preset/manual reset changes
-  if (clock.sig !== stepSignature) {
-    setClock({
-      sig: stepSignature,
-      paused: false,
-      secondsLeft: totalSeconds,
-    });
-  }
+  const isCurrentSig = clock.sig === stepSignature;
+  const paused = isCurrentSig ? clock.paused : false;
+  const secondsLeft = isCurrentSig ? clock.secondsLeft : totalSeconds;
 
-  const remainingRef = useRef<number>(clock.secondsLeft);
-  const clockRunRef = useRef(`${stepSignature}:${totalSeconds}:${prefs.enabled}`);
-  const lastSoundSecRef = useRef<number | null>(leftClock?.secondsLeft ?? null);
+  const lastSoundKeyRef = useRef<string | null>(
+    leftClock ? `${stepSignature}:${leftClock.secondsLeft}` : null,
+  );
   const expiredLockedStepRef = useRef<string | null>(null);
 
   useEffect(() => {
     saveTimerPrefs(prefs);
   }, [prefs]);
 
-  useEffect(() => {
-    const run = `${stepSignature}:${totalSeconds}:${prefs.enabled}`;
-    if (clockRunRef.current === run) return; // first render: keep the restored seconds
-    clockRunRef.current = run;
-    remainingRef.current = totalSeconds;
-    lastSoundSecRef.current = null;
-    expiredLockedStepRef.current = null;
-  }, [stepSignature, totalSeconds, prefs.enabled]);
-
-  const runningClock: LeftClock | null = prefs.enabled && currentStep
-    ? { game: resetSignal, step: currentStepIndex, secondsLeft: clock.secondsLeft, paused: clock.paused }
-    : null;
-  const runningClockRef = useRef(runningClock);
-  useEffect(() => {
-    runningClockRef.current = runningClock;
+  const saveRunningClock = useEffectEvent(() => {
+    writeLeftClock(
+      enabled && currentStep
+        ? { game: resetSignal, step: currentStepIndex, secondsLeft, paused }
+        : null,
+    );
   });
 
   useEffect(() => {
-    const save = () => writeLeftClock(runningClockRef.current);
+    const save = () => saveRunningClock();
     const forget = () => writeLeftClock(null);
     forget();
     window.addEventListener("pagehide", save);
@@ -295,20 +276,41 @@ export function useDraftTimer({
     };
   }, []);
 
+  const readStartSeconds = useEffectEvent(() => secondsLeft);
+
   // Tick loop anchored to wall-clock deadline (resists background-tab timer throttling)
   useEffect(() => {
-    if (!prefs.enabled || clock.paused || suspended || !currentStep || totalSeconds <= 0) return;
-    if (remainingRef.current <= 0) return;
+    if (!enabled || paused || suspended || !currentStep || totalSeconds <= 0) return;
+    let remaining = readStartSeconds();
+    if (remaining <= 0) return;
 
     let id = 0;
-    const stop = () => window.clearInterval(id);
+    let deadline = 0;
+    const stop = () => {
+      if (id !== 0) {
+        window.clearInterval(id);
+        id = 0;
+      }
+    };
+    const pauseForHide = () => {
+      if (id !== 0 && deadline > 0) {
+        remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      }
+      stop();
+    };
     const start = () => {
       stop();
-      const deadline = Date.now() + remainingRef.current * 1000;
+      if (remaining <= 0) return;
+      deadline = Date.now() + remaining * 1000;
       id = window.setInterval(() => {
         const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-        remainingRef.current = next;
-        setClock((prev) => (prev.secondsLeft === next ? prev : { ...prev, secondsLeft: next }));
+        remaining = next;
+        setClock((prev) =>
+          prev.sig === stepSignature && prev.secondsLeft === next
+            ? prev
+            : { sig: stepSignature, paused: false, secondsLeft: next },
+        );
+        if (next === 0) stop();
       }, 200);
     };
     // The Back button can bring this page back as it was: hold the clock while it is away.
@@ -316,42 +318,42 @@ export function useDraftTimer({
       if (event.persisted) start();
     };
     start();
-    window.addEventListener("pagehide", stop);
+    window.addEventListener("pagehide", pauseForHide);
     window.addEventListener("pageshow", resume);
     return () => {
       stop();
-      window.removeEventListener("pagehide", stop);
+      window.removeEventListener("pagehide", pauseForHide);
       window.removeEventListener("pageshow", resume);
     };
-  }, [prefs.enabled, clock.paused, suspended, stepSignature, currentStep, totalSeconds]);
+  }, [enabled, paused, suspended, stepSignature, currentStep, totalSeconds]);
 
   // Countdown audio cues (5..1 gentle tick, 0 double chime)
   useEffect(() => {
-    if (!prefs.enabled || clock.paused || suspended || !prefs.soundEnabled || !currentStep) return;
-    const sec = clock.secondsLeft;
-    if (lastSoundSecRef.current === sec) return;
-    if (sec >= 1 && sec <= 5) {
-      lastSoundSecRef.current = sec;
+    if (!enabled || paused || suspended || !prefs.soundEnabled || !currentStep) return;
+    const soundKey = `${stepSignature}:${secondsLeft}`;
+    if (lastSoundKeyRef.current === soundKey) return;
+    if (secondsLeft >= 1 && secondsLeft <= 5) {
+      lastSoundKeyRef.current = soundKey;
       playTone(660, 50, 0.045);
-    } else if (sec === 0 && totalSeconds > 0) {
-      lastSoundSecRef.current = 0;
+    } else if (secondsLeft === 0 && totalSeconds > 0) {
+      lastSoundKeyRef.current = soundKey;
       playTone(520, 120, 0.07);
       window.setTimeout(() => playTone(780, 140, 0.07), 130);
     }
-  }, [clock.secondsLeft, clock.paused, suspended, prefs.enabled, prefs.soundEnabled, currentStep, totalSeconds]);
+  }, [secondsLeft, paused, suspended, enabled, prefs.soundEnabled, currentStep, totalSeconds, stepSignature]);
 
   // Optional Auto-Lock AI #1 when clock hits 00s (tracks individual stepIndex so double-picks lock both slots)
   useEffect(() => {
-    if (!prefs.enabled || clock.paused || suspended || !prefs.autoLock || !currentStep) return;
-    if (clock.secondsLeft > 0 || isBusy || !fallbackHero) return;
+    if (!enabled || paused || suspended || !prefs.autoLock || !currentStep) return;
+    if (secondsLeft > 0 || isBusy || !fallbackHero) return;
     if (expiredLockedStepRef.current === autoLockKey) return;
     expiredLockedStepRef.current = autoLockKey;
     onExpireAutoLock(fallbackHero);
   }, [
-    clock.secondsLeft,
-    clock.paused,
+    secondsLeft,
+    paused,
     suspended,
-    prefs.enabled,
+    enabled,
     prefs.autoLock,
     currentStep,
     isBusy,
@@ -360,29 +362,32 @@ export function useDraftTimer({
     onExpireAutoLock,
   ]);
 
-  const setEnabled = useCallback((next: boolean) => {
-    setClock((prev) => ({ ...prev, paused: false }));
-    setManualNonce((n) => n + 1);
-    setPrefs((prev) => ({ ...prev, enabled: next }));
-  }, []);
+  const setEnabled = useCallback(
+    (next: boolean) => {
+      setManualNonce((n) => n + 1);
+      setEnabledForSig(next ? resetSignal : null);
+    },
+    [resetSignal],
+  );
 
   const toggleEnabled = useCallback(() => {
-    setClock((prev) => ({ ...prev, paused: false }));
     setManualNonce((n) => n + 1);
-    setPrefs((prev) => ({ ...prev, enabled: !prev.enabled }));
-  }, []);
+    setEnabledForSig((prev) => (prev === resetSignal ? null : resetSignal));
+  }, [resetSignal]);
 
   const togglePaused = useCallback(() => {
-    setClock((prev) => ({ ...prev, paused: !prev.paused }));
-  }, []);
+    setClock((prev) => {
+      const curPaused = prev.sig === stepSignature ? prev.paused : false;
+      const curSeconds = prev.sig === stepSignature ? prev.secondsLeft : totalSeconds;
+      return { sig: stepSignature, paused: !curPaused, secondsLeft: curSeconds };
+    });
+  }, [stepSignature, totalSeconds]);
 
   const resetTurnTimer = useCallback(() => {
-    setClock((prev) => ({ ...prev, paused: false }));
     setManualNonce((n) => n + 1);
   }, []);
 
   const setPreset = useCallback((preset: TimerPresetId) => {
-    setClock((prev) => ({ ...prev, paused: false }));
     setPrefs((prev) => ({ ...prev, preset }));
   }, []);
 
@@ -395,16 +400,16 @@ export function useDraftTimer({
   }, []);
 
   return {
-    enabled: prefs.enabled,
+    enabled,
     preset: prefs.preset,
     soundEnabled: prefs.soundEnabled,
     autoLock: prefs.autoLock,
-    paused: clock.paused,
-    secondsLeft: clock.secondsLeft,
+    paused,
+    secondsLeft,
     totalSeconds,
-    isWarning: prefs.enabled && currentStep !== null && clock.secondsLeft > 0 && clock.secondsLeft <= 10,
-    isCritical: prefs.enabled && currentStep !== null && clock.secondsLeft <= 5,
-    isExpired: prefs.enabled && currentStep !== null && clock.secondsLeft === 0,
+    isWarning: enabled && currentStep !== null && secondsLeft > 0 && secondsLeft <= 10,
+    isCritical: enabled && currentStep !== null && secondsLeft <= 5,
+    isExpired: enabled && currentStep !== null && secondsLeft === 0,
     setEnabled,
     toggleEnabled,
     togglePaused,

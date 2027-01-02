@@ -1,4 +1,5 @@
 import type { GlobalBanState, RecordedDraftGame, SeriesTeamNames, TournamentRef } from "../types/draft";
+import { createRandomId } from "./id";
 
 export function resolveSeriesBaseName(gb: GlobalBanState): string {
   if (gb.seriesName && gb.seriesName.trim()) {
@@ -62,7 +63,7 @@ export function getGameSeriesGroup(game: RecordedDraftGame): string {
 }
 
 export function createDraftGroupId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return createRandomId();
 }
 
 export function normalizeTournament(value: unknown): TournamentRef | null {

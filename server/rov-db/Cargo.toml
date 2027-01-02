@@ -4,6 +4,9 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+[features]
+dispatch = []
+
 [dependencies]
 base64 = "0.23.1"
 chrono = { version = "0.4.46", default-features = false, features = ["std", "clock"] }
@@ -13,8 +16,8 @@ libm = "0.2.16"
 rand = "0.10.5"
 regex = "1.13.2"
 rov-core = { version = "0.1.0", path = "../rov-core" }
-rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 scrypt = "0.12.0"
-serde = "1.0.230"
-serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip", "raw_value"] }
 sha2 = "0.11.3"

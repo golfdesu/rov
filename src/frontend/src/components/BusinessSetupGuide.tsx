@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Check, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useState } from "react";
 import { getJson } from "../api/client";
 import { getHeroPools, getPoolHeroSet } from "../api/heroPools";

@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, RefreshCw, X } from "lucide-react";
+import { Bell, DoubleCheck as CheckCheck, RefreshCw, X } from "@keyline-icons/react/sharp";
 import { useId, useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import {
@@ -175,7 +175,7 @@ export function AdminNotificationsModal({
                           : "border-gold/30 bg-bg hover:border-gold/60"
                       }`}
                     >
-                      <div className="flex w-full flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                      <span className="flex w-full flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                         <span className="flex items-center gap-1.5">
                           {!item.is_read && (
                             <span
@@ -188,13 +188,13 @@ export function AdminNotificationsModal({
                           </span>
                         </span>
                         <time dateTime={item.created_at}>{dateFormat.format(new Date(item.created_at))}</time>
-                      </div>
-                      <p className="font-display text-sm font-bold text-ink wrap-anywhere group-hover:text-gold">
+                      </span>
+                      <span className="block font-display text-sm font-bold text-ink wrap-anywhere group-hover:text-gold">
                         {language === "th" ? item.title_th : item.title}
-                      </p>
-                      <p className="text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere text-muted">
+                      </span>
+                      <span className="block text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere text-muted">
                         {language === "th" ? item.body_th : item.body}
-                      </p>
+                      </span>
                     </button>
                   </li>
                 ))}

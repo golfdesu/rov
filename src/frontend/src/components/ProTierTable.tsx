@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "@keyline-icons/react/sharp";
 import { useMemo, useState } from "react";
 import type { TierHeroStat } from "../api/tierStats";
 import { useLanguage } from "../i18n/language";

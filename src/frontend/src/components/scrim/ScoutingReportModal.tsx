@@ -411,9 +411,9 @@ export function ScoutingReportModal({
                   <div className="mb-2 flex flex-wrap gap-1.5">
                     {topBans.map((b) => (
                       <span key={b.hero} className="clip-chamfer-sm inline-flex items-center gap-1 border border-transparent bg-red/10 px-1.5 py-0.5 font-brand text-[11px] text-ink">
-                        <div className="clip-chamfer-sm size-4 shrink-0 overflow-hidden">
+                        <span className="clip-chamfer-sm block size-4 shrink-0 overflow-hidden">
                           <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
-                        </div>
+                        </span>
                         <span>{displayName(b.hero)}</span>
                         <strong className="font-mono tabular-nums text-red">{b.total}</strong>
                       </span>

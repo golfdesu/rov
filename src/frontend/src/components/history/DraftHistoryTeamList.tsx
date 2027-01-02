@@ -1,4 +1,14 @@
-import { ChevronDown, FolderOpen, Layers, PlayCircle, Share2, StickyNote, Trash2, Trophy, UsersRound } from "lucide-react";
+import {
+  Bin2 as Trash2,
+  ChevronDown,
+  CirclePlay as PlayCircle,
+  FolderOpen,
+  Layers,
+  Share2,
+  StickyNote,
+  Trophy,
+  Users as UsersRound,
+} from "@keyline-icons/react/sharp";
 import { useState } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { Team, TeamGame } from "../../api/team";
@@ -8,7 +18,6 @@ import type { HistoryGroup, HistoryTournamentBucket } from "../../utils/historyG
 import { DraftGameNotesEditor } from "../DraftGameNotesEditor";
 import type { HistoryNameEditor } from "../RenameHistoryItemDialog";
 import { RenameHistoryButton } from "../RenameHistoryItemDialog";
-import { StableButtonLabel } from "../StableButtonLabel";
 import { EmptyState } from "../ui/EmptyState";
 import { DraftHeroPreview, ShareSeriesButton, TeamGlobalBanPreview } from "./DraftHistoryPreviews";
 
@@ -100,27 +109,29 @@ export function DraftHistoryTeamList({
                 : "border border-line bg-panel/25"}
             >
               <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gradient-to-r from-gold/12 via-gold/5 to-transparent" : "border-b border-line bg-panel-2/40"}`}>
-                <button
-                  type="button"
-                  aria-expanded={tExpanded}
-                  onClick={() => setCollapsedTournaments((prev) => ({ ...prev, [tKey]: tExpanded }))}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                >
-                  <ChevronDown
-                    className={`size-4 shrink-0 transition-transform ${isNamed ? "text-gold" : "text-muted"} ${tExpanded ? "rotate-0" : "-rotate-90"}`}
-                    aria-hidden="true"
-                  />
-                  {isNamed
-                    ? <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
-                    : <Layers className="size-3.5 shrink-0 text-muted" aria-hidden="true" />}
-                  <h3 className={`min-w-0 truncate font-display text-xs font-extrabold tracking-wide sm:text-sm ${isNamed ? "text-gold" : "text-muted"}`}>
-                    {bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}
-                  </h3>
-                  <span className="shrink-0 border border-transparent bg-line/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
-                    <span className="sm:hidden">{bucket.groups.length}s·{bucket.gameCount}g</span>
-                    <span className="hidden sm:inline">{t("{0} · {1} เกม", formatMatchCount(t, bucket.groups.length), bucket.gameCount)}</span>
-                  </span>
-                </button>
+                <h3 className="m-0 flex min-w-0 flex-1">
+                  <button
+                    type="button"
+                    aria-expanded={tExpanded}
+                    onClick={() => setCollapsedTournaments((prev) => ({ ...prev, [tKey]: tExpanded }))}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    <ChevronDown
+                      className={`size-4 shrink-0 transition-transform ${isNamed ? "text-gold" : "text-muted"} ${tExpanded ? "rotate-0" : "-rotate-90"}`}
+                      aria-hidden="true"
+                    />
+                    {isNamed
+                      ? <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                      : <Layers className="size-3.5 shrink-0 text-muted" aria-hidden="true" />}
+                    <span className={`min-w-0 truncate font-display text-xs font-extrabold tracking-wide sm:text-sm ${isNamed ? "text-gold" : "text-muted"}`}>
+                      {bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}
+                    </span>
+                    <span className="shrink-0 border border-transparent bg-line/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
+                      <span className="sm:hidden">{bucket.groups.length}s·{bucket.gameCount}g</span>
+                      <span className="hidden sm:inline">{t("{0} · {1} เกม", formatMatchCount(t, bucket.groups.length), bucket.gameCount)}</span>
+                    </span>
+                  </button>
+                </h3>
                 <div className="flex shrink-0 items-center gap-1">
                   {bucket.tournament && !restrictedTeamTournaments.has(bucket.tournament.id) && (
                     <RenameHistoryButton target="tournament" disabled={teamBusy}
@@ -192,19 +203,19 @@ export function DraftHistoryTeamList({
                               {openReplay && (
                                 <button type="button" title={t("รีวิวดราฟต์ย้อนหลัง")} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openReplay(game)}>
                                   <PlayCircle className="size-3.5" aria-hidden="true" />
-                                  <StableButtonLabel message="รีวิว" />
+                                  {t("รีวิว")}
                                 </button>
                               )}
                               <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>
                                 <Share2 className="size-3.5" aria-hidden="true" />
-                                <StableButtonLabel message="แชร์รูป" />
+                                {t("แชร์รูป")}
                               </button>
                               <button type="button" className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => {
                                 onLoadGame(game, "team");
                                 requestClose();
                               }}>
                                 <FolderOpen className="size-3.5" aria-hidden="true" />
-                                <StableButtonLabel message="เปิดเกม" />
+                                {t("เปิดเกม")}
                               </button>
                               {(team?.is_owner || author === teamHistoryUsername) && (
                                 <button type="button" disabled={teamBusy} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs text-muted enabled:hover:bg-line-strong enabled:hover:text-red focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50" onClick={() => setConfirmState({
@@ -217,7 +228,7 @@ export function DraftHistoryTeamList({
                                   },
                                 })}>
                                   <Trash2 className="size-3.5" aria-hidden="true" />
-                                  <StableButtonLabel message="ลบเกมนี้" />
+                                  {t("ลบเกมนี้")}
                                 </button>
                               )}
                             </div>

@@ -337,6 +337,29 @@
   :where(.clip-chamfer, .clip-chamfer-sm):focus-visible {
     outline-offset: -2px;
   }
+
+  dialog.minidraft-dialog {
+    margin: auto;
+    padding: 0;
+    max-width: calc(100dvw - 1.5rem);
+    max-height: 92dvh;
+    color: var(--color-ink);
+    background-color: var(--color-panel);
+  }
+
+  dialog.minidraft-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.80);
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+
+  dialog.minidraft-dialog[data-dialog-visible="true"]::backdrop {
+    opacity: 1;
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
 }
 
 @utility overlay-scrim {

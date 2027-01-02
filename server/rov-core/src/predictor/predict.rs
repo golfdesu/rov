@@ -14,6 +14,27 @@ use std::collections::HashMap;
 
 impl Predictor {
     pub fn predict(&self, req: &DraftStateRequest) -> Result<DraftPredictionResponse> {
+        self.predict_inner(req, false, None).map(|(resp, _)| resp)
+    }
+
+    /// Evaluate a single replay-review step. When `skip_board_win` is true (canonical chronological prefix),
+    /// skips the redundant `board_input` ONNX row and returns the acting row's post-action blue win rate for
+    /// `actual_hero` directly, cutting complete 18-step replays from 37 ONNX rows down to 18.
+    pub fn predict_replay_step(
+        &self,
+        req: &DraftStateRequest,
+        actual_hero: Option<&str>,
+        skip_board_win: bool,
+    ) -> Result<(DraftPredictionResponse, Option<f64>)> {
+        self.predict_inner(req, skip_board_win, actual_hero)
+    }
+
+    fn predict_inner(
+        &self,
+        req: &DraftStateRequest,
+        skip_board_win: bool,
+        actual_hero: Option<&str>,
+    ) -> Result<(DraftPredictionResponse, Option<f64>)> {
         let ally_picks = self.resolve_heroes(&req.ally_picks)?;
         let enemy_picks = self.resolve_heroes(&req.enemy_picks)?;
         let ally_bans = self.resolve_heroes(&req.ally_bans)?;
@@ -91,7 +112,7 @@ impl Predictor {
             [("blue", blue_eff.clone()), ("red", red_eff.clone())].into_iter().collect();
         let full_board = blue_picks.len() == 5 && red_picks.len() == 5;
         // The bar shows the board as it stands: the last action's value, read from the position before it.
-        let last = if full_board {
+        let last = if full_board || skip_board_win {
             None
         } else {
             last_action(blue_picks.len(), red_picks.len(), blue_bans.len(), red_bans.len())
@@ -148,13 +169,20 @@ impl Predictor {
             let blue = if by_blue { acting_win } else { 1.0f32 - acting_win };
             py_round(f64::from(blue * 100.0f32), 2)
         };
+        let actual_blue_after = match actual_hero {
+            Some(raw) if !raw.trim().is_empty() => {
+                let resolved = self.resolve_heroes(&[raw.to_string()])?;
+                resolved.first().map(|hero| blue_pct(main.win[self.id(hero)], is_blue))
+            }
+            _ => None,
+        };
         let mut board_win_rate_pct = match (&board_row, &board_hero) {
             (Some(row), Some((hero, by_blue))) => blue_pct(row.win[self.id(hero)], *by_blue),
             _ => 50.0,
         };
 
         // A complete 5v5 board: the exact win rate at Red Pick 5, so the 10th hero is never cut off.
-        if full_board {
+        if full_board && !skip_board_win {
             let inp = self.model_input(
                 &red_picks[..4],
                 blue_picks,
@@ -349,23 +377,26 @@ impl Predictor {
         let (blue_pick_flex_lanes, red_pick_flex_lanes) =
             if is_blue { (ally_flex, enemy_flex) } else { (enemy_flex, ally_flex) };
         let Forecasts { blue_next_picks, red_next_picks, blue_next_bans, red_next_bans } = forecasts;
-        Ok(DraftPredictionResponse {
-            architecture: self.architecture.clone(),
-            mode: req.mode.clone(),
-            side: req.side.clone(),
-            phase: req.phase,
-            missing_ally_lanes: missing,
-            recommendations: recs,
-            board_win_rate_pct,
-            blue_pick_lanes,
-            red_pick_lanes,
-            blue_pick_flex_lanes,
-            red_pick_flex_lanes,
-            blue_next_picks,
-            red_next_picks,
-            blue_next_bans,
-            red_next_bans,
-            ban_unlocked_heroes: ban_unlocked,
-        })
+        Ok((
+            DraftPredictionResponse {
+                architecture: self.architecture.clone(),
+                mode: req.mode.clone(),
+                side: req.side.clone(),
+                phase: req.phase,
+                missing_ally_lanes: missing,
+                recommendations: recs,
+                board_win_rate_pct,
+                blue_pick_lanes,
+                red_pick_lanes,
+                blue_pick_flex_lanes,
+                red_pick_flex_lanes,
+                blue_next_picks,
+                red_next_picks,
+                blue_next_bans,
+                red_next_bans,
+                ban_unlocked_heroes: ban_unlocked,
+            },
+            actual_blue_after,
+        ))
     }
 }

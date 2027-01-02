@@ -352,7 +352,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 {error && <div id="profile-display-name-error"><Alert>{t(error)}</Alert></div>}
                 <div className="flex justify-end gap-2">
                   <Button type="button" disabled={saving} onClick={closeEditor} size="sm">
-                    <StableButtonLabel message="ยกเลิก" />
+                    {t("ยกเลิก")}
                   </Button>
                   <Button type="submit" disabled={saving || coolingDown} variant="primary" size="sm">
                     <StableButtonLabel message={saving ? "กำลังบันทึก…" : "บันทึก"} alternatives={["บันทึก", "กำลังบันทึก…"]} />
@@ -378,7 +378,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                   size="sm" className="shrink-0"
                 >
                   <Pen className="size-3.5 shrink-0" aria-hidden="true" />
-                  <StableButtonLabel message="แก้ไข" />
+                  {t("แก้ไข")}
                 </Button>
               </div>
             )}
@@ -418,7 +418,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 {usernameErr && <div id="profile-username-error"><Alert>{t(usernameErr)}</Alert></div>}
                 <div className="flex justify-end gap-2">
                   <Button type="button" disabled={savingUsername} onClick={closeUsernameEditor} size="sm">
-                    <StableButtonLabel message="ยกเลิก" />
+                    {t("ยกเลิก")}
                   </Button>
                   <Button type="submit" disabled={savingUsername || usernameCoolingDown || isAdmin} variant="primary" size="sm">
                     <StableButtonLabel message={savingUsername ? "กำลังบันทึก…" : "บันทึก"} alternatives={["บันทึก", "กำลังบันทึก…"]} />
@@ -442,7 +442,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                   size="sm" className="shrink-0"
                 >
                   <Pen className="size-3.5 shrink-0" aria-hidden="true" />
-                  <StableButtonLabel message="แก้ไข" />
+                  {t("แก้ไข")}
                 </Button>
               </div>
             )}
@@ -617,7 +617,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                   disabled={savingAppearance}
                   onClick={() => void saveAppearance({ name_frame_color: null })}
                 >
-                  <StableButtonLabel message="รีเซ็ต" />
+                  {t("รีเซ็ต")}
                 </Button>
               )}
             </div>

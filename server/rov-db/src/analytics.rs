@@ -16,8 +16,7 @@ use crate::analytics_stats::{
     estimate_histogram_quantiles, gamma_poisson_forecast, gini_coefficient, iso, kaplan_meier_curve, normal_cdf,
     spearman_rho, two_prop_power_and_required_n, two_proportion_z_test, wilson_ci,
 };
-use crate::conn::Begin;
-use crate::owner::exclude_owner_activity;
+use crate::owner::{OwnerFilter, load_owner_filter};
 use crate::util::{Obj, all_obj, get_i64, py_str};
 use crate::{DbResult, UserDatabase, thailand_tz};
 
@@ -52,7 +51,7 @@ const USER_SQL: &str = "
         LEFT JOIN user_draft_states ds ON ds.user_id = u.id
         LEFT JOIN user_practice_histories ph ON ph.user_id = u.id
         LEFT JOIN pricing_survey_responses ps ON ps.user_id = u.id
-        WHERE NOT is_owner(u.id)
+        WHERE u.id NOT IN (SELECT value FROM json_each(?))
         ";
 
 /// One member's behaviour, for the willingness-to-pay signals.
@@ -124,9 +123,11 @@ fn share_pct(a: i64, total: i64) -> f64 {
     if total > 0 { py_round(a as f64 / total as f64 * 100.0, 1) } else { 0.0 }
 }
 
-/// Every probabilistic, stochastic and statistical metric; `exclude_owner_activity` must run on `conn` first.
-pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) -> DbResult<Obj> {
+/// Every probabilistic, stochastic and statistical metric, excluding owner accounts/browsers via `owner`.
+pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str, owner: &OwnerFilter) -> DbResult<Obj> {
     let today = iso(today_str).unwrap_or_else(|| chrono::Local::now().date_naive());
+    let o_uids = owner.user_ids_json.as_str();
+    let o_cids = owner.client_ids_json.as_str();
 
     // 1. Per-client visits for retention, survival, P(alive) and member-vs-guest relative risk.
     let mut client_dates: IndexMap<String, DateSet> = IndexMap::new();
@@ -135,8 +136,8 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
     let mut daily_dau: IndexMap<String, i64> = IndexMap::new();
     for r in all_obj(
         conn,
-        "SELECT client_id, visit_date, user_id, predict_count FROM daily_visits WHERE NOT is_owner_client(client_id)",
-        [],
+        "SELECT client_id, visit_date, user_id, predict_count FROM daily_visits WHERE client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?))",
+        [o_cids],
     )? {
         let (cid, vd) = (py_str(&r["client_id"]), py_str(&r["visit_date"]));
         client_dates.entry(cid.clone()).or_default().insert(vd.clone());
@@ -148,7 +149,11 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
         }
         *daily_dau.entry(vd).or_default() += 1;
     }
-    for r in all_obj(conn, "SELECT user_id, usage_date FROM user_usage_daily WHERE NOT is_owner(user_id)", [])? {
+    for r in all_obj(
+        conn,
+        "SELECT user_id, usage_date FROM user_usage_daily WHERE user_id NOT IN (SELECT value FROM json_each(?))",
+        [o_uids],
+    )? {
         user_visit_dates.entry(get_i64(&r, "user_id")).or_default().insert(py_str(&r["usage_date"]));
     }
     let markov = compute_markov_retention(&client_dates, today);
@@ -229,7 +234,7 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
     });
 
     // 2. Members: willingness to pay, behavioural signals and per-user P(alive).
-    let user_rows = all_obj(conn, USER_SQL, [])?;
+    let user_rows = all_obj(conn, USER_SQL, [o_uids])?;
     let guest_survey = all_obj(
         conn,
         "
@@ -237,9 +242,9 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
             COUNT(*) AS n,
             COALESCE(SUM(CASE WHEN choice = 'willing' THEN 1 ELSE 0 END), 0) AS k_will
         FROM pricing_survey_responses
-        WHERE is_guest = 1 AND NOT is_owner_client(client_id)
+        WHERE is_guest = 1 AND (client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?)))
         ",
-        [],
+        [o_cids],
     )?
     .remove(0);
     let (mut eng_w, mut eng_n, mut cas_w, mut cas_n, mut mem_w, mut mem_n) = (0, 0, 0, 0, 0, 0);
@@ -512,9 +517,9 @@ impl UserDatabase {
         self.ensure_schema()?;
         let now_dt = thailand_tz().timestamp_opt(self.now(), 0).unwrap();
         let today = now_dt.format("%Y-%m-%d").to_string();
-        let mut report = self.tx(Begin::Lazy, |conn| {
-            exclude_owner_activity(conn, admin_usernames.iter().copied())?;
-            build_statistical_analytics(conn, &today)
+        let mut report = self.read(|conn| {
+            let owner = load_owner_filter(conn, admin_usernames.iter().copied())?;
+            build_statistical_analytics(conn, &today, &owner)
         })?;
         report.insert("generated_at_th".into(), now_dt.format("%Y-%m-%d %H:%M:%S").to_string().into());
         Ok(report)

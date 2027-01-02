@@ -446,7 +446,7 @@ fn migrates_legacy_business_tier_and_settles_pending_payment() {
     ];
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("PRAGMA writable_schema = ON").unwrap();
+        conn.execute_batch("PRAGMA writable_schema = ON; PRAGMA user_version = 0;").unwrap();
         for table in tables {
             conn.execute("UPDATE sqlite_master SET sql = replace(sql, 'business', 'team_pro') WHERE name = ?", [table])
                 .unwrap();

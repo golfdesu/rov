@@ -17,7 +17,6 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
-from datetime import datetime
 from pathlib import Path
 
 import requests
@@ -32,6 +31,7 @@ from src.ml.scrape_matches import (
     extract_balanced_templates,
     normalize_team_for_year,
 )
+from src.shared.match_meta import parse_match_date_iso as _parse_match_date_iso_shared
 
 DATA_DIR = ROOT / "data"
 MATCHES_ARCHIVE = DATA_DIR / "matches_draft_full.json"
@@ -344,14 +344,7 @@ def tournament_id_for_match(match: dict) -> str:
 
 
 def parse_match_date_iso(raw_date: str) -> str:
-    s = clean_text(raw_date)
-    m = re.match(r"^([A-Za-z]+\s+\d{1,2},\s+\d{4})", s)
-    if not m:
-        return ""
-    try:
-        return datetime.strptime(m.group(1), "%B %d, %Y").strftime("%Y-%m-%d")
-    except ValueError:
-        return ""
+    return _parse_match_date_iso_shared(clean_text(raw_date))
 
 
 def fetch_liquipedia_rosters() -> dict:

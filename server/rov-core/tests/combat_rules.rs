@@ -243,8 +243,8 @@ fn yan_rank_rules_speed_decay_extension_and_fixed_8s_recast_cd() {
     assert!(close(live_move_speed(&yan, 1.0), base));
     yan.yan_enhanced_attack = Some(slot(&yan, "Skill 1"));
     apply_yan_enhanced_attack(&mut yan, &mut opp, 1.0, "hero");
-    assert_eq!(yan.n("yan_energy"), 1.0);
-    assert!(close(yan.n("yan_empowered_until"), 8.0)); // no extension at Rank 1
+    assert_eq!(yan.s.yan_energy, 1.0);
+    assert!(close(yan.s.yan_empowered_until, 8.0)); // no extension at Rank 1
     let ev = try_cast_yan_recast(&mut yan, &mut opp, 1.5, None, None, None).unwrap();
     assert!(!ev.knocked_up && ev.damage == 0.0);
     assert!(try_cast_yan_recast(&mut yan, &mut opp, 9.5, None, None, None).is_none()); // once per window
@@ -261,10 +261,10 @@ fn yan_rank_rules_speed_decay_extension_and_fixed_8s_recast_cd() {
     let s1 = slot(&yan, "Skill 1");
     yan.yan_enhanced_attack = Some(s1);
     apply_yan_enhanced_attack(&mut yan, &mut opp, 1.0, "hero");
-    assert!(close(yan.n("yan_empowered_until"), 10.5));
+    assert!(close(yan.s.yan_empowered_until, 10.5));
     yan.yan_enhanced_attack = Some(s1);
     apply_yan_enhanced_attack(&mut yan, &mut opp, 2.0, "monster");
-    assert!(close(yan.n("yan_empowered_until"), 11.5));
+    assert!(close(yan.s.yan_empowered_until, 11.5));
     assert!(try_cast_yan_recast(&mut yan, &mut opp, 7.5, None, None, None).is_none());
     assert!(try_cast_yan_recast(&mut yan, &mut opp, 8.5, None, None, None).is_some());
     assert_eq!(yan.yan_recast_events.len(), 2);
@@ -340,13 +340,13 @@ fn skud_s2_expiration_and_miss_do_not_refund_or_deal_damage() {
 
     // A miss (an invulnerable target): no bonus damage and no cooldown refund.
     let (mut side, mut target) = sides("Skud", 15, &[], &["Skill 2"]);
-    side.set("skud_s2_empowered_until", 5.0);
-    side.set("skud_s2_bonus_raw", 800.0);
-    side.set("skud_s2_skill_level", 6.0);
+    side.s.skud_s2_empowered_until = 5.0;
+    side.s.skud_s2_bonus_raw = 800.0;
+    side.s.skud_s2_skill_level = 6.0;
     side.skud_s2_skill_ref = Some(0);
     side.skills[0].ready = 10.0;
     resolve_skud_s2_basic_attack(&mut side, &mut target, 1.0, false);
-    assert_eq!(side.n("skud_s2_misses"), 1.0);
+    assert_eq!(side.s.skud_s2_misses, 1.0);
     assert!(close(side.skills[0].ready, 10.0));
     assert!(!side.breakdown.contains_key("Boiling Blood (Empowered Hit)"));
 }
@@ -482,7 +482,7 @@ fn lu_bu_heal_scales_with_ultimate_rank() {
     apply_hero_skill_effect(&ENG, &mut lu_bu, &mut enemy, ult, 0.0, true);
     lu_bu.hp = 0.5 * lu_bu.max_hp;
     let before = lu_bu.hp;
-    let ad = lu_bu.raw["attack_damage"] + lu_bu.n("hero_temp_ad");
+    let ad = lu_bu.raw["attack_damage"] + lu_bu.s.hero_temp_ad;
     attack(&mut lu_bu, &mut enemy, 1.0);
     assert!(close(lu_bu.hp - before, 300.0 + 0.45 * ad), "{}", lu_bu.hp - before);
 }
@@ -509,7 +509,7 @@ fn yan_armor_pierce_unlocks_at_ultimate_rank_three() {
         let (mut yan, mut enemy) = sides("Yan", level, &[], &ALL_SLOTS);
         let ult = slot(&yan, "Ultimate");
         apply_hero_skill_effect(&ENG, &mut yan, &mut enemy, ult, 0.0, true);
-        assert_eq!(yan.n("yan_armor_pierce_pct"), pierce, "level {level}");
+        assert_eq!(yan.s.yan_armor_pierce_pct, pierce, "level {level}");
     }
 }
 
@@ -546,15 +546,15 @@ fn death_sickle_arctic_orb_and_blade_of_eternity() {
     ds.hp = 100.0;
     assert!(emit_damage(&mut target, &mut ds, "Skill 1", 5000.0, "physical", t, Hit::SKILL));
     assert!(close(ds.hp, 1.0), "{}", ds.hp);
-    assert!(ds.n("invuln_until") > t);
-    assert!(ds.n("stasis_until") <= t);
+    assert!(ds.s.invuln_until > t);
+    assert!(ds.s.stasis_until <= t);
     assert!(emit_damage(&mut ds, &mut target, "Basic Attack", 300.0, "physical", t + 0.2, Hit::ATTACK));
 
     // Arctic Orb: stasis blocks hits both ways.
     let (mut ao, mut ao_target) = holder("Tulen", "Arctic Orb");
     ao.hp = ao.max_hp * 0.20;
     assert!(emit_damage(&mut ao_target, &mut ao, "Basic Attack", 50.0, "physical", t, Hit::ATTACK));
-    assert!(ao.n("stasis_until") > t);
+    assert!(ao.s.stasis_until > t);
     assert!(!emit_damage(&mut ao, &mut ao_target, "Skill 1", 500.0, "magic", t + 0.5, Hit::SKILL));
     let dealt_before = ao_target.dealt;
     assert!(!emit_damage(&mut ao_target, &mut ao, "Basic Attack", 500.0, "physical", t + 0.5, Hit::ATTACK));
@@ -564,7 +564,7 @@ fn death_sickle_arctic_orb_and_blade_of_eternity() {
     let (mut boe, mut boe_target) = holder("Valhein", "Blade of Eternity");
     boe.hp = 50.0;
     assert!(emit_damage(&mut boe_target, &mut boe, "Basic Attack", 5000.0, "physical", t, Hit::ATTACK));
-    assert!(boe.o("revive_pending_until").is_some());
+    assert!(boe.s.revive_pending_until.is_some());
     assert!(!emit_damage(&mut boe, &mut boe_target, "Basic Attack", 500.0, "physical", t + 0.5, Hit::ATTACK));
     assert!(!emit_damage(&mut boe_target, &mut boe, "Skill 1", 500.0, "magic", t + 0.5, Hit::SKILL));
 }
@@ -575,8 +575,8 @@ fn hero_passives_in_the_simulator() {
     let (mut thane, mut maloch) = sides_vs("Thane", "Maloch", 15, &[], &ACTIVE_SLOTS);
     thane.hp = 0.25 * thane.max_hp;
     take_damage(&mut thane, &mut maloch, 100.0, "physical", 1.0, false, false);
-    assert!(close(thane.n("hero_dr_pct"), 40.0));
-    assert!(close(thane.n("hero_dr_until"), 5.0));
+    assert!(close(thane.s.hero_dr_pct, 40.0));
+    assert!(close(thane.s.hero_dr_until, 5.0));
     assert!(!thane.hots.is_empty());
 
     // Zephys takes less damage when wounded.
@@ -588,24 +588,24 @@ fn hero_passives_in_the_simulator() {
 
     // Dirak Arcane Body spends mana (1.5 damage per mana) to survive lethal overflow.
     let (mut dirak, mut maloch) = sides_vs("Dirak", "Maloch", 15, &[], &ACTIVE_SLOTS);
-    let start_mana = dirak.n("dirak_mana");
+    let start_mana = dirak.s.dirak_mana;
     assert!(start_mana > 500.0);
     dirak.hp = 100.0;
     take_damage(&mut dirak, &mut maloch, 400.0, "true", 1.0, false, false);
     assert!(close(dirak.hp, 1.0), "{}", dirak.hp);
-    assert!(close(dirak.n("dirak_mana"), start_mana - 200.0));
+    assert!(close(dirak.s.dirak_mana, start_mana - 200.0));
 
     // Thorne's Skill 1 is not an active nuke in the simulator.
     let (thorne, _) = sides_vs("Thorne", "Maloch", 15, &[], &ACTIVE_SLOTS);
     assert!(thorne.skills.iter().all(|s| s.row.slot != "Skill 1"));
-    assert_eq!(thorne.n("thorne_s1_level"), 6.0);
+    assert_eq!(thorne.s.thorne_s1_level, 6.0);
 
     // Mina's passive stacks on hits, not on item or enchantment procs.
     let (mut mina, mut maloch) = sides_vs("Mina", "Maloch", 15, &[], &[]);
     take_damage(&mut mina, &mut maloch, 50.0, "magic", 1.0, false, true);
-    assert_eq!(mina.n("mina_stacks"), 0.0);
+    assert_eq!(mina.s.mina_stacks, 0.0);
     take_damage(&mut mina, &mut maloch, 50.0, "physical", 1.1, false, false);
-    assert_eq!(mina.n("mina_stacks"), 1.0);
+    assert_eq!(mina.s.mina_stacks, 1.0);
 
     // Elsu's Skill 2 uses ammo: 3 charges, starting with 2.
     let (elsu, _) =

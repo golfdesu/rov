@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, X } from "lucide-react";
+import { CircleCheck as CheckCircle2, X } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 import { proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { Button } from "./ui/Button";

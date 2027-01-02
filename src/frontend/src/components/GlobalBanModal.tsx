@@ -1,9 +1,14 @@
 import { IconButton } from "./ui/IconButton";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 import { SearchField } from "./ui/SearchField";
-import { useLanguage } from "../i18n/language";
-import { ArrowLeftRight, Check, Layers, Trash2, X } from "lucide-react";
+import { useLanguage, translateMessage } from "../i18n/language";
+import {
+  ArrowLeftRight,
+  Bin2 as Trash2,
+  Check,
+  Layers,
+  X,
+} from "@keyline-icons/react/sharp";
 import { useId, useMemo, useState } from "react";
 import type { GlobalBanCategoryKey, GlobalBanState, Hero, RecordedDraftGame, RoleType } from "../types/draft";
 import {
@@ -332,7 +337,7 @@ export function GlobalBanModal({
               className="flex h-7 shrink-0 items-center gap-1 border border-transparent bg-line px-2 font-display text-[10px] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-line-strong hover:text-gold sm:gap-1.5 sm:px-2.5 sm:text-[11px]"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline"><StableButtonLabel message="สลับฝั่ง Blue ⇄ Red" /></span>
+              <span className="hidden sm:inline">{t("สลับฝั่ง Blue ⇄ Red")}</span>
             </button>
 
             <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none sm:gap-1.5">
@@ -561,7 +566,7 @@ export function GlobalBanModal({
                     : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
                 }`}
               >
-                <StableButtonLabel message={ROLE_LABELS[r]} />
+                {translateMessage(t, ROLE_LABELS[r])}
               </button>
             ))}
           </div>
@@ -656,7 +661,7 @@ export function GlobalBanModal({
               title={t("ล้างข้อมูลฮีโร่ที่เคยใช้ทั้งหมด")}
               className="shrink-0 whitespace-nowrap"
             >
-              <span><StableButtonLabel message="ล้างทั้งหมด" /></span>
+              <span>{t("ล้างทั้งหมด")}</span>
             </Button>
           )}
           <span className="inline-flex max-w-full items-center gap-1">
@@ -681,7 +686,7 @@ export function GlobalBanModal({
           onClick={() => requestClose()}
           className="ml-auto shrink-0 whitespace-nowrap"
         >
-          <StableButtonLabel message="เสร็จสิ้น" />
+          {t("เสร็จสิ้น")}
         </Button>
       </div>
       {confirmClearAllOpen && (

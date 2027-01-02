@@ -1,4 +1,4 @@
-import { Trophy, X } from "lucide-react";
+import { Trophy, X } from "@keyline-icons/react/sharp";
 import { useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { browserStorage } from "../utils/storage";

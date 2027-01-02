@@ -262,6 +262,13 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Why:** Single-writer in-place migration avoids Cloudflare Tunnel SQLite split-brain, preserves `x86_64` local Docker builds (Ubuntu 24.04 `GLIBC 2.39` / `GLIBCXX 3.4.33` satisfies `rov-server`'s `GLIBC 2.38` / `GLIBCXX 3.4.31`), and leaves `B2als_v2` as a 2-minute direct resize fallback if CPU credits ever tighten.
 - **Sources:** `0df6685`, `21b4f65`; December 24 [release](../../docs/releases/2026-12-20.md); `deploy/systemd/{rov-server.service,Caddyfile}`, `scripts/{deploy_prod.py,ship_release.py}`.
 
+### Frontend native dialog, Keyline Sharp icons, and waiting Service Worker lifecycle (2027-01-02)
+
+- **Decision:** Replaced custom portal/focus-trap/body-scroll-lock modal plumbing (`scrollLock.ts`) with the native HTML `<dialog>` top layer (`Modal.tsx` + `body:has(dialog[open])` in `index.css` + `utils/dialogRegistry.ts`, with `MobileNavDrawer` composed over `Modal`), unified icons onto `@keyline-icons/react/sharp` (uninstalling `lucide-react`), and consolidated repeated hook patterns into `usePolledFeed.ts`, `useVersionedSync.ts`, `BroadcastChannel("minidraft-auth")` (`useAuthSession.ts`), `IntersectionObserver` scrollspy (`SectionJumpNav.tsx`), `BroadcastBoardGrid.tsx`, and `WinRateBar.tsx`.
+- **Service Worker:** Removed the custom Cache Storage `LEGACY_CLIENTS_KEY` tab registry, 2-minute `8 * 15000ms` sweep loop, and `/auth/me` fetch interception from `src/frontend/public/sw.js` in favor of the standard waiting Service Worker lifecycle (`SKIP_WAITING` message from `applyAppUpdate()` in `utils/pwa.ts`, while keeping `PRERENDERED_PATH` protection, asset pruning on `activate`, and the throttled `/` entry check for JS-only deploys).
+- **Why:** Eliminates fragile cross-tab and focus-trap workarounds with standard browser primitives, keeps one icon library across the UI, and avoids forced mid-draft reloads without breaking first-visit offline shell activation.
+- **Sources:** `src/frontend/public/sw.js`, `src/frontend/src/utils/{pwa,dialogRegistry,id}.ts`, `src/frontend/src/components/{Modal,MobileNavDrawer,WinRateBar,BroadcastBoardGrid}.tsx`, `src/frontend/src/hooks/{usePolledFeed,useVersionedSync,useAuthSession}.ts`.
+
 ### Bottom navigation floats over the draft boards on phones (2026-12-20)
 
 - **Tried:** Kept the design-2.0 bottom navigation on every page and gave the Live Room grid a minimum height so the board scrolled first on short phones.

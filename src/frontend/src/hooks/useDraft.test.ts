@@ -33,6 +33,8 @@ afterEach(() => {
   browserStorage.removeItem("minidraft_pricing_survey_client_id_v1");
   browserStorage.removeItem("pool-first");
   browserStorage.removeItem("pool-next");
+  browserStorage.removeItem("sync-test");
+  browserStorage.removeItem("sync-quota-test");
 });
 
 describe("useDraft prediction loading", () => {
@@ -319,6 +321,55 @@ describe("useDraft session sync", () => {
     act(() => result.current.setLeague("GCS"));
     await waitFor(() => expect(puts.length).toBeGreaterThan(puts.indexOf(first) + 1), { timeout: 3000 });
     expect(puts[puts.length - 1].baseUpdatedAt).toBe((first.updatedAt as number) - 60_000);
+  });
+
+  it("still syncs /draft/session when /predict hits predict_quota_exhausted and on cached rejected boards", async () => {
+    const puts: Array<Record<string, unknown>> = [];
+    const resetAt = Math.floor(Date.now() / 1000) + 3600;
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith("/predict")) {
+        const body = JSON.parse(String(init?.body ?? "{}"));
+        if (body.league === "RPL") return Promise.resolve(quotaResponse(resetAt));
+        return Promise.resolve(jsonResponse(prediction));
+      }
+      if (path.startsWith("/draft/session") && init?.method === "PUT") {
+        const body = JSON.parse(String(init.body));
+        puts.push(body);
+        return Promise.resolve(jsonResponse({ ...body, updatedAt: body.updatedAt }));
+      }
+      if (path.startsWith("/draft/session")) return Promise.resolve(jsonResponse({}));
+      return Promise.resolve(jsonResponse({ heroes: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useDraft({ persistSession: true, storageKey: "sync-quota-test" }));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    // Switch to quota-rejected board ("RPL"): must still upload via PUT /draft/session.
+    act(() => result.current.setLeague("RPL"));
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(true));
+    await waitFor(() => expect(puts.some((p) => p.league === "RPL")).toBe(true), { timeout: 3000 });
+
+    // Switch to a permitted board ("GCS") and back to the cached rejected board ("RPL"): both must sync.
+    const countAfterFirst = puts.length;
+    act(() => result.current.setLeague("GCS"));
+    await waitFor(() => expect(puts.length).toBeGreaterThan(countAfterFirst), { timeout: 3000 });
+    expect(puts[puts.length - 1].league).toBe("GCS");
+
+    const countAfterPermitted = puts.length;
+    act(() => result.current.setLeague("RPL"));
+    await waitFor(() => expect(puts.length).toBeGreaterThan(countAfterPermitted), { timeout: 3000 });
+    expect(puts[puts.length - 1].league).toBe("RPL");
+
+    // Global Ban pause must still suppress cloud sync even on a quota-blocked board.
+    const countBeforePause = puts.length;
+    act(() => {
+      result.current.setPausePredict(true);
+      result.current.setLeague("AOG");
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
+    expect(puts.length).toBe(countBeforePause);
   });
 });
 

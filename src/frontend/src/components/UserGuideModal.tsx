@@ -1,9 +1,8 @@
 import { IconButton } from "./ui/IconButton";
-import { CirclePlay, ExternalLink, X } from "lucide-react";
+import { CirclePlay, SquareArrowOutUpRight as ExternalLink, X } from "@keyline-icons/react/sharp";
 import { useId } from "react";
 import { useLanguage } from "../i18n/language";
 import { Modal } from "./Modal";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, ButtonLink } from "./ui/Button";
 
 const GUIDE_VIDEO_ID = "4Pe_FV8t_QY";
@@ -58,18 +57,18 @@ export function UserGuideModal({ onClose }: UserGuideModalProps) {
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-panel-2/40 px-4 py-3 sm:px-5">
             <ButtonLink href={GUIDE_YOUTUBE_URL} target="_blank" rel="noopener noreferrer" size="sm">
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <StableButtonLabel message="ดูบน YouTube" />
+              {t("ดูบน YouTube")}
             </ButtonLink>
             <ButtonLink href={GUIDE_TIKTOK_URL} target="_blank" rel="noopener noreferrer" size="sm">
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <StableButtonLabel message="ดูบน TikTok" />
+              {t("ดูบน TikTok")}
             </ButtonLink>
             <Button
               type="button"
               onClick={() => requestClose()}
               variant="primary" size="sm"
             >
-              <StableButtonLabel message="ปิด" />
+              {t("ปิด")}
             </Button>
           </div>
         </>

@@ -129,7 +129,10 @@ def test_rust_comments_name_only_python_files_that_exist():
     python_files = _tracked("*.py")
     stale = []
     for rel in _tracked("server/*.rs"):
-        for lineno, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), start=1):
+        path = ROOT / rel
+        if not path.is_file():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             comment = line.find("//")
             if comment < 0:
                 continue

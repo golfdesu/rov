@@ -1,4 +1,4 @@
-import { ArrowUpRight, Megaphone, MessageSquare, X } from "lucide-react";
+import { ArrowUpRight, Megaphone, MessageSquare, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useRef } from "react";
 import { useLanguage } from "../i18n/language";
 import {

@@ -1,6 +1,13 @@
 import { IconButton } from "./ui/IconButton";
-import { useLanguage } from "../i18n/language";
-import { Timer, TimerReset, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { useLanguage, translateMessage } from "../i18n/language";
+import {
+  Timer,
+  TimerReset,
+  Volume as Volume2,
+  VolumeX,
+  X,
+  Zap,
+} from "@keyline-icons/react/sharp";
 import { useId } from "react";
 import { isLocalTestHost, TIMER_PRESETS } from "../hooks/useDraftTimer";
 import { Modal } from "./Modal";
@@ -82,8 +89,8 @@ export default function TimerSettingsDialog({
                           : "border-line bg-bg/60 text-muted hover:border-line-strong hover:text-ink"
                       }`}
                     >
-                      <span className="max-w-full truncate font-mono text-[11px] font-bold"><StableButtonLabel message={p.label} className="inline-grid text-left" /></span>
-                      <span className="text-[10px] text-dim"><StableButtonLabel message={p.description} className="inline-grid text-left" /></span>
+                      <span className="max-w-full truncate font-mono text-[11px] font-bold">{translateMessage(t, p.label)}</span>
+                      <span className="text-[10px] text-dim">{translateMessage(t, p.description)}</span>
                     </button>
                   );
                 })}
@@ -103,7 +110,7 @@ export default function TimerSettingsDialog({
                   ) : (
                     <VolumeX className="h-4 w-4 shrink-0 text-dim" />
                   )}
-                  <StableButtonLabel message="เสียงเตือน 5 วิสุดท้าย" className="inline-grid text-left" />
+                  {t("เสียงเตือน 5 วิสุดท้าย")}
                 </span>
                 <span
                   className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] font-bold ${
@@ -123,7 +130,7 @@ export default function TimerSettingsDialog({
               >
                 <div className="flex min-w-0 items-center gap-1.5 font-display font-semibold text-ink">
                   <Zap className="h-4 w-4 shrink-0 text-gold" />
-                  <span><StableButtonLabel message="ล็อกตัวแนะนำ #1 เมื่อหมดเวลา" className="inline-grid text-left" /></span>
+                  <span>{t("ล็อกตัวแนะนำ #1 เมื่อหมดเวลา")}</span>
                 </div>
                 <span
                   className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] font-bold ${
@@ -148,14 +155,14 @@ export default function TimerSettingsDialog({
               size="sm"
             >
               <TimerReset className="h-3.5 w-3.5" />
-              <span><StableButtonLabel message="รีเซ็ตเวลาเทิร์น" /></span>
+              <span>{t("รีเซ็ตเวลาเทิร์น")}</span>
             </Button>
             <Button
               type="button"
               onClick={() => requestClose()}
               variant="primary" size="sm"
             >
-              <StableButtonLabel message="เสร็จสิ้น" />
+              {t("เสร็จสิ้น")}
             </Button>
           </div>
         </>

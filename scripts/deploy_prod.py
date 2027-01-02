@@ -62,8 +62,12 @@ def run(*args: str) -> str:
     ).stdout
 
 
+def ssh_args(command: str, connect_timeout: int = 8) -> list[str]:
+    return ["ssh", "-i", str(SSH_KEY), "-o", "BatchMode=yes", "-o", f"ConnectTimeout={connect_timeout}", VM, command]
+
+
 def ssh(command: str) -> str:
-    return run("ssh", "-i", str(SSH_KEY), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", VM, command)
+    return run(*ssh_args(command))
 
 
 def commit(ref: str) -> str:

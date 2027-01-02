@@ -5,10 +5,14 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rov_core::draft_room::{Actor, RoomConfig, RoomRole, RoomState, RoomStatus, SeatHolder, SeatId, global_ban_active};
+use rov_core::draft_room::{
+    Actor, GlobalBanPools, RecordedRoomGame, RoomConfig, RoomRole, RoomState, RoomStatus, SeatHolder, SeatId,
+    SwapRequest, TeamId, global_ban_active,
+};
 use rov_db::{LiveRoomRecord, UserDatabase, hash_room_token};
 use serde::Serialize;
 use serde_json::{Value, json};
+use subtle::ConstantTimeEq;
 use tokio::sync::{RwLock, broadcast};
 
 use crate::state::AppState;
@@ -34,16 +38,7 @@ pub fn current_time_ms() -> i64 {
 }
 
 pub(crate) fn ct_eq(a: &str, b: &str) -> bool {
-    let ab = a.as_bytes();
-    let bb = b.as_bytes();
-    if ab.len() != bb.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (&x, &y) in ab.iter().zip(bb.iter()) {
-        diff |= x ^ y;
-    }
-    diff == 0
+    bool::from(a.as_bytes().ct_eq(b.as_bytes()))
 }
 
 pub fn normalize_room_code(raw: &str) -> Option<String> {
@@ -53,14 +48,114 @@ pub fn normalize_room_code(raw: &str) -> Option<String> {
     if code.len() == 8 && code.bytes().all(|b| b.is_ascii_alphanumeric()) { Some(code) } else { None }
 }
 
-/// Nulls `blue_hover` / `red_hover` in a `hover` or `snapshot` message for sides `actor` may not see.
-fn hide_hovers(msg: &mut Value, state: &RoomState, config: &RoomConfig, actor: Actor) {
-    let target = if msg["type"] == "snapshot" { &mut msg["state"] } else { msg };
-    for (side, key) in [(0u8, "blue_hover"), (1u8, "red_hover")] {
-        if target.get(key).is_some_and(|v| !v.is_null()) && !state.hover_visible_to(config, actor, side) {
-            target[key] = Value::Null;
+/// Pre-serialized WebSocket broadcast payload. When hover masking is active, all distinct visibility
+/// variants are serialized once on publish so each recipient selects an `Arc<str>` without re-parsing JSON.
+#[derive(Clone, Debug)]
+pub enum RoomBroadcast {
+    Shared(Arc<str>),
+    HoverAware { full: Arc<str>, hide_blue: Arc<str>, hide_red: Arc<str>, hide_all: Arc<str> },
+}
+
+#[derive(Serialize)]
+struct PublicRoomState<'a> {
+    status: RoomStatus,
+    game_number: u8,
+    blue_side_team: TeamId,
+    step_index: usize,
+    blue_picks: &'a [String],
+    red_picks: &'a [String],
+    blue_bans: &'a [String],
+    red_bans: &'a [String],
+    pick_lanes: &'a std::collections::BTreeMap<String, String>,
+    blue_hover: Option<&'a str>,
+    red_hover: Option<&'a str>,
+    blue_ready: bool,
+    red_ready: bool,
+    global_bans: &'a GlobalBanPools,
+    games: &'a [RecordedRoomGame],
+    rev: u64,
+    turn_deadline_ms: Option<i64>,
+    paused_remaining_ms: Option<i64>,
+    pending_swap: Option<&'a SwapRequest>,
+    next_blue_side_team: Option<TeamId>,
+    countdown_until_ms: Option<i64>,
+}
+
+impl<'a> PublicRoomState<'a> {
+    fn from_state(state: &'a RoomState, show_blue_hover: bool, show_red_hover: bool) -> Self {
+        Self {
+            status: state.status,
+            game_number: state.game_number,
+            blue_side_team: state.blue_side_team,
+            step_index: state.step_index,
+            blue_picks: &state.blue_picks,
+            red_picks: &state.red_picks,
+            blue_bans: &state.blue_bans,
+            red_bans: &state.red_bans,
+            pick_lanes: &state.pick_lanes,
+            blue_hover: show_blue_hover.then_some(state.blue_hover.as_deref()).flatten(),
+            red_hover: show_red_hover.then_some(state.red_hover.as_deref()).flatten(),
+            blue_ready: state.blue_ready,
+            red_ready: state.red_ready,
+            global_bans: &state.global_bans,
+            games: &state.games,
+            rev: state.rev,
+            turn_deadline_ms: state.turn_deadline_ms,
+            paused_remaining_ms: state.paused_remaining_ms,
+            pending_swap: state.pending_swap.as_ref(),
+            next_blue_side_team: state.next_blue_side_team,
+            countdown_until_ms: state.countdown_until_ms,
         }
     }
+}
+
+#[derive(Serialize)]
+struct PublicSeat<'a> {
+    display_name: &'a str,
+    is_owner: bool,
+    connected: bool,
+}
+
+#[derive(Serialize)]
+struct PublicSeats<'a> {
+    team_a: Option<PublicSeat<'a>>,
+    team_b: Option<PublicSeat<'a>>,
+}
+
+#[derive(Serialize)]
+struct SnapshotYou {
+    participant_id: u64,
+    is_owner: bool,
+    seat: SeatId,
+}
+
+#[derive(Serialize)]
+struct SnapshotFrame<'a> {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    room_code: &'a str,
+    config: &'a RoomConfig,
+    state: PublicRoomState<'a>,
+    seats: PublicSeats<'a>,
+    global_ban_active: bool,
+    decider: bool,
+    host_paid: bool,
+    both_coaches_online: bool,
+    participants: &'a [ParticipantInfo],
+    server_now_ms: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    role: Option<RoomRole>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    you: Option<SnapshotYou>,
+}
+
+#[derive(Serialize)]
+struct HoverFrame<'a> {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    blue_hover: Option<&'a str>,
+    red_hover: Option<&'a str>,
+    server_now_ms: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,7 +215,7 @@ pub struct ActiveRoom {
     pub expires_at: i64,
     pub state: RwLock<RoomState>,
     pub participants: RwLock<HashMap<u64, ParticipantInfo>>,
-    pub tx: broadcast::Sender<String>,
+    pub tx: broadcast::Sender<RoomBroadcast>,
     pub last_activity_ms: AtomicI64,
     active_conns: Mutex<usize>,
     timer_gen: AtomicU64,
@@ -184,7 +279,9 @@ impl ActiveRoom {
     }
 
     /// Mark the room closed by its owner and tell every connected client to leave.
+    /// Acquires `state.write()` so concurrent WebSocket joins serialize strictly before or after close.
     pub async fn close(&self) {
+        let _state = self.state.write().await;
         self.closed.store(true, Ordering::Release);
         self.abort_timer();
         self.broadcast_json(&json!({ "type": "room_closed", "room_code": self.code })).await;
@@ -240,14 +337,18 @@ impl ActiveRoom {
 
     pub async fn broadcast_json(&self, value: &Value) {
         if let Ok(text) = serde_json::to_string(value) {
-            let _ = self.tx.send(text);
+            let _ = self.tx.send(RoomBroadcast::Shared(Arc::from(text)));
         }
     }
 
-    pub async fn snapshot_message(&self, participant_id: Option<u64>) -> Value {
+    pub async fn snapshot_text(&self, participant_id: Option<u64>) -> String {
         let state = self.state.read().await;
         let config = self.config.read().await;
-        self.snapshot_locked(&state, &config, participant_id).await
+        self.snapshot_text_locked(&state, &config, participant_id).await
+    }
+
+    pub async fn snapshot_message(&self, participant_id: Option<u64>) -> Value {
+        serde_json::from_str(&self.snapshot_text(participant_id).await).expect("SnapshotFrame JSON is valid")
     }
 
     /// True when Team A and Team B seats are held by two distinct non-ephemeral `client_key`s and both are
@@ -284,61 +385,142 @@ impl ActiveRoom {
         Self::both_coaches_online_in(state, participants.values())
     }
 
-    // Callers hold state before config, including through persistence and publication.
-    pub async fn snapshot_locked(&self, state: &RoomState, config: &RoomConfig, participant_id: Option<u64>) -> Value {
-        let participants = self.participants_list(state).await;
-        let both_coaches_online = Self::both_coaches_online_in(state, &participants);
-        let public_seat = |holder: Option<&SeatHolder>| {
-            holder.map(|h| {
-                json!({
-                    "display_name": h.display_name,
-                    "is_owner": h.is_owner,
-                    "connected": participants.iter().any(|p| p.client_key == h.client_key),
-                })
+    fn public_seats<'a>(state: &'a RoomState, participants: &[ParticipantInfo]) -> PublicSeats<'a> {
+        let public_seat = |holder: Option<&'a SeatHolder>| {
+            holder.map(|h| PublicSeat {
+                display_name: &h.display_name,
+                is_owner: h.is_owner,
+                connected: participants.iter().any(|p| p.client_key == h.client_key),
             })
         };
-        let mut public_state = serde_json::to_value(state).expect("RoomState is serializable");
-        public_state.as_object_mut().expect("RoomState is an object").remove("seats");
-        let mut msg = json!({
-            "type": "snapshot",
-            "room_code": self.code,
-            "config": config,
-            "state": public_state,
-            "seats": {
-                "team_a": public_seat(state.seats.team_a.as_ref()),
-                "team_b": public_seat(state.seats.team_b.as_ref()),
-            },
-            "global_ban_active": global_ban_active(config, state.game_number),
-            "decider": config.best_of == 7 && state.game_number == 7,
-            "host_paid": self.is_paid,
-            "both_coaches_online": both_coaches_online,
-            "participants": participants,
-            "server_now_ms": current_time_ms(),
-        });
-        if let Some(p) = participants.iter().find(|p| Some(p.id) == participant_id) {
-            msg["role"] = json!(p.role);
-            msg["you"] = json!({"participant_id": p.id, "is_owner": p.is_owner, "seat": p.seat});
-            hide_hovers(&mut msg, state, config, p.actor(state));
+        PublicSeats {
+            team_a: public_seat(state.seats.team_a.as_ref()),
+            team_b: public_seat(state.seats.team_b.as_ref()),
         }
-        msg
     }
 
-    /// Drops hovered heroes the participant may not see from a broadcast payload.
-    /// Most payloads carry no hover, so they pass through without parsing.
-    pub async fn hide_hovers_for(&self, payload: String, participant: &ParticipantInfo) -> String {
-        if !payload.contains("\"blue_hover\":\"") && !payload.contains("\"red_hover\":\"") {
-            return payload;
-        }
-        let state = self.state.read().await;
-        let config = self.config.read().await;
-        if config.reveal_hover {
-            return payload;
-        }
-        let Ok(mut msg) = serde_json::from_str::<Value>(&payload) else {
-            return payload;
+    // Callers hold state before config, including through persistence and publication.
+    pub async fn snapshot_text_locked(
+        &self,
+        state: &RoomState,
+        config: &RoomConfig,
+        participant_id: Option<u64>,
+    ) -> String {
+        let participants = self.participants_list(state).await;
+        let both_coaches_online = Self::both_coaches_online_in(state, &participants);
+        let me = participants.iter().find(|p| Some(p.id) == participant_id);
+        let (show_blue, show_red) = match me {
+            Some(p) => {
+                let actor = p.actor(state);
+                (state.hover_visible_to(config, actor, 0), state.hover_visible_to(config, actor, 1))
+            }
+            None => (true, true),
         };
-        hide_hovers(&mut msg, &state, &config, participant.actor(&state));
-        serde_json::to_string(&msg).unwrap_or(payload)
+        let frame = SnapshotFrame {
+            kind: "snapshot",
+            room_code: &self.code,
+            config,
+            state: PublicRoomState::from_state(state, show_blue, show_red),
+            seats: Self::public_seats(state, &participants),
+            global_ban_active: global_ban_active(config, state.game_number),
+            decider: config.best_of == 7 && state.game_number == 7,
+            host_paid: self.is_paid,
+            both_coaches_online,
+            participants: &participants,
+            server_now_ms: current_time_ms(),
+            role: me.map(|p| p.role),
+            you: me.map(|p| SnapshotYou { participant_id: p.id, is_owner: p.is_owner, seat: p.seat }),
+        };
+        serde_json::to_string(&frame).expect("SnapshotFrame is serializable")
+    }
+
+    /// Broadcast a room snapshot, pre-serializing hover-masked variants when hovers are private.
+    pub async fn broadcast_snapshot_locked(&self, state: &RoomState, config: &RoomConfig) {
+        let participants = self.participants_list(state).await;
+        let both_coaches_online = Self::both_coaches_online_in(state, &participants);
+        let now_ms = current_time_ms();
+        let make = |show_blue: bool, show_red: bool| -> Arc<str> {
+            let frame = SnapshotFrame {
+                kind: "snapshot",
+                room_code: &self.code,
+                config,
+                state: PublicRoomState::from_state(state, show_blue, show_red),
+                seats: Self::public_seats(state, &participants),
+                global_ban_active: global_ban_active(config, state.game_number),
+                decider: config.best_of == 7 && state.game_number == 7,
+                host_paid: self.is_paid,
+                both_coaches_online,
+                participants: &participants,
+                server_now_ms: now_ms,
+                role: None,
+                you: None,
+            };
+            Arc::from(serde_json::to_string(&frame).expect("SnapshotFrame is serializable"))
+        };
+        let broadcast = if config.reveal_hover || (state.blue_hover.is_none() && state.red_hover.is_none()) {
+            RoomBroadcast::Shared(make(true, true))
+        } else {
+            let full = make(true, true);
+            let hide_blue = if state.blue_hover.is_some() { make(false, true) } else { full.clone() };
+            let hide_red = if state.red_hover.is_some() { make(true, false) } else { full.clone() };
+            let hide_all = if state.blue_hover.is_some() && state.red_hover.is_some() {
+                make(false, false)
+            } else if state.blue_hover.is_some() {
+                hide_blue.clone()
+            } else {
+                hide_red.clone()
+            };
+            RoomBroadcast::HoverAware { full, hide_blue, hide_red, hide_all }
+        };
+        let _ = self.tx.send(broadcast);
+    }
+
+    /// Broadcast a hover update, pre-serializing hover-masked variants once for all recipients.
+    pub fn broadcast_hover(&self, state: &RoomState, config: &RoomConfig) {
+        let now_ms = current_time_ms();
+        let make = |show_blue: bool, show_red: bool| -> Arc<str> {
+            let frame = HoverFrame {
+                kind: "hover",
+                blue_hover: show_blue.then_some(state.blue_hover.as_deref()).flatten(),
+                red_hover: show_red.then_some(state.red_hover.as_deref()).flatten(),
+                server_now_ms: now_ms,
+            };
+            Arc::from(serde_json::to_string(&frame).expect("HoverFrame is serializable"))
+        };
+        let broadcast = if config.reveal_hover || (state.blue_hover.is_none() && state.red_hover.is_none()) {
+            RoomBroadcast::Shared(make(true, true))
+        } else {
+            let full = make(true, true);
+            let hide_blue = if state.blue_hover.is_some() { make(false, true) } else { full.clone() };
+            let hide_red = if state.red_hover.is_some() { make(true, false) } else { full.clone() };
+            let hide_all = if state.blue_hover.is_some() && state.red_hover.is_some() {
+                make(false, false)
+            } else if state.blue_hover.is_some() {
+                hide_blue.clone()
+            } else {
+                hide_red.clone()
+            };
+            RoomBroadcast::HoverAware { full, hide_blue, hide_red, hide_all }
+        };
+        let _ = self.tx.send(broadcast);
+    }
+
+    /// Selects the pre-masked broadcast frame this participant is permitted to receive (zero JSON re-parsing).
+    pub async fn resolve_broadcast(&self, broadcast: RoomBroadcast, participant: &ParticipantInfo) -> Arc<str> {
+        match broadcast {
+            RoomBroadcast::Shared(text) => text,
+            RoomBroadcast::HoverAware { full, hide_blue, hide_red, hide_all } => {
+                let state = self.state.read().await;
+                let config = self.config.read().await;
+                let actor = participant.actor(&state);
+                match (state.hover_visible_to(&config, actor, 0), state.hover_visible_to(&config, actor, 1)) {
+                    (true, true) => full,
+                    (false, true) => hide_blue,
+                    (true, false) => hide_red,
+                    (false, false) => hide_all,
+                }
+            }
+        }
     }
 
     pub async fn broadcast_presence(&self, state: &RoomState) {
@@ -378,8 +560,7 @@ impl ActiveRoom {
         if state.release_ephemeral_seats(client_key) {
             self.persist_locked(st, &state, None).await;
         }
-        let snapshot = self.snapshot_locked(&state, &config, None).await;
-        self.broadcast_json(&snapshot).await;
+        self.broadcast_snapshot_locked(&state, &config).await;
         self.broadcast_presence(&state).await;
     }
 
@@ -388,6 +569,8 @@ impl ActiveRoom {
             action,
             "start"
                 | "ready"
+                | "lock"
+                | "assign_lane"
                 | "finish_game"
                 | "next_game"
                 | "undo"
@@ -407,6 +590,10 @@ impl ActiveRoom {
 
     /// Arm an authoritative server-side timer task matching the current `(status, rev, turn_deadline_ms)`.
     pub fn schedule_timer(self: &Arc<Self>, st: Arc<AppState>, state: &RoomState) {
+        self.schedule_timer_with_min_delay(st, state, 0);
+    }
+
+    fn schedule_timer_with_min_delay(self: &Arc<Self>, st: Arc<AppState>, state: &RoomState, min_delay_ms: u64) {
         let mut slot = self.timer_abort.lock().unwrap_or_else(|p| p.into_inner());
         let timer_id = self.timer_gen.fetch_add(1, Ordering::AcqRel) + 1;
         if let Some(prev) = slot.take() {
@@ -421,7 +608,7 @@ impl ActiveRoom {
         let expected_rev = state.rev;
         let room = self.clone();
         let join = tokio::spawn(async move {
-            let wait_ms = (deadline_ms - current_time_ms()).max(0) as u64;
+            let wait_ms = ((deadline_ms - current_time_ms()).max(0) as u64).max(min_delay_ms);
             tokio::time::sleep(std::time::Duration::from_millis(wait_ms)).await;
             if room.timer_gen.load(Ordering::Acquire) != timer_id
                 || room.is_closed()
@@ -447,23 +634,26 @@ impl ActiveRoom {
             }
             let now_ms = current_time_ms();
             let seed = (now_ms as u64) ^ (state.rev.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            let mut next = state.clone();
             if matches!(
-                state.on_timeout(&config, &st.rooms.valid_heroes, &st.rooms.valid_hero_set, now_ms, seed),
+                next.on_timeout(&config, &st.rooms.valid_heroes, &st.rooms.valid_hero_set, now_ms, seed),
                 Ok(true)
             ) {
-                let cur_game = state.game_number;
-                if matches!(state.status, RoomStatus::GameComplete | RoomStatus::SeriesComplete)
-                    && room.both_coaches_online(&state).await
-                    && let Some(game) = state.games.last_mut().filter(|g| g.game_number == cur_game)
+                let cur_game = next.game_number;
+                if matches!(next.status, RoomStatus::GameComplete | RoomStatus::SeriesComplete)
+                    && room.both_coaches_online(&next).await
+                    && let Some(game) = next.games.last_mut().filter(|g| g.game_number == cur_game)
                 {
                     game.unmetered_game_plan = true;
                 }
-                room.touch();
-                if matches!(state.status, RoomStatus::Paused | RoomStatus::GameComplete | RoomStatus::SeriesComplete) {
-                    room.persist_locked(&st, &state, None).await;
+                if !room.persist_locked(&st, &next, None).await {
+                    // Preserve SQLite consistency and retry with backoff rather than leaving the draft untimed.
+                    room.schedule_timer_with_min_delay(st.clone(), &state, 2_000);
+                    return;
                 }
-                let snapshot = room.snapshot_locked(&state, &config, None).await;
-                room.broadcast_json(&snapshot).await;
+                *state = next;
+                room.touch();
+                room.broadcast_snapshot_locked(&state, &config).await;
                 room.schedule_timer(st.clone(), &state);
             }
         });
@@ -471,8 +661,16 @@ impl ActiveRoom {
     }
 }
 
+enum CacheLoaded {
+    Ready(Option<Arc<ActiveRoom>>),
+    Retry,
+}
+
 pub struct RoomHub {
     rooms: RwLock<HashMap<String, Arc<ActiveRoom>>>,
+    /// Monotonic counter incremented under `rooms.write()` on every room removal so a concurrent cold DB
+    /// load cannot republish a room after `DELETE /rooms/{code}` removed it.
+    delete_epoch: AtomicU64,
     ip_conns: Mutex<HashMap<String, usize>>,
     next_conn_id: AtomicU64,
     pub valid_heroes: Arc<Vec<String>>,
@@ -484,6 +682,7 @@ impl RoomHub {
         let valid_hero_set: HashSet<String> = hero_names.iter().cloned().collect();
         Self {
             rooms: RwLock::new(HashMap::new()),
+            delete_epoch: AtomicU64::new(0),
             ip_conns: Mutex::new(HashMap::new()),
             next_conn_id: AtomicU64::new(1),
             valid_heroes: Arc::new(hero_names),
@@ -550,17 +749,27 @@ impl RoomHub {
         Some(existing)
     }
 
-    async fn cache_loaded(&self, code: String, rec: LiveRoomRecord) -> Result<Option<Arc<ActiveRoom>>, RoomLoadError> {
+    async fn cache_loaded(
+        &self,
+        code: String,
+        rec: LiveRoomRecord,
+        expected_delete_epoch: Option<u64>,
+    ) -> Result<CacheLoaded, RoomLoadError> {
         let now_secs = current_time_secs();
         if rec.expires_at <= now_secs {
-            return Ok(None);
+            return Ok(CacheLoaded::Ready(None));
         }
         let loaded = Arc::new(ActiveRoom::from_record(&rec).map_err(|_| RoomLoadError::Corrupt)?);
         let mut rooms = self.rooms.write().await;
+        if let Some(gen_before) = expected_delete_epoch
+            && self.delete_epoch.load(Ordering::Acquire) != gen_before
+        {
+            return Ok(CacheLoaded::Retry);
+        }
         let now_secs = current_time_secs();
         if let Some(existing) = rooms.get(&code).cloned() {
             if !existing.is_closed() && !existing.is_expired(now_secs) {
-                return Ok(Some(existing));
+                return Ok(CacheLoaded::Ready(Some(existing)));
             }
             existing.abort_timer();
             rooms.remove(&code);
@@ -572,7 +781,7 @@ impl RoomHub {
             }
         }
         rooms.insert(code, loaded.clone());
-        Ok(Some(loaded))
+        Ok(CacheLoaded::Ready(Some(loaded)))
     }
 
     /// Drop expired rooms and idle disconnected rooms from memory to bound RAM usage.
@@ -598,7 +807,9 @@ impl RoomHub {
 
     pub async fn remove_room(&self, raw_code: &str) -> Option<Arc<ActiveRoom>> {
         let code = normalize_room_code(raw_code)?;
-        self.rooms.write().await.remove(&code)
+        let mut rooms = self.rooms.write().await;
+        self.delete_epoch.fetch_add(1, Ordering::AcqRel);
+        rooms.remove(&code)
     }
 
     pub async fn try_get_or_load(
@@ -609,26 +820,40 @@ impl RoomHub {
         let Some(code) = normalize_room_code(raw_code) else {
             return Ok(None);
         };
-        if let Some(existing) = self.lookup_cached(&code, current_time_secs()).await {
-            return Ok(Some(existing));
+        for _ in 0..3 {
+            if let Some(existing) = self.lookup_cached(&code, current_time_secs()).await {
+                return Ok(Some(existing));
+            }
+            let gen_before = self.delete_epoch.load(Ordering::Acquire);
+            let code_for_db = code.clone();
+            let rec = crate::state::blocking(st, move |st| st.db.get_live_room(&code_for_db))
+                .await
+                .map_err(|_| RoomLoadError::Db)?;
+            let Some(rec) = rec else {
+                return Ok(None);
+            };
+            match self.cache_loaded(code.clone(), rec, Some(gen_before)).await? {
+                CacheLoaded::Ready(room) => return Ok(room),
+                CacheLoaded::Retry => continue,
+            }
         }
-        let code_for_db = code.clone();
-        let rec = crate::state::blocking(st, move |st| st.db.get_live_room(&code_for_db))
-            .await
-            .map_err(|_| RoomLoadError::Db)?;
-        let Some(rec) = rec else {
-            return Ok(None);
-        };
-        self.cache_loaded(code, rec).await
+        Ok(None)
     }
 
     pub async fn get_or_load(&self, db: &UserDatabase, raw_code: &str) -> Option<Arc<ActiveRoom>> {
         let code = normalize_room_code(raw_code)?;
-        if let Some(existing) = self.lookup_cached(&code, current_time_secs()).await {
-            return Some(existing);
+        for _ in 0..3 {
+            if let Some(existing) = self.lookup_cached(&code, current_time_secs()).await {
+                return Some(existing);
+            }
+            let gen_before = self.delete_epoch.load(Ordering::Acquire);
+            let rec = db.get_live_room(&code).ok().flatten()?;
+            match self.cache_loaded(code.clone(), rec, Some(gen_before)).await.ok()? {
+                CacheLoaded::Ready(room) => return room,
+                CacheLoaded::Retry => continue,
+            }
         }
-        let rec = db.get_live_room(&code).ok().flatten()?;
-        self.cache_loaded(code, rec).await.ok().flatten()
+        None
     }
 }
 

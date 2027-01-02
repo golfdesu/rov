@@ -1,91 +1,12 @@
-//! Telemetry, survey, feedback and owner dashboard models.
+//! Telemetry, survey, feedback, inbox, announcement, and owner dashboard schemas.
 
-use serde_json::{Map, Value, json};
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use utoipa::ToSchema;
 
 use super::common::*;
-use crate::model::*;
-
-static CLIENT_ID: Ty = Ty::Str(StrC { min: Some(8), max: Some(64), pattern: Some("^[a-zA-Z0-9_-]+$"), strip: false });
-static ANY_KEY: Ty = Ty::Str(str_c(None, None));
-static STR: Ty = Ty::Str(str_c(None, None));
-static INT: Ty = Ty::Int(int_c(false, None, None));
-static ANY_DICT: Ty = Ty::Dict { key: &ANY_KEY, val: &ANY, max: None };
-static DEVICE: Ty = Ty::StrLit(&["mobile", "desktop"]);
-static SURVEY_CHOICE: Ty = Ty::StrLit(&["willing", "not_willing"]);
-static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "gift", "team_member", "manual"]);
-
-pub static DAILY_VISIT_REQ: Model = Model {
-    name: "DailyVisitRequest",
-    fields: &[
-        field(
-            "client_id",
-            Ty::Str(StrC { min: Some(8), max: Some(64), pattern: Some("^[a-zA-Z0-9_-]+$"), strip: false }),
-        ),
-        opt("device_type", Ty::Opt(&DEVICE), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub static PAGE_VISIT_REQ: Model = Model {
-    name: "PageVisitRequest",
-    fields: &[
-        field(
-            "client_id",
-            Ty::Str(StrC { min: Some(8), max: Some(64), pattern: Some("^[a-zA-Z0-9_-]+$"), strip: false }),
-        ),
-        field(
-            "page",
-            Ty::StrLit(&[
-                "draft",
-                "practice",
-                "rank",
-                "tier",
-                "meta",
-                "counter",
-                "room",
-                "analytics",
-                "plans",
-                "profile",
-            ]),
-        ),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub static PRICING_SURVEY_REQ: Model = Model {
-    name: "PricingSurveyRequest",
-    fields: &[field("choice", Ty::StrLit(&["willing", "not_willing"])), opt("client_id", Ty::Opt(&CLIENT_ID), null)],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-static FEEDBACK_MESSAGE: Ty = Ty::Str(str_c(Some(2), Some(1500)));
-pub static FEEDBACK_REQ: Model = Model {
-    name: "FeedbackSubmitRequest",
-    fields: &[
-        field(
-            "message",
-            Ty::After(&FEEDBACK_MESSAGE, |v| {
-                let clean = rov_db::py_strip(v.as_str().unwrap_or_default()).to_string();
-                let n = clean.chars().count();
-                if n < 2 {
-                    Err("Feedback message must be at least 2 characters".into())
-                } else if n > 1500 {
-                    Err("Feedback message must not exceed 1500 characters".into())
-                } else {
-                    Ok(Value::String(clean))
-                }
-            }),
-        ),
-        opt("client_id", Ty::Opt(&CLIENT_ID), null),
-        opt("page_context", Ty::Opt(&PAGE_CONTEXT), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-static PAGE_CONTEXT: Ty = Ty::Str(StrC { min: None, max: Some(32), pattern: Some("^[a-zA-Z0-9_-]+$"), strip: false });
+use crate::extract::{Validate, ValidationErrors, de_opt_bounded_vec};
 
 pub const TELEMETRY_KEYS: &[&str] = &[
     "draft_completed_18",
@@ -146,369 +67,565 @@ pub const TELEMETRY_KEYS: &[&str] = &[
     "practice_started",
     "auth_skip_guest",
 ];
-static TELEMETRY_KEY: Ty = Ty::StrLit(TELEMETRY_KEYS);
-static EVENTS: Ty = Ty::Dict { key: &TELEMETRY_KEY, val: &INT, max: Some(20) };
 
-pub static TELEMETRY_EVENT_REQ: Model = Model {
-    name: "TelemetryEventRequest",
-    fields: &[
-        opt(
-            "events",
-            Ty::After(&EVENTS, |v| {
-                for (k, n) in v.as_object().into_iter().flatten() {
-                    let n = n.as_i64().unwrap_or(0);
-                    if !(1..=50).contains(&n) {
-                        return Err(format!("Invalid event increment for {k}"));
-                    }
-                }
-                Ok(v)
-            }),
-            empty_obj,
-        ),
-        opt("client_id", Ty::Opt(&CLIENT_ID), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-static INBOX_ID: Ty = Ty::Int(IntC { strict: true, gt: Some(0), ge: None, lt: None, le: Some(i64::MAX) });
-static TARGET_USERNAME: Ty =
-    Ty::Str(StrC { min: None, max: Some(33), pattern: Some(r"^@?[a-zA-Z0-9_.-]{3,32}$"), strip: false });
-fn update() -> Value {
-    json!("update")
-}
-
-fn single_recipient(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
-    let (by_id, by_name) = (!m["target_user_id"].is_null(), !m["target_username"].is_null());
-    if by_id && by_name {
-        return Err("Specify a single recipient".into());
-    }
-    if !(by_id || by_name) {
-        return Err("A personal inbox message requires a recipient".into());
-    }
-    Ok(())
-}
-
-pub static INBOX_MESSAGE_CREATE: Model = Model {
-    name: "InboxMessageCreate",
-    fields: &[
-        opt("target_user_id", Ty::Opt(&INBOX_ID), null),
-        opt("target_username", Ty::Opt(&TARGET_USERNAME), null),
-        opt("reply_to_feedback_id", Ty::Opt(&INBOX_ID), null),
-        opt("category", Ty::StrLit(&["update", "direct", "billing", "promo"]), update),
-        field("title", Ty::Str(StrC { min: Some(1), max: Some(160), pattern: None, strip: true })),
-        field("body", Ty::Str(StrC { min: Some(1), max: Some(2000), pattern: None, strip: true })),
-    ],
-    extra: Extra::Ignore,
-    after: Some(single_recipient),
-};
-
-pub static ADMIN_INBOX_MESSAGE: Model = Model {
-    name: "AdminInboxMessageSchema",
-    fields: &[
-        field("id", Ty::Int(int_c(false, None, None))),
-        field("target_user_id", Ty::Opt(&INT)),
-        field("target_username", Ty::Opt(&STR)),
-        field("reply_to_feedback_id", Ty::Opt(&INT)),
-        field("category", Ty::StrLit(&["update", "direct", "billing", "promo"])),
-        field("title", Ty::Str(str_c(None, None))),
-        field("body", Ty::Str(str_c(None, None))),
-        field("created_at", Ty::Str(str_c(None, None))),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-static ADMIN_NOTIF_ID_LIST: Ty =
-    Ty::List { item: &Ty::Int(int_c(true, Some(1), Some(i64::MAX))), min: None, max: Some(100) };
-
-pub static ADMIN_NOTIFICATION_SCHEMA: Model = Model {
-    name: "AdminNotificationSchema",
-    fields: &[
-        field("id", Ty::Int(int_c(false, None, None))),
-        field("kind", Ty::StrLit(&rov_db::ADMIN_NOTIFICATION_KINDS)),
-        field("title", Ty::Str(str_c(None, None))),
-        field("body", Ty::Str(str_c(None, None))),
-        field("title_th", Ty::Str(str_c(None, None))),
-        field("body_th", Ty::Str(str_c(None, None))),
-        opt("actor_username", Ty::Opt(&STR), null),
-        field("target_section", Ty::StrLit(&rov_db::ADMIN_NOTIFICATION_SECTIONS)),
-        field("created_at", Ty::Str(str_c(None, None))),
-        field("is_read", Ty::Bool),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub static ADMIN_NOTIFICATIONS_RESPONSE: Model = Model {
-    name: "AdminNotificationsResponse",
-    fields: &[
-        field("notifications", Ty::List { item: &Ty::Model(&ADMIN_NOTIFICATION_SCHEMA), min: None, max: None }),
-        field("unread_count", Ty::Int(int_c(false, Some(0), None))),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub static ADMIN_NOTIFICATIONS_READ_REQ: Model = Model {
-    name: "AdminNotificationsReadRequest",
-    fields: &[opt("notification_ids", Ty::Opt(&ADMIN_NOTIF_ID_LIST), null)],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-fn d_all() -> Value {
-    json!("all")
-}
-
-fn d_true() -> Value {
-    json!(true)
-}
-
-static CTA_LABEL: Ty = Ty::Str(StrC { min: None, max: Some(60), pattern: None, strip: true });
-static CTA_URL: Ty = Ty::Str(StrC { min: None, max: Some(300), pattern: None, strip: true });
+const CLIENT_ID_PATTERN: &str = "^[a-zA-Z0-9_-]+$";
 const MAX_SCHEDULE_EPOCH_S: i64 = rov_db::MAX_EPOCH_MS / 1000;
-static SCHEDULE_EPOCH: Ty =
-    Ty::Int(IntC { strict: true, gt: Some(0), ge: None, lt: None, le: Some(MAX_SCHEDULE_EPOCH_S) });
 
-pub static ANNOUNCEMENT_WRITE: Model = Model {
-    name: "AnnouncementWrite",
-    fields: &[
-        opt("tone", Ty::StrLit(&rov_db::ANNOUNCEMENT_TONES), update),
-        opt("audience", Ty::StrLit(&rov_db::ANNOUNCEMENT_AUDIENCES), d_all),
-        field("title", Ty::Str(StrC { min: Some(1), max: Some(160), pattern: None, strip: true })),
-        field("body", Ty::Str(StrC { min: Some(1), max: Some(2000), pattern: None, strip: true })),
-        opt("cta_label", Ty::Opt(&CTA_LABEL), null),
-        opt("cta_url", Ty::Opt(&CTA_URL), null),
-        opt("is_active", Ty::Bool, d_true),
-        opt("starts_at", Ty::Opt(&SCHEDULE_EPOCH), null),
-        opt("ends_at", Ty::Opt(&SCHEDULE_EPOCH), null),
-    ],
-    extra: Extra::Forbid,
-    after: None,
-};
-
-pub static ANNOUNCEMENT_SCHEMA: Model = Model {
-    name: "AnnouncementSchema",
-    fields: &[
-        field("id", Ty::Int(int_c(false, None, None))),
-        field("tone", Ty::StrLit(&rov_db::ANNOUNCEMENT_TONES)),
-        field("audience", Ty::StrLit(&rov_db::ANNOUNCEMENT_AUDIENCES)),
-        field("title", Ty::Str(str_c(None, None))),
-        field("body", Ty::Str(str_c(None, None))),
-        opt("cta_label", Ty::Opt(&STR), null),
-        opt("cta_url", Ty::Opt(&STR), null),
-        field("is_active", Ty::Bool),
-        opt("starts_at", Ty::Opt(&INT), null),
-        opt("ends_at", Ty::Opt(&INT), null),
-        field("created_at", Ty::Str(str_c(None, None))),
-        field("updated_at", Ty::Str(str_c(None, None))),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub static ANNOUNCEMENTS_RESPONSE: Model = Model {
-    name: "AnnouncementsResponse",
-    fields: &[field("announcements", Ty::List { item: &Ty::Model(&ANNOUNCEMENT_SCHEMA), min: None, max: None })],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-fn password() -> Value {
-    json!("password")
+fn default_update() -> String {
+    "update".into()
+}
+fn default_all() -> String {
+    "all".into()
 }
 
-pub static ADMIN_USER_ACTIVITY: Model = Model {
-    name: "AdminUserActivitySchema",
-    fields: &[
-        field("id", Ty::Int(int_c(false, None, None))),
-        field("username", Ty::Str(str_c(None, None))),
-        field("display_name", Ty::Str(str_c(None, None))),
-        opt("email", Ty::Opt(&STR), null),
-        opt("auth_provider", Ty::Str(str_c(None, None)), password),
-        field("created_at_th", Ty::Str(str_c(None, None))),
-        opt("active_days", Ty::Int(int_c(false, None, None)), zero),
-        opt("first_visit", Ty::Opt(&STR), null),
-        opt("last_visit", Ty::Opt(&STR), null),
-        opt("saved_series_games", Ty::Int(int_c(false, None, None)), zero),
-        opt("draft_step_index", Ty::Int(int_c(false, None, None)), zero),
-        opt("last_draft_save_th", Ty::Opt(&STR), null),
-        opt("practice_games", Ty::Int(int_c(false, None, None)), zero),
-        opt("practice_weekly_used", Ty::Int(int_c(false, None, None)), zero),
-        opt("game_plan_weekly_used", Ty::Int(int_c(false, None, None)), zero),
-        opt("predict_weekly_used", Ty::Int(int_c(false, None, None)), zero),
-        opt("rank_games", Ty::Int(int_c(false, None, None)), zero),
-        opt("last_practice_save_th", Ty::Opt(&STR), null),
-        opt("predict_calls", Ty::Int(int_c(false, None, None)), zero),
-        opt("draft_save_calls", Ty::Int(int_c(false, None, None)), zero),
-        opt("active_sessions", Ty::Int(int_c(false, None, None)), zero),
-        opt("survey_choice", Ty::Opt(&SURVEY_CHOICE), null),
-        opt("pass_tier", Ty::Opt(&STR), null),
-        opt("pass_source", Ty::Opt(&PASS_SOURCE), null),
-        opt("pass_expires_at_th", Ty::Opt(&STR), null),
-        opt("pass_days_left", Ty::Opt(&INT), null),
-        opt("pass_team_owner", Ty::Opt(&STR), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-static ADMIN_USER_TY: Ty = Ty::Model(&ADMIN_USER_ACTIVITY);
+// --- Requests ---
 
-pub static ADMIN_GUEST_CLIENT: Model = Model {
-    name: "AdminGuestClientSchema",
-    fields: &[
-        field("client_id", Ty::Str(str_c(None, None))),
-        opt("active_days", Ty::Int(int_c(false, None, None)), zero),
-        opt("first_visit", Ty::Opt(&STR), null),
-        opt("last_visit", Ty::Opt(&STR), null),
-        opt("predict_calls", Ty::Int(int_c(false, None, None)), zero),
-        opt("device_type", Ty::Opt(&STR), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-static ADMIN_GUEST_TY: Ty = Ty::Model(&ADMIN_GUEST_CLIENT);
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DailyVisitRequest {
+    pub client_id: String,
+    #[serde(default)]
+    #[schema(value_type = Option<DeviceType>, inline)]
+    pub device_type: Option<String>,
+}
 
-pub static ADMIN_USERS_RESP: Model = Model {
-    name: "AdminUsersResponse",
-    fields: &[
-        field("generated_at_th", Ty::Str(str_c(None, None))),
-        field("total_users", Ty::Int(int_c(false, None, None))),
-        field("users", Ty::List { item: &ADMIN_USER_TY, min: None, max: None }),
-        field("top_guest_clients", Ty::List { item: &ADMIN_GUEST_TY, min: None, max: None }),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+impl Validate for DailyVisitRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        errs.check_str("client_id", &self.client_id, Some(8), Some(64), Some(CLIENT_ID_PATTERN));
+        if let Some(ref dt) = self.device_type
+            && !DEVICE_TYPES.contains(&dt.as_str())
+        {
+            errs.push("literal_error", &["body", "device_type"], "device_type must be 'mobile' or 'desktop'");
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
 
-pub static FEEDBACK_ITEM: Model = Model {
-    name: "AdminFeedbackItemSchema",
-    fields: &[
-        field("id", Ty::Int(int_c(false, None, None))),
-        field("message", Ty::Str(str_c(None, None))),
-        field("is_guest", Ty::Bool),
-        opt("username", Ty::Opt(&STR), null),
-        opt("display_name", Ty::Opt(&STR), null),
-        opt("email", Ty::Opt(&STR), null),
-        opt("client_id", Ty::Opt(&STR), null),
-        opt("page_context", Ty::Opt(&STR), null),
-        field("created_at_th", Ty::Str(str_c(None, None))),
-        opt("user_id", Ty::Opt(&INT), null),
-        opt("reply_count", Ty::Int(int_c(false, None, None)), zero),
-        opt("last_replied_at", Ty::Opt(&STR), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-static FEEDBACK_ITEM_TY: Ty = Ty::Model(&FEEDBACK_ITEM);
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PageVisitRequest {
+    pub client_id: String,
+    #[schema(value_type = TrackedPage, inline)]
+    pub page: String,
+}
 
-pub static ADMIN_FEEDBACK_RESP: Model = Model {
-    name: "AdminFeedbackResponse",
-    fields: &[
-        field("generated_at_th", Ty::Str(str_c(None, None))),
-        field("total", Ty::Int(int_c(false, None, None))),
-        field("today", Ty::Int(int_c(false, None, None))),
-        field("member_total", Ty::Int(int_c(false, None, None))),
-        field("guest_total", Ty::Int(int_c(false, None, None))),
-        field("items", Ty::List { item: &FEEDBACK_ITEM_TY, min: None, max: None }),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+impl Validate for PageVisitRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        errs.check_str("client_id", &self.client_id, Some(8), Some(64), Some(CLIENT_ID_PATTERN));
+        if !TRACKED_PAGES.contains(&self.page.as_str()) {
+            errs.push("literal_error", &["body", "page"], "Invalid page name");
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
 
-pub static HISTORY_EVENT_GAME: Model = Model {
-    name: "HistoryEventGame",
-    fields: &[
-        field("id", Ty::Str(str_c(None, None))),
-        field("label", Ty::Str(str_c(None, None))),
-        opt("fields", Ty::List { item: &STR, min: None, max: None }, empty_list),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-static HISTORY_EVENT_GAME_TY: Ty = Ty::Model(&HISTORY_EVENT_GAME);
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PricingSurveyRequest {
+    #[schema(value_type = SurveyChoice, inline)]
+    pub choice: String,
+    #[serde(default)]
+    pub client_id: Option<String>,
+}
 
-pub static HISTORY_EVENT: Model = Model {
-    name: "HistoryEvent",
-    fields: &[
-        field("id", Ty::Int(int_c(false, None, None))),
-        field("created_at", Ty::Str(str_c(None, None))),
-        field("username", Ty::Str(str_c(None, None))),
-        opt("actor", Ty::Opt(&STR), null),
-        field("scope", Ty::StrLit(&["personal", "team"])),
-        field("action", Ty::Str(str_c(None, None))),
-        field("cause", Ty::Str(str_c(None, None))),
-        field("game_count", Ty::Int(int_c(false, None, None))),
-        opt("games_before", Ty::Opt(&INT), null),
-        opt("games_after", Ty::Opt(&INT), null),
-        field("games", Ty::List { item: &HISTORY_EVENT_GAME_TY, min: None, max: None }),
-        opt("client_build", Ty::Opt(&STR), null),
-        opt("device", Ty::Opt(&STR), null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-static HISTORY_EVENT_TY: Ty = Ty::Model(&HISTORY_EVENT);
+impl Validate for PricingSurveyRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        if !SURVEY_CHOICES.contains(&self.choice.as_str()) {
+            errs.push("literal_error", &["body", "choice"], "choice must be 'willing' or 'not_willing'");
+        }
+        if let Some(ref cid) = self.client_id {
+            errs.check_str("client_id", cid, Some(8), Some(64), Some(CLIENT_ID_PATTERN));
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
 
-pub static HISTORY_EVENTS_RESP: Model = Model {
-    name: "HistoryEventsResponse",
-    fields: &[
-        field("items", Ty::List { item: &HISTORY_EVENT_TY, min: None, max: None }),
-        field("unknown_7d", Ty::Int(int_c(false, None, None))),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct FeedbackSubmitRequest {
+    pub message: String,
+    #[serde(default)]
+    pub client_id: Option<String>,
+    #[serde(default)]
+    pub page_context: Option<String>,
+}
 
-pub static ADMIN_STATS_RESP: Model = Model {
-    name: "AdminStatsResponse",
-    fields: &[
-        field("generated_at_th", Ty::Str(str_c(None, None))),
-        field("users", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("survey", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        opt("feedback", Ty::Opt(&ANY_DICT), null),
-        opt("billing", Ty::Opt(&ANY_DICT), null),
-        opt("cloudflare", Ty::Opt(&ANY_DICT), null),
-        opt("retention", Ty::Opt(&ANY_DICT), null),
-    ],
-    extra: Extra::Allow,
-    after: None,
-};
+impl Validate for FeedbackSubmitRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        errs.check_str("message", &self.message, Some(2), Some(1500), None);
+        if errs.is_empty() {
+            let clean = rov_db::py_strip(&self.message).to_string();
+            let n = clean.chars().count();
+            if n < 2 {
+                errs.push("value_error", &["body", "message"], "Feedback message must be at least 2 characters");
+            } else if n > 1500 {
+                errs.push("value_error", &["body", "message"], "Feedback message must not exceed 1500 characters");
+            } else {
+                self.message = clean;
+            }
+        }
+        if let Some(ref cid) = self.client_id {
+            errs.check_str("client_id", cid, Some(8), Some(64), Some(CLIENT_ID_PATTERN));
+        }
+        if let Some(ref pc) = self.page_context {
+            errs.check_str("page_context", pc, None, Some(32), Some(CLIENT_ID_PATTERN));
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
 
-pub static ADMIN_ANALYTICS_RESP: Model = Model {
-    name: "AdminAnalyticsResponse",
-    fields: &[
-        field("generated_at_th", Ty::Str(str_c(None, None))),
-        field("markov_retention", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        opt("kaplan_meier_survival", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }, empty_obj),
-        opt("btyd_alive", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }, empty_obj),
-        field("bayesian_wtp", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("member_vs_guest_retention", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("usage_distribution", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("load_forecast", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("ai_trust", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("latency", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("guest_vs_member_predicts", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("feature_usage", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        opt("behavioral_signals", Ty::List { item: &ANY_DICT, min: None, max: None }, empty_list),
-        opt("experiment_guardrails", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }, empty_obj),
-        opt("user_btyd_scores", Ty::Dict { key: &ANY_KEY, val: &ANY_DICT, max: None }, empty_obj),
-    ],
-    extra: Extra::Allow,
-    after: None,
-};
+fn telemetry_events_schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+    use utoipa::openapi::schema::{AdditionalProperties, ObjectBuilder, Schema, SchemaType, Type};
+    utoipa::openapi::RefOr::T(Schema::Object(
+        ObjectBuilder::new()
+            .schema_type(SchemaType::Type(Type::Object))
+            .max_properties(Some(20))
+            .additional_properties(Some(AdditionalProperties::RefOr(
+                ObjectBuilder::new().schema_type(SchemaType::Type(Type::Integer)).into(),
+            )))
+            .build(),
+    ))
+}
 
-pub static ADMIN_GROWTH_RESP: Model = Model {
-    name: "AdminGrowthResponse",
-    fields: &[
-        field("generated_at_th", Ty::Str(str_c(None, None))),
-        field("trend", Ty::List { item: &ANY_DICT, min: None, max: None }),
-        field("funnel", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("promo_expired", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        field("ranked", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }),
-        opt("pages_7d", Ty::Dict { key: &ANY_KEY, val: &ANY, max: None }, empty_obj),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct TelemetryEventRequest {
+    #[serde(default)]
+    #[schema(schema_with = telemetry_events_schema)]
+    pub events: IndexMap<String, i64>,
+    #[serde(default)]
+    pub client_id: Option<String>,
+}
+
+impl Validate for TelemetryEventRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        if self.events.len() > 20 {
+            errs.push("too_long", &["body", "events"], "At most 20 telemetry events per request");
+        }
+        for (k, &n) in &self.events {
+            if !TELEMETRY_KEYS.contains(&k.as_str()) {
+                errs.push("literal_error", &["body", "events"], format!("Unknown telemetry key '{k}'"));
+                break;
+            }
+            if !(1..=50).contains(&n) {
+                errs.push("value_error", &["body", "events"], format!("Invalid event increment for {k}"));
+                break;
+            }
+        }
+        if let Some(ref cid) = self.client_id {
+            errs.check_str("client_id", cid, Some(8), Some(64), Some(CLIENT_ID_PATTERN));
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct InboxMessageCreate {
+    #[serde(default)]
+    pub target_user_id: Option<i64>,
+    #[serde(default)]
+    pub target_username: Option<String>,
+    #[serde(default)]
+    pub reply_to_feedback_id: Option<i64>,
+    #[serde(default = "default_update")]
+    #[schema(value_type = InboxCategory, inline)]
+    pub category: String,
+    pub title: String,
+    pub body: String,
+}
+
+impl Validate for InboxMessageCreate {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        if let Some(id) = self.target_user_id {
+            errs.check_i64("target_user_id", id, Some(0), None, Some(SQLITE_MAX_INT));
+        }
+        if let Some(ref uname) = self.target_username {
+            errs.check_str("target_username", uname, None, Some(33), Some(r"^@?[a-zA-Z0-9_.-]{3,32}$"));
+        }
+        if let Some(id) = self.reply_to_feedback_id {
+            errs.check_i64("reply_to_feedback_id", id, Some(0), None, Some(SQLITE_MAX_INT));
+        }
+        if !INBOX_CATEGORIES.contains(&self.category.as_str()) {
+            errs.push("literal_error", &["body", "category"], "Invalid inbox category");
+        }
+        self.title = self.title.trim().to_string();
+        self.body = self.body.trim().to_string();
+        errs.check_str("title", &self.title, Some(1), Some(160), None);
+        errs.check_str("body", &self.body, Some(1), Some(2000), None);
+        let (by_id, by_name) = (self.target_user_id.is_some(), self.target_username.is_some());
+        if by_id && by_name {
+            errs.push("value_error", &["body"], "Specify a single recipient");
+        } else if !(by_id || by_name) {
+            errs.push("value_error", &["body"], "A personal inbox message requires a recipient");
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct AdminNotificationsReadRequest {
+    #[serde(default, deserialize_with = "de_opt_bounded_vec::<_, i64, 100>")]
+    pub notification_ids: Option<Vec<i64>>,
+}
+
+impl Validate for AdminNotificationsReadRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        if let Some(ref ids) = self.notification_ids {
+            for &id in ids {
+                if id < 1 {
+                    errs.push("greater_than_equal", &["body", "notification_ids"], "Each ID must be >= 1");
+                    break;
+                }
+            }
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnnouncementWrite {
+    #[serde(default = "default_update")]
+    #[schema(value_type = AnnouncementTone, inline)]
+    pub tone: String,
+    #[serde(default = "default_all")]
+    #[schema(value_type = AnnouncementAudience, inline)]
+    pub audience: String,
+    pub title: String,
+    pub body: String,
+    #[serde(default)]
+    pub cta_label: Option<String>,
+    #[serde(default)]
+    pub cta_url: Option<String>,
+    #[serde(default = "default_true")]
+    pub is_active: bool,
+    #[serde(default)]
+    pub starts_at: Option<i64>,
+    #[serde(default)]
+    pub ends_at: Option<i64>,
+}
+
+impl Validate for AnnouncementWrite {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        if !rov_db::ANNOUNCEMENT_TONES.contains(&self.tone.as_str()) {
+            errs.push("literal_error", &["body", "tone"], "Invalid announcement tone");
+        }
+        if !rov_db::ANNOUNCEMENT_AUDIENCES.contains(&self.audience.as_str()) {
+            errs.push("literal_error", &["body", "audience"], "Invalid announcement audience");
+        }
+        self.title = self.title.trim().to_string();
+        self.body = self.body.trim().to_string();
+        errs.check_str("title", &self.title, Some(1), Some(160), None);
+        errs.check_str("body", &self.body, Some(1), Some(2000), None);
+        if let Some(ref mut label) = self.cta_label {
+            *label = label.trim().to_string();
+            errs.check_str("cta_label", label, None, Some(60), None);
+        }
+        if let Some(ref mut url) = self.cta_url {
+            *url = url.trim().to_string();
+            errs.check_str("cta_url", url, None, Some(300), None);
+        }
+        if let Some(ts) = self.starts_at {
+            errs.check_i64("starts_at", ts, Some(0), None, Some(MAX_SCHEDULE_EPOCH_S));
+        }
+        if let Some(ts) = self.ends_at {
+            errs.check_i64("ends_at", ts, Some(0), None, Some(MAX_SCHEDULE_EPOCH_S));
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
+
+// --- OpenAPI response schemas ---
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DailyVisitResponse {
+    pub recorded: bool,
+    pub visit_date: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PricingSurveyResponse {
+    pub recorded: bool,
+    #[schema(inline)]
+    pub choice: SurveyChoice,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FeedbackSubmitResponse {
+    pub recorded: bool,
+    pub id: i64,
+    pub created_at_th: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TelemetryEventResponse {
+    pub recorded: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminInboxMessageSchema {
+    pub id: i64,
+    #[schema(required = true)]
+    pub target_user_id: Option<i64>,
+    #[schema(required = true)]
+    pub target_username: Option<String>,
+    #[schema(required = true)]
+    pub reply_to_feedback_id: Option<i64>,
+    #[schema(inline)]
+    pub category: InboxCategory,
+    pub title: String,
+    pub body: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminNotificationSchema {
+    pub id: i64,
+    #[schema(inline)]
+    pub kind: AdminNotifKind,
+    pub title: String,
+    pub body: String,
+    pub title_th: String,
+    pub body_th: String,
+    #[serde(default)]
+    pub actor_username: Option<String>,
+    #[schema(inline)]
+    pub target_section: AdminNotifSection,
+    pub created_at: String,
+    #[serde(deserialize_with = "de_sqlite_bool")]
+    pub is_read: bool,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminNotificationsResponse {
+    pub notifications: Vec<AdminNotificationSchema>,
+    pub unread_count: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AnnouncementSchema {
+    pub id: i64,
+    #[schema(inline)]
+    pub tone: AnnouncementTone,
+    #[schema(inline)]
+    pub audience: AnnouncementAudience,
+    pub title: String,
+    pub body: String,
+    #[serde(default)]
+    pub cta_label: Option<String>,
+    #[serde(default)]
+    pub cta_url: Option<String>,
+    #[serde(deserialize_with = "de_sqlite_bool")]
+    pub is_active: bool,
+    #[serde(default)]
+    pub starts_at: Option<i64>,
+    #[serde(default)]
+    pub ends_at: Option<i64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AnnouncementsResponse {
+    pub announcements: Vec<AnnouncementSchema>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminUserActivitySchema {
+    pub id: i64,
+    pub username: String,
+    pub display_name: String,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default = "default_password")]
+    pub auth_provider: String,
+    pub created_at_th: String,
+    #[serde(default)]
+    pub active_days: i64,
+    #[serde(default)]
+    pub first_visit: Option<String>,
+    #[serde(default)]
+    pub last_visit: Option<String>,
+    #[serde(default)]
+    pub saved_series_games: i64,
+    #[serde(default)]
+    pub draft_step_index: i64,
+    #[serde(default)]
+    pub last_draft_save_th: Option<String>,
+    #[serde(default)]
+    pub practice_games: i64,
+    #[serde(default)]
+    pub practice_weekly_used: i64,
+    #[serde(default)]
+    pub game_plan_weekly_used: i64,
+    #[serde(default)]
+    pub predict_weekly_used: i64,
+    #[serde(default)]
+    pub rank_games: i64,
+    #[serde(default)]
+    pub last_practice_save_th: Option<String>,
+    #[serde(default)]
+    pub predict_calls: i64,
+    #[serde(default)]
+    pub draft_save_calls: i64,
+    #[serde(default)]
+    pub active_sessions: i64,
+    #[serde(default)]
+    #[schema(inline)]
+    pub survey_choice: Option<SurveyChoice>,
+    #[serde(default)]
+    pub pass_tier: Option<String>,
+    #[serde(default)]
+    #[schema(inline)]
+    pub pass_source: Option<PassSource>,
+    #[serde(default)]
+    pub pass_expires_at_th: Option<String>,
+    #[serde(default)]
+    pub pass_days_left: Option<i64>,
+    #[serde(default)]
+    pub pass_team_owner: Option<String>,
+}
+
+fn default_password() -> String {
+    "password".into()
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminGuestClientSchema {
+    pub client_id: String,
+    #[serde(default)]
+    pub active_days: i64,
+    #[serde(default)]
+    pub first_visit: Option<String>,
+    #[serde(default)]
+    pub last_visit: Option<String>,
+    #[serde(default)]
+    pub predict_calls: i64,
+    #[serde(default)]
+    pub device_type: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminUsersResponse {
+    pub generated_at_th: String,
+    pub total_users: i64,
+    pub users: Vec<AdminUserActivitySchema>,
+    pub top_guest_clients: Vec<AdminGuestClientSchema>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminFeedbackItemSchema {
+    pub id: i64,
+    pub message: String,
+    #[serde(deserialize_with = "de_sqlite_bool")]
+    pub is_guest: bool,
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub client_id: Option<String>,
+    #[serde(default)]
+    pub page_context: Option<String>,
+    pub created_at_th: String,
+    #[serde(default)]
+    pub user_id: Option<i64>,
+    #[serde(default)]
+    pub reply_count: i64,
+    #[serde(default)]
+    pub last_replied_at: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AdminFeedbackResponse {
+    pub generated_at_th: String,
+    pub total: i64,
+    pub today: i64,
+    pub member_total: i64,
+    pub guest_total: i64,
+    pub items: Vec<AdminFeedbackItemSchema>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct HistoryEventGame {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub fields: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct HistoryEvent {
+    pub id: i64,
+    pub created_at: String,
+    pub username: String,
+    #[serde(default)]
+    pub actor: Option<String>,
+    #[schema(inline)]
+    pub scope: HistoryScope,
+    pub action: String,
+    pub cause: String,
+    pub game_count: i64,
+    #[serde(default)]
+    pub games_before: Option<i64>,
+    #[serde(default)]
+    pub games_after: Option<i64>,
+    pub games: Vec<HistoryEventGame>,
+    #[serde(default)]
+    pub client_build: Option<String>,
+    #[serde(default)]
+    pub device: Option<String>,
+}
+
+/// Owner view of saved-game changes; `unknown_7d` counts losses no button explains.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct HistoryEventsResponse {
+    pub items: Vec<HistoryEvent>,
+    pub unknown_7d: i64,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminStatsResponse {
+    pub generated_at_th: String,
+    pub users: IndexMap<String, Value>,
+    pub survey: IndexMap<String, Value>,
+    pub feedback: Option<IndexMap<String, Value>>,
+    pub billing: Option<IndexMap<String, Value>>,
+    pub cloudflare: Option<IndexMap<String, Value>>,
+    pub retention: Option<IndexMap<String, Value>>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminAnalyticsResponse {
+    pub generated_at_th: String,
+    pub markov_retention: IndexMap<String, Value>,
+    pub kaplan_meier_survival: Option<IndexMap<String, Value>>,
+    pub btyd_alive: Option<IndexMap<String, Value>>,
+    pub bayesian_wtp: IndexMap<String, Value>,
+    pub member_vs_guest_retention: IndexMap<String, Value>,
+    pub usage_distribution: IndexMap<String, Value>,
+    pub load_forecast: IndexMap<String, Value>,
+    pub ai_trust: IndexMap<String, Value>,
+    pub latency: IndexMap<String, Value>,
+    pub guest_vs_member_predicts: IndexMap<String, Value>,
+    pub feature_usage: IndexMap<String, Value>,
+    pub behavioral_signals: Option<Vec<IndexMap<String, Value>>>,
+    pub experiment_guardrails: Option<IndexMap<String, Value>>,
+    pub user_btyd_scores: Option<IndexMap<String, IndexMap<String, Value>>>,
+}
+
+/// Owner growth report: daily trend, member funnel, expired-promo win-back list and Ranked usage.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminGrowthResponse {
+    pub generated_at_th: String,
+    pub trend: Vec<IndexMap<String, Value>>,
+    pub funnel: IndexMap<String, Value>,
+    pub promo_expired: IndexMap<String, Value>,
+    pub ranked: IndexMap<String, Value>,
+    pub pages_7d: Option<IndexMap<String, Value>>,
+}

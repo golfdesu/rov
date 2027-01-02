@@ -1,6 +1,7 @@
 import type { Hero, LaneKey } from "../types/draft";
 import { CUSTOM_TIER_LIST_STORAGE_KEY } from "./appStorage";
 import { heroLanes } from "./draft";
+import { createRandomId } from "./id";
 import { browserStorage } from "./storage";
 
 export type TierColorKey = "gold" | "amber" | "sky" | "emerald" | "violet" | "rose" | "slate";
@@ -124,10 +125,7 @@ function nowMs(minAfter = 0): number {
 }
 
 function makeListId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `tl-${crypto.randomUUID().slice(0, 12)}`;
-  }
-  return `tl-${nowMs().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  return createRandomId("tl");
 }
 
 function isTierColorKey(value: unknown): value is TierColorKey {

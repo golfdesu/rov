@@ -1,5 +1,5 @@
-import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { IconProps } from "@keyline-icons/react/sharp";
+import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
 
 const ROW =
   "group flex w-full min-w-0 items-center text-left font-display font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50";
@@ -12,7 +12,7 @@ const SIZES = {
 } as const;
 
 interface MenuRowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  icon?: LucideIcon;
+  icon?: ComponentType<IconProps>;
   /** Optional secondary line under the primary label (e.g., team swap options). */
   description?: ReactNode;
   /** The page this row leads to is open: gold bar, gold text, `aria-current="page"`. */

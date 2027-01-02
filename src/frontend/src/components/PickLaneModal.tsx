@@ -1,8 +1,7 @@
 import { IconButton } from "./ui/IconButton";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
-import { useLanguage } from "../i18n/language";
-import { ArrowLeftRight, RotateCcw, X } from "lucide-react";
+import { useLanguage, translateMessage } from "../i18n/language";
+import { ArrowLeftRight, RotateCcw, X } from "@keyline-icons/react/sharp";
 import { CANONICAL_LANES, type Hero, type LaneKey } from "../types/draft";
 import { LANE_SHORT, laneKey } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
@@ -109,15 +108,11 @@ export function PickLaneModal({
             <div>
               <div className="font-mono text-xs font-bold tracking-wide">AUTO</div>
               <div className="text-xs text-muted">
-                <StableButtonLabel
-                  message={
-                    isDefaultTaken && defaultLockedBy
+                {translateMessage(t, isDefaultTaken && defaultLockedBy
                       ? ["ล็อก: {0}", displayName(defaultLockedBy)]
                       : defaultShort
                         ? ["ค่าเริ่มต้น ({0})", defaultShort.en]
-                        : "ค่าอัตโนมัติ"
-                  }
-                />
+                        : "ค่าอัตโนมัติ")}
               </div>
             </div>
           </div>
@@ -169,11 +164,11 @@ export function PickLaneModal({
                       {isDefault && <span className="text-[9px] font-normal text-muted">{t("(หลัก)")}</span>}
                     </div>
                     <div className="truncate text-xs text-muted">
-                      <StableButtonLabel message={isTaken && lockedBy ? ["ล็อก: {0}", displayName(lockedBy)] : short?.th ?? lane.nameTh} />
+                      {translateMessage(t, isTaken && lockedBy ? ["ล็อก: {0}", displayName(lockedBy)] : short?.th ?? lane.nameTh)}
                     </div>
                   </div>
                 </div>
-                {isSelected && <span className="shrink-0 font-mono text-[10px] font-bold text-gold"><StableButtonLabel message="เลือกอยู่" /></span>}
+                {isSelected && <span className="shrink-0 font-mono text-[10px] font-bold text-gold">{t("เลือกอยู่")}</span>}
               </button>
             );
           })}
@@ -187,7 +182,7 @@ export function PickLaneModal({
             fullWidth
             onClick={onReplaceHero}
           >
-            <StableButtonLabel message="เปลี่ยนฮีโร่" />
+            {t("เปลี่ยนฮีโร่")}
           </Button>
         </div>
       )}

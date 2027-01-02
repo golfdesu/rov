@@ -1,8 +1,5 @@
-import { createTranslator, type Language, type Message, type Translate, translateMessage, useLanguage } from "../i18n/language";
+import { type Message, type Translate, translateMessage, useLanguage } from "../i18n/language";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
-
-const translateToThai = createTranslator("th");
-const translateToEnglish = createTranslator("en");
 
 interface StableButtonLabelProps {
   message: Message;
@@ -15,27 +12,34 @@ function formatLabel(translate: Translate, message: Message, suffixes: readonly 
   return translateMessage(translate, message) + suffixes.map((part) => translateMessage(translate, part)).join("");
 }
 
-/** Keeps the button the same size for each translation and listed state. */
-export function StableButtonLabel({ message, alternatives = EMPTY_LIST, suffixes = EMPTY_LIST, className = "inline-grid" }: StableButtonLabelProps) {
-  const { language, t } = useLanguage();
+/** Keeps a toggling button a steady width across its active-language `alternatives` states. */
+export function StableButtonLabel({
+  message,
+  alternatives = EMPTY_LIST,
+  suffixes = EMPTY_LIST,
+  className = "inline-grid",
+}: StableButtonLabelProps) {
+  const { t } = useLanguage();
   const label = formatLabel(t, message, suffixes);
-  const variants = new Map<string, Language | undefined>();
+  const variants = new Set<string>();
   for (const variant of [message, ...alternatives]) {
-    const thai = formatLabel(translateToThai, variant, suffixes);
-    const english = formatLabel(translateToEnglish, variant, suffixes);
-    variants.set(thai, thai === english ? undefined : "th");
-    if (thai !== english) variants.set(english, "en");
+    variants.add(formatLabel(t, variant, suffixes));
   }
-  if (!variants.has(label)) {
-    variants.set(label, language);
+  variants.add(label);
+
+  if (variants.size <= 1) {
+    return className && className !== "inline-grid" ? (
+      <span className={`min-w-0 max-w-full ${className}`}>{label}</span>
+    ) : (
+      <>{label}</>
+    );
   }
 
   return (
     <span className={`min-w-0 max-w-full ${className}`}>
-      {[...variants].map(([variant, variantLanguage]) => (
+      {[...variants].map((variant) => (
         <span
           key={variant}
-          lang={variantLanguage}
           aria-hidden={variant !== label}
           className={`col-start-1 row-start-1 self-center ${variant === label ? "" : "invisible"}`}
         >

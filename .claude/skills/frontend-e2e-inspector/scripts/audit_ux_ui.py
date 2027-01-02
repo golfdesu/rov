@@ -1291,7 +1291,7 @@ def _audit_lane_sync(browser, base_url: str) -> None:
     mate.goto(base_url, wait_until="domcontentloaded")
     mate.get_by_role("button", name="Match History", exact=True).first.click()
     mate.get_by_role("radio", name="Team History", exact=True).click()
-    mate.get_by_role("dialog").locator("button:has(svg.lucide-folder-open)").first.click()
+    mate.get_by_role("dialog").get_by_role("button", name="Open game", exact=True).first.click()
     assert (shown := board(mate)) == expected, f"teammate board: {shown}"
     mate.reload(wait_until="domcontentloaded")
     assert (shown := board(mate)) == expected, f"teammate board after a reload: {shown}"
@@ -1968,7 +1968,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
 
                 everyone = read_table()
                 shown = []
-                lane_filter = page.locator("main:visible [role='group'] button")
+                lane_filter = page.locator("main:visible:not([aria-hidden='true'] *) [role='group'] button")
                 for index, lane in enumerate(("ds_lane", "jungle", "mid", "dragon_lane", "roam"), start=1):
                     lane_filter.nth(index).click()
                     expect(lane_filter.nth(index)).to_have_attribute("aria-pressed", "true")

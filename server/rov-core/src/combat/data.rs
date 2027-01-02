@@ -114,27 +114,73 @@ pub fn normalize_ratio(v: f64) -> f64 {
 }
 
 const NUM: &str = r"(\d+(?:\.\d+)?)";
-const FLAT: &str = r"(\d+(?:\.\d+)?)(?![\d%]|\.\d)";
 const ARMOR: &str = r"(?:Armor Pierce|armor penetration)";
 
-static PIERCE_PATTERNS: LazyLock<Vec<(fancy_regex::Regex, &'static str)>> = LazyLock::new(|| {
-    let re = |s: String| fancy_regex::Regex::new(&s).expect("pierce regex");
+/// Pre-parsed pierce rule from an item passive string (compiled once at `CombatEngine::load()`).
+#[derive(Clone, Debug)]
+pub enum PierceRule {
+    Fixed { stat: &'static str, value: f64, ranged_doubled: bool },
+    Range { stat: &'static str, lo: f64, hi: f64, bonus_hp_pct: Option<f64>, cap: Option<f64>, ranged_doubled: bool },
+}
+
+impl PierceRule {
+    pub fn eval(&self, level: i64, is_ranged: bool, bonus_hp: f64) -> (&'static str, f64) {
+        match *self {
+            PierceRule::Fixed { stat, value, ranged_doubled } => {
+                let mult = if is_ranged && ranged_doubled { 2.0 } else { 1.0 };
+                (stat, value * mult)
+            }
+            PierceRule::Range { stat, lo, hi, bonus_hp_pct, cap, ranged_doubled } => {
+                let mult = if is_ranged && ranged_doubled { 2.0 } else { 1.0 };
+                let mut value = lerp(lo, hi, level);
+                if let Some(pct) = bonus_hp_pct {
+                    value += bonus_hp * pct / 100.0;
+                }
+                if let Some(c) = cap {
+                    value = value.min(c);
+                }
+                (stat, value * mult)
+            }
+        }
+    }
+}
+
+struct PiercePattern {
+    re: regex::Regex,
+    stat: &'static str,
+    is_range: bool,
+    reject_trailing_pct: bool,
+}
+
+static PIERCE_PATTERNS: LazyLock<Vec<PiercePattern>> = LazyLock::new(|| {
+    let fixed = |s: String, stat: &'static str, reject_trailing_pct: bool| PiercePattern {
+        re: regex::Regex::new(&s).expect("pierce regex"),
+        stat,
+        is_range: false,
+        reject_trailing_pct,
+    };
+    let range = |s: String, stat: &'static str| PiercePattern {
+        re: regex::Regex::new(&s).expect("pierce regex"),
+        stat,
+        is_range: true,
+        reject_trailing_pct: false,
+    };
     vec![
-        (re(format!(r"(?i){ARMOR} \+{NUM}%")), "armor_pierce_pct"),
-        (re(format!(r"(?i)\+{NUM}% {ARMOR}")), "armor_pierce_pct"),
-        (re(format!(r"(?i){ARMOR} by {NUM}%")), "armor_pierce_pct"),
-        (re(format!(r"(?i){ARMOR} by (\d+)\s*-\s*(\d+)")), "armor_pierce_flat_range"),
-        (re(format!(r"(?i)Gains? (\d+)\s*-\s*(\d+) {ARMOR}")), "armor_pierce_flat_range"),
-        (re(format!(r"(?i){ARMOR} \+{FLAT}")), "armor_pierce_flat"),
-        (re(format!(r"(?i)\+{FLAT} {ARMOR}")), "armor_pierce_flat"),
-        (re(format!(r"\+{NUM}% Magic Pierce")), "magic_pierce_pct"),
-        (re(format!(r"Magic Pierce \+{NUM}%")), "magic_pierce_pct"),
-        (re(format!(r"Magic Pierce \+{FLAT}")), "magic_pierce_flat"),
-        (re(format!(r"\+{FLAT} Magic Pierce")), "magic_pierce_flat"),
-        (re(r"(?i)Magic Pierce by (\d+)\s*-\s*(\d+)".into()), "magic_pierce_flat_range"),
-        (
-            re(r"Gain (\d+)\s*-\s*(\d+) (?:\(\+(\d+)% bonus HP\) )?Magic Pierce(?:, up to a maximum of (\d+))?".into()),
-            "magic_pierce_flat_range",
+        fixed(format!(r"(?i){ARMOR} \+{NUM}%"), "armor_pierce_pct", false),
+        fixed(format!(r"(?i)\+{NUM}% {ARMOR}"), "armor_pierce_pct", false),
+        fixed(format!(r"(?i){ARMOR} by {NUM}%"), "armor_pierce_pct", false),
+        range(format!(r"(?i){ARMOR} by (\d+)\s*-\s*(\d+)"), "armor_pierce_flat"),
+        range(format!(r"(?i)Gains? (\d+)\s*-\s*(\d+) {ARMOR}"), "armor_pierce_flat"),
+        fixed(format!(r"(?i){ARMOR} \+{NUM}"), "armor_pierce_flat", true),
+        fixed(format!(r"(?i)\+{NUM} {ARMOR}"), "armor_pierce_flat", true),
+        fixed(format!(r"\+{NUM}% Magic Pierce"), "magic_pierce_pct", false),
+        fixed(format!(r"Magic Pierce \+{NUM}%"), "magic_pierce_pct", false),
+        fixed(format!(r"Magic Pierce \+{NUM}"), "magic_pierce_flat", true),
+        fixed(format!(r"\+{NUM} Magic Pierce"), "magic_pierce_flat", true),
+        range(r"(?i)Magic Pierce by (\d+)\s*-\s*(\d+)".into(), "magic_pierce_flat"),
+        range(
+            r"Gain (\d+)\s*-\s*(\d+) (?:\(\+(\d+)% bonus HP\) )?Magic Pierce(?:, up to a maximum of (\d+))?".into(),
+            "magic_pierce_flat",
         ),
     ]
 });
@@ -143,32 +189,43 @@ static RANGED_DOUBLED: LazyLock<regex::Regex> =
 static STACKING: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r"(?i)\bup to\s+\d+\s+stacks?\b").expect("regex"));
 
+fn has_valid_flat_boundary(text: &str, end: usize) -> bool {
+    let rest = text.as_bytes().get(end..).unwrap_or(&[]);
+    !matches!(rest.first(), Some(b'%' | b'0'..=b'9'))
+        && !(rest.first() == Some(&b'.') && rest.get(1).is_some_and(u8::is_ascii_digit))
+}
+
+/// Compile one passive description into reusable pierce rules (runs once per item at engine load).
+pub fn compile_item_pierce_rules(text: &str) -> Vec<PierceRule> {
+    if STACKING.is_match(text) {
+        return Vec::new();
+    }
+    let ranged_doubled = RANGED_DOUBLED.is_match(text);
+    let mut rules = Vec::new();
+    for pat in PIERCE_PATTERNS.iter() {
+        let Some(m) = pat.re.captures(text) else { continue };
+        if pat.reject_trailing_pct && m.get(1).is_some_and(|cap| !has_valid_flat_boundary(text, cap.end())) {
+            continue;
+        }
+        let g = |i: usize| m.get(i).map(|x| x.as_str().parse::<f64>().unwrap_or(0.0));
+        if pat.is_range {
+            let (lo, hi) = (g(1).unwrap_or(0.0), g(2).unwrap_or(0.0));
+            let (bonus_hp_pct, cap) = if m.len() - 1 == 4 { (g(3), g(4)) } else { (None, None) };
+            rules.push(PierceRule::Range { stat: pat.stat, lo, hi, bonus_hp_pct, cap, ranged_doubled });
+        } else {
+            rules.push(PierceRule::Fixed { stat: pat.stat, value: g(1).unwrap_or(0.0), ranged_doubled });
+        }
+    }
+    rules
+}
+
 /// Pierce from item passive text: `(stat key, value)` pairs in pattern order.
 pub fn parse_item_pierce(passives: &[String], level: i64, is_ranged: bool, bonus_hp: f64) -> Vec<(String, f64)> {
     let mut found = Vec::new();
     for text in passives {
-        if STACKING.is_match(text) {
-            continue;
-        }
-        let mult = if is_ranged && RANGED_DOUBLED.is_match(text) { 2.0 } else { 1.0 };
-        for (pattern, key) in PIERCE_PATTERNS.iter() {
-            let Ok(Some(m)) = pattern.captures(text) else { continue };
-            let g = |i: usize| m.get(i).map(|x| x.as_str().parse::<f64>().unwrap_or(0.0));
-            if let Some(base) = key.strip_suffix("_range") {
-                let (lo, hi) = (g(1).unwrap_or(0.0), g(2).unwrap_or(0.0));
-                let mut value = lerp(lo, hi, level);
-                if m.len() - 1 == 4 {
-                    if let Some(pct) = g(3) {
-                        value += bonus_hp * pct / 100.0;
-                    }
-                    if let Some(cap) = g(4) {
-                        value = value.min(cap);
-                    }
-                }
-                found.push((base.to_string(), value * mult));
-            } else {
-                found.push((key.to_string(), g(1).unwrap_or(0.0) * mult));
-            }
+        for rule in compile_item_pierce_rules(text) {
+            let (stat, val) = rule.eval(level, is_ranged, bonus_hp);
+            found.push((stat.to_string(), val));
         }
     }
     found

@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Pen as Pencil } from "@keyline-icons/react/sharp";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { TEAM_NAME_MAX_LENGTH } from "../utils/draft";

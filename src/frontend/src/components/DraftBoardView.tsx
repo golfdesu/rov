@@ -1,7 +1,7 @@
 import { browserStorage } from "../utils/storage";
 import { BANGKOK_TIME_ZONE, bangkokDate } from "../utils/bangkokTime";
 import { translateMessage } from "../i18n/language";
-import { X } from "lucide-react";
+import { X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { navigateTo } from "../utils/navigation";

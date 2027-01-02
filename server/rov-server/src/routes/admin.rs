@@ -1,63 +1,76 @@
-//! Telemetry, pricing survey, feedback and owner dashboard routes, and the Cloudflare
-//! traffic numbers of `/admin/stats`.
+//! Telemetry, pricing survey, feedback and owner dashboard routes, and Cloudflare traffic stats.
 
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, RawQuery, State};
-use rov_db::{ANNOUNCEMENT_LIMIT, AnnouncementInput, DbError, UsageDelta, bangkok_date};
-use serde_json::{Map, Value, json};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::Response;
+use rov_db::{ANNOUNCEMENT_LIMIT, AnnouncementInput, DbError, Obj, UsageDelta, bangkok_date};
+use serde_json::{Value, json};
 
-use crate::auth::{admin_user, optional_user, paid_access};
+use crate::auth::{optional_user, paid_access};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson, no_content};
-use crate::model::{self, Extra, IntC, Model, StrC, Ty, opt};
+use crate::extract::{
+    AdminUserExt, ValidatedJson, ValidationErrors, parse_json_body, parse_positive_i64, parse_query_bool,
+    parse_query_i64, parse_query_map, pattern_matches,
+};
 use crate::routes::auth::verify_expected_user;
-use crate::schemas::admin::*;
-use crate::schemas::common::int_c;
+use crate::schemas::admin::{
+    AdminFeedbackResponse, AdminInboxMessageSchema, AdminNotificationSchema, AdminNotificationsReadRequest,
+    AdminUsersResponse, AnnouncementSchema, AnnouncementWrite, DailyVisitRequest, FeedbackSubmitRequest,
+    HistoryEventsResponse, InboxMessageCreate, PageVisitRequest, PricingSurveyRequest, TelemetryEventRequest,
+};
 use crate::state::{AppState, blocking};
-use crate::validate::read_body;
 
-/// Draft vs AI completions or Ranked games one telemetry flush may add to a user's counters.
 const USER_GAME_EVENTS_PER_REQUEST: i64 = 3;
 const CF_STATS_TTL: Duration = Duration::from_secs(300);
 const CF_FAIL_BACKOFF: Duration = Duration::from_secs(60);
-
-static CF_HTTP: LazyLock<reqwest::Client> =
-    LazyLock::new(|| reqwest::Client::builder().timeout(Duration::from_secs(6)).build().expect("reqwest client"));
+const CF_HTTP_TIMEOUT: Duration = Duration::from_secs(6);
 
 fn too_many(detail: &str) -> ApiError {
     ApiError::new(429, detail)
 }
 
-pub async fn daily_visit(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+fn typed_obj<T: serde::de::DeserializeOwned + serde::Serialize>(obj: Obj) -> ApiResult<Value> {
+    let parsed: T =
+        serde_json::from_value(Value::Object(obj)).map_err(|_| ApiError::new(500, "Internal Server Error"))?;
+    serde_json::to_value(&parsed).map_err(|_| ApiError::new(500, "Internal Server Error"))
+}
+
+pub async fn daily_visit(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<DailyVisitRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let p = model::body(&DAILY_VISIT_REQ, read_body(&ctx.headers, &body)?)?;
         if !st.limiters.telemetry.check_and_record(&format!("visit:{}", ctx.client_ip(&st.config))) {
             return Err(too_many("Too many telemetry requests"));
         }
-        let Some(device) = p["device_type"].as_str() else {
+        let Some(device) = req.device_type.as_deref() else {
             return Ok(PyJson::ok(json!({"recorded": false, "visit_date": bangkok_date(st.db.now())})));
         };
-        let client = p["client_id"].as_str().unwrap_or_default();
-        let date = st.db.record_daily_visit(client, user.map(|u| u.id), Some(device), None)?;
+        let date = st.db.record_daily_visit(&req.client_id, user.map(|u| u.id), Some(device), None)?;
         Ok(PyJson::ok(json!({"recorded": true, "visit_date": date})))
     })
     .await
 }
 
-pub async fn telemetry_events(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn telemetry_events(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<TelemetryEventRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let p = model::body(&TELEMETRY_EVENT_REQ, read_body(&ctx.headers, &body)?)?;
         if !st.limiters.telemetry_event.check_and_record(&format!("evt:{}", ctx.client_ip(&st.config))) {
             return Err(too_many("Too many telemetry event requests"));
         }
-        let events: Vec<(String, i64)> =
-            p["events"].as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.as_i64().unwrap_or(0))).collect();
-        if !events.is_empty() && !st.is_admin_activity(user.as_ref(), p["client_id"].as_str()) {
+        let events: Vec<(String, i64)> = req.events.into_iter().collect();
+        if !events.is_empty() && !st.is_admin_activity(user.as_ref(), req.client_id.as_deref()) {
             st.db.record_site_events(&events)?;
             if let Some(user) = &user {
                 let count = |k: &str| events.iter().find(|(n, _)| n == k).map_or(0, |(_, v)| *v);
@@ -74,62 +87,76 @@ pub async fn telemetry_events(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
     .await
 }
 
-pub async fn page_visit(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn page_visit(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<PageVisitRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let p = model::body(&PAGE_VISIT_REQ, read_body(&ctx.headers, &body)?)?;
         let ip = ctx.client_ip(&st.config);
         if !st.limiters.page_visit.check_and_record(&format!("page:{ip}"))
             || !st.limiters.page_visit_daily.check_and_record(&format!("page-day:{ip}"))
         {
             return Err(too_many("Too many telemetry requests"));
         }
-        let (client, page) = (p["client_id"].as_str().unwrap_or_default(), p["page"].as_str().unwrap_or_default());
-        let date = st.db.record_page_visit(client, user.map(|u| u.id), page)?;
+        let date = st.db.record_page_visit(&req.client_id, user.map(|u| u.id), &req.page)?;
         Ok(PyJson::ok(json!({"recorded": true, "visit_date": date})))
     })
     .await
 }
 
-pub async fn pricing_survey(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn pricing_survey(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<PricingSurveyRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let p = model::body(&PRICING_SURVEY_REQ, read_body(&ctx.headers, &body)?)?;
         if !st.limiters.survey.check_and_record(&format!("survey:{}", ctx.client_ip(&st.config))) {
             return Err(too_many("Too many survey submissions, please try again shortly"));
         }
-        let choice = p["choice"].as_str().unwrap_or_default();
         let changed =
-            st.db.record_pricing_survey_changed(user.as_ref().map(|u| u.id), p["client_id"].as_str(), choice)?;
+            st.db.record_pricing_survey_changed(user.as_ref().map(|u| u.id), req.client_id.as_deref(), &req.choice)?;
         if changed {
-            crate::admin_notify::notify_pricing_survey(st, user.as_ref(), p["client_id"].as_str(), choice);
+            crate::admin_notify::notify_pricing_survey(st, user.as_ref(), req.client_id.as_deref(), &req.choice);
         }
-        Ok(PyJson::ok(json!({"recorded": true, "choice": choice})))
+        Ok(PyJson::ok(json!({"recorded": true, "choice": req.choice})))
     })
     .await
 }
 
-pub async fn feedback(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn feedback(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<FeedbackSubmitRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
-        let p = model::body(&FEEDBACK_REQ, read_body(&ctx.headers, &body)?)?;
         if !st.limiters.feedback.check_and_record(&format!("feedback:{}", ctx.client_ip(&st.config))) {
             return Err(too_many("Too many feedback submissions, please try again shortly"));
         }
-        let message = p["message"].as_str().unwrap_or_default();
-        let page_context = p["page_context"].as_str();
-        let client_id = p["client_id"].as_str();
-        let (id, created) =
-            st.db.record_user_feedback(user.as_ref().map(|u| u.id), client_id, message, page_context)?;
-        crate::admin_notify::notify_feedback(st, user.as_ref(), client_id, id, message, page_context);
+        let (id, created) = st.db.record_user_feedback(
+            user.as_ref().map(|u| u.id),
+            req.client_id.as_deref(),
+            &req.message,
+            req.page_context.as_deref(),
+        )?;
+        crate::admin_notify::notify_feedback(
+            st,
+            user.as_ref(),
+            req.client_id.as_deref(),
+            id,
+            &req.message,
+            req.page_context.as_deref(),
+        );
         Ok(PyJson::ok(json!({"recorded": true, "id": id, "created_at_th": created})))
     })
     .await
 }
 
-pub async fn admin_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+pub async fn admin_stats(State(st): State<Arc<AppState>>, _admin: AdminUserExt) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        admin_user(st, &ctx)?;
         let cfg = &st.config;
         let admins: Vec<&str> = cfg.admin_usernames.iter().map(String::as_str).collect();
         let tests: Vec<&str> = cfg.test_usernames.iter().map(String::as_str).collect();
@@ -139,88 +166,70 @@ pub async fn admin_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult
             Value::String(s) => s,
             other => other.to_string(),
         };
-        let body = json!({
-            "generated_at_th": generated, "users": get("users"), "survey": get("survey"),
-            "feedback": get("feedback"), "billing": get("billing"), "cloudflare": cloudflare_stats(st),
+        Ok(PyJson::ok(json!({
+            "generated_at_th": generated,
+            "users": get("users"),
+            "survey": get("survey"),
+            "feedback": get("feedback"),
+            "billing": get("billing"),
+            "cloudflare": cloudflare_stats(st),
             "retention": get("retention"),
-        });
-        model::respond(&ADMIN_STATS_RESP, &body)
+        })))
     })
     .await
 }
 
-fn three_hundred() -> Value {
-    json!(300)
-}
-fn thirty() -> Value {
-    json!(30)
-}
-fn fifty() -> Value {
-    json!(50)
-}
-fn hundred() -> Value {
-    json!(100)
-}
-
-static FEEDBACK_QUERY: Model = Model {
-    name: "query",
-    fields: &[opt("limit", Ty::Int(int_c(false, Some(1), Some(500))), three_hundred)],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub async fn admin_feedback(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> ApiResult<PyJson> {
+pub async fn admin_feedback(
+    State(st): State<Arc<AppState>>,
+    _admin: AdminUserExt,
+    RawQuery(q): RawQuery,
+) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let limit = parse_query_i64(&query, "limit", 300, 1, 500)?;
     blocking(&st, move |st| {
-        admin_user(st, &ctx)?;
-        let p = model::query(&FEEDBACK_QUERY, q.as_deref())?;
         let names = st.config.unreported_usernames();
-        let report = st.db.get_admin_feedback(p["limit"].as_i64().unwrap_or(300), &names)?;
-        model::respond(&ADMIN_FEEDBACK_RESP, &Value::Object(report))
+        let report = st.db.get_admin_feedback(limit, &names)?;
+        Ok(PyJson::ok(typed_obj::<AdminFeedbackResponse>(report)?))
     })
     .await
 }
 
-static INBOX_LIST_QUERY: Model = Model {
-    name: "query",
-    fields: &[opt("limit", Ty::Int(int_c(false, Some(1), Some(100))), thirty)],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub async fn admin_inbox_list(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> ApiResult<PyJson> {
+pub async fn admin_inbox_list(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
+    RawQuery(q): RawQuery,
+) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let limit = parse_query_i64(&query, "limit", 30, 1, 100)?;
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let p = model::query(&INBOX_LIST_QUERY, q.as_deref())?;
         verify_expected_user(Some(&user), &ctx)?;
-        let rows = st.db.get_admin_inbox_messages(p["limit"].as_i64().unwrap_or(30))?;
-        let items: Option<Vec<Value>> =
-            rows.into_iter().map(|r| model::dump(&ADMIN_INBOX_MESSAGE, &Value::Object(r))).collect();
-        items.map(|i| PyJson::ok(Value::Array(i))).ok_or_else(|| ApiError::new(500, "Internal Server Error"))
+        let rows = st.db.get_admin_inbox_messages(limit)?;
+        let items: Vec<Value> = rows.into_iter().map(typed_obj::<AdminInboxMessageSchema>).collect::<ApiResult<_>>()?;
+        Ok(PyJson::ok(Value::Array(items)))
     })
     .await
 }
 
-pub async fn admin_inbox_send(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn admin_inbox_send(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
+    ValidatedJson(req): ValidatedJson<InboxMessageCreate>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let p = model::body(&INBOX_MESSAGE_CREATE, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(Some(&user), &ctx)?;
-        let s = |k: &str| p[k].as_str().unwrap_or_default();
         let created = st.db.create_inbox_message(
             Some(user.id),
-            s("category"),
-            s("title"),
-            s("body"),
-            p["target_user_id"].as_i64(),
-            p["target_username"].as_str(),
-            p["reply_to_feedback_id"].as_i64(),
+            &req.category,
+            &req.title,
+            &req.body,
+            req.target_user_id,
+            req.target_username.as_deref(),
+            req.reply_to_feedback_id,
         );
         match created {
-            Ok(row) => {
-                let out = model::dump(&ADMIN_INBOX_MESSAGE, &Value::Object(row))
-                    .ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
-                Ok(PyJson(axum::http::StatusCode::CREATED, out))
-            }
+            Ok(row) => Ok(PyJson(StatusCode::CREATED, typed_obj::<AdminInboxMessageSchema>(row)?)),
             Err(DbError::Value(msg)) => {
                 let status = if msg == "inbox_recipient_not_found" { 404 } else { 422 };
                 Err(ApiError::new(status, msg))
@@ -231,38 +240,20 @@ pub async fn admin_inbox_send(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
     .await
 }
 
-static MESSAGE_ID_PATH: Model = Model {
-    name: "path",
-    fields: &[crate::model::field(
-        "message_id",
-        Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(i64::MAX) }),
-    )],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-static NOTIFICATIONS_LIST_QUERY: Model = Model {
-    name: "query",
-    fields: &[opt("limit", Ty::Int(int_c(false, Some(1), Some(100))), fifty)],
-    extra: Extra::Ignore,
-    after: None,
-};
-
 pub async fn admin_notifications_list(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
     RawQuery(q): RawQuery,
 ) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let limit = parse_query_i64(&query, "limit", 50, 1, 100)?;
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let p = model::query(&NOTIFICATIONS_LIST_QUERY, q.as_deref())?;
         verify_expected_user(Some(&user), &ctx)?;
-        let (rows, unread) = st.db.get_admin_notifications(user.id, p["limit"].as_i64().unwrap_or(50))?;
-        let notifications: Option<Vec<Value>> =
-            rows.into_iter().map(|r| model::dump(&ADMIN_NOTIFICATION_SCHEMA, &Value::Object(r))).collect();
-        let notifications = notifications.ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
-        let body = json!({ "notifications": notifications, "unread_count": unread });
-        model::respond(&ADMIN_NOTIFICATIONS_RESPONSE, &body)
+        let (rows, unread) = st.db.get_admin_notifications(user.id, limit)?;
+        let notifications: Vec<Value> =
+            rows.into_iter().map(typed_obj::<AdminNotificationSchema>).collect::<ApiResult<_>>()?;
+        Ok(PyJson::ok(json!({ "notifications": notifications, "unread_count": unread })))
     })
     .await
 }
@@ -270,15 +261,12 @@ pub async fn admin_notifications_list(
 pub async fn admin_notifications_read(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
-    body: Bytes,
-) -> ApiResult<axum::response::Response> {
+    AdminUserExt(user): AdminUserExt,
+    ValidatedJson(req): ValidatedJson<AdminNotificationsReadRequest>,
+) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let p = model::body(&ADMIN_NOTIFICATIONS_READ_REQ, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(Some(&user), &ctx)?;
-        let ids: Option<Vec<i64>> =
-            p["notification_ids"].as_array().map(|arr| arr.iter().filter_map(Value::as_i64).collect());
-        st.db.mark_admin_notifications_read(user.id, ids.as_deref())?;
+        st.db.mark_admin_notifications_read(user.id, req.notification_ids.as_deref())?;
         Ok(no_content())
     })
     .await
@@ -287,15 +275,12 @@ pub async fn admin_notifications_read(
 pub async fn admin_inbox_delete(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
     UrlPath(message_id): UrlPath<String>,
 ) -> ApiResult<PyJson> {
+    let id = parse_positive_i64(&message_id, "message_id")?;
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let mut raw = Map::new();
-        raw.insert("message_id".into(), Value::String(message_id));
-        let p = model::params(&MESSAGE_ID_PATH, &raw, "path")?;
         verify_expected_user(Some(&user), &ctx)?;
-        let id = p["message_id"].as_i64().unwrap_or(0);
         if !st.db.delete_inbox_message(id)? {
             return Err(ApiError::new(404, "inbox_message_not_found"));
         }
@@ -304,28 +289,17 @@ pub async fn admin_inbox_delete(
     .await
 }
 
-static ANNOUNCEMENT_ID_PATH: Model = Model {
-    name: "path",
-    fields: &[crate::model::field(
-        "announcement_id",
-        Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(i64::MAX) }),
-    )],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-fn parse_announcement_input(p: &Value) -> AnnouncementInput<'_> {
-    let s = |k: &str| p[k].as_str().unwrap_or_default();
+fn announcement_input(req: &AnnouncementWrite) -> AnnouncementInput<'_> {
     AnnouncementInput {
-        tone: s("tone"),
-        audience: s("audience"),
-        title: s("title"),
-        body: s("body"),
-        cta_label: p["cta_label"].as_str(),
-        cta_url: p["cta_url"].as_str(),
-        is_active: p["is_active"].as_bool().unwrap_or(true),
-        starts_at: p["starts_at"].as_i64(),
-        ends_at: p["ends_at"].as_i64(),
+        tone: &req.tone,
+        audience: &req.audience,
+        title: &req.title,
+        body: &req.body,
+        cta_label: req.cta_label.as_deref(),
+        cta_url: req.cta_url.as_deref(),
+        is_active: req.is_active,
+        starts_at: req.starts_at,
+        ends_at: req.ends_at,
     }
 }
 
@@ -339,9 +313,7 @@ pub async fn public_announcements(State(st): State<Arc<AppState>>, ctx: Ctx) -> 
             Some(_) => "free",
         };
         let rows = st.db.get_active_announcements(audience, ANNOUNCEMENT_LIMIT)?;
-        let items: Option<Vec<Value>> =
-            rows.into_iter().map(|r| model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(r))).collect();
-        let items = items.ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
+        let items: Vec<Value> = rows.into_iter().map(typed_obj::<AnnouncementSchema>).collect::<ApiResult<_>>()?;
         Ok(PyJson::ok(json!({ "announcements": items })))
     })
     .await
@@ -350,32 +322,31 @@ pub async fn public_announcements(State(st): State<Arc<AppState>>, ctx: Ctx) -> 
 pub async fn admin_announcements_list(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
     RawQuery(q): RawQuery,
 ) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let limit = parse_query_i64(&query, "limit", 30, 1, 100)?;
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let p = model::query(&INBOX_LIST_QUERY, q.as_deref())?;
         verify_expected_user(Some(&user), &ctx)?;
-        let rows = st.db.get_admin_announcements(p["limit"].as_i64().unwrap_or(30))?;
-        let items: Option<Vec<Value>> =
-            rows.into_iter().map(|r| model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(r))).collect();
-        items.map(|i| PyJson::ok(Value::Array(i))).ok_or_else(|| ApiError::new(500, "Internal Server Error"))
+        let rows = st.db.get_admin_announcements(limit)?;
+        let items: Vec<Value> = rows.into_iter().map(typed_obj::<AnnouncementSchema>).collect::<ApiResult<_>>()?;
+        Ok(PyJson::ok(Value::Array(items)))
     })
     .await
 }
 
-pub async fn admin_announcements_create(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn admin_announcements_create(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
+    ValidatedJson(req): ValidatedJson<AnnouncementWrite>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let p = model::body(&ANNOUNCEMENT_WRITE, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(Some(&user), &ctx)?;
-        let input = parse_announcement_input(&p);
+        let input = announcement_input(&req);
         match st.db.create_announcement(Some(user.id), &input) {
-            Ok(row) => {
-                let out = model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(row))
-                    .ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
-                Ok(PyJson(axum::http::StatusCode::CREATED, out))
-            }
+            Ok(row) => Ok(PyJson(StatusCode::CREATED, typed_obj::<AnnouncementSchema>(row)?)),
             Err(DbError::Value(msg)) => Err(ApiError::new(422, msg)),
             Err(e) => Err(e.into()),
         }
@@ -386,24 +357,29 @@ pub async fn admin_announcements_create(State(st): State<Arc<AppState>>, ctx: Ct
 pub async fn admin_announcements_update(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
     UrlPath(announcement_id): UrlPath<String>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult<PyJson> {
-    blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let mut raw = Map::new();
-        raw.insert("announcement_id".into(), Value::String(announcement_id));
-        let (path, p) =
-            model::path_and_body(&ANNOUNCEMENT_ID_PATH, &raw, &ANNOUNCEMENT_WRITE, read_body(&ctx.headers, &body)?)?;
-        verify_expected_user(Some(&user), &ctx)?;
-        let id = path["announcement_id"].as_i64().unwrap_or(0);
-        let input = parse_announcement_input(&p);
-        match st.db.update_announcement(id, &input) {
-            Ok(Some(row)) => {
-                let out = model::dump(&ANNOUNCEMENT_SCHEMA, &Value::Object(row))
-                    .ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
-                Ok(PyJson::ok(out))
+    let id_res = parse_positive_i64(&announcement_id, "announcement_id");
+    let body_res = parse_json_body::<AnnouncementWrite>(&headers, &body);
+    let (id, req) = match (id_res, body_res) {
+        (Ok(id), Ok(req)) => (id, req),
+        (Err(e1), Err(e2)) if e1.status.as_u16() == 422 && e2.status.as_u16() == 422 => {
+            let mut combined = e1.detail.as_array().cloned().unwrap_or_default();
+            if let Some(arr) = e2.detail.as_array() {
+                combined.extend(arr.iter().cloned());
             }
+            return Err(ApiError::new(422, Value::Array(combined)));
+        }
+        (Err(e), _) | (_, Err(e)) => return Err(e),
+    };
+    blocking(&st, move |st| {
+        verify_expected_user(Some(&user), &ctx)?;
+        let input = announcement_input(&req);
+        match st.db.update_announcement(id, &input) {
+            Ok(Some(row)) => Ok(PyJson::ok(typed_obj::<AnnouncementSchema>(row)?)),
             Ok(None) => Err(ApiError::new(404, "announcement_not_found")),
             Err(DbError::Value(msg)) => Err(ApiError::new(422, msg)),
             Err(e) => Err(e.into()),
@@ -415,15 +391,12 @@ pub async fn admin_announcements_update(
 pub async fn admin_announcements_delete(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AdminUserExt(user): AdminUserExt,
     UrlPath(announcement_id): UrlPath<String>,
 ) -> ApiResult<PyJson> {
+    let id = parse_positive_i64(&announcement_id, "announcement_id")?;
     blocking(&st, move |st| {
-        let user = admin_user(st, &ctx)?;
-        let mut raw = Map::new();
-        raw.insert("announcement_id".into(), Value::String(announcement_id));
-        let p = model::params(&ANNOUNCEMENT_ID_PATH, &raw, "path")?;
         verify_expected_user(Some(&user), &ctx)?;
-        let id = p["announcement_id"].as_i64().unwrap_or(0);
         if !st.db.delete_announcement(id)? {
             return Err(ApiError::new(404, "announcement_not_found"));
         }
@@ -432,92 +405,86 @@ pub async fn admin_announcements_delete(
     .await
 }
 
-static OPT_BKK_DATE: Ty =
-    Ty::Str(StrC { min: Some(10), max: Some(10), pattern: Some(r"^\d{4}-\d{2}-\d{2}$"), strip: true });
-
-static USERS_QUERY: Model = Model {
-    name: "query",
-    fields: &[
-        opt("from", Ty::Opt(&OPT_BKK_DATE), crate::model::null),
-        opt("to", Ty::Opt(&OPT_BKK_DATE), crate::model::null),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> ApiResult<PyJson> {
-    blocking(&st, move |st| {
-        admin_user(st, &ctx)?;
-        let p = model::query(&USERS_QUERY, q.as_deref())?;
-        let from_str = p["from"].as_str();
-        let to_str = p["to"].as_str();
-        let parse_date = |s: &str| {
-            chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| ApiError::new(422, "Invalid calendar date"))
-        };
-        let from_d = from_str.map(parse_date).transpose()?;
-        let to_d = to_str.map(parse_date).transpose()?;
-        if let (Some(f), Some(t)) = (from_d, to_d)
-            && f > t
-        {
-            return Err(ApiError::new(422, "from must not be after to"));
+pub async fn admin_users(
+    State(st): State<Arc<AppState>>,
+    _admin: AdminUserExt,
+    RawQuery(q): RawQuery,
+) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let mut errs = ValidationErrors::new();
+    let check_date_fmt = |field: &str, errs: &mut ValidationErrors| -> Option<String> {
+        let raw = query.get(field)?;
+        let trimmed = raw.trim().to_string();
+        if trimmed.len() != 10 || !pattern_matches(r"^\d{4}-\d{2}-\d{2}$", &trimmed) {
+            errs.push("string_pattern_mismatch", &["query", field], "Date must be YYYY-MM-DD");
+            return None;
         }
-        let report = st.db.get_admin_users_report_window(from_str, to_str)?;
-        model::respond(&ADMIN_USERS_RESP, &Value::Object(report))
-    })
-    .await
-}
-
-pub async fn admin_analytics(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+        Some(trimmed)
+    };
+    let from_str = check_date_fmt("from", &mut errs);
+    let to_str = check_date_fmt("to", &mut errs);
+    errs.finish()?;
+    let parse_date = |s: &str| {
+        chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| ApiError::new(422, "Invalid calendar date"))
+    };
+    let from_d = from_str.as_deref().map(parse_date).transpose()?;
+    let to_d = to_str.as_deref().map(parse_date).transpose()?;
+    if let (Some(f), Some(t)) = (from_d, to_d)
+        && f > t
+    {
+        return Err(ApiError::new(422, "from must not be after to"));
+    }
     blocking(&st, move |st| {
-        admin_user(st, &ctx)?;
-        let names = st.config.unreported_usernames();
-        model::respond(&ADMIN_ANALYTICS_RESP, &Value::Object(st.db.get_admin_statistical_analytics(&names)?))
+        let report = st.db.get_admin_users_report_window(from_str.as_deref(), to_str.as_deref())?;
+        Ok(PyJson::ok(typed_obj::<AdminUsersResponse>(report)?))
     })
     .await
 }
 
-static OPT_USERNAME: Ty = Ty::Str(StrC { min: None, max: Some(40), pattern: None, strip: false });
-
-static HISTORY_QUERY: Model = Model {
-    name: "query",
-    fields: &[
-        opt("username", Ty::Opt(&OPT_USERNAME), crate::model::null),
-        opt("only_unknown", Ty::Bool, crate::model::f_false),
-        opt("limit", Ty::Int(int_c(false, Some(1), Some(300))), hundred),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+pub async fn admin_analytics(State(st): State<Arc<AppState>>, _admin: AdminUserExt) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let names = st.config.unreported_usernames();
+        Ok(PyJson::ok(Value::Object(st.db.get_admin_statistical_analytics(&names)?)))
+    })
+    .await
+}
 
 pub async fn admin_history_events(
     State(st): State<Arc<AppState>>,
-    ctx: Ctx,
+    _admin: AdminUserExt,
     RawQuery(q): RawQuery,
 ) -> ApiResult<PyJson> {
+    let query = parse_query_map(q.as_deref());
+    let username = query.get("username").cloned();
+    if let Some(ref u) = username
+        && u.chars().count() > 40
+    {
+        let mut errs = ValidationErrors::new();
+        errs.push("string_too_long", &["query", "username"], "username must be at most 40 characters");
+        return Err(errs.into_api_error());
+    }
+    let only_unknown = parse_query_bool(&query, "only_unknown", false)?;
+    let limit = parse_query_i64(&query, "limit", 100, 1, 300)?;
     blocking(&st, move |st| {
-        admin_user(st, &ctx)?;
-        let p = model::query(&HISTORY_QUERY, q.as_deref())?;
-        let only_unknown = p["only_unknown"].as_bool().unwrap_or(false);
-        let limit = p["limit"].as_i64().unwrap_or(100);
-        let (items, unknown) = st.db.get_history_events(p["username"].as_str(), only_unknown, limit)?;
+        let (items, unknown) = st.db.get_history_events(username.as_deref(), only_unknown, limit)?;
         let items: Vec<Value> = items.into_iter().map(Value::Object).collect();
-        model::respond(&HISTORY_EVENTS_RESP, &json!({"items": items, "unknown_7d": unknown}))
+        let body = json!({"items": items, "unknown_7d": unknown});
+        let parsed: HistoryEventsResponse =
+            serde_json::from_value(body).map_err(|_| ApiError::new(500, "Internal Server Error"))?;
+        Ok(PyJson::ok(serde_json::to_value(&parsed).map_err(|_| ApiError::new(500, "Internal Server Error"))?))
     })
     .await
 }
 
-pub async fn admin_growth(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+pub async fn admin_growth(State(st): State<Arc<AppState>>, _admin: AdminUserExt) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        admin_user(st, &ctx)?;
         let names = st.config.unreported_usernames();
         let report = st.db.get_admin_growth_report(&names, rov_db::ADMIN_GROWTH_WINDOW_DAYS)?;
-        model::respond(&ADMIN_GROWTH_RESP, &Value::Object(report))
+        Ok(PyJson::ok(Value::Object(report)))
     })
     .await
 }
 
-/// Cloudflare numbers cached for five minutes: a stale or missing entry is refreshed in the background and
-/// the request gets what is cached (None the first time).
 fn cloudflare_stats(st: &AppState) -> Value {
     let cfg = &st.config;
     if cfg.cf_api_token.is_empty() || cfg.cf_account_id.is_empty() || cfg.cf_zone_id.is_empty() {
@@ -528,9 +495,10 @@ fn cloudflare_stats(st: &AppState) -> Value {
     if refresh {
         let (token, account, zone, now) =
             (cfg.cf_api_token.clone(), cfg.cf_account_id.clone(), cfg.cf_zone_id.clone(), st.db.now());
+        let http = st.http.clone();
         let shared = st.cf_stats_handle();
         tokio::runtime::Handle::current().spawn(async move {
-            let result = fetch_cloudflare(&token, &account, &zone, now).await;
+            let result = fetch_cloudflare(&http, &token, &account, &zone, now).await;
             let mut cache = shared.lock().unwrap_or_else(|p| p.into_inner());
             if let Some(r) = result {
                 cache.data = Some(r);
@@ -545,7 +513,6 @@ fn cloudflare_stats(st: &AppState) -> Value {
     data.unwrap_or(Value::Null)
 }
 
-/// What is cached now, and whether this request starts the background refresh (stale or empty, none running).
 fn claim_cf_refresh(cache: &mut crate::state::CfStats) -> (Option<Value>, bool) {
     let fresh = cache.at.is_some_and(|at| at.elapsed() < CF_STATS_TTL);
     let in_backoff = cache.failed_at.is_some_and(|at| at.elapsed() < CF_FAIL_BACKOFF);
@@ -554,7 +521,6 @@ fn claim_cf_refresh(cache: &mut crate::state::CfStats) -> (Option<Value>, bool) 
     (cache.data.clone(), refresh)
 }
 
-/// `_normalize_referer_host`: subdomains grouped into channel labels.
 fn normalize_referer_host(host: &str) -> String {
     let clean = host.trim().to_lowercase();
     let ends = |suffixes: &[&str]| suffixes.iter().any(|s| clean.ends_with(s));
@@ -596,7 +562,6 @@ fn num(v: Option<&Value>) -> i64 {
     }
 }
 
-/// `_aggregate_referers`: visits by channel, top 10 (ties keep first-seen order).
 fn aggregate_referers(rows: Option<&Value>) -> Value {
     let mut totals: indexmap::IndexMap<String, i64> = indexmap::IndexMap::new();
     for row in rows.and_then(Value::as_array).into_iter().flatten() {
@@ -613,7 +578,7 @@ fn aggregate_referers(rows: Option<&Value>) -> Value {
     Value::Array(ranked.into_iter().take(10).map(|(s, n)| json!({"source": s, "visits": n})).collect())
 }
 
-async fn fetch_cloudflare(token: &str, account: &str, zone: &str, now: i64) -> Option<Value> {
+async fn fetch_cloudflare(http: &reqwest::Client, token: &str, account: &str, zone: &str, now: i64) -> Option<Value> {
     let utc = chrono::DateTime::from_timestamp(now, 0)?;
     let th = rov_db::thailand_tz();
     let local = utc.with_timezone(&th);
@@ -661,8 +626,9 @@ async fn fetch_cloudflare(token: &str, account: &str, zone: &str, now: i64) -> O
     }}
     "#
     );
-    let resp = CF_HTTP
+    let resp = http
         .post("https://api.cloudflare.com/client/v4/graphql")
+        .timeout(CF_HTTP_TIMEOUT)
         .bearer_auth(token)
         .json(&json!({"query": query}))
         .send()
@@ -713,7 +679,6 @@ mod tests {
         );
     }
 
-    /// Stale-while-revalidate: a cold or stale cache answers at once with what it has and starts one refresh.
     #[test]
     fn cloudflare_cache_answers_at_once_and_refreshes_once() {
         let mut cache = crate::state::CfStats::default();
@@ -729,7 +694,7 @@ mod tests {
         };
         assert_eq!(claim_cf_refresh(&mut cache), (Some(payload.clone()), false));
 
-        cache.at = Instant::now().checked_sub(CF_STATS_TTL + std::time::Duration::from_secs(10));
+        cache.at = Instant::now().checked_sub(CF_STATS_TTL + Duration::from_secs(10));
         assert_eq!(claim_cf_refresh(&mut cache), (Some(payload), true));
         assert!(cache.refreshing);
     }

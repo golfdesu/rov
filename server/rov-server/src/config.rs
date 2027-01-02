@@ -1,15 +1,60 @@
 //! Server settings from the environment.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, NaiveDateTime, TimeZone};
 
-fn env(key: &str) -> String {
-    std::env::var(key).unwrap_or_default().trim().to_string()
+/// Environment reader backed by process env first, falling back to parsed `.env` entries (no `unsafe set_var`).
+struct EnvLookup {
+    dotenv: HashMap<String, String>,
 }
 
-fn env_or(key: &str, default: &str) -> String {
-    std::env::var(key).map(|v| v.trim().to_string()).unwrap_or_else(|_| default.to_string())
+impl EnvLookup {
+    fn from_process_only() -> Self {
+        Self { dotenv: HashMap::new() }
+    }
+
+    fn with_dotenv(base: &Path) -> Self {
+        Self { dotenv: parse_dotenv(base) }
+    }
+
+    fn raw(&self, key: &str) -> Option<String> {
+        std::env::var(key).ok().or_else(|| self.dotenv.get(key).cloned())
+    }
+
+    fn get(&self, key: &str) -> String {
+        self.raw(key).unwrap_or_default().trim().to_string()
+    }
+
+    fn get_or(&self, key: &str, default: &str) -> String {
+        self.raw(key).map(|v| v.trim().to_string()).unwrap_or_else(|| default.to_string())
+    }
+
+    fn path_or(&self, key: &str, default: PathBuf) -> PathBuf {
+        let value = self.get(key);
+        if value.is_empty() { default } else { PathBuf::from(value) }
+    }
+}
+
+/// Parse `KEY=VALUE` lines from `<base>/.env` into a map without mutating process environment variables.
+pub fn parse_dotenv(base: &Path) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    let Ok(text) = std::fs::read_to_string(base.join(".env")) else { return map };
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line.strip_prefix("export ").unwrap_or(line);
+        if let Some((k, v)) = line.split_once('=') {
+            let (k, v) = (k.trim(), v.trim().trim_matches(|c| c == '"' || c == '\''));
+            if !k.is_empty() {
+                map.entry(k.to_string()).or_insert_with(|| v.to_string());
+            }
+        }
+    }
+    map
 }
 
 #[derive(Clone, Debug)]
@@ -17,6 +62,8 @@ pub struct Config {
     /// Repository root (or `/app` in the container): `data/`, `models/`, `heroes/`, `item/` live under it.
     pub base_dir: PathBuf,
     pub app_db_path: PathBuf,
+    pub host: String,
+    pub port: u16,
     pub request_log_dir: Option<PathBuf>,
     pub env: String,
     pub cors_origins: Vec<String>,
@@ -56,17 +103,25 @@ pub struct Config {
     pub items_dir: PathBuf,
 }
 
-/// A path from the environment, or the default when the variable is empty.
-fn path_or(var: &str, default: PathBuf) -> PathBuf {
-    let value = env(var);
-    if value.is_empty() { default } else { PathBuf::from(value) }
-}
-
 impl Config {
-    /// Read every setting from the process environment, with `base_dir` as the repository root.
+    /// Read every setting from the process environment only, with `base_dir` as the repository root.
     pub fn from_env(base_dir: &Path) -> Self {
-        let env_name = env_or("ROV_ENV", "development").to_lowercase();
-        let raw_origins = env("ROV_CORS_ORIGINS");
+        Self::from_lookup(base_dir, &EnvLookup::from_process_only())
+    }
+
+    /// Read settings from the process environment with `<base_dir>/.env` as fallback unless `ROV_DOTENV_DISABLED` is set.
+    pub fn from_env_and_dotenv(base_dir: &Path) -> Self {
+        let lookup = if std::env::var_os("ROV_DOTENV_DISABLED").is_some() {
+            EnvLookup::from_process_only()
+        } else {
+            EnvLookup::with_dotenv(base_dir)
+        };
+        Self::from_lookup(base_dir, &lookup)
+    }
+
+    fn from_lookup(base_dir: &Path, env: &EnvLookup) -> Self {
+        let env_name = env.get_or("ROV_ENV", "development").to_lowercase();
+        let raw_origins = env.get("ROV_CORS_ORIGINS");
         let cors_origins: Vec<String> = if !raw_origins.is_empty() {
             raw_origins.split(',').map(str::trim).filter(|o| !o.is_empty()).map(String::from).collect()
         } else if env_name == "production" {
@@ -77,7 +132,8 @@ impl Config {
                 .map(|h| format!("http://{h}"))
                 .collect()
         };
-        let mut trusted_proxies: Vec<String> = env_or("ROV_TRUSTED_PROXIES", "loopback")
+        let mut trusted_proxies: Vec<String> = env
+            .get_or("ROV_TRUSTED_PROXIES", "loopback")
             .split(',')
             .map(|p| p.trim().to_lowercase())
             .filter(|p| !p.is_empty())
@@ -85,51 +141,54 @@ impl Config {
         if trusted_proxies.is_empty() {
             trusted_proxies.push("loopback".into());
         }
-        let log_dir = env("ROV_LOG_DIR");
-        let db = std::env::var("ROV_DB_PATH").ok().map(PathBuf::from);
-        let dist = env("ROV_FRONTEND_DIST");
+        let log_dir = env.get("ROV_LOG_DIR");
+        let db = env.raw("ROV_DB_PATH").map(PathBuf::from);
+        let dist = env.get("ROV_FRONTEND_DIST");
+        let host = env.get_or("ROV_HOST", "0.0.0.0");
+        let port = env.raw("ROV_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(8000u16);
         Config {
             base_dir: base_dir.to_path_buf(),
             app_db_path: db.unwrap_or_else(|| base_dir.join("data").join("rov_app.db")),
+            host,
+            port,
             request_log_dir: (!log_dir.is_empty()).then(|| PathBuf::from(log_dir)),
             env: env_name,
             cors_origins,
             trusted_proxies,
-            google_client_id: env("ROV_GOOGLE_CLIENT_ID"),
-            google_client_secret: env("ROV_GOOGLE_CLIENT_SECRET"),
-            google_redirect_uri: env("ROV_GOOGLE_REDIRECT_URI"),
-            discord_client_id: env("ROV_DISCORD_CLIENT_ID"),
-            discord_client_secret: env("ROV_DISCORD_CLIENT_SECRET"),
-            discord_redirect_uri: env("ROV_DISCORD_REDIRECT_URI"),
-            stripe_secret_key: env("STRIPE_SECRET_KEY"),
-            stripe_webhook_secret: env("STRIPE_WEBHOOK_SECRET"),
+            google_client_id: env.get("ROV_GOOGLE_CLIENT_ID"),
+            google_client_secret: env.get("ROV_GOOGLE_CLIENT_SECRET"),
+            google_redirect_uri: env.get("ROV_GOOGLE_REDIRECT_URI"),
+            discord_client_id: env.get("ROV_DISCORD_CLIENT_ID"),
+            discord_client_secret: env.get("ROV_DISCORD_CLIENT_SECRET"),
+            discord_redirect_uri: env.get("ROV_DISCORD_REDIRECT_URI"),
+            stripe_secret_key: env.get("STRIPE_SECRET_KEY"),
+            stripe_webhook_secret: env.get("STRIPE_WEBHOOK_SECRET"),
             stripe_live_enabled: !matches!(
-                env_or("ROV_STRIPE_LIVE_ENABLED", "true").to_lowercase().as_str(),
+                env.get_or("ROV_STRIPE_LIVE_ENABLED", "true").to_lowercase().as_str(),
                 "0" | "false" | "no" | "off"
             ),
-            free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
-            signup_gift_campaign: env("ROV_SIGNUP_GIFT_CAMPAIGN"),
+            free_promo_until: env.get_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
+            signup_gift_campaign: env.get("ROV_SIGNUP_GIFT_CAMPAIGN"),
             fixed_predict_elapsed_ms: None,
-            stripe_api_base: env_or("ROV_STRIPE_API_BASE", "https://api.stripe.com"),
-            google_token_url: env_or("ROV_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
-            google_certs_url: env_or("ROV_GOOGLE_CERTS_URL", "https://www.googleapis.com/oauth2/v3/certs"),
-            discord_api_base: env_or("ROV_DISCORD_API_BASE", "https://discord.com/api"),
-            admin_usernames: env("ROV_ADMIN_USERNAMES")
+            stripe_api_base: env.get_or("ROV_STRIPE_API_BASE", "https://api.stripe.com"),
+            google_token_url: env.get_or("ROV_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
+            google_certs_url: env.get_or("ROV_GOOGLE_CERTS_URL", "https://www.googleapis.com/oauth2/v3/certs"),
+            discord_api_base: env.get_or("ROV_DISCORD_API_BASE", "https://discord.com/api"),
+            admin_usernames: env
+                .get("ROV_ADMIN_USERNAMES")
                 .split(',')
                 .map(|u| u.trim().to_lowercase())
                 .filter(|u| !u.is_empty())
                 .collect(),
             test_usernames: vec!["minidraft".into()],
-            cf_api_token: env("ROV_CF_API_TOKEN"),
-            cf_account_id: env("ROV_CF_ACCOUNT_ID"),
-            cf_zone_id: env("ROV_CF_ZONE_ID"),
+            cf_api_token: env.get("ROV_CF_API_TOKEN"),
+            cf_account_id: env.get("ROV_CF_ACCOUNT_ID"),
+            cf_zone_id: env.get("ROV_CF_ZONE_ID"),
             frontend_dist_override: (!dist.is_empty()).then(|| PathBuf::from(dist)),
-            draft_session_path: path_or(
-                "ROV_DRAFT_SESSION_PATH",
-                base_dir.join("data").join("draft_session_state.json"),
-            ),
-            heroes_dir: path_or("ROV_HEROES_DIR", base_dir.join("heroes")),
-            items_dir: path_or("ROV_ITEMS_DIR", base_dir.join("item")),
+            draft_session_path: env
+                .path_or("ROV_DRAFT_SESSION_PATH", base_dir.join("data").join("draft_session_state.json")),
+            heroes_dir: env.path_or("ROV_HEROES_DIR", base_dir.join("heroes")),
+            items_dir: env.path_or("ROV_ITEMS_DIR", base_dir.join("item")),
         }
     }
 
@@ -244,25 +303,6 @@ impl Config {
 
     pub fn data_dir(&self) -> PathBuf {
         self.base_dir.join("data")
-    }
-}
-
-/// Load `KEY=VALUE` lines from `<base>/.env` without overriding variables already set (as python-dotenv).
-pub fn load_dotenv(base: &std::path::Path) {
-    let Ok(text) = std::fs::read_to_string(base.join(".env")) else { return };
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let line = line.strip_prefix("export ").unwrap_or(line);
-        if let Some((k, v)) = line.split_once('=') {
-            let (k, v) = (k.trim(), v.trim().trim_matches(|c| c == '"' || c == '\''));
-            if std::env::var_os(k).is_none() {
-                // SAFETY: called once at start-up (server or CLI) before any other thread exists.
-                unsafe { std::env::set_var(k, v) };
-            }
-        }
     }
 }
 

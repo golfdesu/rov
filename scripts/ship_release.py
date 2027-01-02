@@ -35,12 +35,11 @@ from deploy_prod import (
     ROOT,
     SITE,
     SPARSE_PATHS,
-    SSH_KEY,
-    VM,
     backup_command,
     is_production_path,
     verify_public,
 )
+from deploy_prod import ssh_args as _deploy_ssh_args
 
 IMAGE = "deploy-app"
 SYSTEMD_RELEASES = "/opt/rov/releases"
@@ -63,7 +62,7 @@ def git(*args: str) -> str:
 
 
 def ssh_args(command: str) -> list[str]:
-    return ["ssh", "-i", str(SSH_KEY), "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", VM, command]
+    return _deploy_ssh_args(command, connect_timeout=10)
 
 
 def ssh(command: str, timeout: int = 120, quiet: bool = False) -> str:

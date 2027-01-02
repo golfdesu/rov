@@ -2274,4 +2274,5 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "โดนกดเลนต้น–กลางเกม": "Pressured in early-to-mid lane",
   "สถิติเลนในเกมโปรลีกได้เปรียบ": "Favored in pro lane stats",
   "สถิติเลนในเกมโปรลีกเสียเปรียบ": "Unfavored in pro lane stats",
+  "การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…": "Connection lost. Reconnecting…",
 };

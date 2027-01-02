@@ -1,9 +1,20 @@
 import { Tabs } from "./ui/Tabs";
 import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
-import { useLanguage } from "../i18n/language";
+import { useLanguage, translateMessage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
-import { ArrowRight, Eye, EyeOff, Lock, LogIn, Sparkles, User, UserCheck, UserPlus, X } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  LogIn,
+  Sparkles,
+  User,
+  UserCheck,
+  UserPlus,
+  X,
+} from "@keyline-icons/react/sharp";
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 import { postJson } from "../api/client";
 import { handleSpaLinkClick } from "../utils/navigation";
@@ -183,7 +194,7 @@ function AuthForm({
               className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-white/80 bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 lg:min-h-11 lg:text-[15px]"
             >
               <GoogleIcon />
-              <span><StableButtonLabel message="ดำเนินการต่อด้วย Google" /></span>
+              <span>{t("ดำเนินการต่อด้วย Google")}</span>
             </button>
           )}
           {discordLoginEnabled && (
@@ -193,7 +204,7 @@ function AuthForm({
               className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#5865F2] bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] lg:min-h-11 lg:text-[15px]"
             >
               <DiscordIcon />
-              <span><StableButtonLabel message="ดำเนินการต่อด้วย Discord" /></span>
+              <span>{t("ดำเนินการต่อด้วย Discord")}</span>
             </button>
           )}
           {!showCredentials && (
@@ -206,7 +217,7 @@ function AuthForm({
               className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-transparent bg-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-line-strong lg:min-h-11 lg:text-[15px]"
             >
               <User className="h-4 w-4 shrink-0 text-gold" />
-              <span><StableButtonLabel message="ใช้ Username / Password" /></span>
+              <span>{t("ใช้ Username / Password")}</span>
             </button>
           )}
         </div>
@@ -216,8 +227,8 @@ function AuthForm({
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 rounded-md bg-bg/50 p-3.5 pt-2">
           <Tabs
             items={[
-              { key: "login", label: <StableButtonLabel message="เข้าสู่ระบบ" />, id: `${credentialsId}-login`, controls: `${credentialsId}-panel` },
-              { key: "register", label: <StableButtonLabel message="สมัครสมาชิก" />, id: `${credentialsId}-register`, controls: `${credentialsId}-panel` },
+              { key: "login", label: t("เข้าสู่ระบบ"), id: `${credentialsId}-login`, controls: `${credentialsId}-panel` },
+              { key: "register", label: t("สมัครสมาชิก"), id: `${credentialsId}-register`, controls: `${credentialsId}-panel` },
             ]}
             value={mode}
             onChange={(next) => {
@@ -242,7 +253,7 @@ function AuthForm({
                   }}
                   className="inline-flex min-h-6 min-w-6 items-center justify-center px-1.5 text-xs text-dim underline underline-offset-2 hover:text-ink lg:text-[13px]"
                 >
-                  <StableButtonLabel message="ซ่อน" />
+                  {t("ซ่อน")}
                 </button>
               </div>
             )}
@@ -347,7 +358,7 @@ function AuthForm({
               <UserCheck className="h-4 w-4 text-gold" />
             </div>
             <div className="min-w-0">
-              <div className="font-display text-sm font-semibold text-ink lg:text-[15px]"><StableButtonLabel message={secondaryLabel} className="inline-grid text-left" /></div>
+              <div className="font-display text-sm font-semibold text-ink lg:text-[15px]">{translateMessage(t, secondaryLabel)}</div>
               {secondaryHint && <div className="text-xs text-muted lg:text-[13px]">{t(secondaryHint)}</div>}
             </div>
           </div>
@@ -509,7 +520,7 @@ export function AuthLanding({
                   className="group inline-flex min-h-10 items-center gap-2 rounded-md border border-transparent bg-blue/15 px-4 py-2.5 font-display text-[13px] font-bold text-ink transition-colors hover:border-blue hover:bg-blue/25"
                 >
                   <UserCheck className="h-4 w-4 shrink-0 text-blue" />
-                  <span><StableButtonLabel message="เข้าใช้งานแบบ Guest ทันที" /></span>
+                  <span>{t("เข้าใช้งานแบบ Guest ทันที")}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue transition-transform group-hover:translate-x-0.5" />
                 </button>
                 <Button
@@ -518,7 +529,7 @@ export function AuthLanding({
                   variant="primary" className="lg:hidden"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
-                  <span><StableButtonLabel message="เข้าสู่ระบบ" /></span>
+                  <span>{t("เข้าสู่ระบบ")}</span>
                 </Button>
               </div>
             </div>

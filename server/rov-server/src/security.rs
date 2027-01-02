@@ -33,7 +33,7 @@ const PROD_BLOCKED_PREFIXES: [&str; 8] =
     ["/docs/", "/redoc/", "/openapi.json/", "/heroes-media", "/items-media", "/items/", "/enchantments/", "/skills/"];
 const PROD_BLOCKED_EXACT: [&str; 7] =
     ["/docs", "/redoc", "/openapi.json", "/dataset_metadata.json", "/items", "/enchantments", "/skills"];
-const NO_STORE_PREFIXES: [&str; 19] = [
+const NO_STORE_PREFIXES: [&str; 21] = [
     "/health",
     "/auth/",
     "/draft/session",
@@ -41,8 +41,10 @@ const NO_STORE_PREFIXES: [&str; 19] = [
     "/draft/practice-history",
     "/draft/game-plan",
     "/draft/replay-review",
+    "/draft/lanes",
     "/predict",
     "/practice/predict",
+    "/practice/start",
     "/combat/",
     "/tier-lists",
     "/survey/",
@@ -86,20 +88,7 @@ fn is_private(ip: &IpAddr) -> bool {
 }
 
 fn in_network(ip: &IpAddr, rule: &str) -> Option<bool> {
-    let (net, bits) = rule.split_once('/')?;
-    let net: IpAddr = net.parse().ok()?;
-    let bits: u32 = bits.parse().ok()?;
-    Some(match (ip, net) {
-        (IpAddr::V4(a), IpAddr::V4(b)) if bits <= 32 => {
-            let mask = if bits == 0 { 0 } else { u32::MAX << (32 - bits) };
-            (u32::from(*a) & mask) == (u32::from(b) & mask)
-        }
-        (IpAddr::V6(a), IpAddr::V6(b)) if bits <= 128 => {
-            let mask = if bits == 0 { 0 } else { u128::MAX << (128 - bits) };
-            (u128::from(*a) & mask) == (u128::from(b) & mask)
-        }
-        _ => false,
-    })
+    rule.parse::<ipnet::IpNet>().ok().map(|net| net.contains(ip))
 }
 
 pub fn is_trusted_proxy(cfg: &Config, host: &str) -> bool {
@@ -165,17 +154,15 @@ pub fn is_https(cfg: &Config, h: &HeaderMap, peer: &str) -> bool {
 
 /// `scheme://netloc` of an http(s) URL, lowercased; None for anything else.
 pub fn extract_origin(raw: &str) -> Option<String> {
-    let raw = raw.trim();
-    let (scheme, rest) = raw.split_once("://")?;
-    let scheme = scheme.to_lowercase();
-    if scheme != "http" && scheme != "https" {
+    let parsed = url::Url::parse(raw.trim()).ok()?;
+    if !matches!(parsed.scheme(), "http" | "https") {
         return None;
     }
-    let netloc = rest.split(['/', '?', '#']).next().unwrap_or("");
-    if netloc.is_empty() {
-        return None;
-    }
-    Some(format!("{scheme}://{}", netloc.to_lowercase()))
+    let host = parsed.host_str()?;
+    Some(match parsed.port() {
+        Some(port) => format!("{}://{host}:{port}", parsed.scheme()),
+        None => format!("{}://{host}", parsed.scheme()),
+    })
 }
 
 pub fn is_same_or_allowed_origin(cfg: &Config, h: &HeaderMap, peer: &str, candidate: &str) -> bool {

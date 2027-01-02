@@ -1,20 +1,43 @@
+import { useEffect, type RefObject } from "react";
+
 export interface SectionJumpItem {
   id: string;
   title: string;
 }
 
-/** Scrollspy helper shared by continuous-scroll dashboards (Admin & Scrim Analytics). */
-export function findActiveReportSection(root: HTMLElement, fallback: string): string {
-  const marker = root.getBoundingClientRect().top + 65;
-  const reports = Array.from(root.querySelectorAll<HTMLElement>("[data-report]"));
-  const focused = reports.find((report) => report.contains(document.activeElement));
-  const selected =
-    root.scrollTop + root.clientHeight >= root.scrollHeight - 1
-      ? focused && focused.getBoundingClientRect().top >= marker - 65
-        ? focused
-        : reports.at(-1)
-      : reports.filter((report) => report.getBoundingClientRect().top <= marker).at(-1);
-  return selected?.dataset.report ?? fallback;
+/** Scrollspy hook backed by IntersectionObserver (zero synchronous layout reads on every scroll frame). */
+export function useReportSectionSpy(
+  rootRef: RefObject<HTMLElement | null>,
+  sectionIds: readonly string[],
+  onActiveChange: (id: string) => void,
+): void {
+  const idsKey = sectionIds.join("|");
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const reports = Array.from(root.querySelectorAll<HTMLElement>("[data-report]"));
+    if (reports.length === 0) return;
+
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.report;
+          if (!id) continue;
+          if (entry.isIntersecting) visible.add(id);
+          else visible.delete(id);
+        }
+        const firstVisible = reports.find((el) => el.dataset.report && visible.has(el.dataset.report));
+        if (firstVisible?.dataset.report) {
+          onActiveChange(firstVisible.dataset.report);
+        }
+      },
+      { root, rootMargin: "-64px 0px -55% 0px", threshold: 0 },
+    );
+
+    for (const el of reports) observer.observe(el);
+    return () => observer.disconnect();
+  }, [rootRef, idsKey, onActiveChange]);
 }
 
 export function scrollToReportSection(root: HTMLElement | null, id: string): void {

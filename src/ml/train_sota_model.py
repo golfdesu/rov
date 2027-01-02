@@ -15,7 +15,6 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-from torch import nn
 from torch.utils.data import DataLoader
 
 _REPO_ROOT = str(Path(__file__).resolve().parents[2])
@@ -33,6 +32,7 @@ from src.ml.sota_common import (
     PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS,
     SEED,
     encode_league_id,
+    ensure_output_dirs,
     get_league_vector,
     mlflow,
 )
@@ -54,7 +54,6 @@ from src.ml.sota_eval import (
 )
 from src.ml.sota_model import GPUTensorBatcher, RoVDraftGNNTransformer
 from src.ml.sota_refit import (
-    NO_DECAY_KEYS,
     ModelWeightAverager,
     aggregate_series_losses,
     compute_stage2_step_budget,
@@ -62,6 +61,7 @@ from src.ml.sota_refit import (
     model_config_from_recipe,
     resolve_v21_recipe,
 )
+from src.ml.v21_recipe import build_adamw_optimizer, compute_sota_step_loss
 
 __all__ = [
     "BEST_PARAMS_DIR",
@@ -157,6 +157,8 @@ def parse_args():
 
 def main():
     global HAS_MLFLOW
+    ensure_output_dirs()
+    _seed_all(SEED)
     args = parse_args()
     tuned, study_cfg = load_tuned_params(args, BEST_PARAMS_DIR)
     recipe = resolve_v21_recipe(args, study_cfg)
@@ -359,25 +361,12 @@ def main():
         ).to(device)
         total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
-        elo_alpha_param = (
-            nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if use_elo_deconfound else None
-        )
-        side_bias_param = (
-            nn.Parameter(torch.tensor(0.0, dtype=torch.float32, device=device)) if use_elo_deconfound else None
-        )
-        decay_params = [
-            p for n, p in model.named_parameters() if p.requires_grad and not any(k in n for k in NO_DECAY_KEYS)
-        ]
-        no_decay_params = [
-            p for n, p in model.named_parameters() if p.requires_grad and any(k in n for k in NO_DECAY_KEYS)
-        ]
-        if elo_alpha_param is not None:
-            no_decay_params.append(elo_alpha_param)
-        if side_bias_param is not None:
-            no_decay_params.append(side_bias_param)
-        optimizer = torch.optim.AdamW(
-            [{"params": decay_params, "weight_decay": weight_decay}, {"params": no_decay_params, "weight_decay": 0.0}],
+        optimizer, elo_alpha_param, side_bias_param = build_adamw_optimizer(
+            model,
             lr=lr,
+            weight_decay=weight_decay,
+            use_elo_deconfound=use_elo_deconfound,
+            device=device,
         )
         step_wise_sched = scheduler_t_max_steps is not None and target_steps is not None
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -392,37 +381,16 @@ def main():
         set_mass_w = float(recipe.get("set_mass_loss_weight", 0.0))
 
         def _compute_step_loss(batch_tensors):
-            ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, target, win_lbl = batch_tensors[:14]
-            sw_pol = batch_tensors[14] if len(batch_tensors) > 14 else torch.ones_like(win_lbl)
-            sw_win = batch_tensors[15] if len(batch_tensors) > 15 else sw_pol
-            elo_diff = batch_tensors[16] if len(batch_tensors) > 16 else torch.zeros_like(win_lbl)
-            agb = batch_tensors[18] if len(batch_tensors) > 18 else None
-            egb = batch_tensors[19] if len(batch_tensors) > 19 else None
-            partner_t = batch_tensors[20] if (use_v2 and len(batch_tensors) > 20) else None
-            if model.use_dual_global_ban and agb is not None and egb is not None:
-                policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, agb, egb)
-            else:
-                policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
-            if use_v2:
-                pol_raw = compute_policy_step_loss(
-                    policy_logits,
-                    target,
-                    mask,
-                    partner_target=partner_t,
-                    label_smoothing=label_smoothing,
-                    set_mass_loss_weight=set_mass_w,
-                )
-            else:
-                pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
-            pol_loss = (pol_raw * sw_pol).sum() / torch.clamp(sw_pol.sum(), min=1e-5)
-            chosen_q = q_win_logits.gather(1, target.unsqueeze(1)).squeeze(1)
-            if elo_alpha_param is not None:
-                chosen_q = chosen_q + F.softplus(elo_alpha_param) * elo_diff
-            if side_bias_param is not None:
-                chosen_q = chosen_q + side_bias_param * (1.0 - 2.0 * mctx[:, 3])
-            win_raw = F.binary_cross_entropy_with_logits(chosen_q, win_lbl, reduction="none")
-            win_loss = (win_raw * sw_win).sum() / torch.clamp(sw_win.sum(), min=1e-5)
-            return policy_logits, pol_loss + win_loss_weight * win_loss, sw_pol, target
+            return compute_sota_step_loss(
+                model,
+                batch_tensors,
+                use_v2=use_v2,
+                label_smoothing=label_smoothing,
+                win_loss_weight=win_loss_weight,
+                set_mass_loss_weight=set_mass_w,
+                elo_alpha_param=elo_alpha_param,
+                side_bias_param=side_bias_param,
+            )
 
         best_val_loss = float("inf")
         best_train_pol_loss = 0.0

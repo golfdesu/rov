@@ -4,14 +4,9 @@
 Acts as the Single Source of Truth (SSOT) engine for all dataset metrics:
 1. Calculates exact real-time metrics directly from data/*.json and data/*.csv files.
 2. Updates data/dataset_metadata.json (and src/frontend/public/dataset_metadata.json).
-3. Automatically updates stale hardcoded numbers across:
-   - AGENTS.md
-   - README.md
-   - docs/COMPETITORS.md
-   - .agents/skills/rov-data-guardian/SKILL.md
-   - .agents/skills/draft-screenshot-reader/SKILL.md
-   - .wikiskill/wiki/*.md
-4. Automatically mirrors .agents/skills/ to .claude/skills/.
+3. Replaces `<!-- meta:<key> -->...<!-- /meta:<key> -->` spans across markdown docs/skills/wiki
+   and strictly checked counts in code-block/docstring targets (`docs/ARCHITECTURE.md`, `query_meta_intel.py`).
+4. Mirrors `.agents/skills/` to `.claude/skills/` via `scripts/sync_skills.py`.
 
 Usage:
     python scripts/sync_metadata.py          # Performs complete sync
@@ -26,29 +21,31 @@ import csv
 import datetime
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.sync_skills import _files as _collect_skill_files
+from scripts.sync_skills import sync as _sync_skills_dir
+
 DATA_DIR = REPO_ROOT / "data"
 FRONTEND_PUBLIC_DIR = REPO_ROOT / "src" / "frontend" / "public"
 AGENTS_SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 CLAUDE_SKILLS_DIR = REPO_ROOT / ".claude" / "skills"
 
+_META_MARKER_RE = re.compile(r"(<!--\s*meta:([a-z0-9_]+)\s*-->).*?(<!--\s*/meta:\2\s*-->)", re.DOTALL)
+
 
 def collect_dataset_metrics() -> dict:
     """Read all data files on disk and calculate canonical metrics."""
-    # 1. Heroes & Skills
-    heroes_file = DATA_DIR / "heroes_130_full.json"
-    with open(heroes_file, "r", encoding="utf-8") as f:
-        heroes_data = json.load(f)
+    heroes_data = json.loads((DATA_DIR / "heroes_130_full.json").read_text(encoding="utf-8"))
     heroes_list = heroes_data if isinstance(heroes_data, list) else heroes_data.get("heroes", [])
     total_heroes = len(heroes_list)
 
-    skills_file = DATA_DIR / "hero_skills_full.json"
-    with open(skills_file, "r", encoding="utf-8") as f:
-        skills_data = json.load(f)
+    skills_data = json.loads((DATA_DIR / "hero_skills_full.json").read_text(encoding="utf-8"))
     skills_heroes = skills_data.get("heroes")
     total_skills = (
         sum(len(v) for v in skills_heroes.values())
@@ -56,37 +53,21 @@ def collect_dataset_metrics() -> dict:
         else skills_data.get("total_skills", 0)
     )
 
-    # 2. Historical Match Archive
-    matches_file = DATA_DIR / "matches_draft_full.json"
-    with open(matches_file, "r", encoding="utf-8") as f:
-        matches_data = json.load(f)
+    matches_data = json.loads((DATA_DIR / "matches_draft_full.json").read_text(encoding="utf-8"))
     matches_list = matches_data if isinstance(matches_data, list) else matches_data.get("matches", [])
     total_matches = len(matches_list)
-
     year_counts = collections.Counter(str(m.get("year", "")) for m in matches_list)
-    matches_2024 = year_counts.get("2024", 0)
-    matches_2025 = year_counts.get("2025", 0)
-    matches_2026 = year_counts.get("2026", 0)
 
-    # 3. Curated Training Dataset
-    train_file = DATA_DIR / "matches_training.json"
-    with open(train_file, "r", encoding="utf-8") as f:
-        train_data = json.load(f)
+    train_data = json.loads((DATA_DIR / "matches_training.json").read_text(encoding="utf-8"))
     train_list = train_data if isinstance(train_data, list) else train_data.get("matches", [])
     training_matches = len(train_list)
     training_true_order = sum(bool(m.get("is_true_order")) for m in train_list)
     true_order_pct = round(training_true_order / training_matches * 100, 1) if training_matches > 0 else 0.0
 
-    # 4. True Pick Order Dataset
-    tpo_file = DATA_DIR / "true_pick_order.json"
-    with open(tpo_file, "r", encoding="utf-8") as f:
-        tpo_data = json.load(f)
+    tpo_data = json.loads((DATA_DIR / "true_pick_order.json").read_text(encoding="utf-8"))
     tpo_games = len(tpo_data.get("games", [])) if isinstance(tpo_data, dict) else len(tpo_data)
 
-    # 5. Patch History
-    patch_file = DATA_DIR / "hero_patch_history.json"
-    with open(patch_file, "r", encoding="utf-8") as f:
-        patch_data = json.load(f)
+    patch_data = json.loads((DATA_DIR / "hero_patch_history.json").read_text(encoding="utf-8"))
     changes_list = patch_data.get("changes", [])
     patch_changes = len(changes_list) if isinstance(changes_list, list) else patch_data.get("count", 0)
     patch_heroes = (
@@ -95,41 +76,30 @@ def collect_dataset_metrics() -> dict:
         else patch_data.get("heroes", 0)
     )
 
-    # 6. Matrices
-    synergy_file = DATA_DIR / "synergy_matrix.csv"
-    with open(synergy_file, "r", encoding="utf-8") as f:
+    with open(DATA_DIR / "synergy_matrix.csv", encoding="utf-8") as f:
         synergy_pairs = max(0, len(list(csv.reader(f))) - 1)
-
-    counter_file = DATA_DIR / "counter_matrix.csv"
-    with open(counter_file, "r", encoding="utf-8") as f:
+    with open(DATA_DIR / "counter_matrix.csv", encoding="utf-8") as f:
         counter_pairs = max(0, len(list(csv.reader(f))) - 1)
 
-    # 7. Arcana & Enchantments
-    arcana_file = DATA_DIR / "arcana.json"
-    with open(arcana_file, "r", encoding="utf-8") as f:
-        arcana_data = json.load(f)
+    arcana_data = json.loads((DATA_DIR / "arcana.json").read_text(encoding="utf-8"))
     arcana_count = len(arcana_data.get("arcana", [])) if isinstance(arcana_data, dict) else len(arcana_data)
 
-    ench_file = DATA_DIR / "enchantments.json"
-    with open(ench_file, "r", encoding="utf-8") as f:
-        ench_data = json.load(f)
+    ench_data = json.loads((DATA_DIR / "enchantments.json").read_text(encoding="utf-8"))
     ench_count = len(ench_data.get("enchantments", [])) if isinstance(ench_data, dict) else len(ench_data)
 
     flowborn_mage_count = sum(
         1 for g in matches_list if "Flowborn (Mage)" in (g.get("blue_picks", []) + g.get("red_picks", []))
     )
 
-    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-
     return {
-        "updated_at": now_iso,
+        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "total_heroes": total_heroes,
         "total_skills": total_skills,
         "total_matches": total_matches,
         "matches_by_year": {
-            "2024": matches_2024,
-            "2025": matches_2025,
-            "2026": matches_2026,
+            "2024": year_counts.get("2024", 0),
+            "2025": year_counts.get("2025", 0),
+            "2026": year_counts.get("2026", 0),
         },
         "training_matches": training_matches,
         "training_true_order": training_true_order,
@@ -145,385 +115,111 @@ def collect_dataset_metrics() -> dict:
     }
 
 
-def update_agents_md(content: str, m: dict) -> str:
-    """Synchronize AGENTS.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    train_m = f"{m['training_matches']:,}"
-    true_m = f"{m['training_true_order']:,}"
-    tpo_g = f"{m['tpo_games']:,}"
-    pct = f"{m['true_order_pct']:.1f}%"
-    tot_h = str(m["total_heroes"])
-    tot_s = str(m["total_skills"])
-    m_2024 = str(m["matches_by_year"]["2024"])
-    m_2025 = f"{m['matches_by_year']['2025']:,}"
-    m_2026 = f"{m['matches_by_year']['2026']:,}"
-    syn_p = f"{m['synergy_pairs']:,}"
-    cnt_p = f"{m['counter_pairs']:,}"
-    pat_c = str(m["patch_changes"])
-    pat_h = str(m["patch_heroes"])
-    arc_c = str(m["arcana_tier3"])
+def format_meta_tokens(m: dict) -> dict[str, str]:
+    """Canonical rendered values keyed by `<!-- meta:<key> -->` token name."""
+    return {
+        "total_heroes": str(m["total_heroes"]),
+        "total_skills": str(m["total_skills"]),
+        "total_matches": f"{m['total_matches']:,}",
+        "matches_2024": f"{m['matches_by_year']['2024']:,}",
+        "matches_2025": f"{m['matches_by_year']['2025']:,}",
+        "matches_2026": f"{m['matches_by_year']['2026']:,}",
+        "training_matches": f"{m['training_matches']:,}",
+        "training_true_order": f"{m['training_true_order']:,}",
+        "true_order_pct": f"{m['true_order_pct']:.1f}%",
+        "tpo_games": f"{m['tpo_games']:,}",
+        "patch_changes": str(m["patch_changes"]),
+        "patch_heroes": str(m["patch_heroes"]),
+        "synergy_pairs": f"{m['synergy_pairs']:,}",
+        "counter_pairs": f"{m['counter_pairs']:,}",
+        "arcana_tier3": str(m["arcana_tier3"]),
+        "enchantments": str(m["enchantments"]),
+        "flowborn_mage_matches": str(m["flowborn_mage_matches"]),
+    }
 
-    # Status table
-    content = re.sub(
-        r"\|\s*\*\*Hero & Skill Database\*\*\s*\|\s*\*\*(\d+)\s*/\s*(\d+)\s*Heroes\*\*",
-        f"| **Hero & Skill Database** | **{tot_h} / {tot_h} Heroes**",
-        content,
-    )
-    content = re.sub(
-        r"\|\s*\*\*Pro Match Archive\*\*\s*\|\s*\*\*([0-9,]+)\s*Complete Pro Games\*\*",
-        f"| **Pro Match Archive** | **{tot_m} Complete Pro Games**",
-        content,
-    )
-    curated_pat = (
-        r"\|\s*\*\*Curated Training Dataset\*\*\s*\|\s*\*\*([0-9,]+)\s*Games \(2025–2026\)\*\*"
-        r"(\s*\(`data/matches_training\.json`\))?\. All \d+ games from 2024.*?"
-        r"\*\*True Pick Order coverage = [0-9.]+%\*\* \([0-9,]+ / [0-9,]+ games\)\."
-    )
-    if "| **Curated Training Dataset** |" in content and not re.search(curated_pat, content):
-        raise ValueError("Failed to match 'Curated Training Dataset' row in AGENTS.md")
-    content = re.sub(
-        curated_pat,
-        f"| **Curated Training Dataset** | **{train_m} Games (2025–2026)** (`data/matches_training.json`). All {m_2024} games from 2024 are strictly excluded to remove legacy meta noise; includes all {m_2026} games from 2026 with 100% verified true pick order. **True Pick Order coverage = {pct}** ({true_m} / {train_m} games).",
-        content,
-    )
 
-    # Rule 11
-    content = re.sub(
-        r"data/matches_draft_full\.json` \([0-9,]+ games(, 2024–2026)?\)",
-        lambda _m: f"data/matches_draft_full.json` ({tot_m} games{_m.group(1) or ''})",
-        content,
-    )
-    content = re.sub(
-        r"data/matches_training\.json` \([0-9,]+ games, 2025-08-01\.\.2026; [0-9.]+% true pick order\)",
-        f"data/matches_training.json` ({train_m} games, 2025-08-01..2026; {pct} true pick order)",
-        content,
-    )
-    content = re.sub(
-        r"All \d+ games from 2024 are excluded",
-        f"All {m_2024} games from 2024 are excluded",
-        content,
-    )
-    content = re.sub(
-        r"containing \*\*([0-9,]+) games strictly from 2025–2026\*\* \([0-9,]+ from 2025 \+ [0-9,]+ from 2026([^)]*)\) with \*\*([0-9.]+)% True Pick Order coverage\*\* \([0-9,]+ / [0-9,]+ games[^)]*\)",
-        lambda _m: (
-            f"containing **{train_m} games strictly from 2025–2026** "
-            f"({m_2025} from 2025 + {m_2026} from 2026{_m.group(2)}) "
-            f"with **{pct} True Pick Order coverage** ({true_m} / {train_m} games = 100% of 2026 games, verified from broadcast screenshots)"
+def replace_meta_markers(content: str, tokens: dict[str, str], source_label: str) -> str:
+    """Replace all `<!-- meta:key -->...<!-- /meta:key -->` spans; fail loudly if none exist or key is unknown."""
+    count = 0
+
+    def _sub(match: re.Match[str]) -> str:
+        nonlocal count
+        key = match.group(2)
+        if key not in tokens:
+            raise ValueError(f"Unknown metadata marker {key!r} in {source_label}")
+        count += 1
+        return f"{match.group(1)}{tokens[key]}{match.group(3)}"
+
+    updated = _META_MARKER_RE.sub(_sub, content)
+    if count == 0:
+        raise ValueError(f"No <!-- meta:... --> markers found in {source_label}")
+    return updated
+
+
+def _apply_strict_rules(content: str, rules: list[tuple[str, str]], source_label: str) -> str:
+    for pattern, replacement in rules:
+        content, n = re.subn(pattern, replacement, content)
+        if n == 0:
+            raise ValueError(f"Metadata sync rule failed to match in {source_label}: {pattern}")
+    return content
+
+
+def update_architecture_tree(content: str, m: dict) -> str:
+    """Synchronize ASCII directory-tree comments in docs/ARCHITECTURE.md (where HTML comments would render literally)."""
+    t = format_meta_tokens(m)
+    rules = [
+        (
+            r"rov-data-guardian/       # Data integrity: \d+ heroes, [0-9,]+ matches",
+            f"rov-data-guardian/       # Data integrity: {t['total_heroes']} heroes, {t['total_matches']} matches",
         ),
-        content,
-    )
-
-    # Repository tree
-    content = re.sub(
-        r"rov-data-guardian/       # Data integrity: \d+ heroes, [0-9,]+ matches",
-        f"rov-data-guardian/       # Data integrity: {tot_h} heroes, {tot_m} matches",
-        content,
-    )
-    content = re.sub(
-        r"matches_training\.json        # Curated training set: [0-9,]+ games \(2025–2026 only, 2024 excluded, [0-9.]+% true order\)",
-        f"matches_training.json        # Curated training set: {train_m} games (2025–2026 only, 2024 excluded, {pct} true order)",
-        content,
-    )
-    content = re.sub(
-        r"matches_draft_full\.json      # Full historical archive: [0-9,]+ pro tournament draft games",
-        f"matches_draft_full.json      # Full historical archive: {tot_m} pro tournament draft games",
-        content,
-    )
-    content = re.sub(
-        r"true_pick_order\.json         # [0-9,]+ screenshot-verified chronological pick orders",
-        f"true_pick_order.json         # {tpo_g} screenshot-verified chronological pick orders",
-        content,
-    )
-    content = re.sub(
-        r"synergy_matrix\.csv           # Pairwise ally synergy matrix \([0-9,]+ pairs\)",
-        f"synergy_matrix.csv           # Pairwise ally synergy matrix ({syn_p} pairs)",
-        content,
-    )
-    content = re.sub(
-        r"counter_matrix\.csv           # Pairwise enemy counter matrix \([0-9,]+ pairs\)",
-        f"counter_matrix.csv           # Pairwise enemy counter matrix ({cnt_p} pairs)",
-        content,
-    )
-    content = re.sub(
-        r"hero_patch_history\.json      # \d+ historical balance adjustments across \d+ heroes",
-        f"hero_patch_history.json      # {pat_c} historical balance adjustments across {pat_h} heroes",
-        content,
-    )
-    content = re.sub(
-        r"hero_skills_full\.json        # \d+ structured hero skills",
-        f"hero_skills_full.json        # {tot_s} structured hero skills",
-        content,
-    )
-    content = re.sub(
-        r"arcana\.json                  # \d+ Tier-III Arcana runes",
-        f"arcana.json                  # {arc_c} Tier-III Arcana runes",
-        content,
-    )
-    return re.sub(
-        r"test_data_integrity\.py       # Verifies \d+ heroes, skills, [0-9,]+ match mappings",
-        f"test_data_integrity.py       # Verifies {tot_h} heroes, skills, {tot_m} match mappings",
-        content,
-    )
-
-
-def update_readme_md(content: str, m: dict) -> str:
-    """Synchronize README.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    train_m = f"{m['training_matches']:,}"
-    tpo_g = f"{m['tpo_games']:,}"
-    pct = f"{m['true_order_pct']:.1f}%"
-    tot_h = str(m["total_heroes"])
-    tot_s = str(m["total_skills"])
-    syn_p = f"{m['synergy_pairs']:,}"
-    cnt_p = f"{m['counter_pairs']:,}"
-    pat_c = str(m["patch_changes"])
-    pat_h = str(m["patch_heroes"])
-    arc_c = str(m["arcana_tier3"])
-
-    content = re.sub(
-        r"covering all \*\*\d+ heroes \(up to ([^)]+)\)\*\*, pro match dataset with \*\*([0-9,]+) complete games",
-        lambda _m: (
-            f"covering all **{tot_h} heroes (up to {_m.group(1)})**, pro match dataset with **{tot_m} complete games"
+        (
+            r"matches_training\.json        # Curated training set: [0-9,]+ games \(2025–2026 only, 2024 excluded, [0-9.]+% true order\)",
+            f"matches_training.json        # Curated training set: {t['training_matches']} games (2025–2026 only, 2024 excluded, {t['true_order_pct']} true order)",
         ),
-        content,
-    )
-    content = re.sub(
-        r"matches_draft_full\.json` & `data/matches_draft_flat\.csv` — [0-9,]+ pro match drafts",
-        f"matches_draft_full.json` & `data/matches_draft_flat.csv` — {tot_m} pro match drafts",
-        content,
-    )
-    content = re.sub(
-        r"matches_training\.json` — Curated training set: [0-9,]+ games from 2025–2026 \(2024 excluded\), [0-9.]+% with screenshot-verified true pick order",
-        f"matches_training.json` — Curated training set: {train_m} games from 2025–2026 (2024 excluded), {pct} with screenshot-verified true pick order",
-        content,
-    )
-    content = re.sub(
-        r"true_pick_order\.json` — [0-9,]+ games with true chronological pick order",
-        f"true_pick_order.json` — {tpo_g} games with true chronological pick order",
-        content,
-    )
-    content = re.sub(
-        r"ally synergy matrix \([0-9,]+ pairs\), and enemy counter matrix \([0-9,]+ pairs\)",
-        f"ally synergy matrix ({syn_p} pairs), and enemy counter matrix ({cnt_p} pairs)",
-        content,
-    )
-    content = re.sub(
-        r"hero_patch_history\.json` — \d+ numerical hero balance adjustments across \d+ characters",
-        f"hero_patch_history.json` — {pat_c} numerical hero balance adjustments across {pat_h} characters",
-        content,
-    )
-    content = re.sub(
-        r"hero_skills_full\.json` — Structured numerical catalog of \d+ hero skills for all \d+ heroes",
-        f"hero_skills_full.json` — Structured numerical catalog of {tot_s} hero skills for all {tot_h} heroes",
-        content,
-    )
-    return re.sub(
-        r"arcana\.json` — \d+ Tier-III Arcana runes",
-        f"arcana.json` — {arc_c} Tier-III Arcana runes",
-        content,
-    )
-
-
-def update_competitors_md(content: str, m: dict) -> str:
-    """Synchronize docs/COMPETITORS.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    tot_h = str(m["total_heroes"])
-    tot_s = str(m["total_skills"])
-
-    content = re.sub(
-        r"[0-9,]+ pro matches \(2024–2026\), \d+ verified heroes",
-        f"{tot_m} pro matches (2024–2026), {tot_h} verified heroes",
-        content,
-    )
-    content = re.sub(
-        r"trained on 64,000\+ decision steps from [0-9,]+ pro games",
-        f"trained on 64,000+ decision steps from {tot_m} pro games",
-        content,
-    )
-    content = re.sub(
-        r"queried from our [0-9,]+ pro match dataset",
-        f"queried from our {tot_m} pro match dataset",
-        content,
-    )
-    return re.sub(
-        r"\d+ skills with exact base/scaling damage",
-        f"{tot_s} skills with exact base/scaling damage",
-        content,
-    )
-
-
-def update_rov_data_guardian_md(content: str, m: dict) -> str:
-    """Synchronize rov-data-guardian SKILL.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    train_m = f"{m['training_matches']:,}"
-    true_m = f"{m['training_true_order']:,}"
-    pct = f"{m['true_order_pct']:.1f}%"
-    tot_h = str(m["total_heroes"])
-    m_2024 = str(m["matches_by_year"]["2024"])
-    m_2026 = f"{m['matches_by_year']['2026']:,}"
-
-    content = re.sub(
-        r"Audits, validates, and updates the \d+ RoV hero skill database, the [0-9,]+ professional",
-        f"Audits, validates, and updates the {tot_h} RoV hero skill database, the {tot_m} professional",
-        content,
-    )
-    content = re.sub(
-        r"data/matches_draft_full\.json` \([0-9,]+ games\)",
-        f"data/matches_draft_full.json` ({tot_m} games)",
-        content,
-    )
-    content = re.sub(
-        r"data/matches_training\.json` is the \*\*curated training dataset\*\* containing \*\*([0-9,]+) games strictly from 2025–2026\*\*",
-        f"data/matches_training.json` is the **curated training dataset** containing **{train_m} games strictly from 2025–2026**",
-        content,
-    )
-    content = re.sub(
-        r"All \d+ games from 2024 are excluded",
-        f"All {m_2024} games from 2024 are excluded",
-        content,
-    )
-    content = re.sub(
-        r"Includes all [0-9,]+ games from 2026",
-        f"Includes all {m_2026} games from 2026",
-        content,
-    )
-    content = re.sub(
-        r"across all [0-9,]+ games",
-        f"across all {tot_m} games",
-        content,
-    )
-    return re.sub(
-        r"True Pick Order coverage is [0-9.]+%\s*\([0-9,]+ / [0-9,]+ games\)",
-        f"True Pick Order coverage is {pct} ({true_m} / {train_m} games)",
-        content,
-    )
-
-
-def update_moba_meta_intel_md(content: str, m: dict) -> str:
-    """Synchronize moba-meta-intel SKILL.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    return re.sub(
-        r"across \*\*[0-9,]+ professional games\*\*",
-        f"across **{tot_m} professional games**",
-        content,
-    )
+        (
+            r"matches_draft_full\.json      # Full historical archive: [0-9,]+ pro tournament draft games",
+            f"matches_draft_full.json      # Full historical archive: {t['total_matches']} pro tournament draft games",
+        ),
+        (
+            r"true_pick_order\.json         # [0-9,]+ screenshot-verified chronological pick orders",
+            f"true_pick_order.json         # {t['tpo_games']} screenshot-verified chronological pick orders",
+        ),
+        (
+            r"synergy_matrix\.csv           # Pairwise ally synergy matrix \([0-9,]+ pairs\)",
+            f"synergy_matrix.csv           # Pairwise ally synergy matrix ({t['synergy_pairs']} pairs)",
+        ),
+        (
+            r"counter_matrix\.csv           # Pairwise enemy counter matrix \([0-9,]+ pairs\)",
+            f"counter_matrix.csv           # Pairwise enemy counter matrix ({t['counter_pairs']} pairs)",
+        ),
+        (
+            r"hero_patch_history\.json      # \d+ historical balance adjustments across \d+ heroes",
+            f"hero_patch_history.json      # {t['patch_changes']} historical balance adjustments across {t['patch_heroes']} heroes",
+        ),
+        (
+            r"hero_skills_full\.json        # \d+ structured hero skills",
+            f"hero_skills_full.json        # {t['total_skills']} structured hero skills",
+        ),
+        (
+            r"arcana\.json                  # \d+ Tier-III Arcana runes",
+            f"arcana.json                  # {t['arcana_tier3']} Tier-III Arcana runes",
+        ),
+        (
+            r"test_data_integrity\.py       # Verifies \d+ heroes, skills, [0-9,]+ match mappings",
+            f"test_data_integrity.py       # Verifies {t['total_heroes']} heroes, skills, {t['total_matches']} match mappings",
+        ),
+    ]
+    return _apply_strict_rules(content, rules, "docs/ARCHITECTURE.md")
 
 
 def update_query_meta_intel_py(content: str, m: dict) -> str:
     """Synchronize query_meta_intel.py docstring match count."""
     tot_m = f"{m['total_matches']:,}"
-    return re.sub(
-        r"across [0-9,]+ professional games",
-        f"across {tot_m} professional games",
+    return _apply_strict_rules(
         content,
+        [(r"across [0-9,]+ professional games", f"across {tot_m} professional games")],
+        "query_meta_intel.py",
     )
-
-
-def update_rov_draft_serving_md(content: str, m: dict) -> str:
-    """Synchronize rov-draft-serving SKILL.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    return re.sub(
-        r"across all [0-9,]+ games",
-        f"across all {tot_m} games",
-        content,
-    )
-
-
-def update_draft_screenshot_reader_md(content: str, m: dict) -> str:
-    """Synchronize draft-screenshot-reader SKILL.md metrics."""
-    tot_m = f"{m['total_matches']:,}"
-    flow_m = str(m["flowborn_mage_matches"])
-
-    return re.sub(
-        r"Mage is rare: \d+ of [0-9,]+ games",
-        f"Mage is rare: {flow_m} of {tot_m} games",
-        content,
-    )
-
-
-def update_wikiskill_arch_md(content: str, m: dict) -> str:
-    """Synchronize .wikiskill/wiki/system_architecture_and_data.md metrics."""
-    tot_h = str(m["total_heroes"])
-    tot_s = str(m["total_skills"])
-    tot_m = f"{m['total_matches']:,}"
-    train_m = f"{m['training_matches']:,}"
-    tpo_g = f"{m['tpo_games']:,}"
-    pct = f"{m['true_order_pct']:.1f}%"
-    m_2024 = str(m["matches_by_year"]["2024"])
-    syn_p = f"{m['synergy_pairs']:,}"
-    cnt_p = f"{m['counter_pairs']:,}"
-    arc_c = str(m["arcana_tier3"])
-    ench_c = str(m["enchantments"])
-
-    content = re.sub(
-        r"\d+ structured skills across \d+ heroes",
-        f"{tot_s} structured skills across {tot_h} heroes",
-        content,
-    )
-    content = re.sub(
-        r"\*\*\d+\s*/\s*\d+\s*heroes\*\*",
-        f"**{tot_h} / {tot_h} heroes**",
-        content,
-    )
-    content = re.sub(
-        r"\*\*\d+\s*skills\*\*",
-        f"**{tot_s} skills**",
-        content,
-    )
-    content = re.sub(
-        r"\*\*[0-9,]+\s*pro games\*\*",
-        f"**{tot_m} pro games**",
-        content,
-    )
-    content = re.sub(
-        r"\*\*[0-9,]+\s*games \(2025–2026 only\)\*\*; all \d+ games from 2024 excluded",
-        f"**{train_m} games (2025–2026 only)**; all {m_2024} games from 2024 excluded",
-        content,
-    )
-    content = re.sub(
-        r"\*\*[0-9,]+\s*games\*\* \(100% of 2026 games; \*\*[0-9.]+%\*\* of training set\)",
-        f"**{tpo_g} games** (100% of 2026 games; **{pct}** of training set)",
-        content,
-    )
-    content = re.sub(
-        r"\*\*[0-9,]+\*\* ally synergy pairs & \*\*[0-9,]+\*\* enemy counter pairs",
-        f"**{syn_p}** ally synergy pairs & **{cnt_p}** enemy counter pairs",
-        content,
-    )
-    return re.sub(
-        r"\*\*\d+\*\* Tier-III Arcana & \*\*\d+\*\* Enchantments",
-        f"**{arc_c}** Tier-III Arcana & **{ench_c}** Enchantments",
-        content,
-    )
-
-
-def update_wikiskill_invariants_md(content: str, m: dict) -> str:
-    """Synchronize .wikiskill/wiki/draft_invariants_and_pitfalls.md metrics."""
-    train_m = f"{m['training_matches']:,}"
-    m_2024 = str(m["matches_by_year"]["2024"])
-    m_2026 = f"{m['matches_by_year']['2026']:,}"
-
-    content = re.sub(
-        r"For all 2026 games \(`[0-9,]+` games\)",
-        f"For all 2026 games (`{m_2026}` games)",
-        content,
-    )
-    content = re.sub(
-        r"All \d+ games from 2024 contain",
-        f"All {m_2024} games from 2024 contain",
-        content,
-    )
-    return re.sub(
-        r"curated 2025–2026 dataset \(`[0-9,]+` games\)",
-        f"curated 2025–2026 dataset (`{train_m}` games)",
-        content,
-    )
-
-
-def _collect_skill_files(root_dir: Path) -> dict[Path, Path]:
-    if not root_dir.exists():
-        return {}
-    return {p.relative_to(root_dir): p for p in root_dir.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
 
 
 def _skills_in_sync() -> bool:
@@ -538,26 +234,10 @@ def _skills_in_sync() -> bool:
     return all(src_files[rel].read_bytes() == dst_files[rel].read_bytes() for rel in src_files)
 
 
-def mirror_skills_to_claude():
-    """Mirror .agents/skills/ 1-to-1 to .claude/skills/, removing stale files."""
-    if not AGENTS_SKILLS_DIR.exists():
-        return
-    CLAUDE_SKILLS_DIR.mkdir(parents=True, exist_ok=True)
-    src_files = _collect_skill_files(AGENTS_SKILLS_DIR)
-    dst_files = _collect_skill_files(CLAUDE_SKILLS_DIR)
-
-    for rel, dest_path in dst_files.items():
-        if rel not in src_files:
-            dest_path.unlink()
-
-    for dir_path in sorted(CLAUDE_SKILLS_DIR.rglob("*"), reverse=True):
-        if dir_path.is_dir() and dir_path.name != "__pycache__" and not any(dir_path.iterdir()):
-            dir_path.rmdir()
-
-    for rel, src_path in src_files.items():
-        dest = CLAUDE_SKILLS_DIR / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src_path, dest)
+def mirror_skills_to_claude() -> None:
+    """Mirror .agents/skills/ 1-to-1 to .claude/skills/ via scripts/sync_skills.py."""
+    if AGENTS_SKILLS_DIR.exists():
+        _sync_skills_dir(AGENTS_SKILLS_DIR, CLAUDE_SKILLS_DIR)
 
 
 def _json_metrics_match(path: Path, new_obj: dict) -> bool:
@@ -577,51 +257,39 @@ def _json_metrics_match(path: Path, new_obj: dict) -> bool:
 def sync_metadata(check: bool = False, quiet: bool = False) -> dict:
     """Core synchronization entry point."""
     metrics = collect_dataset_metrics()
+    tokens = format_meta_tokens(metrics)
 
-    # Paths to sync
     metadata_json_path = DATA_DIR / "dataset_metadata.json"
     frontend_meta_path = FRONTEND_PUBLIC_DIR / "dataset_metadata.json"
 
+    marker_targets = [
+        REPO_ROOT / "AGENTS.md",
+        REPO_ROOT / "README.md",
+        REPO_ROOT / "docs" / "COMPETITORS.md",
+        AGENTS_SKILLS_DIR / "rov-data-guardian" / "SKILL.md",
+        AGENTS_SKILLS_DIR / "draft-screenshot-reader" / "SKILL.md",
+        AGENTS_SKILLS_DIR / "moba-meta-intel" / "SKILL.md",
+        AGENTS_SKILLS_DIR / "rov-draft-serving" / "SKILL.md",
+        REPO_ROOT / ".wikiskill" / "wiki" / "system_architecture_and_data.md",
+        REPO_ROOT / ".wikiskill" / "wiki" / "draft_invariants_and_pitfalls.md",
+    ]
+    code_targets = [
+        (REPO_ROOT / "docs" / "ARCHITECTURE.md", update_architecture_tree),
+        (AGENTS_SKILLS_DIR / "moba-meta-intel" / "scripts" / "query_meta_intel.py", update_query_meta_intel_py),
+    ]
+
     file_targets = [
-        (REPO_ROOT / "AGENTS.md", update_agents_md),
-        (REPO_ROOT / "docs" / "ARCHITECTURE.md", update_agents_md),
-        (REPO_ROOT / "README.md", update_readme_md),
-        (REPO_ROOT / "docs" / "COMPETITORS.md", update_competitors_md),
-        (
-            AGENTS_SKILLS_DIR / "rov-data-guardian" / "SKILL.md",
-            update_rov_data_guardian_md,
+        *(
+            (path, lambda content, _m, p=path: replace_meta_markers(content, tokens, str(p.relative_to(REPO_ROOT))))
+            for path in marker_targets
         ),
-        (
-            AGENTS_SKILLS_DIR / "draft-screenshot-reader" / "SKILL.md",
-            update_draft_screenshot_reader_md,
-        ),
-        (
-            AGENTS_SKILLS_DIR / "moba-meta-intel" / "SKILL.md",
-            update_moba_meta_intel_md,
-        ),
-        (
-            AGENTS_SKILLS_DIR / "moba-meta-intel" / "scripts" / "query_meta_intel.py",
-            update_query_meta_intel_py,
-        ),
-        (
-            AGENTS_SKILLS_DIR / "rov-draft-serving" / "SKILL.md",
-            update_rov_draft_serving_md,
-        ),
-        (
-            REPO_ROOT / ".wikiskill" / "wiki" / "system_architecture_and_data.md",
-            update_wikiskill_arch_md,
-        ),
-        (
-            REPO_ROOT / ".wikiskill" / "wiki" / "draft_invariants_and_pitfalls.md",
-            update_wikiskill_invariants_md,
-        ),
+        *code_targets,
     ]
 
     has_diff = False
     new_json_str = json.dumps(metrics, indent=2, ensure_ascii=False) + "\n"
     new_obj = json.loads(new_json_str)
 
-    # Check json metadata (backend + frontend copy)
     backend_meta_ok = _json_metrics_match(metadata_json_path, new_obj)
     frontend_meta_ok = (not FRONTEND_PUBLIC_DIR.exists()) or (
         frontend_meta_path.exists()
@@ -638,20 +306,19 @@ def sync_metadata(check: bool = False, quiet: bool = False) -> dict:
         if not quiet:
             print(f"[DIFF] {frontend_meta_path.relative_to(REPO_ROOT)} is out of sync")
 
-    # Check markdown targets
+    rendered: list[tuple[Path, str, str]] = []
     for target_path, update_func in file_targets:
         if not target_path.exists():
             continue
         old_content = target_path.read_text(encoding="utf-8")
         new_content = update_func(old_content, metrics)
+        rendered.append((target_path, old_content, new_content))
         if old_content != new_content:
             has_diff = True
             if not quiet:
                 print(f"[DIFF] {target_path.relative_to(REPO_ROOT)} is out of sync")
 
-    # Check .claude/skills mirror parity
-    skills_synced = _skills_in_sync()
-    if not skills_synced:
+    if not _skills_in_sync():
         has_diff = True
         if not quiet:
             print("[DIFF] .claude/skills/ is out of sync with .agents/skills/")
@@ -661,12 +328,10 @@ def sync_metadata(check: bool = False, quiet: bool = False) -> dict:
             if not quiet:
                 print("[FAIL] Metadata or documentation files are stale. Run 'python scripts/sync_metadata.py'")
             sys.exit(1)
-        else:
-            if not quiet:
-                print("[OK] All dataset metadata and documentation files are 100% synchronized.")
-            return metrics
+        if not quiet:
+            print("[OK] All dataset metadata and documentation files are 100% synchronized.")
+        return metrics
 
-    # Perform writes only when content changed to avoid updated_at churn
     if not backend_meta_ok:
         metadata_json_path.write_text(new_json_str, encoding="utf-8")
         if FRONTEND_PUBLIC_DIR.exists():
@@ -674,21 +339,17 @@ def sync_metadata(check: bool = False, quiet: bool = False) -> dict:
     elif not frontend_meta_ok and FRONTEND_PUBLIC_DIR.exists():
         frontend_meta_path.write_text(metadata_json_path.read_text(encoding="utf-8"), encoding="utf-8")
 
-    for target_path, update_func in file_targets:
-        if not target_path.exists():
-            continue
-        old_content = target_path.read_text(encoding="utf-8")
-        new_content = update_func(old_content, metrics)
+    for target_path, old_content, new_content in rendered:
         if old_content != new_content:
             target_path.write_text(new_content, encoding="utf-8")
             if not quiet:
                 print(f"[SYNC] Updated {target_path.relative_to(REPO_ROOT)}")
 
-    # Mirror skills to claude
     mirror_skills_to_claude()
     if not quiet:
         print(
-            f"[OK] Dataset metadata synchronized: {metrics['total_matches']:,} matches, {metrics['total_heroes']} heroes, {metrics['training_matches']:,} training ({metrics['true_order_pct']}%)"
+            f"[OK] Dataset metadata synchronized: {metrics['total_matches']:,} matches, "
+            f"{metrics['total_heroes']} heroes, {metrics['training_matches']:,} training ({metrics['true_order_pct']}%)"
         )
 
     return metrics
@@ -701,7 +362,7 @@ def rebuild_derived() -> None:
     run_refresh(with_matchups=True)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Synchronize dataset metadata and documentation")
     parser.add_argument(
         "--check",

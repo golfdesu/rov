@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { LiveRoomConfig, LiveRoomState } from "../../types/rooms";
+import { registerDialog } from "../../utils/dialogRegistry";
 import { LiveRoomSides } from "./LiveRoomSides";
 
 interface Props {
@@ -11,6 +13,7 @@ interface Props {
 /** Full-screen start countdown shown to every participant before the first turn of each game. */
 export function LiveRoomCountdown({ config, state, countdownMs }: Props) {
   const { t } = useLanguage();
+  useEffect(() => registerDialog("countdown"), []);
   const seconds = Math.max(1, Math.ceil(countdownMs / 1000));
   return (
     <div

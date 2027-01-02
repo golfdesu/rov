@@ -97,11 +97,10 @@ impl UserDatabase {
         self.ensure_schema()?;
         let is_draft = table == "user_draft_states";
         let _guard = self.write_lock();
-        let row = self.tx(Begin::Lazy, |conn| {
+        let row = self.write(|conn| {
             let mut updated_at = if skewed { self.now_ms() } else { updated_at };
             let mut previous = None;
             if is_draft || opts.limit_draft_history || opts.base_updated_at.is_some() {
-                conn.execute_batch("BEGIN IMMEDIATE")?;
                 let extra_column = if is_draft { ", client_updated_at" } else { "" };
                 previous = one_obj(
                     conn,

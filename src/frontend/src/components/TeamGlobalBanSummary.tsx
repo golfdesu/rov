@@ -1,6 +1,5 @@
-import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
-import { ChevronRight, Layers, Plus, X } from "lucide-react";
+import { ChevronRight, Layers, Plus, X } from "@keyline-icons/react/sharp";
 import type { Hero } from "../types/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
@@ -135,8 +134,8 @@ export function TeamGlobalBanSummary({
                   }`}
                 >
                   <Plus className="h-3 w-3 shrink-0" />
-                  <span className="hidden xl:inline"><StableButtonLabel message="เลือกตัวที่เคยใช้" /></span>
-                  <span className="xl:hidden"><StableButtonLabel message="เลือก" /></span>
+                  <span className="hidden xl:inline">{t("เลือกตัวที่เคยใช้")}</span>
+                  <span className="xl:hidden">{t("เลือก")}</span>
                 </button>
               )}
             </div>
@@ -159,7 +158,7 @@ export function TeamGlobalBanSummary({
                   }`}
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate"><StableButtonLabel message="เพิ่มฮีโร่ที่ใช้แล้ว" /></span>
+                  <span className="truncate">{t("เพิ่มฮีโร่ที่ใช้แล้ว")}</span>
                 </button>
               ) : (
                 <div className="flex h-7 w-full min-w-0 items-center justify-center border border-dashed border-line px-1.5 text-[10px] text-dim sm:text-[11px]">

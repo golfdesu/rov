@@ -1,91 +1,84 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
-afterEach(() => vi.useRealTimers());
+const SW_SOURCE = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
 
-it("shares one legacy-client sweep loop across current build reports and extends its lifetime", async () => {
-  vi.useFakeTimers();
+it("uses standard waiting lifecycle and only calls skipWaiting on SKIP_WAITING message", async () => {
   const listeners = new Map<string, (event: unknown) => void>();
-  const matchAll = vi.fn(async () => [{ id: "legacy", type: "window", visibilityState: "visible" }]);
-  const cache = {
-    match: async (key: string) => key === "/__minidraft-build-entry__"
-      ? new Response("/assets/index-new.js")
-      : new Response(JSON.stringify(["legacy"])),
-    put: vi.fn(async () => {}),
-  };
-  runInNewContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), {
+  const skipWaiting = vi.fn(async () => {});
+  runInNewContext(SW_SOURCE, {
     self: {
       addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
-      clients: { matchAll },
+      skipWaiting,
     },
-    caches: { open: async () => cache },
+    caches: { open: vi.fn(), keys: vi.fn(async () => []), delete: vi.fn() },
     Response,
-    setTimeout,
   });
-  const waitUntil = vi.fn();
-  const report = (id: string, entry?: string) => listeners.get("message")!({
-    data: entry === undefined ? { type: "minidraft-build" } : { type: "minidraft-build", entry },
-    source: { id },
-    waitUntil,
-  });
-  // Legacy tabs (no entry id or older entry id) must never clear themselves or trigger a sweep.
-  report("legacy");
-  report("legacy", "/assets/index-old.js");
-  await vi.advanceTimersByTimeAsync(0);
-  expect(vi.getTimerCount()).toBe(0);
-  expect(cache.put).not.toHaveBeenCalled();
 
-  report("current-1", "/assets/index-new.js");
-  report("current-2", "/assets/index-new.js");
-  await vi.advanceTimersByTimeAsync(0);
-  expect(vi.getTimerCount()).toBe(1);
-  await vi.advanceTimersByTimeAsync(15000);
-  expect(matchAll).toHaveBeenCalledTimes(1);
-  report("current-3", "/assets/index-new.js");
-  await vi.advanceTimersByTimeAsync(0);
-  expect(vi.getTimerCount()).toBe(1);
-  await vi.advanceTimersByTimeAsync(8 * 15000);
-  expect(matchAll).toHaveBeenCalledTimes(9);
-  expect(vi.getTimerCount()).toBe(0);
+  expect(listeners.has("install")).toBe(false);
+  const waitUntil = vi.fn();
+  listeners.get("message")!({ data: { type: "unrelated" }, waitUntil });
+  expect(skipWaiting).not.toHaveBeenCalled();
+
+  listeners.get("message")!({ data: { type: "SKIP_WAITING" }, waitUntil });
+  expect(skipWaiting).toHaveBeenCalledTimes(1);
   await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
 });
 
-it("prunes closed legacy tabs during sweep and stops the timer loop early", async () => {
-  vi.useFakeTimers();
+it("deletes obsolete caches, prunes stale hashed assets, and claims clients on activate", async () => {
   const listeners = new Map<string, (event: unknown) => void>();
-  const matchAll = vi.fn(async () => [{ id: "current-1", type: "window", visibilityState: "visible" }]);
-  const saved: Array<[string, string]> = [];
-  const cache = {
-    match: async (key: string) => key === "/__minidraft-build-entry__"
-      ? new Response("/assets/index-new.js")
-      : new Response(JSON.stringify(["closed-legacy"])),
+  const claim = vi.fn(async () => {});
+  const deletedCaches: string[] = [];
+  const deletedAssets: string[] = [];
+  const stored = new Map<string, string>();
+  const staticCache = {
+    match: async (key: string) =>
+      key === "/__minidraft-build-entry__" ? new Response("/assets/index-old.js") : undefined,
+    keys: async () => [
+      { url: "https://minidraft.app/assets/index-old.js" },
+      { url: "https://minidraft.app/assets/index-new.js" },
+      { url: "https://minidraft.app/favicon.svg" },
+    ],
+    delete: vi.fn(async (req: { url: string }) => {
+      deletedAssets.push(req.url);
+      return true;
+    }),
     put: vi.fn(async (key: string, res: Response) => {
-      saved.push([key, await res.text()]);
+      stored.set(key, await res.text());
     }),
   };
-  runInNewContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), {
+
+  runInNewContext(SW_SOURCE, {
     self: {
+      location: { origin: "https://minidraft.app" },
       addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
-      clients: { matchAll },
+      clients: { claim },
     },
-    caches: { open: async () => cache },
+    caches: {
+      keys: async () => ["minidraft-static-v2", "minidraft-static-v3", "minidraft-avatars-v1"],
+      delete: async (k: string) => {
+        deletedCaches.push(k);
+        return true;
+      },
+      open: async () => staticCache,
+    },
+    fetch: async () =>
+      new Response('<html><script type="module" src="/assets/index-new.js"></script></html>', {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
     Response,
-    setTimeout,
+    URL,
   });
+
   const waitUntil = vi.fn();
-  listeners.get("message")!({
-    data: { type: "minidraft-build", entry: "/assets/index-new.js" },
-    source: { id: "current-1" },
-    waitUntil,
-  });
-  await vi.advanceTimersByTimeAsync(0);
-  expect(vi.getTimerCount()).toBe(1);
-  await vi.advanceTimersByTimeAsync(15000);
-  expect(matchAll).toHaveBeenCalledTimes(1);
-  expect(saved).toEqual([["/__minidraft-legacy-clients__", "[]"]]);
-  expect(vi.getTimerCount()).toBe(0);
+  listeners.get("activate")!({ waitUntil });
   await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
+  expect(deletedCaches).toEqual(["minidraft-static-v2"]);
+  expect(deletedAssets).toEqual(["https://minidraft.app/assets/index-old.js"]);
+  expect(stored.get("/__minidraft-build-entry__")).toBe("/assets/index-new.js");
+  expect(claim).toHaveBeenCalledTimes(1);
 });
 
 it("does not overwrite the cached root shell when navigating to /pro-pools", async () => {
@@ -97,27 +90,28 @@ it("does not overwrite the cached root shell when navigating to /pro-pools", asy
     keys: async () => [],
     delete: async () => true,
   };
-  runInNewContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), {
+  runInNewContext(SW_SOURCE, {
     self: {
       location: { origin: "https://minidraft.app" },
       addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
-      clients: { matchAll: async () => [], get: async () => null },
+      clients: { claim: async () => {} },
     },
     caches: { open: async () => cache },
-    fetch: async () => new Response("<html><div id='prerender'>Pro Pools</div></html>", {
-      status: 200,
-      headers: { "content-type": "text/html; charset=utf-8" },
-    }),
+    fetch: async () =>
+      new Response("<html><div id='prerender'>Pro Pools</div></html>", {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
     Response,
     URL,
-    setTimeout,
   });
 
   let responded: Promise<Response> | undefined;
   listeners.get("fetch")!({
     request: { method: "GET", url: "https://minidraft.app/pro-pools", mode: "navigate" },
-    clientId: "",
-    respondWith: (p: Promise<Response>) => { responded = p; },
+    respondWith: (p: Promise<Response>) => {
+      responded = p;
+    },
     waitUntil: () => {},
   });
   const res = await responded;
@@ -125,39 +119,31 @@ it("does not overwrite the cached root shell when navigating to /pro-pools", asy
   expect(put).not.toHaveBeenCalled();
 });
 
-it("does not intercept or reload legacy clients on non-GET requests", async () => {
+it("does not intercept non-GET requests or network-only API paths like /auth/me", () => {
   const listeners = new Map<string, (event: unknown) => void>();
-  const getClient = vi.fn(async () => ({ id: "legacy", navigate: vi.fn() }));
-  const cache = {
-    match: async (key: string) => key === "/__minidraft-legacy-clients__"
-      ? new Response(JSON.stringify(["legacy"]))
-      : undefined,
-    put: vi.fn(async () => {}),
-    keys: async () => [],
-    delete: vi.fn(async () => true),
-  };
-  runInNewContext(readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8"), {
+  runInNewContext(SW_SOURCE, {
     self: {
       location: { origin: "https://minidraft.app" },
       addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
-      clients: { matchAll: async () => [], get: getClient },
     },
-    caches: { open: async () => cache },
+    caches: { open: vi.fn() },
     fetch: vi.fn(),
     Response,
     URL,
-    setTimeout,
   });
 
   const respondWith = vi.fn();
   const waitUntil = vi.fn();
   listeners.get("fetch")!({
-    request: { method: "PUT", url: "https://minidraft.app/api/auth/draft-state", mode: "cors" },
-    clientId: "legacy",
+    request: { method: "PUT", url: "https://minidraft.app/draft/session", mode: "cors" },
+    respondWith,
+    waitUntil,
+  });
+  listeners.get("fetch")!({
+    request: { method: "GET", url: "https://minidraft.app/auth/me", mode: "cors" },
     respondWith,
     waitUntil,
   });
   expect(respondWith).not.toHaveBeenCalled();
   expect(waitUntil).not.toHaveBeenCalled();
-  expect(getClient).not.toHaveBeenCalled();
 });

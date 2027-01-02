@@ -1,7 +1,7 @@
 import { browserStorage } from "./utils/storage";
 import { type Message, useLanguage } from "./i18n/language";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ApiError, getJson, postJson, putJson, setExpectedAuthUser, setSessionMismatchHandler } from "./api/client";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, getJson, postJson, putJson, setExpectedAuthUser } from "./api/client";
 import { MiniDraftLogo } from "./components/MiniDraftLogo";
 import { AppOverlays } from "./components/AppOverlays";
 
@@ -19,30 +19,25 @@ import { useInbox } from "./hooks/useInbox";
 import type { AdminNotificationSection } from "./types/adminNotifications";
 import type {
   AuthStatusResponse,
-  AuthUser,
   FeedbackSubmitResponse,
-  PricingSurveyChoice,
 } from "./types/auth";
 import type { DraftSessionPayload } from "./types/draft";
 import { identifyAnalyticsUser, initAnalytics, resetAnalyticsUser, setAnalyticsOptOut } from "./utils/analytics";
 import {
   ANNOUNCEMENT_VERSION,
-  AUTH_SYNC_STORAGE_KEY,
   broadcastAuthChange,
   commitGuestDraftMigration,
-  CUSTOM_TIER_LIST_STORAGE_KEY,
-  DRAFT_STORAGE_PREFIX,
-  formatOAuthError,
   getLocalDateKey,
   getOrCreateSurveyClientId,
   loadAnnouncementState,
   loadGuestEntered,
+  migrateUserScopedStorage,
   prepareAuthenticatedUser,
   readLocalUserDraft,
   saveAnnouncementState,
   type AnnouncementStorage,
-  type PendingGuestDraft,
 } from "./utils/appStorage";
+import { useHasCompetingDialog } from "./utils/dialogRegistry";
 import { navigateTo, usePathname } from "./utils/navigation";
 import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
@@ -50,7 +45,7 @@ import { bangkokDate } from "./utils/bangkokTime";
 import { notePageView } from "./utils/pageUsage";
 import { type AppTheme, applyTheme, DEFAULT_THEME, isAppTheme, resolveNameFrameColor, setStoredTheme } from "./utils/theme";
 
-import { initialTab, tabPath, type DraftToolModal, type Tab } from "./appTabs";
+import { tabFromPathname, tabPath, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { Workspace } from "./Workspace";
 import { isTenacityCelebrationActive } from "./components/TenacityCelebration";
@@ -61,17 +56,8 @@ export type { DraftToolModal, Tab };
 
 export function App() {
   const { language, t } = useLanguage();
-  const [requestedTab, setTab] = useState<Tab>(initialTab);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const authUserRef = useRef<AuthUser | null>(null);
-  const authRefreshInFlightRef = useRef(false);
-  const pendingForceRefreshRef = useRef(false);
-  const authRefreshAbortRef = useRef<AbortController | null>(null);
-  const lastAuthCheckAtRef = useRef(0);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [billingEnabled, setBillingEnabled] = useState(false);
-  const [freePromoUntil, setFreePromoUntil] = useState<number | null>(null);
-  const [pricingSurveyChoice, setPricingSurveyChoice] = useState<PricingSurveyChoice | null>(null);
+  const pathname = usePathname();
+  const requestedTab = tabFromPathname(pathname);
   const [willingNudgeDismissed, setWillingNudgeDismissed] = useState<boolean>(() => {
     try {
       return browserStorage.getItem("minidraft_willing_promo_nudge_v1") === "1";
@@ -79,32 +65,68 @@ export function App() {
       return false;
     }
   });
-  const [googleLoginEnabled, setGoogleLoginEnabled] = useState(false);
-  const [discordLoginEnabled, setDiscordLoginEnabled] = useState(false);
-  const [oauthError, setOauthError] = useState<string | null>(() => {
-    const err = new URLSearchParams(window.location.search).get("auth_error");
-    return formatOAuthError(err);
-  });
-  const [guestEntered, setGuestEntered] = useState<boolean>(loadGuestEntered);
-  const [authModalOpen, setAuthModalOpen] = useState<boolean>(() => Boolean(oauthError && loadGuestEntered()));
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(() =>
+    Boolean(new URLSearchParams(window.location.search).get("auth_error") && loadGuestEntered()),
+  );
   const [donateModalOpen, setDonateModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
-  const [isAdminUser, setIsAdminUser] = useState(false);
-  const tab =
-    (requestedTab === "profile" && !authUser) ||
-    (requestedTab === "plans" && !billingEnabled) ||
-    (requestedTab === "analytics" && !billingEnabled) ||
-    (requestedTab === "admin" && !isAdminUser) ? "draft" : requestedTab;
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [activeDraftTool, setActiveDraftTool] = useState<DraftToolModal | null>(null);
   const [manualSurveyOpen, setManualSurveyOpen] = useState(false);
   const [announcementByScope, setAnnouncementByScope] = useState<Record<string, AnnouncementStorage>>({});
   const [surveyBusy, setSurveyBusy] = useState(false);
   const [surveyError, setSurveyError] = useState<Message | null>(null);
-  const [pendingMigration, setPendingMigration] = useState<{ user: AuthUser; draft: PendingGuestDraft } | null>(null);
   const [migrationBusy, setMigrationBusy] = useState(false);
   const [migrationNoticeFor, setMigrationNoticeFor] = useState<string | null>(null);
   const [migrationError, setMigrationError] = useState<Message | null>(null);
+
+  const [openInboxScope, setOpenInboxScope] = useState<number | null>(null);
+  const [openAdminNotifScope, setOpenAdminNotifScope] = useState<number | null>(null);
+  const [openAnnouncementsScope, setOpenAnnouncementsScope] = useState<string | null>(null);
+
+  const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
+  const clearTransientUi = useCallback(() => {
+    setMobileDrawerOpen(false);
+    setOpenInboxScope(null);
+    setOpenAdminNotifScope(null);
+    setOpenAnnouncementsScope(null);
+    setManualSurveyOpen(false);
+    setActiveDraftTool(null);
+    setMigrationBusy(false);
+    setMigrationError(null);
+  }, []);
+
+  const {
+    authUser,
+    setAuthUser,
+    authUserRef,
+    authLoading,
+    billingEnabled,
+    freePromoUntil,
+    pricingSurveyChoice,
+    googleLoginEnabled,
+    discordLoginEnabled,
+    isAdminUser,
+    guestEntered,
+    oauthError,
+    setOauthError,
+    pendingMigration,
+    setPendingMigration,
+    updateGuestEntered,
+    applyAuthenticatedUser,
+    finalizeAuthenticatedUser,
+    cancelInFlightAuthRefresh,
+    clearSignedInState,
+  } = useAuthSession({
+    onCloseAuthModal: closeAuthModal,
+    onSessionMismatch: clearTransientUi,
+  });
+
+  const tab =
+    (requestedTab === "profile" && !authUser) ||
+    (requestedTab === "plans" && !billingEnabled) ||
+    (requestedTab === "analytics" && !billingEnabled) ||
+    (requestedTab === "admin" && !isAdminUser) ? "draft" : requestedTab;
 
   // The Tier List and hero pages name themselves.
   usePageMeta(
@@ -119,7 +141,6 @@ export function App() {
 
   const inboxScope = authLoading ? null : authUser?.id ?? null;
   const inbox = useInbox(inboxScope);
-  const [openInboxScope, setOpenInboxScope] = useState<typeof inboxScope>(null);
   const inboxOpen = inboxScope !== null && openInboxScope === inboxScope;
   const openInbox = () => {
     if (inboxScope === null) return;
@@ -128,7 +149,6 @@ export function App() {
   };
   const adminNotifScope = authLoading || !isAdminUser ? null : authUser?.id ?? null;
   const adminNotifications = useAdminNotifications(adminNotifScope);
-  const [openAdminNotifScope, setOpenAdminNotifScope] = useState<number | null>(null);
   const adminNotificationsOpen = adminNotifScope !== null && openAdminNotifScope === adminNotifScope;
   const openAdminNotifications = () => {
     if (adminNotifScope === null) return;
@@ -149,7 +169,6 @@ export function App() {
         ? `user:${authUser.id}:${authUser.is_paid ? "paid" : "free"}`
         : "guest";
   const siteAnnouncements = useAnnouncements(announcementFetchScope, announcementStorageScope);
-  const [openAnnouncementsScope, setOpenAnnouncementsScope] = useState<string | null>(null);
   const manualAnnouncementsOpen =
     announcementStorageScope !== null && openAnnouncementsScope === announcementStorageScope;
   const openAnnouncements = () => {
@@ -161,36 +180,7 @@ export function App() {
   const announcementState = announcementByScope[surveyScope] ?? loadAnnouncementState(surveyScope);
   const feedbackSent = Boolean(announcementState.feedbackSent);
 
-  const {
-    updateGuestEntered,
-    refreshAuthSession,
-    applyAuthenticatedUser,
-    finalizeAuthenticatedUser,
-    cancelInFlightAuthRefresh,
-  } = useAuthSession({
-    setGuestEntered,
-    lastAuthCheckAtRef,
-    setOauthError,
-    setAuthUser,
-    setAuthModalOpen,
-    setIsAdminUser,
-    setPricingSurveyChoice,
-    setPendingMigration,
-    authUserRef,
-    authUser,
-    setTab,
-    authRefreshInFlightRef,
-    pendingForceRefreshRef,
-    authRefreshAbortRef,
-    setBillingEnabled,
-    setFreePromoUntil,
-    setGoogleLoginEnabled,
-    setDiscordLoginEnabled,
-    setAuthLoading,
-  });
-
   // Unique per-page usage for the owner dashboard (once per day, account scope and page; interaction-gated)
-  const pathname = usePathname();
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
   const trackedPage =
     tab === "tier"
@@ -269,91 +259,7 @@ export function App() {
     return cleanup;
   }, [authLoading, authUser?.username]);
 
-  // Detect expired/evicted sessions or cross-tab account switches immediately
-  useEffect(() => {
-    setSessionMismatchHandler((status) => {
-      cancelInFlightAuthRefresh();
-      setExpectedAuthUser(null);
-      setAuthUser(null);
-      setMobileDrawerOpen(false);
-      setOpenInboxScope(null);
-      setOpenAdminNotifScope(null);
-      setOpenAnnouncementsScope(null);
-      setManualSurveyOpen(false);
-      setIsAdminUser(false);
-      setPricingSurveyChoice(null);
-      setActiveDraftTool(null);
-      setPendingMigration(null);
-      setMigrationBusy(false);
-      setMigrationError(null);
-      updateGuestEntered(false);
-      setOauthError(
-        status === 409
-          ? "มีการเปลี่ยนบัญชีในแท็บอื่น กรุณาเข้าสู่ระบบใหม่"
-          : "เซสชันหมดอายุ กรุณาล็อกอินใหม่",
-      );
-    });
-    return () => setSessionMismatchHandler(null);
-  }, [cancelInFlightAuthRefresh, updateGuestEntered]);
-
-  const isSignedIn = authUser !== null;
-  useEffect(() => {
-    if (!isSignedIn) return;
-    const onFocusOrVisible = () => {
-      if (document.visibilityState === "visible") {
-        void refreshAuthSession();
-      }
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        void refreshAuthSession(undefined, false, true);
-      }
-    };
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === AUTH_SYNC_STORAGE_KEY) {
-        void refreshAuthSession(undefined, false, true);
-      }
-    };
-    const onBillingChange = () => { void refreshAuthSession(undefined, false, true); };
-    window.addEventListener("focus", onFocusOrVisible);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
-    window.addEventListener("pageshow", onPageShow);
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("billingchange", onBillingChange);
-    window.addEventListener("activepasschange", onBillingChange);
-    return () => {
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- holds an AbortController (set in useAuthSession), not a DOM node
-      authRefreshAbortRef.current?.abort();
-      window.removeEventListener("focus", onFocusOrVisible);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
-      window.removeEventListener("pageshow", onPageShow);
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("billingchange", onBillingChange);
-      window.removeEventListener("activepasschange", onBillingChange);
-    };
-  }, [isSignedIn, refreshAuthSession]);
-
-  // A signed-out tab still has to notice a sign-in made in another tab, or one restored from the back/forward
-  // cache, or it keeps editing the guest draft under a session cookie that is already valid.
-  useEffect(() => {
-    if (isSignedIn || authLoading) return;
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) void refreshAuthSession(undefined, true, true);
-    };
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === AUTH_SYNC_STORAGE_KEY) void refreshAuthSession(undefined, true, true);
-    };
-    window.addEventListener("pageshow", onPageShow);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      cancelInFlightAuthRefresh();
-      window.removeEventListener("pageshow", onPageShow);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, [isSignedIn, authLoading, refreshAuthSession, cancelInFlightAuthRefresh]);
-
   const selectTab = (next: Tab) => {
-    setTab(next);
     navigateTo(tabPath(next));
   };
 
@@ -388,18 +294,7 @@ export function App() {
     });
     if (!user) throw new ApiError(401, "Session expired or logged out");
     if (user.username !== prevUsername) {
-      for (const prefix of [DRAFT_STORAGE_PREFIX, CUSTOM_TIER_LIST_STORAGE_KEY, "minidraft_rank_sync_v1"]) {
-        try {
-          const oldKey = `${prefix}:user:${prevUsername}`;
-          const newKey = `${prefix}:user:${user.username}`;
-          const value = browserStorage.getItem(oldKey);
-          if (value !== null && browserStorage.getItem(newKey) === null) {
-            browserStorage.setItem(newKey, value);
-          }
-        } catch {
-          // Ignore storage quota or privacy-mode errors.
-        }
-      }
+      migrateUserScopedStorage(prevUsername, user.username);
       setExpectedAuthUser(user.username);
     }
     setAuthUser((prev) => (prev?.id === user.id ? user : prev));
@@ -419,23 +314,10 @@ export function App() {
       requestedTab === "profile" || requestedTab === "plans" || requestedTab === "analytics" || requestedTab === "admin" ||
       ["/profile", "/plans", "/analytics", "/admin"].includes(window.location.pathname)
     ) {
-      setTab("draft");
       navigateTo("/", true);
     }
-    setExpectedAuthUser(null);
-    setAuthUser(null);
-    setMobileDrawerOpen(false);
-    setOpenInboxScope(null);
-    setOpenAdminNotifScope(null);
-    setOpenAnnouncementsScope(null);
-    setManualSurveyOpen(false);
-    setActiveDraftTool(null);
-    setPendingMigration(null);
-    setMigrationBusy(false);
-    setMigrationError(null);
-    setIsAdminUser(false);
-    setPricingSurveyChoice(null);
-    updateGuestEntered(false);
+    clearSignedInState();
+    clearTransientUi();
     broadcastAuthChange(null);
   };
 
@@ -474,7 +356,7 @@ export function App() {
     else if (tab === "profile") trackTelemetryEvent("tab_profile");
   }, [authLoading, tab]);
 
-  const [hasCompetingDialog, setHasCompetingDialog] = useState(false);
+  const hasCompetingDialog = useHasCompetingDialog("announcement");
   const canAutoOpenAnnouncements =
     !authLoading &&
     !isAuthLanding &&
@@ -492,22 +374,6 @@ export function App() {
     !adminNotificationsOpen &&
     !manualSurveyOpen &&
     activeDraftTool === null;
-
-  useEffect(() => {
-    if (!canAutoOpenAnnouncements || typeof document === "undefined") {
-      setHasCompetingDialog(false);
-      return;
-    }
-    const check = () => {
-      setHasCompetingDialog(
-        document.querySelector('[role="dialog"]:not([data-dialog-kind="announcement"])') !== null,
-      );
-    };
-    check();
-    const observer = new MutationObserver(check);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [canAutoOpenAnnouncements]);
 
   if (authLoading) {
     return (

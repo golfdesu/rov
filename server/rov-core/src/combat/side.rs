@@ -1,8 +1,6 @@
 //! Duel side state and its live helpers.
 //!
-//! The Python side is a dict of ~230 keys. Here, collections and hot fields are typed; the remaining
-//! number/option/flag states live in maps keyed by the Python key name. Reading a key that was never
-//! initialized panics, so a typo fails the parity tests instead of silently reading 0.
+//! All live combat timers, stacks, and flags live in the zero-allocation typed [`SideState`] struct.
 
 use super::data::{
     ATTACK_SPEED_CAP, BASE_ATTACKS_PER_SEC, BASE_CRIT_DAMAGE, DUEL_MAX_SECONDS, MAX_LEVEL, TABLES, lerp,
@@ -13,7 +11,7 @@ use super::skill_damage::{BasicAttack, Proc, SkillRow};
 use crate::combat::build::BuildStats;
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const CC_KEYWORDS: [&str; 19] = [
     "stun",
@@ -126,6 +124,232 @@ impl UsedSkill {
     }
 }
 
+/// Typed per-side live combat state (replaces the 3 runtime HashMaps from the Python port).
+#[derive(Clone, Debug, Default)]
+pub struct SideState {
+    pub k_delay: f64,
+    pub next_attack: f64,
+    pub next_cast: f64,
+    pub phys_immune_until: f64,
+    pub hero_dr_pct: f64,
+    pub hero_dr_until: f64,
+    pub hero_opp_debuff_pct: f64,
+    pub hero_opp_debuff_until: f64,
+    pub hero_dmg_dealt_pct: f64,
+    pub hero_dmg_dealt_until: f64,
+    pub hero_bonus_def: f64,
+    pub hero_bonus_def_until: f64,
+    pub hero_bonus_ad: f64,
+    pub hero_temp_ad: f64,
+    pub hero_temp_ad_until: f64,
+    pub hero_as_pct: f64,
+    pub hero_as_until: f64,
+    pub hero_ls_pct: f64,
+    pub hero_ls_until: f64,
+    pub hero_pierce_flat: f64,
+    pub hero_pierce_until: f64,
+    pub opp_armor_shred: f64,
+    pub opp_armor_shred_until: f64,
+    pub opp_mdef_shred: f64,
+    pub opp_mdef_shred_until: f64,
+    pub opp_def_shred_pct: f64,
+    pub opp_def_shred_until: f64,
+    pub baldum_vuln_until: f64,
+    pub rourke_stacks: f64,
+    pub rourke_until: f64,
+    pub thane_passive_ready: f64,
+    pub dirak_mana: f64,
+    pub maloch_plunder_until: f64,
+    pub lauriel_zone_until: f64,
+    pub yue_stacks: f64,
+    pub ilumia_stacks: f64,
+    pub tachi_hits: f64,
+    pub ignis_until: f64,
+    pub laville_stacks: f64,
+    pub laville_until: f64,
+    pub celica_stacks: f64,
+    pub celica_until: f64,
+    pub thorne_s1_level: f64,
+    pub sinestrea_stacks: f64,
+    pub sinestrea_until: f64,
+    pub edras_hits: f64,
+    pub allain_stacks: f64,
+    pub allain_until: f64,
+    pub zanis_stacks: f64,
+    pub zanis_until: f64,
+    pub omen_thirst: f64,
+    pub omen_thirst_until: f64,
+    pub kilgroth_fanatic: f64,
+    pub kilgroth_fanatic_until: f64,
+    pub kilgroth_enrage_until: f64,
+    pub kilgroth_on_hit_magic: f64,
+    pub kilgroth_on_hit_heal: f64,
+    pub stuart_stacks: f64,
+    pub stuart_empowered_until: f64,
+    pub errol_stacks: f64,
+    pub errol_until: f64,
+    pub dextra_stacks: f64,
+    pub dextra_until: f64,
+    pub mina_stacks: f64,
+    pub mina_until: f64,
+    pub mina_spin_ready: f64,
+    pub marja_spirits: f64,
+    pub marja_spirit_decay: f64,
+    pub bolt_baron_hits: f64,
+    pub bright_marks: f64,
+    pub bright_marks_until: f64,
+    pub qi_stacks: f64,
+    pub qi_until: f64,
+    pub arduin_bloodlust_ready: f64,
+    pub arduin_bloodlust_until: f64,
+    pub lubu_on_hit_heal_until: f64,
+    pub lubu_on_hit_heal_base: f64,
+    pub lubu_on_hit_heal_ad_pct: f64,
+    pub zanis_ultimate_until: f64,
+    pub zanis_on_hit_target_hp_pct: f64,
+    pub butterfly_enhanced_attacks: f64,
+    pub butterfly_enhanced_magic_base: f64,
+    pub butterfly_enhanced_magic_ad_pct: f64,
+    pub yan_empowered_until: f64,
+    pub yan_armor_pierce_pct: f64,
+    pub yan_energy: f64,
+    pub yan_empowered_rank: f64,
+    pub yan_ms_bonus_start: f64,
+    pub yan_ms_bonus_peak: f64,
+    pub yan_ms_bonus_duration: f64,
+    pub yan_recast_ready: f64,
+    pub yan_recast_uses: f64,
+    pub skud_s2_ms_start: f64,
+    pub skud_s2_ms_until: f64,
+    pub skud_s2_ms_peak_pct: f64,
+    pub skud_s2_empowered_until: f64,
+    pub skud_s2_bonus_raw: f64,
+    pub skud_s2_skill_level: f64,
+    pub skud_s2_hits: f64,
+    pub skud_s2_expirations: f64,
+    pub skud_s2_misses: f64,
+    pub slow_pct: f64,
+    pub slow_until: f64,
+    pub max_shock_until: f64,
+    pub anti_heal_until: f64,
+    pub invuln_until: f64,
+    pub stasis_until: f64,
+    pub silence_until: f64,
+    pub death_sickle_ready: f64,
+    pub death_sickle_as_until: f64,
+    pub hercules_ready: f64,
+    pub hercules_ls_until: f64,
+    pub uriel_ready: f64,
+    pub carano_ready: f64,
+    pub beast_ready: f64,
+    pub light_shield_ready: f64,
+    pub rock_shield_ready: f64,
+    pub rock_shield_ad_until: f64,
+    pub barrier_ready: f64,
+    pub rejuv_ready: f64,
+    pub magic_eye_ready: f64,
+    pub magic_eye_ticks_left: f64,
+    pub arctic_ready: f64,
+    pub bow_ready: f64,
+    pub bow_ls_until: f64,
+    pub diminisher_sturdy_ready: f64,
+    pub sturdy_until: f64,
+    pub counter_stab_ready: f64,
+    pub counter_stab_until: f64,
+    pub odin_stacks: f64,
+    pub gaia_ready: f64,
+    pub sb_apoc_ready: f64,
+    pub sb_loki_ready: f64,
+    pub sb_trick_ready: f64,
+    pub sb_frost_ready: f64,
+    pub fafnir_ready: f64,
+    pub blitz_ready: f64,
+    pub blitz_counter: f64,
+    pub eclipsing_ready: f64,
+    pub eclipsing_active_until: f64,
+    pub shuriken_ready: f64,
+    pub zweihander_ready: f64,
+    pub sudden_strike_ready: f64,
+    pub sudden_strike_stacks: f64,
+    pub sudden_strike_until: f64,
+    pub ifrit_stacks: f64,
+    pub ifrit_until: f64,
+    pub boomstick_ready: f64,
+    pub frost_hammer_ready: f64,
+    pub firestorm_ready: f64,
+    pub firestorm_stacks: f64,
+    pub berith_until: f64,
+    pub cripple_ready: f64,
+    pub cripple_until: f64,
+    pub longinus_ready: f64,
+    pub longinus_stacks: f64,
+    pub longinus_until: f64,
+    pub soaring_stacks: f64,
+    pub soaring_until: f64,
+    pub soaring_per_stack: f64,
+    pub evil_curse_until: f64,
+    pub sentinel_until: f64,
+    pub sacred_prot_ready: f64,
+    pub sacred_prot_ls_until: f64,
+    pub desperate_stacks: f64,
+    pub desperate_until: f64,
+    pub devils_ready: f64,
+    pub devils_until: f64,
+    pub shadow_blade_stacks: f64,
+    pub shadow_blade_until: f64,
+    pub nature_rage_ready: f64,
+    pub nature_rage_burn_until: f64,
+    pub nature_rage_debuff_until: f64,
+    pub nature_rage_mdef_shred: f64,
+    pub fairy_until: f64,
+    pub exp_shield_icd_until: f64,
+    pub marja_spirit_next: Option<f64>,
+    pub max_shock_next: Option<f64>,
+    pub revive_pending_until: Option<f64>,
+    pub magic_eye_next_tick: Option<f64>,
+    pub arctic_shield_at: Option<f64>,
+    pub berith_next: Option<f64>,
+    pub aura_next: Option<f64>,
+    pub vital_aid_ready: Option<f64>,
+    pub nature_rage_next: Option<f64>,
+    pub fairy_next: Option<f64>,
+    pub curse_detonate_at: Option<f64>,
+    pub yue_empowered: bool,
+    pub ilumia_empowered: bool,
+    pub edras_normal_passive: bool,
+    pub omen_s2_reflect_ready: bool,
+    pub yan_recast_unlocked: bool,
+    pub boe_used: bool,
+    pub spellblade_armed: bool,
+    pub cripple_armed: bool,
+    pub desperate_active: bool,
+    pub desperate_healed: bool,
+}
+
+impl SideState {
+    /// Clear stacks/slows whose duration has expired at time `t`.
+    pub fn expire_stacks(&mut self, t: f64) {
+        if self.longinus_until <= t {
+            self.longinus_stacks = 0.0;
+        }
+        if self.soaring_until <= t {
+            self.soaring_stacks = 0.0;
+        }
+        if self.ifrit_until <= t {
+            self.ifrit_stacks = 0.0;
+        }
+        if self.sudden_strike_until <= t {
+            self.sudden_strike_stacks = 0.0;
+        }
+        if self.shadow_blade_until <= t {
+            self.shadow_blade_stacks = 0.0;
+        }
+        if self.slow_until <= t {
+            self.slow_pct = 0.0;
+        }
+    }
+}
+
 pub struct Side {
     pub hero: String,
     pub level: i64,
@@ -159,40 +383,16 @@ pub struct Side {
     pub yan_enhanced_attack: Option<usize>,
     pub skud_s2_skill_ref: Option<usize>,
     pub skud_s2_refunds: Vec<Value>,
-    num: HashMap<&'static str, f64>,
-    opt: HashMap<&'static str, Option<f64>>,
-    flag: HashMap<&'static str, bool>,
+    pub s: SideState,
 }
 
 impl Side {
-    pub fn n(&self, k: &str) -> f64 {
-        *self.num.get(k).unwrap_or_else(|| panic!("side state {k} not initialized"))
-    }
-    pub fn set(&mut self, k: &'static str, v: f64) {
-        self.num.insert(k, v);
-    }
-    pub fn add(&mut self, k: &'static str, v: f64) {
-        let cur = self.n(k);
-        self.num.insert(k, cur + v);
-    }
-    pub fn o(&self, k: &str) -> Option<f64> {
-        *self.opt.get(k).unwrap_or_else(|| panic!("side option {k} not initialized"))
-    }
-    pub fn set_o(&mut self, k: &'static str, v: Option<f64>) {
-        self.opt.insert(k, v);
-    }
-    pub fn f(&self, k: &str) -> bool {
-        *self.flag.get(k).unwrap_or_else(|| panic!("side flag {k} not initialized"))
-    }
-    pub fn set_f(&mut self, k: &'static str, v: bool) {
-        self.flag.insert(k, v);
-    }
     /// `raw_stats[k]`.
     pub fn rs(&self, k: &str) -> f64 {
         self.raw.get(k).copied().unwrap_or(0.0)
     }
     pub fn reviving(&self) -> bool {
-        self.o("revive_pending_until").is_some()
+        self.s.revive_pending_until.is_some()
     }
     pub fn has_item(&self, name: &str) -> bool {
         self.items.contains(name)
@@ -326,209 +526,93 @@ pub fn init_sim_side(
 
     let is_marja = hero == "Marja";
     let aura = items.contains("Mantle of Ra") || items.contains("Leviathan") || items.contains("Heart of Incubus");
-    let num_init: Vec<(&'static str, f64)> = vec![
-        ("k_delay", k_delay),
-        ("next_attack", k_delay),
-        ("next_cast", k_delay),
-        ("phys_immune_until", -1.0),
-        ("hero_dr_pct", 0.0),
-        ("hero_dr_until", -1.0),
-        ("hero_opp_debuff_pct", 0.0),
-        ("hero_opp_debuff_until", -1.0),
-        ("hero_dmg_dealt_pct", 0.0),
-        ("hero_dmg_dealt_until", -1.0),
-        ("hero_bonus_def", 0.0),
-        ("hero_bonus_def_until", -1.0),
-        ("hero_bonus_ad", hero_static_bonus_ad),
-        ("hero_temp_ad", 0.0),
-        ("hero_temp_ad_until", -1.0),
-        ("hero_as_pct", hero_static_as_pct),
-        ("hero_as_until", if hero_static_as_pct > 0.0 { DUEL_MAX_SECONDS + 10.0 } else { -1.0 }),
-        ("hero_ls_pct", 0.0),
-        ("hero_ls_until", -1.0),
-        ("hero_pierce_flat", 0.0),
-        ("hero_pierce_until", -1.0),
-        ("opp_armor_shred", 0.0),
-        ("opp_armor_shred_until", -1.0),
-        ("opp_mdef_shred", 0.0),
-        ("opp_mdef_shred_until", -1.0),
-        ("opp_def_shred_pct", 0.0),
-        ("opp_def_shred_until", -1.0),
-        ("baldum_vuln_until", -1.0),
-        ("rourke_stacks", 0.0),
-        ("rourke_until", -1.0),
-        ("thane_passive_ready", 0.0),
-        ("dirak_mana", if hero == "Dirak" { st("max_mana") } else { 0.0 }),
-        ("maloch_plunder_until", -1.0),
-        ("lauriel_zone_until", -1.0),
-        ("yue_stacks", 0.0),
-        ("ilumia_stacks", 0.0),
-        ("tachi_hits", 0.0),
-        ("ignis_until", -1.0),
-        ("laville_stacks", 0.0),
-        ("laville_until", -1.0),
-        ("celica_stacks", 0.0),
-        ("celica_until", -1.0),
-        ("thorne_s1_level", thorne_s1_level as f64),
-        ("sinestrea_stacks", 0.0),
-        ("sinestrea_until", -1.0),
-        ("edras_hits", 0.0),
-        ("allain_stacks", 0.0),
-        ("allain_until", -1.0),
-        ("zanis_stacks", 0.0),
-        ("zanis_until", -1.0),
-        ("omen_thirst", 0.0),
-        ("omen_thirst_until", -1.0),
-        ("kilgroth_fanatic", 0.0),
-        ("kilgroth_fanatic_until", -1.0),
-        ("kilgroth_enrage_until", -1.0),
-        ("kilgroth_on_hit_magic", 0.0),
-        ("kilgroth_on_hit_heal", 0.0),
-        ("stuart_stacks", 0.0),
-        ("stuart_empowered_until", -1.0),
-        ("errol_stacks", 0.0),
-        ("errol_until", -1.0),
-        ("dextra_stacks", 0.0),
-        ("dextra_until", -1.0),
-        ("mina_stacks", 0.0),
-        ("mina_until", -1.0),
-        ("mina_spin_ready", 0.0),
-        ("marja_spirits", if is_marja { 2.0 } else { 0.0 }),
-        ("marja_spirit_decay", if is_marja { 6.0 } else { -1.0 }),
-        ("bolt_baron_hits", 0.0),
-        ("bright_marks", 0.0),
-        ("bright_marks_until", -1.0),
-        ("qi_stacks", 0.0),
-        ("qi_until", -1.0),
-        ("arduin_bloodlust_ready", 0.0),
-        ("arduin_bloodlust_until", -1.0),
-        ("lubu_on_hit_heal_until", -1.0),
-        ("lubu_on_hit_heal_base", 0.0),
-        ("lubu_on_hit_heal_ad_pct", 0.0),
-        ("zanis_ultimate_until", -1.0),
-        ("zanis_on_hit_target_hp_pct", 0.0),
-        ("butterfly_enhanced_attacks", 0.0),
-        ("butterfly_enhanced_magic_base", 0.0),
-        ("butterfly_enhanced_magic_ad_pct", 0.0),
-        ("yan_empowered_until", -1.0),
-        ("yan_armor_pierce_pct", 0.0),
-        ("yan_energy", 0.0),
-        ("yan_empowered_rank", 0.0),
-        ("yan_ms_bonus_start", -1.0),
-        ("yan_ms_bonus_peak", 0.0),
-        ("yan_ms_bonus_duration", 1.0),
-        ("yan_recast_ready", 0.0),
-        ("yan_recast_uses", 0.0),
-        ("skud_s2_ms_start", -1.0),
-        ("skud_s2_ms_until", -1.0),
-        ("skud_s2_ms_peak_pct", 0.0),
-        ("skud_s2_empowered_until", -1.0),
-        ("skud_s2_bonus_raw", 0.0),
-        ("skud_s2_skill_level", 0.0),
-        ("skud_s2_hits", 0.0),
-        ("skud_s2_expirations", 0.0),
-        ("skud_s2_misses", 0.0),
-        ("slow_pct", 0.0),
-        ("slow_until", -1.0),
-        ("max_shock_until", -1.0),
-        ("anti_heal_until", -1.0),
-        ("invuln_until", -1.0),
-        ("stasis_until", -1.0),
-        ("silence_until", -1.0),
-        ("death_sickle_ready", 0.0),
-        ("death_sickle_as_until", -1.0),
-        ("hercules_ready", 0.0),
-        ("hercules_ls_until", -1.0),
-        ("uriel_ready", 0.0),
-        ("carano_ready", 0.0),
-        ("beast_ready", 0.0),
-        ("light_shield_ready", 0.0),
-        ("rock_shield_ready", 0.0),
-        ("rock_shield_ad_until", -1.0),
-        ("barrier_ready", 0.0),
-        ("rejuv_ready", 0.0),
-        ("magic_eye_ready", 0.0),
-        ("magic_eye_ticks_left", 0.0),
-        ("arctic_ready", 0.0),
-        ("bow_ready", 0.0),
-        ("bow_ls_until", -1.0),
-        ("diminisher_sturdy_ready", 0.0),
-        ("sturdy_until", -1.0),
-        ("counter_stab_ready", 0.0),
-        ("counter_stab_until", -1.0),
-        ("odin_stacks", 0.0),
-        ("gaia_ready", 0.0),
-        ("sb_apoc_ready", 0.0),
-        ("sb_loki_ready", 0.0),
-        ("sb_trick_ready", 0.0),
-        ("sb_frost_ready", 0.0),
-        ("fafnir_ready", 0.0),
-        ("blitz_ready", 0.0),
-        ("blitz_counter", 0.0),
-        ("eclipsing_ready", 0.0),
-        ("eclipsing_active_until", -1.0),
-        ("shuriken_ready", 0.0),
-        ("zweihander_ready", 0.0),
-        ("sudden_strike_ready", 0.0),
-        ("sudden_strike_stacks", 0.0),
-        ("sudden_strike_until", -1.0),
-        ("ifrit_stacks", 0.0),
-        ("ifrit_until", -1.0),
-        ("boomstick_ready", 0.0),
-        ("frost_hammer_ready", 0.0),
-        ("firestorm_ready", 0.0),
-        ("firestorm_stacks", 0.0),
-        ("berith_until", -1.0),
-        ("cripple_ready", 0.0),
-        ("cripple_until", -1.0),
-        ("longinus_ready", 0.0),
-        ("longinus_stacks", 0.0),
-        ("longinus_until", -1.0),
-        ("soaring_stacks", 0.0),
-        ("soaring_until", -1.0),
-        ("soaring_per_stack", lerp(10.0, 24.0, lv)),
-        ("evil_curse_until", -1.0),
-        ("sentinel_until", -1.0),
-        ("sacred_prot_ready", 0.0),
-        ("sacred_prot_ls_until", -1.0),
-        ("desperate_stacks", 0.0),
-        ("desperate_until", -1.0),
-        ("devils_ready", 0.0),
-        ("devils_until", -1.0),
-        ("shadow_blade_stacks", 0.0),
-        ("shadow_blade_until", -1.0),
-        ("nature_rage_ready", 0.0),
-        ("nature_rage_burn_until", -1.0),
-        ("nature_rage_debuff_until", -1.0),
-        ("nature_rage_mdef_shred", lerp(30.0, 72.0, lv)),
-        ("fairy_until", -1.0),
-        ("exp_shield_icd_until", -1.0),
-    ];
-    let opt_init: Vec<(&'static str, Option<f64>)> = vec![
-        ("marja_spirit_next", is_marja.then_some(1.0)),
-        ("max_shock_next", None),
-        ("revive_pending_until", None),
-        ("magic_eye_next_tick", None),
-        ("arctic_shield_at", None),
-        ("berith_next", None),
-        ("aura_next", aura.then_some(1.0)),
-        ("vital_aid_ready", enchs.contains("Vital Aid").then_some(15.0)),
-        ("nature_rage_next", None),
-        ("fairy_next", None),
-        ("curse_detonate_at", None),
-    ];
-    let flag_init: Vec<(&'static str, bool)> = vec![
-        ("yue_empowered", false),
-        ("ilumia_empowered", false),
-        ("edras_normal_passive", edras_normal_passive),
-        ("omen_s2_reflect_ready", false),
-        ("yan_recast_unlocked", false),
-        ("boE_used", false),
-        ("spellblade_armed", false),
-        ("cripple_armed", false),
-        ("desperate_active", false),
-        ("desperate_healed", false),
-    ];
+    let state = SideState {
+        k_delay,
+        next_attack: k_delay,
+        next_cast: k_delay,
+        phys_immune_until: -1.0,
+        hero_dr_until: -1.0,
+        hero_opp_debuff_until: -1.0,
+        hero_dmg_dealt_until: -1.0,
+        hero_bonus_def_until: -1.0,
+        hero_bonus_ad: hero_static_bonus_ad,
+        hero_temp_ad_until: -1.0,
+        hero_as_pct: hero_static_as_pct,
+        hero_as_until: if hero_static_as_pct > 0.0 { DUEL_MAX_SECONDS + 10.0 } else { -1.0 },
+        hero_ls_until: -1.0,
+        hero_pierce_until: -1.0,
+        opp_armor_shred_until: -1.0,
+        opp_mdef_shred_until: -1.0,
+        opp_def_shred_until: -1.0,
+        baldum_vuln_until: -1.0,
+        rourke_until: -1.0,
+        dirak_mana: if hero == "Dirak" { st("max_mana") } else { 0.0 },
+        maloch_plunder_until: -1.0,
+        lauriel_zone_until: -1.0,
+        ignis_until: -1.0,
+        laville_until: -1.0,
+        celica_until: -1.0,
+        thorne_s1_level: thorne_s1_level as f64,
+        sinestrea_until: -1.0,
+        allain_until: -1.0,
+        zanis_until: -1.0,
+        omen_thirst_until: -1.0,
+        kilgroth_fanatic_until: -1.0,
+        kilgroth_enrage_until: -1.0,
+        stuart_empowered_until: -1.0,
+        errol_until: -1.0,
+        dextra_until: -1.0,
+        mina_until: -1.0,
+        marja_spirits: if is_marja { 2.0 } else { 0.0 },
+        marja_spirit_decay: if is_marja { 6.0 } else { -1.0 },
+        bright_marks_until: -1.0,
+        qi_until: -1.0,
+        arduin_bloodlust_until: -1.0,
+        lubu_on_hit_heal_until: -1.0,
+        zanis_ultimate_until: -1.0,
+        yan_empowered_until: -1.0,
+        yan_ms_bonus_start: -1.0,
+        yan_ms_bonus_duration: 1.0,
+        skud_s2_ms_start: -1.0,
+        skud_s2_ms_until: -1.0,
+        skud_s2_empowered_until: -1.0,
+        slow_until: -1.0,
+        max_shock_until: -1.0,
+        anti_heal_until: -1.0,
+        invuln_until: -1.0,
+        stasis_until: -1.0,
+        silence_until: -1.0,
+        death_sickle_as_until: -1.0,
+        hercules_ls_until: -1.0,
+        rock_shield_ad_until: -1.0,
+        bow_ls_until: -1.0,
+        sturdy_until: -1.0,
+        counter_stab_until: -1.0,
+        eclipsing_active_until: -1.0,
+        sudden_strike_until: -1.0,
+        ifrit_until: -1.0,
+        berith_until: -1.0,
+        cripple_until: -1.0,
+        longinus_until: -1.0,
+        soaring_until: -1.0,
+        soaring_per_stack: lerp(10.0, 24.0, lv),
+        evil_curse_until: -1.0,
+        sentinel_until: -1.0,
+        sacred_prot_ls_until: -1.0,
+        desperate_until: -1.0,
+        devils_until: -1.0,
+        shadow_blade_until: -1.0,
+        nature_rage_burn_until: -1.0,
+        nature_rage_debuff_until: -1.0,
+        nature_rage_mdef_shred: lerp(30.0, 72.0, lv),
+        fairy_until: -1.0,
+        exp_shield_icd_until: -1.0,
+        marja_spirit_next: is_marja.then_some(1.0),
+        aura_next: aura.then_some(1.0),
+        vital_aid_ready: enchs.contains("Vital Aid").then_some(15.0),
+        edras_normal_passive,
+        ..SideState::default()
+    };
     Side {
         hero,
         level: lv,
@@ -561,9 +645,7 @@ pub fn init_sim_side(
         yan_enhanced_attack: None,
         skud_s2_skill_ref: None,
         skud_s2_refunds: vec![],
-        num: num_init.into_iter().collect(),
-        opt: opt_init.into_iter().collect(),
-        flag: flag_init.into_iter().collect(),
+        s: state,
     }
 }
 
@@ -573,9 +655,9 @@ pub fn calc_live_damage(attacker: &Side, defender: &Side, raw: f64, dtype: &str,
         return 0.0;
     }
     let (a, d) = (attacker, defender);
-    let mut dealt_pct = a.rs("damage_dealt_pct") + a.n("odin_stacks") * 2.0;
-    if a.n("hero_dmg_dealt_until") > t {
-        dealt_pct += a.n("hero_dmg_dealt_pct");
+    let mut dealt_pct = a.rs("damage_dealt_pct") + a.s.odin_stacks * 2.0;
+    if a.s.hero_dmg_dealt_until > t {
+        dealt_pct += a.s.hero_dmg_dealt_pct;
     }
     if a.hero == "Amily" {
         dealt_pct += 50.0;
@@ -585,24 +667,24 @@ pub fn calc_live_damage(attacker: &Side, defender: &Side, raw: f64, dtype: &str,
     if a.has_item("Fenrir's Tooth") && d.hp < 0.5 * d.max_hp {
         dealt_pct += 30.0;
     }
-    if a.n("cripple_until") > t {
+    if a.s.cripple_until > t {
         dealt_pct -= 20.0;
     }
-    if a.n("hero_opp_debuff_until") > t {
-        dealt_pct += a.n("hero_opp_debuff_pct");
+    if a.s.hero_opp_debuff_until > t {
+        dealt_pct += a.s.hero_opp_debuff_pct;
     }
     let mut taken_pct = d.rs("damage_taken_pct");
-    if d.n("baldum_vuln_until") > t {
+    if d.s.baldum_vuln_until > t {
         taken_pct += 8.0;
     }
-    if d.n("sturdy_until") > t {
+    if d.s.sturdy_until > t {
         taken_pct -= 40.0;
     }
-    if d.n("hero_dr_until") > t {
-        taken_pct -= d.n("hero_dr_pct");
+    if d.s.hero_dr_until > t {
+        taken_pct -= d.s.hero_dr_pct;
     }
-    if d.hero == "Allain" && d.n("allain_until") > t {
-        taken_pct -= d.n("allain_stacks") * 2.0;
+    if d.hero == "Allain" && d.s.allain_until > t {
+        taken_pct -= d.s.allain_stacks * 2.0;
     }
     if d.hero == "Zephys" && d.max_hp > 0.0 {
         let missing_pct = 100.0 * 0.0f64.max(1.0 - d.hp / d.max_hp);
@@ -612,42 +694,41 @@ pub fn calc_live_damage(attacker: &Side, defender: &Side, raw: f64, dtype: &str,
     if dtype == "true" {
         return raw * dealt_mult;
     }
-    let mut bonus_def = if d.n("hero_bonus_def_until") > t { d.n("hero_bonus_def") } else { 0.0 };
-    if d.n("qi_stacks") > 0.0 && d.n("qi_until") > t {
-        bonus_def += d.n("qi_stacks") * (30.0 + 5.0 * d.level as f64);
+    let mut bonus_def = if d.s.hero_bonus_def_until > t { d.s.hero_bonus_def } else { 0.0 };
+    if d.s.qi_stacks > 0.0 && d.s.qi_until > t {
+        bonus_def += d.s.qi_stacks * (30.0 + 5.0 * d.level as f64);
     }
-    let pct_shred = if d.n("opp_def_shred_until") > t { d.n("opp_def_shred_pct") } else { 0.0 };
-    let allain_pierce = if a.hero == "Allain" && a.n("allain_until") > t { a.n("allain_stacks") * 3.0 } else { 0.0 };
-    let desperate = if a.f("desperate_active") { 15.0 } else { 0.0 };
+    let pct_shred = if d.s.opp_def_shred_until > t { d.s.opp_def_shred_pct } else { 0.0 };
+    let allain_pierce = if a.hero == "Allain" && a.s.allain_until > t { a.s.allain_stacks * 3.0 } else { 0.0 };
+    let desperate = if a.s.desperate_active { 15.0 } else { 0.0 };
     if dtype == "physical" {
-        let shred = 24.0f64.min(a.n("longinus_stacks") * 6.0);
-        let armor_flat_shred = (if d.n("opp_armor_shred_until") > t { d.n("opp_armor_shred") } else { 0.0 })
-            + (if d.n("rourke_until") > t { d.n("rourke_stacks") * 10.0 } else { 0.0 });
+        let shred = 24.0f64.min(a.s.longinus_stacks * 6.0);
+        let armor_flat_shred = (if d.s.opp_armor_shred_until > t { d.s.opp_armor_shred } else { 0.0 })
+            + (if d.s.rourke_until > t { d.s.rourke_stacks * 10.0 } else { 0.0 });
         let eff_armor = 0.0f64
             .max((d.rs("armor") + bonus_def - armor_flat_shred) * (1.0 - shred / 100.0) * (1.0 - pct_shred / 100.0));
-        let flat_p =
-            a.rs("armor_pierce_flat") + if a.n("hero_pierce_until") > t { a.n("hero_pierce_flat") } else { 0.0 };
+        let flat_p = a.rs("armor_pierce_flat") + if a.s.hero_pierce_until > t { a.s.hero_pierce_flat } else { 0.0 };
         let pierce_pct = 100.0f64.min(
             a.rs("armor_pierce_pct")
                 + allain_pierce
                 + desperate
-                + if a.n("yan_empowered_until") > t { a.n("yan_armor_pierce_pct") } else { 0.0 },
+                + if a.s.yan_empowered_until > t { a.s.yan_armor_pierce_pct } else { 0.0 },
         );
         let mit = mitigation_multiplier(eff_armor, flat_p, pierce_pct);
         let phys_taken = 1.0 + d.rs("physical_damage_taken_pct") / 100.0;
         return raw * mit * dealt_mult * phys_taken;
     }
     let mut mdef = 0.0f64.max((d.rs("magic_defense") + bonus_def) * (1.0 - pct_shred / 100.0));
-    if d.n("evil_curse_until") > t {
+    if d.s.evil_curse_until > t {
         mdef = 0.0f64.max(mdef - 100.0);
     }
-    if d.n("nature_rage_debuff_until") > t {
-        mdef = 0.0f64.max(mdef - a.n("nature_rage_mdef_shred"));
+    if d.s.nature_rage_debuff_until > t {
+        mdef = 0.0f64.max(mdef - a.s.nature_rage_mdef_shred);
     }
-    if d.n("opp_mdef_shred_until") > t {
-        mdef = 0.0f64.max(mdef - d.n("opp_mdef_shred"));
+    if d.s.opp_mdef_shred_until > t {
+        mdef = 0.0f64.max(mdef - d.s.opp_mdef_shred);
     }
-    let m_flat = a.rs("magic_pierce_flat") + a.n("soaring_stacks") * a.n("soaring_per_stack");
+    let m_flat = a.rs("magic_pierce_flat") + a.s.soaring_stacks * a.s.soaring_per_stack;
     let m_pct = 100.0f64.min(a.rs("magic_pierce_pct") + allain_pierce + desperate);
     let mit = mitigation_multiplier(mdef, m_flat, m_pct);
     raw * mit * dealt_mult
@@ -667,7 +748,7 @@ fn heal_multiplier(side: &Side, t: f64) -> f64 {
         let missing_ratio = 0.0f64.max(1.0 - side.hp / side.max_hp);
         mult += 0.50 * missing_ratio;
     }
-    if side.n("anti_heal_until") > t {
+    if side.s.anti_heal_until > t {
         mult *= 0.60;
     }
     mult
@@ -695,24 +776,24 @@ pub fn add_shield(side: &mut Side, amount: f64, expires_at: f64, kind: &'static 
 pub fn live_move_speed(side: &Side, t: f64) -> f64 {
     let base_ms = side.raw.get("movement_speed").copied().unwrap_or(360.0);
     let mut flat_bonus = 0.0;
-    if side.n("yan_ms_bonus_start") >= 0.0 {
-        let elapsed = t - side.n("yan_ms_bonus_start");
-        let dur = 0.05f64.max(side.n("yan_ms_bonus_duration"));
+    if side.s.yan_ms_bonus_start >= 0.0 {
+        let elapsed = t - side.s.yan_ms_bonus_start;
+        let dur = 0.05f64.max(side.s.yan_ms_bonus_duration);
         if (0.0..dur).contains(&elapsed) {
-            flat_bonus += side.n("yan_ms_bonus_peak") * (1.0 - elapsed / dur);
+            flat_bonus += side.s.yan_ms_bonus_peak * (1.0 - elapsed / dur);
         }
     }
     let mut pct_bonus = 0.0;
-    if side.n("skud_s2_ms_start") >= 0.0 && t < side.n("skud_s2_ms_until") - 1e-9 {
-        let elapsed = 0.0f64.max(t - side.n("skud_s2_ms_start"));
-        let peak = side.n("skud_s2_ms_peak_pct");
+    if side.s.skud_s2_ms_start >= 0.0 && t < side.s.skud_s2_ms_until - 1e-9 {
+        let elapsed = 0.0f64.max(t - side.s.skud_s2_ms_start);
+        let peak = side.s.skud_s2_ms_peak_pct;
         if elapsed <= 3.0 + 1e-9 {
             pct_bonus += peak;
         } else if elapsed < 5.0 - 1e-9 {
             pct_bonus += peak * (5.0 - elapsed) / 2.0;
         }
     }
-    let slow_mult = if side.n("slow_until") > t { 1.0 - (side.n("slow_pct") / 100.0) } else { 1.0 };
+    let slow_mult = if side.s.slow_until > t { 1.0 - (side.s.slow_pct / 100.0) } else { 1.0 };
     120.0f64.max((base_ms + flat_bonus) * (1.0 + pct_bonus / 100.0) * slow_mult)
 }
 
@@ -721,43 +802,43 @@ pub fn attack_interval_for(side: &Side, t: f64) -> f64 {
     let base_as = side.rs("attack_speed");
     let lvl = side.level;
     let mut bonus = 0.0;
-    if side.n("ifrit_until") > t {
-        bonus += side.n("ifrit_stacks") * 10.0;
+    if side.s.ifrit_until > t {
+        bonus += side.s.ifrit_stacks * 10.0;
     }
-    if side.n("sudden_strike_until") > t {
-        bonus += side.n("sudden_strike_stacks") * 15.0;
+    if side.s.sudden_strike_until > t {
+        bonus += side.s.sudden_strike_stacks * 15.0;
     }
-    if side.n("death_sickle_as_until") > t {
+    if side.s.death_sickle_as_until > t {
         bonus += 25.0;
     }
-    if side.n("hero_as_until") > t {
-        bonus += side.n("hero_as_pct");
+    if side.s.hero_as_until > t {
+        bonus += side.s.hero_as_pct;
     }
-    if side.n("omen_thirst_until") > t {
+    if side.s.omen_thirst_until > t {
         bonus += 25.0 + 2.0 * lvl as f64;
     }
-    if side.n("kilgroth_fanatic_until") > t {
-        bonus += side.n("kilgroth_fanatic") * lerp(8.0, 14.0, lvl);
+    if side.s.kilgroth_fanatic_until > t {
+        bonus += side.s.kilgroth_fanatic * lerp(8.0, 14.0, lvl);
     }
-    if side.n("stuart_empowered_until") > t {
+    if side.s.stuart_empowered_until > t {
         bonus += lerp(50.0, 80.0, lvl);
     }
-    if side.n("errol_until") > t {
-        bonus += side.n("errol_stacks") * lerp(7.0, 14.0, lvl);
+    if side.s.errol_until > t {
+        bonus += side.s.errol_stacks * lerp(7.0, 14.0, lvl);
     }
-    if side.n("dextra_until") > t {
-        bonus += side.n("dextra_stacks") * lerp(4.0, 5.0, lvl);
+    if side.s.dextra_until > t {
+        bonus += side.s.dextra_stacks * lerp(4.0, 5.0, lvl);
     }
-    if side.n("ignis_until") > t {
+    if side.s.ignis_until > t {
         bonus += 20.0;
     }
-    if side.n("laville_until") > t {
-        bonus += side.n("laville_stacks") * 10.0;
+    if side.s.laville_until > t {
+        bonus += side.s.laville_stacks * 10.0;
     }
-    if side.n("sinestrea_until") > t {
-        bonus += side.n("sinestrea_stacks") * lerp(7.0, 14.0, lvl);
+    if side.s.sinestrea_until > t {
+        bonus += side.s.sinestrea_stacks * lerp(7.0, 14.0, lvl);
     }
-    if side.n("sentinel_until") > t || side.opp_items.contains("The Aegis") {
+    if side.s.sentinel_until > t || side.opp_items.contains("The Aegis") {
         bonus -= 30.0;
     }
     let eff_as = (-50.0f64).max(ATTACK_SPEED_CAP.min(base_as + bonus));
@@ -776,12 +857,12 @@ pub fn attack_interval_for(side: &Side, t: f64) -> f64 {
 
 /// `_current_ba_raw`: live normal-attack raw physical damage before mitigation.
 pub fn current_ba_raw(me: &Side, t: f64, allow_crit: bool) -> f64 {
-    let mut extra_ad = me.n("hero_bonus_ad") + if me.n("hero_temp_ad_until") > t { me.n("hero_temp_ad") } else { 0.0 };
-    if me.hero == "Celica" && me.n("celica_until") > t {
-        extra_ad += me.n("celica_stacks") * 8.0;
+    let mut extra_ad = me.s.hero_bonus_ad + if me.s.hero_temp_ad_until > t { me.s.hero_temp_ad } else { 0.0 };
+    if me.hero == "Celica" && me.s.celica_until > t {
+        extra_ad += me.s.celica_stacks * 8.0;
     }
-    if me.hero == "Zanis" && me.n("zanis_until") > t {
-        extra_ad += me.n("zanis_stacks") * lerp(15.0, 29.0, me.level);
+    if me.hero == "Zanis" && me.s.zanis_until > t {
+        extra_ad += me.s.zanis_stacks * lerp(15.0, 29.0, me.level);
     }
     if me.hero == "Taara" && me.max_hp > 0.0 {
         let missing_pct = 0.0f64.max(100.0 * (1.0 - me.hp / me.max_hp));
@@ -792,13 +873,13 @@ pub fn current_ba_raw(me: &Side, t: f64, allow_crit: bool) -> f64 {
     } else {
         me.rs("attack_damage") + extra_ad
     };
-    if me.hero == "Omen" && me.n("omen_thirst_until") > t {
+    if me.hero == "Omen" && me.s.omen_thirst_until > t {
         base_raw *= 1.25;
     }
-    if me.hero == "Laville" && me.n("laville_stacks") >= 3.0 && me.n("laville_until") > t {
+    if me.hero == "Laville" && me.s.laville_stacks >= 3.0 && me.s.laville_until > t {
         base_raw *= 1.20;
     }
-    if me.n("rock_shield_ad_until") > t {
+    if me.s.rock_shield_ad_until > t {
         base_raw *= 0.30;
     }
     base_raw

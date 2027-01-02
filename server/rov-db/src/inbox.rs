@@ -273,9 +273,9 @@ impl UserDatabase {
         let mut owner = None;
         if row.is_none() {
             match Self::active_team(conn, user_id, now)? {
-                Some(t) if get_i64(&t, "is_owner") == 0 => {
-                    owner = Some(get_str(&t, "owner_username").to_string());
-                    row = Some(t);
+                Some(t) if !t.is_owner => {
+                    owner = Some(t.owner_username.clone());
+                    row = Some(t.to_obj());
                 }
                 _ => return Ok(None),
             }

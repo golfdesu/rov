@@ -1,5 +1,5 @@
 import { IconButton } from "./ui/IconButton";
-import { Check, Users, X } from "lucide-react";
+import { Check, Users, X } from "@keyline-icons/react/sharp";
 import { useId, useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";

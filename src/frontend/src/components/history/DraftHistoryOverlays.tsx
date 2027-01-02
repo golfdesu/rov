@@ -1,4 +1,4 @@
-import { CheckCircle2, X } from "lucide-react";
+import { CircleCheck as CheckCircle2, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../i18n/language";
@@ -90,14 +90,12 @@ export function DraftHistoryOverlays({
           onCancel={onCancelConfirm}
         />
       )}
-      {createTournamentOpen && createPortal(
+      {createTournamentOpen && (
         <CreateTournamentDialog series={tournamentChoices} tournaments={tournaments}
-          onCreate={onCreateTournament} onClose={onCloseCreateTournament} />,
-        document.body,
+          onCreate={onCreateTournament} onClose={onCloseCreateTournament} />
       )}
-      {nameEdit && createPortal(
-        <RenameHistoryItemDialog {...nameEdit} onClose={onCloseNameEdit} />,
-        document.body,
+      {nameEdit && (
+        <RenameHistoryItemDialog {...nameEdit} onClose={onCloseNameEdit} />
       )}
       {toast &&
         createPortal(
@@ -122,27 +120,23 @@ export function DraftHistoryOverlays({
           </div>,
           document.body,
         )}
-      {shareCardData &&
-        createPortal(
-          <Suspense fallback={null}>
-            <DraftShareModal
-              data={shareCardData}
-              onClose={onCloseShareCard}
-            />
-          </Suspense>,
-          document.body,
-        )}
-      {seriesShareData && createPortal(
+      {shareCardData && (
+        <Suspense fallback={null}>
+          <DraftShareModal
+            data={shareCardData}
+            onClose={onCloseShareCard}
+          />
+        </Suspense>
+      )}
+      {seriesShareData && (
         <Suspense fallback={null}>
           <SeriesShareModal data={seriesShareData} onClose={onCloseSeriesShare} />
-        </Suspense>,
-        document.body,
+        </Suspense>
       )}
-      {replayGame && createPortal(
+      {replayGame && (
         <Suspense fallback={null}>
           <DraftReplayModal game={replayGame} heroMap={heroMap} onClose={onCloseReplay} />
-        </Suspense>,
-        document.body,
+        </Suspense>
       )}
     </>
   );

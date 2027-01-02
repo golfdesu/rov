@@ -154,7 +154,9 @@ export async function ensureEditorialFonts(): Promise<void> {
       document.fonts.load('700 72px "Chakra Petch"'),
       document.fonts.load('500 15px "JetBrains Mono"'),
       document.fonts.load('700 12px "JetBrains Mono"'),
-      document.fonts.load('700 20px "IBM Plex Sans Thai"'),
+      document.fonts.load('500 20px "IBM Plex Sans Thai"', "ฮีโร่ Tier List"),
+      document.fonts.load('600 18px "IBM Plex Sans Thai"', "ฮีโร่ Tier List"),
+      document.fonts.load('700 20px "IBM Plex Sans Thai"', "ฮีโร่ Tier List"),
       document.fonts.ready,
     ]),
     new Promise<void>((resolve) => window.setTimeout(resolve, 650)),
@@ -309,6 +311,10 @@ export function drawMetallicGoldBorder(
 export function drawRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, radius);
+    return;
+  }
   ctx.moveTo(x + radius, y);
   ctx.lineTo(x + w - radius, y);
   ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
@@ -373,20 +379,20 @@ export function splitGraphemes(text: string): string[] {
   return Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
 }
 
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+    ? AbortSignal.timeout(ms)
+    : undefined;
+}
+
 export async function fetchImageCatalog(path: string): Promise<Record<string, string>> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), ASSET_TIMEOUT_MS);
-  try {
-    const response = await fetch(path, { cache: "no-cache", signal: controller.signal });
-    if (!response.ok) throw new Error("Hero image catalog unavailable");
-    const paths: unknown = await response.json();
-    if (!paths || typeof paths !== "object" || Array.isArray(paths)) {
-      throw new Error("Invalid hero image catalog");
-    }
-    return paths as Record<string, string>;
-  } finally {
-    window.clearTimeout(timer);
+  const response = await fetch(path, { cache: "no-cache", signal: timeoutSignal(ASSET_TIMEOUT_MS) });
+  if (!response.ok) throw new Error("Hero image catalog unavailable");
+  const paths: unknown = await response.json();
+  if (!paths || typeof paths !== "object" || Array.isArray(paths)) {
+    throw new Error("Invalid hero image catalog");
   }
+  return paths as Record<string, string>;
 }
 
 export function loadHeroCardPaths(): Promise<Record<string, string>> {
@@ -404,23 +410,21 @@ export function loadCardImage(path?: string): Promise<HTMLImageElement | null> {
   const cached = cardImageCache.get(path);
   if (cached) return cached;
   const pending = (async () => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), ASSET_TIMEOUT_MS);
     let url: string | undefined;
     try {
       // The same portrait URL can have a new crop while its HTTP cache entry is fresh.
-      const response = await fetch(path, { cache: "no-cache", signal: controller.signal });
+      const response = await fetch(path, { cache: "no-cache", signal: timeoutSignal(ASSET_TIMEOUT_MS) });
       if (!response.ok) return null;
       url = URL.createObjectURL(await response.blob());
       const image = await loadImage(url);
-      if (image && typeof image.decode === "function") {
-        await image.decode().catch(() => {});
+      if (!image) return null;
+      if (typeof image.decode === "function") {
+        await image.decode();
       }
       return image;
     } catch {
       return null;
     } finally {
-      window.clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);
     }
   })().then((image) => {

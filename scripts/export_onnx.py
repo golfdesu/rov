@@ -37,8 +37,8 @@ OUTPUT_NAMES = list(ONNX_OUTPUT_NAMES)
 SOTA_MODEL_PATH = ROOT / "models" / "sota_draft_gnn_transformer.pt"
 
 
-class OnnxDraftWrapper(nn.Module):
-    """Wraps RoVDraftGNNTransformer with baked-in GNN embeddings for static-graph ONNX export."""
+class _BaseBakedOnnxWrapper(nn.Module):
+    """Base ONNX wrapper baking GNN node embeddings into a registered buffer."""
 
     def __init__(self, model: RoVDraftGNNTransformer):
         super().__init__()
@@ -46,6 +46,14 @@ class OnnxDraftWrapper(nn.Module):
         with torch.no_grad():
             h_gnn = model.precompute_gnn_embeddings().clone().detach()
         self.register_buffer("baked_h_gnn", h_gnn)
+
+    def _run_baked(self, *args: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        self.model._cached_h_gnn = self.baked_h_gnn
+        return self.model(*args)
+
+
+class OnnxDraftWrapper(_BaseBakedOnnxWrapper):
+    """12-input ONNX wrapper with baked-in GNN embeddings for static-graph ONNX export."""
 
     def forward(
         self,
@@ -62,8 +70,7 @@ class OnnxDraftWrapper(nn.Module):
         action_type: torch.Tensor,
         phase: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        self.model._cached_h_gnn = self.baked_h_gnn
-        return self.model(
+        return self._run_baked(
             ally_picks_vec,
             enemy_picks_vec,
             ally_bans_vec,
@@ -79,15 +86,8 @@ class OnnxDraftWrapper(nn.Module):
         )
 
 
-class OnnxDraftWrapperDualGB(nn.Module):
+class OnnxDraftWrapperDualGB(_BaseBakedOnnxWrapper):
     """14-input ONNX wrapper including explicit ally and enemy Global Ban vectors."""
-
-    def __init__(self, model: RoVDraftGNNTransformer):
-        super().__init__()
-        self.model = model
-        with torch.no_grad():
-            h_gnn = model.precompute_gnn_embeddings().clone().detach()
-        self.register_buffer("baked_h_gnn", h_gnn)
 
     def forward(
         self,
@@ -106,8 +106,7 @@ class OnnxDraftWrapperDualGB(nn.Module):
         ally_gb_vec: torch.Tensor,
         enemy_gb_vec: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        self.model._cached_h_gnn = self.baked_h_gnn
-        return self.model(
+        return self._run_baked(
             ally_picks_vec,
             enemy_picks_vec,
             ally_bans_vec,

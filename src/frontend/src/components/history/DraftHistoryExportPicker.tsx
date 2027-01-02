@@ -1,6 +1,6 @@
 import { SearchField } from "../ui/SearchField";
 import { IconButton } from "../ui/IconButton";
-import { Upload, X } from "lucide-react";
+import { Upload, X } from "@keyline-icons/react/sharp";
 import type { Dispatch, SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
@@ -158,7 +158,7 @@ export function DraftHistoryExportPicker({
                 onClick={() => closePicker()}
                 className="min-h-8 border border-transparent bg-line px-3 font-display text-xs font-semibold text-muted hover:text-ink"
               >
-                <StableButtonLabel message="ยกเลิก" />
+                {t("ยกเลิก")}
               </button>
               <button
                 type="button"

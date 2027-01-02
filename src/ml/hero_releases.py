@@ -10,6 +10,8 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+from src.shared.match_meta import game_ordinal as game_ordinal
+
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 NEW_HERO_RELEASES: tuple[str, ...] = (
@@ -34,24 +36,6 @@ HERO_REWORKS: dict[str, str] = {
 def load_hero_rework_ordinals() -> dict[str, int]:
     """Effective ISO date ordinal per HERO_REWORKS hero (pre-rework games reflect the old kit)."""
     return {name: datetime.strptime(iso, "%Y-%m-%d").toordinal() for name, iso in HERO_REWORKS.items()}
-
-
-def game_ordinal(g: dict) -> int:
-    """Proleptic ordinal of a game's date (Liquipedia 'October 23, 2026 - 16:00' or ISO), year-start fallback."""
-    date_str = str(g.get("date", "")).strip()
-    if date_str:
-        try:
-            return datetime.strptime(date_str[:10], "%Y-%m-%d").toordinal()
-        except ValueError:
-            pass
-        cleaned = date_str.split("-")[0].strip()
-        for fmt in ("%B %d, %Y", "%b %d, %Y"):
-            try:
-                return datetime.strptime(cleaned, fmt).toordinal()
-            except ValueError:
-                pass
-    year = int(g.get("year", 2025)) if str(g.get("year", "2025")).isdigit() else 2025
-    return datetime(year, 1, 1).toordinal()
 
 
 @lru_cache(maxsize=4)

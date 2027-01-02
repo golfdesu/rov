@@ -8,11 +8,11 @@ publish.workspace = true
 chrono = { version = "0.4.46", default-features = false, features = ["std", "clock"] }
 anyhow = "1.0.105"
 rov-core = { path = "../rov-core" }
-rov-db = { path = "../rov-db" }
+rov-db = { path = "../rov-db", features = ["dispatch"] }
 rov-server = { path = "../rov-server" }
-rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = "1.0.230"
-tokio = { version = "1", features = ["rt-multi-thread"] }
+tokio = { version = "1", features = ["rt", "time", "net"] }
 serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
 
 [dev-dependencies]

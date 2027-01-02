@@ -11,12 +11,10 @@ import { IconButton } from "../ui/IconButton";
 interface Props {
   roomCode: string;
   tokens: StoredRoomTokens | null;
-  isOwner: boolean;
-  currentToken: string | null;
   onClose: () => void;
 }
 
-function LinkRow({ label, token, roomCode }: { label: string; token: string; roomCode: string }) {
+function LinkRow({ label, token, roomCode }: { label: string; token: string | null; roomCode: string }) {
   const { t } = useLanguage();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const url = buildRoomShareUrl(roomCode, token);
@@ -51,10 +49,11 @@ function LinkRow({ label, token, roomCode }: { label: string; token: string; roo
   );
 }
 
-export function LiveRoomShareModal({ roomCode, tokens, isOwner, currentToken, onClose }: Props) {
+export function LiveRoomShareModal({ roomCode, tokens, onClose }: Props) {
   const { t } = useLanguage();
   const titleId = useId();
-  const joinToken = tokens?.spectatorToken ?? (!isOwner ? currentToken : null);
+  // Never fall back to the viewer's active token (which can be a Blue, Red, or Host credential).
+  const joinToken = tokens?.spectatorToken ?? null;
   return (
     <Modal labelledBy={titleId} className="max-w-lg" onClose={onClose}>
       <div className="flex min-w-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
@@ -62,12 +61,8 @@ export function LiveRoomShareModal({ roomCode, tokens, isOwner, currentToken, on
         <IconButton onClick={onClose} aria-label={t("ปิด")}><X className="size-4" aria-hidden="true" /></IconButton>
       </div>
       <div className="min-w-0 space-y-2 px-4 py-3">
-        {joinToken && (
-          <>
-            <p className="text-xs text-muted">{t("ส่งลิงก์นี้ให้ทุกคน แล้วเลือกที่นั่งในห้อง")}</p>
-            <LinkRow label="ลิงก์เข้าร่วมห้อง" token={joinToken} roomCode={roomCode} />
-          </>
-        )}
+        <p className="text-xs text-muted">{t("ส่งลิงก์นี้ให้ทุกคน แล้วเลือกที่นั่งในห้อง")}</p>
+        <LinkRow label="ลิงก์เข้าร่วมห้อง" token={joinToken} roomCode={roomCode} />
       </div>
       <div className="flex justify-end border-t border-line px-4 py-3">
         <Button size="sm" onClick={onClose}>{t("ปิด")}</Button>

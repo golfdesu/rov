@@ -20,6 +20,7 @@ MESSAGES = Path(__file__).resolve().parents[1] / "src" / "frontend" / "src" / "i
 SOURCES = MESSAGES.parents[1]
 STRING = r'"(?:[^"\\]|\\.)*"'
 ENTRY = re.compile(rf"(?m)^  ({STRING}):\s*({STRING}),$")
+ENTRY_LINE = re.compile(rf"(?m)^  ({STRING}):\s*({STRING}),\n?")
 
 
 def _quote(text: str) -> str:
@@ -58,7 +59,7 @@ def remove(text: str, thai: str) -> str:
     """Return the file text without the message. `text` uses LF line endings."""
     if thai not in entries(text):
         raise ValueError("no such key")
-    return ENTRY.sub(lambda m: "\0" if json.loads(m[1]) == thai else m[0], text).replace("\0\n", "")
+    return ENTRY_LINE.sub(lambda m: "" if json.loads(m[1]) == thai else m[0], text)
 
 
 def quoted_in_sources(thai: str, root: Path = SOURCES) -> list[Path]:

@@ -1,3 +1,4 @@
+import itertools
 import json
 import re
 import time
@@ -395,10 +396,9 @@ def extract_balanced_templates(text: str, template_prefix: str):
 def fetch_liquipedia_wikitext_batches(pages):
     """Fetch wikitext for tournament pages in batches of 25 with polite rate-limiting."""
     results = {}
-    batch_size = 25
-    for i in range(0, len(pages), batch_size):
-        batch = pages[i : i + batch_size]
-        print(f"Fetching Liquipedia batch {i // batch_size + 1} ({len(batch)} pages)...")
+    batches = list(itertools.batched(pages, 25))
+    for batch_idx, batch in enumerate(batches, start=1):
+        print(f"Fetching Liquipedia batch {batch_idx} ({len(batch)} pages)...")
         url = "https://liquipedia.net/arenaofvalor/api.php"
         params = {
             "action": "query",
@@ -416,7 +416,7 @@ def fetch_liquipedia_wikitext_batches(pages):
             wt = p.get("revisions", [{}])[0].get("*", "") if "revisions" in p else ""
             if title and wt:
                 results[title] = wt
-        if i + batch_size < len(pages):
+        if batch_idx < len(batches):
             time.sleep(1.5)
     return results
 

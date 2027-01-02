@@ -125,7 +125,12 @@ def _file_size_advisory() -> tuple[bool, float, str]:
     big = []
     for rel in tracked:
         path = ROOT / rel
-        if path.suffix not in SOURCE_SUFFIXES or rel.startswith("src/frontend/public/") or rel in SIZE_EXEMPT:
+        if (
+            path.suffix not in SOURCE_SUFFIXES
+            or rel.startswith("src/frontend/public/")
+            or rel in SIZE_EXEMPT
+            or not path.is_file()
+        ):
             continue
         lines = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
         if lines > SOFT_LINE_LIMIT:

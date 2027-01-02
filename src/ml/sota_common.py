@@ -1,18 +1,15 @@
-"""Shared setup for SOTA training: MLflow probe, repo paths, global seed, draft steps and league helpers.
+"""Shared setup for SOTA training: MLflow probe, repo paths, draft steps and league helpers.
 
-Importing this module seeds random/numpy/torch and creates models/ and best_params/, as the trainer always did.
+Importing this module is side-effect free (no filesystem mkdir or global RNG mutation);
+call `ensure_output_dirs()` and `_seed_all(SEED)` explicitly inside training/HPO entrypoints.
 Re-exported by src.ml.train_sota_model; import from there in scripts and jobs.
 """
 
 import logging
-import random
 import sqlite3
 import sys
 import warnings
 from pathlib import Path
-
-import numpy as np
-import torch
 
 # Suppress PyTorch prototype nested tensor warning in TransformerEncoder
 warnings.filterwarnings("ignore", message=".*nested tensors.*")
@@ -38,13 +35,15 @@ if str(BASE_DIR) not in sys.path:
 DATA_DIR = BASE_DIR / "data"
 MODEL_DIR = BASE_DIR / "models"
 BEST_PARAMS_DIR = BASE_DIR / "best_params"
-MODEL_DIR.mkdir(parents=True, exist_ok=True)
-BEST_PARAMS_DIR.mkdir(parents=True, exist_ok=True)
 
 SEED = 42
-random.seed(SEED)
-np.random.seed(SEED)
-torch.manual_seed(SEED)
+
+
+def ensure_output_dirs() -> None:
+    """Create training artifact directories on demand (never at import time)."""
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    BEST_PARAMS_DIR.mkdir(parents=True, exist_ok=True)
+
 
 from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
 from src.shared.draft_mcts import DRAFT_STEPS as DRAFT_STEPS
@@ -71,6 +70,7 @@ __all__ = [
     "PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS",
     "SEED",
     "encode_league_id",
+    "ensure_output_dirs",
     "game_ordinal",
     "get_league_vector",
     "load_hero_release_ordinals",

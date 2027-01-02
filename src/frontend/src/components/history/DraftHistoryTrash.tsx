@@ -1,6 +1,6 @@
 import { IconButton } from "../ui/IconButton";
 import { BANGKOK_TIME_ZONE, DAY_MS } from "../../utils/bangkokTime";
-import { Lock, Trash2, X } from "lucide-react";
+import { Bin2 as Trash2, Lock, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApiError, getJson, putJson } from "../../api/client";
@@ -135,7 +135,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                 onClick={(event) => handleSpaLinkClick(event, "/plans")}
                 variant="primary" size="sm"
               >
-                <StableButtonLabel message="ดูแพ็ก" />
+                {t("ดูแพ็ก")}
               </ButtonLink>
             </div>
           )}
@@ -178,7 +178,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                       )}
                     </div>
                     {game.status === "pass_required" ? (
-                      <Lock className="mt-1 size-4 shrink-0 text-dim" role="img" aria-label={t("ต้องมีแพ็ก")} />
+                      <Lock className="mt-1 size-4 shrink-0 text-dim" role="img" aria-hidden={false} aria-label={t("ต้องมีแพ็ก")} />
                     ) : game.status === "ready" && (
                       <Button
                         type="button"
@@ -187,7 +187,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                         aria-label={t("กู้คืน {0}", label)}
                         variant="secondary" size="sm" bold className="shrink-0"
                       >
-                        <StableButtonLabel message="กู้คืน" />
+                        {t("กู้คืน")}
                       </Button>
                     )}
                   </div>

@@ -21,7 +21,7 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use rov_db::{DbError, Obj, UserDatabase};
 use rov_server::config::Config;
 use rov_server::routes::billing::{BillErr, apply_checkout_result};
-use rov_server::stripe::{Stripe, StripeError};
+use rov_server::stripe::{Stripe, StripeError, build_http_client};
 use serde_json::{Map, Value, json};
 
 const MAX_GRANT_DAYS: i64 = 365;
@@ -465,11 +465,13 @@ fn reconcile(db: &UserDatabase, args: &Args, cfg: &Config) -> Result<Map<String,
         return Err(Fail::Value("Stripe is not configured here.".into()));
     }
     // The typed payment id is only a search key; Stripe decides which order it paid for, and whether it was paid.
-    let client = Stripe { base: &cfg.stripe_api_base, key: &cfg.stripe_secret_key };
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime");
+    let http = build_http_client();
+    let client = Stripe { http: &http, base: &cfg.stripe_api_base, key: &cfg.stripe_secret_key };
     let mut params = Map::new();
     params.insert("payment_intent".into(), json!(payment));
     params.insert("limit".into(), json!(1));
-    let found = client.list_sessions(&params).map_err(Fail::Stripe)?;
+    let found = rt.block_on(client.list_sessions(&params)).map_err(Fail::Stripe)?;
     let session = found["data"].as_array().and_then(|d| d.first()).cloned();
     let Some(session) = session.filter(|s| s["client_reference_id"] == order["id"]) else {
         return Err(Fail::Value("Stripe has no checkout for this order with that payment.".into()));
@@ -605,11 +607,7 @@ fn apply(path: &Path, args: &Args, cfg: &Config) -> Result<(Value, Vec<String>),
 
 /// Python's `json.dumps(..., ensure_ascii=False, indent=2)`.
 fn pretty(v: &Value) -> String {
-    let mut buf = Vec::new();
-    let fmt = serde_json::ser::PrettyFormatter::with_indent(b"  ");
-    let mut ser = serde_json::Serializer::with_formatter(&mut buf, fmt);
-    serde::Serialize::serialize(v, &mut ser).expect("JSON");
-    String::from_utf8(buf).expect("UTF-8")
+    serde_json::to_string_pretty(v).expect("JSON")
 }
 
 pub fn main(argv: &[String]) -> i32 {
@@ -621,18 +619,12 @@ pub fn main(argv: &[String]) -> i32 {
         }
     };
     let base = std::env::var("ROV_BASE_DIR").map(PathBuf::from).unwrap_or_else(|_| std::env::current_dir().unwrap());
-    if std::env::var_os("ROV_DOTENV_DISABLED").is_none() {
-        rov_server::config::load_dotenv(&base);
-    }
-    let cfg = Config::from_env(&base);
+    let cfg = Config::from_env_and_dotenv(&base);
     let path = args.db.clone().unwrap_or_else(|| cfg.app_db_path.clone());
     if !path.is_file() {
         eprintln!("Database not found; check --db or ROV_DB_PATH.");
         return 1;
     }
-    // Multi-threaded: the Stripe client blocks on its requests, and only worker threads drive the IO.
-    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().expect("runtime");
-    let _enter = runtime.enter();
     let outcome = match args.command.as_str() {
         "inspect" => inspect(&UserDatabase::new(&path), &args),
         "orders" => orders(&UserDatabase::new(&path), &args),

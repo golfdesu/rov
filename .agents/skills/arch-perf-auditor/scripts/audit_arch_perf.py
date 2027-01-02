@@ -23,8 +23,11 @@ def audit_sqlite_query_plans() -> None:
 
     # Every server connection sets these (they are per connection, so they are read from the source).
     conn_rs = (ROOT_DIR / "server" / "rov-db" / "src" / "conn.rs").read_text(encoding="utf-8")
-    for pragma in ("PRAGMA synchronous=NORMAL", "PRAGMA temp_store=MEMORY", "PRAGMA busy_timeout=5000"):
+    for pragma in ("PRAGMA synchronous=NORMAL", "PRAGMA temp_store=MEMORY"):
         assert pragma in conn_rs, f"rov-db connections no longer set {pragma}"
+    assert "busy_timeout(std::time::Duration::from_secs(5))" in conn_rs or "PRAGMA busy_timeout=5000" in conn_rs, (
+        "rov-db connections no longer set a 5s busy_timeout"
+    )
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         db = RustDb(Path(tmp) / "audit_qp.db")

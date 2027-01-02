@@ -1,20 +1,19 @@
-import { StableButtonLabel } from "../StableButtonLabel";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import {
+  Bin2 as Trash2,
   ChevronDown,
+  CirclePlay as PlayCircle,
+  CirclePlus as PlusCircle,
   Clock,
   Copy,
   Download,
   Layers,
   Lock,
-  PlayCircle,
-  PlusCircle,
   Share2,
   StickyNote,
-  Trash2,
   Trophy,
   Unlock,
-} from "lucide-react";
+} from "@keyline-icons/react/sharp";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Team } from "../../api/team";
 import type { GameNotesEdit, Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../../types/draft";
@@ -98,27 +97,29 @@ export function DraftHistoryPersonalList({
                 : "border border-line bg-panel/25"}
             >
               <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gradient-to-r from-gold/12 via-gold/5 to-transparent" : "border-b border-line bg-panel-2/40"}`}>
-                <button
-                  type="button"
-                  aria-expanded={tExpanded}
-                  onClick={() => setCollapsedTournaments((prev) => ({ ...prev, [tKey]: tExpanded }))}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                >
-                  <ChevronDown
-                    className={`size-4 shrink-0 transition-transform ${isNamed ? "text-gold" : "text-muted"} ${tExpanded ? "rotate-0" : "-rotate-90"}`}
-                    aria-hidden="true"
-                  />
-                  {isNamed
-                    ? <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
-                    : <Layers className="size-3.5 shrink-0 text-muted" aria-hidden="true" />}
-                  <h3 className={`min-w-0 truncate font-display text-xs font-extrabold tracking-wide sm:text-sm ${isNamed ? "text-gold" : "text-muted"}`}>
-                    {bucket.tournament?.name ?? t("ไม่สังกัดทัวร์นาเมนต์")}
-                  </h3>
-                  <span className="shrink-0 border border-transparent bg-line/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
-                    <span className="sm:hidden">{bucket.groups.length}s·{bucket.gameCount}g</span>
-                    <span className="hidden sm:inline">{t("{0} · {1} เกม", formatMatchCount(t, bucket.groups.length), bucket.gameCount)}</span>
-                  </span>
-                </button>
+                <h3 className="m-0 flex min-w-0 flex-1">
+                  <button
+                    type="button"
+                    aria-expanded={tExpanded}
+                    onClick={() => setCollapsedTournaments((prev) => ({ ...prev, [tKey]: tExpanded }))}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    <ChevronDown
+                      className={`size-4 shrink-0 transition-transform ${isNamed ? "text-gold" : "text-muted"} ${tExpanded ? "rotate-0" : "-rotate-90"}`}
+                      aria-hidden="true"
+                    />
+                    {isNamed
+                      ? <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                      : <Layers className="size-3.5 shrink-0 text-muted" aria-hidden="true" />}
+                    <span className={`min-w-0 truncate font-display text-xs font-extrabold tracking-wide sm:text-sm ${isNamed ? "text-gold" : "text-muted"}`}>
+                      {bucket.tournament?.name ?? t("ไม่สังกัดทัวร์นาเมนต์")}
+                    </span>
+                    <span className="shrink-0 border border-transparent bg-line/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
+                      <span className="sm:hidden">{bucket.groups.length}s·{bucket.gameCount}g</span>
+                      <span className="hidden sm:inline">{t("{0} · {1} เกม", formatMatchCount(t, bucket.groups.length), bucket.gameCount)}</span>
+                    </span>
+                  </button>
+                </h3>
                 <div className="flex shrink-0 items-center gap-1">
                   {onRenameTournament && bucket.tournament && (
                     <RenameHistoryButton target="tournament"
@@ -217,7 +218,7 @@ export function DraftHistoryPersonalList({
                                 className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-transparent bg-line font-display text-xs font-semibold text-muted transition-colors enabled:hover:bg-line-strong enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 lg:w-auto lg:px-2"
                               >
                                 <Copy className="size-3.5 shrink-0" aria-hidden="true" />
-                                <span className="hidden lg:inline"><StableButtonLabel message="คัดลอกเข้าทีม" /></span>
+                                <span className="hidden lg:inline">{t("คัดลอกเข้าทีม")}</span>
                               </button>
                             )}
                             <button
@@ -244,7 +245,7 @@ export function DraftHistoryPersonalList({
                               className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-transparent bg-red/10 font-display text-xs font-semibold text-red transition-colors enabled:hover:bg-red enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 xl:w-auto xl:px-2"
                             >
                               <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
-                              <span className="hidden xl:inline"><StableButtonLabel message="ลบเฉพาะกลุ่มนี้" /></span>
+                              <span className="hidden xl:inline">{t("ลบเฉพาะกลุ่มนี้")}</span>
                             </button>
                           </div>
                         </div>
@@ -355,7 +356,7 @@ export function DraftHistoryPersonalList({
                                         className="flex h-7 items-center gap-1 border border-transparent bg-line px-2 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold lg:h-8 lg:px-2.5 lg:text-xs"
                                       >
                                         <PlayCircle className="h-3 w-3 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
-                                        <span><StableButtonLabel message="รีวิว" /></span>
+                                        <span>{t("รีวิว")}</span>
                                       </button>
                                     )}
                                     <button
@@ -365,7 +366,7 @@ export function DraftHistoryPersonalList({
                                       className="flex h-7 items-center gap-1 border border-transparent bg-line px-2 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold lg:h-8 lg:px-2.5 lg:text-xs"
                                     >
                                       <Share2 className="h-3 w-3 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
-                                      <span><StableButtonLabel message="แชร์รูป" /></span>
+                                      <span>{t("แชร์รูป")}</span>
                                     </button>
                                     <button
                                       type="button"
@@ -377,7 +378,7 @@ export function DraftHistoryPersonalList({
                                       className="flex h-7 items-center gap-1 border border-transparent bg-gold/15 px-2.5 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/25 lg:h-8 lg:px-3 lg:text-xs"
                                     >
                                       <Download className="h-3 w-3 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
-                                      <span><StableButtonLabel message="โหลดขึ้นกระดาน" /></span>
+                                      <span>{t("โหลดขึ้นกระดาน")}</span>
                                     </button>
                                     <button
                                       type="button"

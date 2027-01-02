@@ -1,5 +1,14 @@
 import { IconButton } from "./ui/IconButton";
-import { AlertTriangle, ChevronLeft, ChevronRight, Lock, Pause, Play, Sparkles, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Pause,
+  Play,
+  Sparkles,
+  TriangleAlert as AlertTriangle,
+  X,
+} from "@keyline-icons/react/sharp";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError, getExpectedAuthUser } from "../api/client";
 import {

@@ -8,7 +8,11 @@ const DOCK_PATHS = ["/", "/rank", "/practice", "/analytics", "/room", "/tier"] a
 
 function dockIndex(path: string): number {
   const clean = path.replace(/\/+$/, "") || "/";
-  const normalized = clean.startsWith("/room/") ? "/room" : clean === "/meta" ? "/tier" : clean;
+  const normalized = clean.startsWith("/room/")
+    ? "/room"
+    : clean === "/meta" || clean === "/pro-pools" || clean.startsWith("/counter/")
+      ? "/tier"
+      : clean;
   return (DOCK_PATHS as readonly string[]).indexOf(normalized);
 }
 
@@ -21,7 +25,7 @@ export function computeTransitionDir(fromPath: string, toPath: string): Transiti
 
 export function navigateTo(path: string, replace = false): void {
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  if (window.location.pathname === normalized && !window.location.hash) return;
+  if (`${window.location.pathname}${window.location.search}${window.location.hash}` === normalized) return;
   if (replace) {
     window.history.replaceState(null, "", normalized);
   } else {

@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.ml.censor_imputation import compute_censor_imputation_matrices, compute_counter_alignment_matrix
 from src.ml.sota_common import (
     DATA_DIR,
     LEAGUE_NAMES,
@@ -595,42 +596,19 @@ def load_sota_data_and_graphs(
     prior_k_lane = 12.0
     prior_k_mech = 10.0
 
-    def _censor_imputation(c_idx: int, t_idx: int, exp_wr_ct: float) -> tuple[float, float]:
-        obs_b = float(co_ban_same[t_idx, c_idx] + 1.5 * co_p2ban_same[t_idx, c_idx])
-        exp_b = float(raw_pick_counts[t_idx]) * (
-            float(ban_all_counts[c_idx] + 1.5 * ban_p2_counts[c_idx]) / total_team_w
-        )
-        excess_b = max(0.0, obs_b - exp_b)
-        b_lift = (obs_b + 5.0) / (exp_b + 5.0)
-        b_z = (obs_b - exp_b) / math.sqrt(exp_b + 2.0)
-        c_row, t_row = heroes_df.iloc[c_idx], heroes_df.iloc[t_idx]
-        c_name = hero_names[c_idx]
-        lane_cos = float(np.dot(lane_unit[c_idx], lane_unit[t_idx]))
-        kit_bonus = 0.0
-        if (bool(c_row["has_suppress"]) or c_name in ("Mina", "Roxie", "Baldum")) and (
-            bool(t_row["has_mobility"])
-            or bool(t_row["has_immunity"])
-            or t_row["primary_role"] in ("Fighter", "Warrior", "Assassin")
-        ):
-            kit_bonus += 0.45
-        if (
-            bool(c_row["has_true_damage"])
-            and (
-                bool(t_row["has_shield"])
-                or bool(t_row["has_heal_sustain"])
-                or t_row["primary_role"] in ("Tank", "Fighter", "Warrior")
-            )
-            and (lane_cos >= 0.25 or c_name == "Mina")
-        ):
-            kit_bonus += 0.35
-        if c_row["primary_role"] == "Assassin" and t_row["primary_role"] in ("Carry", "Marksman", "Mage"):
-            kit_bonus += 0.35
-        align_w = 0.0 if (lane_cos < 0.30 and kit_bonus < 0.35) else min(1.15, 0.35 + 0.85 * lane_cos + kit_bonus)
-        if b_lift > 1.15 and excess_b > 1.5 and align_w > 0.0:
-            g_cen = min(18.0, 0.45 * excess_b * align_w)
-            p_thr = min(0.82, exp_wr_ct + 0.14 + 0.04 * min(b_z, 4.0))
-            return g_cen, g_cen * p_thr
-        return 0.0, 0.0
+    # Vectorized protective-ban censor imputation over all (counter, target) pairs
+    exp_cnt_mat = 1.0 / (1.0 + np.exp(-(hero_base_logit[:, None] - hero_base_logit[None, :])))
+    align_w_mat = compute_counter_alignment_matrix(heroes_df, hero_names, lane_unit)
+    g_cen_mat, w_cen_mat, _ = compute_censor_imputation_matrices(
+        co_ban_same=co_ban_same,
+        co_p2ban_same=co_p2ban_same,
+        raw_pick_counts=raw_pick_counts,
+        ban_all_counts=ban_all_counts,
+        ban_p2_counts=ban_p2_counts,
+        total_team_w=total_team_w,
+        align_w=align_w_mat,
+        exp_wr_mat=exp_cnt_mat,
+    )
 
     for i in range(num_heroes):
         for j in range(num_heroes):
@@ -641,11 +619,11 @@ def load_sota_data_and_graphs(
             ban_target_mat[i, j] = math.log1p(ban_response_mat[i, j]) / math.log1p(max(1.0, raw_pick_counts[j]))
 
             exp_syn_ij = 1.0 / (1.0 + math.exp(-float(hero_base_logit[i] + hero_base_logit[j])))
-            exp_cnt_ij = 1.0 / (1.0 + math.exp(-float(hero_base_logit[i] - hero_base_logit[j])))
+            exp_cnt_ij = float(exp_cnt_mat[i, j])
             synergy_mat[i, j] = ((syn_w[i, j] + 12.0 * exp_syn_ij) / (syn_g[i, j] + 12.0)) - exp_syn_ij
 
-            g_cen_fwd, w_cen_fwd = _censor_imputation(i, j, exp_cnt_ij)
-            g_cen_rev, w_cen_rev = _censor_imputation(j, i, 1.0 - exp_cnt_ij)
+            g_cen_fwd, w_cen_fwd = float(g_cen_mat[i, j]), float(w_cen_mat[i, j])
+            g_cen_rev, w_cen_rev = float(g_cen_mat[j, i]), float(w_cen_mat[j, i])
             g_cen_ij = g_cen_fwd + g_cen_rev
             w_cen_ij = w_cen_fwd + (g_cen_rev - w_cen_rev)
             cnt_g_eff[i, j] = cnt_g[i, j] + g_cen_ij

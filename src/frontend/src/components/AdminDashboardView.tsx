@@ -1,6 +1,8 @@
-import { RefreshCw } from "@keyline-icons/react/sharp";
-import { Bell } from "lucide-react";
-import { findActiveReportSection, scrollToReportSection, SectionJumpNav } from "./ui/SectionJumpNav";
+import {
+  Bell,
+  RefreshCw,
+} from "@keyline-icons/react/sharp";
+import { scrollToReportSection, SectionJumpNav, useReportSectionSpy } from "./ui/SectionJumpNav";
 import { proStarterBaht, proStarterPackage } from "../utils/planCatalog";
 import { BANGKOK_TIME_ZONE, bangkokDate, currentBangkokWeekKey } from "../utils/bangkokTime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -90,6 +92,11 @@ export function AdminDashboardView({
     { id: "traffic", title: t("ช่องทางเข้าเว็บ") },
   ].filter(section => section.available !== false);
   const currentSection = sections.some((section) => section.id === activeSection) ? activeSection : "overview";
+  useReportSectionSpy(
+    scrollRoot,
+    sections.map((section) => section.id),
+    setActiveSection,
+  );
 
   const jumpTo = useCallback((id: string) => {
     scrollToReportSection(scrollRoot.current, id);
@@ -418,7 +425,6 @@ export function AdminDashboardView({
   return (
     <main
       ref={scrollRoot}
-      onScroll={event => setActiveSection(findActiveReportSection(event.currentTarget, "overview"))}
       className="mx-auto flex w-full min-w-0 max-w-[1680px] flex-1 flex-col gap-5 overflow-y-auto px-3 pt-4 pb-20 sm:px-6 lg:pb-24">
       {/* Top Toolbar */}
       <header className="flex flex-wrap items-center justify-between gap-3">

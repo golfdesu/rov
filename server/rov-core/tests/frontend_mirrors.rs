@@ -90,7 +90,7 @@ fn frontend_input_limits_match_openapi() {
     let validator = std::fs::read_to_string(schema).unwrap();
     let max_count = ts_const_usize("utils/telemetry.ts", "MAX_EVENT_COUNT");
     let telemetry_req_block =
-        validator.split_once("pub static TELEMETRY_EVENT_REQ").unwrap().1.split_once("\n};").unwrap().0;
+        validator.split_once("impl Validate for TelemetryEventRequest").unwrap().1.split_once("\n}").unwrap().0;
     assert!(telemetry_req_block.contains(&format!("(1..={max_count}).contains(&n)")));
     let team_name = ts_const_usize("utils/draftSeries.ts", "TEAM_NAME_MAX_LENGTH");
     assert_eq!(team_name, num(&prop("HeroPoolUpsertRequest", "team_name")["maxLength"]));
@@ -176,14 +176,17 @@ fn telemetry_and_page_allowlists_match_server() {
     let fe_keys = quoted_strings(fe_keys_block);
     assert_eq!(fe_keys, server_keys, "Frontend TelemetryMetricKey drifted from server TELEMETRY_KEYS");
 
-    let server_pages_block = admin_schema
-        .split_once("pub static PAGE_VISIT_REQ")
+    let common_schema =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../rov-server/src/schemas/common.rs"))
+            .unwrap();
+    let server_pages_block = common_schema
+        .split_once("pub const TRACKED_PAGES:")
         .unwrap()
         .1
-        .split_once("Ty::StrLit(&[")
+        .split_once('[')
         .unwrap()
         .1
-        .split_once("])")
+        .split_once("];")
         .unwrap()
         .0;
     let server_pages = quoted_strings(server_pages_block);

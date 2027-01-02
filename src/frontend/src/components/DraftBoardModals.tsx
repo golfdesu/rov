@@ -1,5 +1,5 @@
 import { IconButton } from "./ui/IconButton";
-import { History, Trophy, X } from "lucide-react";
+import { History, Trophy, X } from "@keyline-icons/react/sharp";
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, lazy, Suspense, useId } from "react";
 import type { HeroPoolOverview } from "../api/heroPools";
 import type { useDraft } from "../hooks/useDraft";
@@ -470,7 +470,7 @@ export function DraftBoardModals({
                           requestClose();
                         }}
                       >
-                        <StableButtonLabel message="ดูแพ็ก" />
+                        {t("ดูแพ็ก")}
                       </ButtonLink>
                     </>
                   ) : !isAuthenticated && onOpenAuthModal ? (
@@ -479,7 +479,7 @@ export function DraftBoardModals({
                       onClick={() => requestClose(() => onOpenAuthModal())}
                       variant="primary"
                     >
-                      <StableButtonLabel message="เข้าสู่ระบบ" />
+                      {t("เข้าสู่ระบบ")}
                     </Button>
                   ) : (
                     <ButtonLink
@@ -490,14 +490,14 @@ export function DraftBoardModals({
                       }}
                       variant="primary"
                     >
-                      <StableButtonLabel message="ดูแพ็ก" />
+                      {t("ดูแพ็ก")}
                     </ButtonLink>
                   )}
                   <Button
                     type="button"
                     onClick={() => requestClose(() => setIsHistoryModalOpen(true))}
                   >
-                    <StableButtonLabel message="จัดการประวัติ" />
+                    {t("จัดการประวัติ")}
                   </Button>
                 </div>
               </div>

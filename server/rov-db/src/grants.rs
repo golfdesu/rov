@@ -6,7 +6,7 @@ use rusqlite::{Connection, params};
 
 use crate::billing::extended_pass;
 use crate::conn::Begin;
-use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
+use crate::util::{Obj, all_obj, exists, get_str, one_obj, scalar_i64};
 use crate::{DbResult, PassStatus, UserDatabase, billing_purchase_block, value_err};
 
 /// Where a user's own pass comes from right now: `paid` while a bought part lasts, then the free grant that
@@ -90,7 +90,7 @@ impl UserDatabase {
     /// Add a free pass (a claimed gift or a support grant) through the same rules as a purchase.
     pub(crate) fn grant_pass_in(conn: &Connection, user_id: i64, grant: &FreeGrant, now: i64) -> DbResult<i64> {
         if let Some(team) = Self::active_team(conn, user_id, now)?
-            && get_i64(&team, "is_owner") == 0
+            && !team.is_owner
         {
             return value_err("group_member");
         }

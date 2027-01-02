@@ -2,6 +2,7 @@ import type { Hero } from "../types/draft";
 import { type CustomTierRow, DEFAULT_TIER_LIST_TITLE, TIER_COLOR_PALETTE } from "./customTierList";
 import { localCalendarDate } from "./draft";
 import { displayName } from "./heroNames";
+import { getHeroFallbackImage } from "./imageFallback";
 import {
   BODY_FONT,
   DISPLAY_FONT,
@@ -102,17 +103,32 @@ export async function renderTierShareCard(data: TierShareCardData): Promise<Blob
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
 
-  // Preload editorial fonts and unique hero portraits in parallel.
+  // Preload editorial fonts and unique hero portraits with bounded concurrency so large tier lists
+  // do not saturate mobile connections against the per-image timeout.
   const distinctHeroes = Array.from(new Set(nonEmptyRows.flatMap((row) => row.heroes)));
-  const [, ...loadedEntries] = await Promise.all([
-    ensureEditorialFonts(),
-    ...distinctHeroes.map(async (heroName) => {
+  const imageMap = new Map<string, HTMLImageElement | null>();
+  const CONCURRENCY = 12;
+  let nextIndex = 0;
+  async function loadNextPortrait(): Promise<void> {
+    while (nextIndex < distinctHeroes.length) {
+      const heroName = distinctHeroes[nextIndex++];
       const hero = data.heroMap.get(heroName);
-      const image = await loadImage(hero?.image_url);
-      return [heroName, image] as const;
-    }),
+      const primaryUrl = hero?.image_url;
+      const fallbackUrl = getHeroFallbackImage(displayName(heroName));
+      // oxlint-disable-next-line no-await-in-loop -- bounded worker pool limits concurrent portrait fetches
+      let image = primaryUrl ? await loadImage(primaryUrl) : null;
+      if (!image && fallbackUrl !== primaryUrl) {
+        // oxlint-disable-next-line no-await-in-loop -- fallback only runs when primary avatar fails
+        image = await loadImage(fallbackUrl);
+      }
+      imageMap.set(heroName, image);
+    }
+  }
+  const workerCount = Math.min(CONCURRENCY, distinctHeroes.length);
+  await Promise.all([
+    ensureEditorialFonts(),
+    ...Array.from({ length: workerCount }, () => loadNextPortrait()),
   ]);
-  const imageMap = new Map<string, HTMLImageElement | null>(loadedEntries);
 
   const palette = resolveShareThemePalette();
   drawEditorialBackdrop(ctx, W, H, palette);

@@ -1,7 +1,8 @@
 import {
-  type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState,
+  type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState,
 } from "react";
 import { ApiError, getJson, isAbortError, isRetryableApiError as isRetryable, putJson } from "../api/client";
+import { syncRetryDelay } from "./useVersionedSync";
 import type { Message } from "../i18n/language";
 import type {
   DraftPredictionResponse,
@@ -27,12 +28,10 @@ import {
 import { type DraftSyncState, fingerprintGames, isLessComplete, mergeSeriesGames } from "../utils/draftSync";
 
 const RETRY_BASE_MS = 2000;
-const RETRY_MAX_MS = 60_000;
 const INITIAL_PREDICT_WAIT_MS = 1000;
 const MAX_SENT_VERSIONS = 20;
 const HISTORY_FULL: Message = "ประวัติส่วนตัวเต็มแล้ว ลบเกมเดิมก่อนบันทึก";
 
-const retryDelay = (failures: number) => Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** failures);
 const networkMessage = (err: unknown): Message => [
   "ซิงก์ข้อมูลขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ({0}) — ข้อมูลถูกเก็บไว้ในเครื่องชั่วคราวแล้ว",
   err instanceof Error ? err.message : "Network error",
@@ -68,6 +67,7 @@ interface DraftSessionSyncOptions {
   pausePredict: boolean;
   isLoading: boolean;
   predictError: Message | null;
+  predictQuotaBlocked: boolean;
   conflictingHero: string | undefined;
   predictPayloadKey: string;
   lastPredictedKeyRef: RefObject<string | null>;
@@ -86,7 +86,7 @@ export function useDraftSessionSync({
   persistSession, storageKey, initialSession, personalHistoryLimit,
   state, activePickLanes, globalBans, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
   removedGamesRef, dispatch, setGlobalBans, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
-  canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey, lastPredictedKeyRef, predictCacheRef,
+  canPredict, pausePredict, isLoading, predictError, predictQuotaBlocked, conflictingHero, predictPayloadKey, lastPredictedKeyRef, predictCacheRef,
 }: DraftSessionSyncOptions) {
   const { stepIndex, bluePicks, redPicks, blueBans, redBans } = state;
 
@@ -118,11 +118,6 @@ export function useDraftSessionSync({
       : { base: initialSession?.updatedAt ?? 0, sent: [], games: fingerprintGames(initialSession?.seriesGames ?? []) };
   }
   const hasStoredSync = Boolean(initialSession?.sync);
-
-  const latestRef = useRef({ state, seriesGames, personalHistoryLimit });
-  useEffect(() => {
-    latestRef.current = { state, seriesGames, personalHistoryLimit };
-  });
 
   /** Replaces the board with the account's copy. Pass `games` to keep a merged history and upload it. */
   const applyRemoteSession = useCallback(
@@ -189,12 +184,11 @@ export function useDraftSessionSync({
         return;
       }
 
-      const { state: board, seriesGames: localGames, personalHistoryLimit: limit } = latestRef.current;
       const { games, dropped } = mergeSeriesGames(
-        unknownBase ? {} : sync.games, localGames, remote.seriesGames, limit ?? MAX_SERIES_GAMES,
+        unknownBase ? {} : sync.games, seriesGames, remote.seriesGames, personalHistoryLimit ?? MAX_SERIES_GAMES,
       );
       // Edits made before the account loaded must not replace a fuller board from another device.
-      if (isFirstLoad && isLessComplete(board, remote)) {
+      if (isFirstLoad && isLessComplete(state, remote)) {
         applyRemoteSession(remote, games);
       } else {
         syncRef.current = { base: remote.updatedAt, sent: [], games: fingerprintGames(remote.seriesGames) };
@@ -207,7 +201,7 @@ export function useDraftSessionSync({
         setSyncError(HISTORY_FULL);
       }
     },
-    [applyRemoteSession, requestSave, hasStoredSync, setSeriesGames, setSyncError],
+    [applyRemoteSession, requestSave, hasStoredSync, state, seriesGames, personalHistoryLimit, setSeriesGames, setSyncError],
   );
   /** Takes in the session the server returned after restoring deleted games. */
   const applyRestoredGames = useCallback(
@@ -234,9 +228,8 @@ export function useDraftSessionSync({
     },
     [applyRemoteSession, reconcile, fromTeamHistory, setGlobalBans, removedGamesRef],
   );
-  const reconcileRef = useRef(reconcile);
-  useEffect(() => {
-    reconcileRef.current = reconcile;
+  const onReconcile = useEffectEvent((rawRemote: DraftSessionPayload, isFirstLoad: boolean) => {
+    reconcile(rawRemote, isFirstLoad);
   });
 
   // Read the account's copy on mount and again whenever the tab comes back, so state survives browser cache
@@ -267,7 +260,7 @@ export function useDraftSessionSync({
         if (current.signal.aborted) return;
         if (isFirstLoad) {
           hasCompletedInitialSyncRef.current = true;
-          reconcileRef.current(remote, true);
+          onReconcile(remote, true);
           window.clearTimeout(predictTimer);
           setInitialPredictionReady(true);
           setSyncError(null);
@@ -275,7 +268,7 @@ export function useDraftSessionSync({
           !hasDirtyLocalChangesRef.current && !inflightSessionSaveRef.current && !clearingSessionRef.current &&
           lastSavedAtRef.current === versionAtStart && remote.updatedAt > syncRef.current!.base
         ) {
-          reconcileRef.current(remote, false);
+          onReconcile(remote, false);
         }
       } catch (err) {
         if (current.signal.aborted || isAbortError(err) || !isFirstLoad) return;
@@ -284,7 +277,7 @@ export function useDraftSessionSync({
         console.warn("Could not fetch /draft/session from server, using local storage:", err);
         if (hasDirtyLocalChangesRef.current) setSyncError(networkMessage(err));
         if (!isRetryable(err)) return;
-        retryTimer = window.setTimeout(() => void load(), retryDelay(failures));
+        retryTimer = window.setTimeout(() => void load(), syncRetryDelay(failures, RETRY_BASE_MS));
         failures += 1;
       }
     };
@@ -423,6 +416,7 @@ export function useDraftSessionSync({
       !pausePredict &&
       !conflictingHero &&
       !predictError &&
+      !predictQuotaBlocked &&
       (isLoading ||
         (lastPredictedKeyRef.current !== predictPayloadKey && !predictCacheRef.current.has(predictPayloadKey)));
     if (pausePredict || isPredictNetworkPending) {
@@ -459,7 +453,7 @@ export function useDraftSessionSync({
           saveFailuresRef.current = 0;
           if (res && typeof res.updatedAt === "number" && res.updatedAt > payload.updatedAt) {
             // A newer copy won: keep the deletions for the merged save that follows.
-            reconcileRef.current(res, false);
+            onReconcile(res, false);
           } else {
             if (removedGamesRef.current === removedGames) removedGamesRef.current = {};
             lastSyncedSnapshotKeyRef.current = syncIdentityKey;
@@ -481,7 +475,7 @@ export function useDraftSessionSync({
           if (ctrl.signal.aborted || isAbortError(err)) return;
           const current = staleSession(err);
           if (current) {
-            reconcileRef.current(current, false);
+            onReconcile(current, false);
             return;
           }
           console.warn("Could not persist /draft/session to server:", err);
@@ -490,7 +484,7 @@ export function useDraftSessionSync({
             : networkMessage(err));
           if (!isRetryable(err)) return;
           saveRetryTimerRef.current = window.setTimeout(
-            () => setSyncTick((tick) => tick + 1), retryDelay(saveFailuresRef.current),
+            () => setSyncTick((tick) => tick + 1), syncRetryDelay(saveFailuresRef.current, RETRY_BASE_MS),
           );
           saveFailuresRef.current += 1;
         });
@@ -504,6 +498,7 @@ export function useDraftSessionSync({
     pausePredict,
     isLoading,
     predictError,
+    predictQuotaBlocked,
     conflictingHero,
     persistSession,
     storageKey,

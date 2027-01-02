@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import type { DraftStep, GlobalBanCategoryKey, HeroRecommendation } from "../types/draft";
+import { hasAnyOpenDialog } from "../utils/dialogRegistry";
 import type { DraftSlot, DraftSlotEditor } from "../utils/draft";
 
 export interface DraftBoardShortcutsDeps {
@@ -83,7 +84,7 @@ export function useDraftBoardShortcuts({
       return;
     }
     function onKey(e: KeyboardEvent) {
-      if (typeof document !== "undefined" && document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+      if (hasAnyOpenDialog()) {
         return;
       }
       if (e.key === "Escape" && editingSlot) {

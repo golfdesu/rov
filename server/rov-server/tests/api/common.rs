@@ -380,7 +380,7 @@ pub fn try_call_on(db: &UserDatabase, method: &str, args: Value) -> Result<Value
     }
     rov_db::dispatch::call(db, method, &args, &users, &HashMap::new())
         .map(|(v, _)| v)
-        .map_err(|e| rov_db::dispatch::error_json(&e))
+        .map_err(|e| rov_db::dispatch::dispatch_error_json(&e))
 }
 
 /// A database on its own file, without an app (the Python `RustDb(path)`).

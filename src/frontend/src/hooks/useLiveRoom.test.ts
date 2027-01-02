@@ -378,4 +378,48 @@ describe("useLiveRoom", () => {
     expect(result.current.countdownMs).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("clears countdownMs instead of freezing at 1s when pong shifts clockOffsetMs past expiry", () => {
+    const { result, socket } = connect();
+    // server_now_ms = now + 2000 (offset +2000), countdown_until_ms = now + 3000 -> 1s left.
+    act(() =>
+      socket.message(
+        snapshot({ countdown_until_ms: now + 3_000, turn_deadline_ms: null }),
+      ),
+    );
+    expect(result.current.countdownMs).toBe(1_000);
+
+    // A pong shifts server clock forward by +1.5s while local Date.now() has not ticked yet:
+    // countdown_until_ms is now expired in server time.
+    act(() =>
+      socket.message({
+        type: "pong",
+        server_now_ms: now + 3_500,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(0));
+    expect(result.current.countdownMs).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("updates displayed countdown immediately when pong shifts clockOffsetMs mid-countdown", () => {
+    const { result, socket } = connect();
+    // offset = +2000, countdown = 4s left, turn deadline = 44s left.
+    act(() =>
+      socket.message(
+        snapshot({ countdown_until_ms: now + 6_000, turn_deadline_ms: now + 46_000 }),
+      ),
+    );
+    expect(result.current.countdownMs).toBe(4_000);
+
+    // Advance clockOffsetMs by +2.5s via pong -> countdown drops to 1.5s immediately.
+    act(() =>
+      socket.message({
+        type: "pong",
+        server_now_ms: now + 4_500,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(0));
+    expect(result.current.countdownMs).toBe(1_500);
+  });
 });

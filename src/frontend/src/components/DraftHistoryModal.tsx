@@ -6,23 +6,23 @@ import { MenuRow } from "./ui/MenuRow";
 import { SearchField } from "./ui/SearchField";
 import { Select } from "./ui/Select";
 import { EmptyState } from "./ui/EmptyState";
-import { formatMatchCount } from "../i18n/language";
+import { formatMatchCount, translateMessage } from "../i18n/language";
 import {
-  ArchiveRestore,
+  Archive as ArchiveRestore,
+  Bin2 as Trash2,
   BookmarkPlus,
+  CirclePlus as PlusCircle,
   Download,
   History,
   Layers,
   MoreVertical,
-  PlusCircle,
   Search,
-  Trash2,
   Trophy,
   Upload,
-  UserRound,
-  UsersRound,
+  User as UserRound,
+  Users as UsersRound,
   X,
-} from "lucide-react";
+} from "@keyline-icons/react/sharp";
 import { Alert } from "./Alert";
 import { DraftHistoryExportPicker } from "./history/DraftHistoryExportPicker";
 import { DraftHistoryFooter } from "./history/DraftHistoryFooter";
@@ -214,7 +214,7 @@ export function DraftHistoryModal({
               className="flex h-7 items-center gap-1 border border-gold bg-gold px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-bg transition-colors hover:bg-gold/90 sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs"
             >
               <PlusCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-              <span><StableButtonLabel message="แมตช์ใหม่" /></span>
+              <span>{t("แมตช์ใหม่")}</span>
             </button>
           )}
           {hasCurrentDraftActions && (
@@ -236,8 +236,8 @@ export function DraftHistoryModal({
                 />
               ) : (
                 <>
-                  <span className="sm:hidden"><StableButtonLabel message="บันทึกปัจจุบัน" /></span>
-                  <span className="hidden sm:inline"><StableButtonLabel message="บันทึกกระดานปัจจุบัน" /></span>
+                  <span className="sm:hidden">{t("บันทึกปัจจุบัน")}</span>
+                  <span className="hidden sm:inline">{t("บันทึกกระดานปัจจุบัน")}</span>
                 </>
               )}
             </button>
@@ -283,7 +283,7 @@ export function DraftHistoryModal({
               className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2 font-display text-xs font-bold whitespace-nowrap text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
             >
               <MoreVertical className="size-3.5 shrink-0" aria-hidden="true" />
-              <StableButtonLabel message="จัดการ" />
+              {t("จัดการ")}
             </button>
             {manageOpen && (
               <div
@@ -304,7 +304,7 @@ export function DraftHistoryModal({
                     title={t("นำเข้าประวัติจากไฟล์ JSON")}
                     size="compact"
                   >
-                    <StableButtonLabel message="นำเข้า JSON" />
+                    {t("นำเข้า JSON")}
                   </MenuRow>
                 )}
                 <MenuRow
@@ -318,7 +318,7 @@ export function DraftHistoryModal({
                   title={t("ส่งออกประวัติเป็นไฟล์ JSON")}
                   size="compact"
                 >
-                  <StableButtonLabel message="ส่งออก JSON" />
+                  {t("ส่งออก JSON")}
                 </MenuRow>
                 {tournamentChoices.length > 0 && (
                   <MenuRow
@@ -328,7 +328,7 @@ export function DraftHistoryModal({
                     onClick={() => { closeManage(); setCreateTournamentOpen(true); }}
                     size="compact"
                   >
-                    <StableButtonLabel message={tournaments.length ? "จัดแมตช์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"} />
+                    {translateMessage(t, tournaments.length ? "จัดแมตช์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์")}
                   </MenuRow>
                 )}
                 {hasTrash && (
@@ -338,7 +338,7 @@ export function DraftHistoryModal({
                     onClick={() => { closeManage(); setTrashOpen(true); }}
                     size="compact"
                   >
-                    <StableButtonLabel message="ถังขยะ" />
+                    {t("ถังขยะ")}
                   </MenuRow>
                 )}
                 {!showTeamHistory && (
@@ -371,7 +371,7 @@ export function DraftHistoryModal({
                       size="compact"
                       className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                     >
-                      <StableButtonLabel message="ล้างทั้งหมด" />
+                      {t("ล้างทั้งหมด")}
                     </MenuRow>
                   </>
                 )}
@@ -401,8 +401,8 @@ export function DraftHistoryModal({
             {team && (
               <SegmentedControl
                 options={[
-                  { value: "personal", label: <StableButtonLabel message="ประวัติส่วนตัว" />, icon: <UserRound className="size-3.5 shrink-0" aria-hidden="true" /> },
-                  { value: "team", label: <StableButtonLabel message="ประวัติทีม" />, icon: <UsersRound className="size-3.5 shrink-0" aria-hidden="true" /> },
+                  { value: "personal", label: t("ประวัติส่วนตัว"), icon: <UserRound className="size-3.5 shrink-0" aria-hidden="true" /> },
+                  { value: "team", label: t("ประวัติทีม"), icon: <UsersRound className="size-3.5 shrink-0" aria-hidden="true" /> },
                 ]}
                 value={destination}
                 onChange={(option) => {

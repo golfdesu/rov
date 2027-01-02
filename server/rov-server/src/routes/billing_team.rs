@@ -1,62 +1,37 @@
-//! Duo/Business team and hero pool routes.
+//! Duo/Business team and hero pool routes (guarded by `/billing/*` sub-router middleware).
 
 use std::sync::Arc;
 
-use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, State};
 use axum::response::Response;
 use rov_db::{AuthUser, DbError, Obj};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
-use crate::auth::required_user;
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson, no_content};
-use crate::model::{self, Extra, IntC, Model, Ty, field};
+use crate::extract::{AuthUserExt, ValidatedJson, ValidationErrors, parse_positive_i64};
 use crate::routes::auth::verify_expected_user;
-use crate::routes::billing::{internal, request_origin, require_billing};
+use crate::routes::billing::{internal, request_origin};
 use crate::routes::sync::save_origin;
-use crate::schemas::billing::*;
-use crate::schemas::common::SQLITE_MAX_INT;
-use crate::schemas::history::HISTORY_GAME_NOTES_EDIT;
-use crate::state::{AppState, blocking};
-use crate::validate::read_body;
-
-const SQLITE_ID: Ty = Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(SQLITE_MAX_INT) });
-static GAME_ID_PATH: Model =
-    Model { name: "path", fields: &[field("game_id", SQLITE_ID)], extra: Extra::Ignore, after: None };
-static POOL_ID_PATH: Model =
-    Model { name: "path", fields: &[field("pool_id", SQLITE_ID)], extra: Extra::Ignore, after: None };
-static TEAM_ACTION_PATH: Model = Model {
-    name: "path",
-    fields: &[
-        field("action", Ty::StrLit(&["accept", "decline", "revoke", "remove", "leave"])),
-        field("account_id", SQLITE_ID),
-    ],
-    extra: Extra::Ignore,
-    after: None,
+use crate::schemas::billing::{
+    HeroPoolItem, HeroPoolOverview, HeroPoolUpsertRequest, HistorySeriesEdit, TeamGame, TeamGameRequest,
+    TeamHistoryRename, TeamInviteRequest, TeamOverview, TeamSeriesCopyRequest, TeamTournamentAssignment,
+    TeamTournamentBatchAssignment,
 };
+use crate::schemas::history::HistoryGameNotesEdit;
+use crate::state::{AppState, blocking};
 
-fn path(name: &str, raw: String) -> Map<String, Value> {
-    let mut m = Map::new();
-    m.insert(name.into(), Value::String(raw));
-    m
-}
+const TEAM_ACTIONS: [&str; 5] = ["accept", "decline", "revoke", "remove", "leave"];
 
-/// `_require_team_user`: a signed-in user; writes also need an allowed origin and pass the team limiter.
-fn team_user(st: &AppState, ctx: &Ctx, write: bool) -> ApiResult<AuthUser> {
-    let user = required_user(st, ctx)?;
-    verify_expected_user(Some(&user), ctx)?;
-    if write {
-        request_origin(st, ctx)?;
-        if !st.limiters.team.check_and_record(&format!("team:{}", user.id)) {
-            return Err(ApiError::new(429, "Too many team requests"));
-        }
+fn check_team_write(st: &AppState, ctx: &Ctx, user: &AuthUser) -> ApiResult<()> {
+    verify_expected_user(Some(user), ctx)?;
+    request_origin(st, ctx)?;
+    if !st.limiters.team.check_and_record(&format!("team:{}", user.id)) {
+        return Err(ApiError::new(429, "Too many team requests"));
     }
-    Ok(user)
+    Ok(())
 }
 
-/// The exceptions a team route turns into responses: always `PermissionError`; `LookupError` and `ValueError`
-/// (with pydantic's `ValidationError` before it) only where the route catches them.
 fn team_err(e: DbError, lookup: bool, value: bool) -> ApiError {
     match e {
         DbError::Permission(m) => ApiError::new(403, m),
@@ -67,82 +42,88 @@ fn team_err(e: DbError, lookup: bool, value: bool) -> ApiError {
     }
 }
 
-fn int(v: &Value) -> i64 {
-    v.as_i64().unwrap_or(0)
+fn typed_obj<T: serde::de::DeserializeOwned + serde::Serialize>(obj: Obj) -> ApiResult<Value> {
+    let parsed: T = serde_json::from_value(Value::Object(obj)).map_err(|_| internal())?;
+    serde_json::to_value(&parsed).map_err(|_| internal())
 }
 
-fn text(v: &Value) -> &str {
-    v.as_str().unwrap_or_default()
-}
-
-pub async fn team_overview(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+pub async fn team_overview(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = team_user(st, &ctx, false)?;
-        model::respond(&TEAM_OVERVIEW, &Value::Object(st.db.team_overview(user.id)?))
+        verify_expected_user(Some(&user), &ctx)?;
+        Ok(PyJson::ok(typed_obj::<TeamOverview>(st.db.team_overview(user.id)?)?))
     })
     .await
 }
 
-pub async fn team_invite(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<Response> {
+pub async fn team_invite(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<TeamInviteRequest>,
+) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let p = model::body(&TEAM_INVITE_REQ, raw)?;
-        st.db.invite_team_member(user.id, text(&p["username"])).map_err(|e| team_err(e, false, true))?;
+        check_team_write(st, &ctx, &user)?;
+        st.db.invite_team_member(user.id, &req.username).map_err(|e| team_err(e, false, true))?;
         Ok(no_content())
     })
     .await
 }
 
-pub async fn save_team_history(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<Response> {
+pub async fn save_team_history(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<TeamGameRequest>,
+) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let p = tier_body(&TEAM_GAME_REQ, raw)?;
+        check_team_write(st, &ctx, &user)?;
+        let game_obj = req
+            .game
+            .map(|g| serde_json::to_value(&g).ok().and_then(|v| v.as_object().cloned()).ok_or_else(internal))
+            .transpose()?;
         st.db
-            .save_team_game(
-                user.id,
-                int(&p["owner_id"]),
-                text(&p["tier"]),
-                text(&p["source_id"]),
-                p["game"].as_object(),
-            )
+            .save_team_game(user.id, req.owner_id, &req.tier, &req.source_id, game_obj.as_ref())
             .map_err(|e| team_err(e, true, true))?;
         Ok(no_content())
     })
     .await
 }
 
-pub async fn save_team_history_batch(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn save_team_history_batch(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<TeamSeriesCopyRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let p = tier_body(&TEAM_SERIES_COPY_REQ, raw)?;
-        let ids: Vec<String> =
-            p["source_ids"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect();
-        let games = p["games"].as_array().filter(|g| !g.is_empty()).map(Vec::as_slice);
+        check_team_write(st, &ctx, &user)?;
+        let games_vec: Option<Vec<Value>> = req
+            .games
+            .filter(|g| !g.is_empty())
+            .map(|list| list.iter().map(|g| serde_json::to_value(g).map_err(|_| internal())).collect())
+            .transpose()?;
         let (copied, skipped) = st
             .db
-            .save_team_games(user.id, int(&p["owner_id"]), text(&p["tier"]), &ids, games)
+            .save_team_games(user.id, req.owner_id, &req.tier, &req.source_ids, games_vec.as_deref())
             .map_err(|e| team_err(e, true, true))?;
         Ok(PyJson::ok(json!({"copied": copied, "skipped": skipped})))
     })
     .await
 }
 
-pub async fn team_history(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+pub async fn team_history(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = team_user(st, &ctx, false)?;
+        verify_expected_user(Some(&user), &ctx)?;
         let rows = st.db.team_history(user.id).map_err(|e| team_err(e, false, false))?;
-        let mut out = Vec::with_capacity(rows.len());
-        for row in rows {
-            out.push(model::dump(&TEAM_GAME, &Value::Object(row)).ok_or_else(internal)?);
-        }
+        let out: Vec<Value> = rows.into_iter().map(typed_obj::<TeamGame>).collect::<ApiResult<_>>()?;
         Ok(PyJson::ok(Value::Array(out)))
     })
     .await
@@ -156,15 +137,13 @@ fn assign_tournament(st: &AppState, user: &AuthUser, ids: &[i64], tournament: &V
 pub async fn assign_team_history_tournament(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
-    body: Bytes,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<TeamTournamentBatchAssignment>,
 ) -> ApiResult<Response> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let p = model::body(&TOURNAMENT_BATCH_ASSIGNMENT, raw)?;
-        let ids: Vec<i64> = p["game_ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
-        assign_tournament(st, &user, &ids, &p["tournament"])
+        check_team_write(st, &ctx, &user)?;
+        let tournament = serde_json::to_value(&req.tournament).map_err(|_| internal())?;
+        assign_tournament(st, &user, &req.game_ids, &tournament)
     })
     .await
 }
@@ -172,15 +151,15 @@ pub async fn assign_team_history_tournament(
 pub async fn assign_team_series_tournament(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(game_id): UrlPath<String>,
-    body: Bytes,
+    ValidatedJson(req): ValidatedJson<TeamTournamentAssignment>,
 ) -> ApiResult<Response> {
+    let game_id = parse_positive_i64(&game_id, "game_id")?;
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let (path, p) = model::path_and_body(&GAME_ID_PATH, &path("game_id", game_id), &TOURNAMENT_ASSIGNMENT, raw)?;
-        assign_tournament(st, &user, &[int(&path["game_id"])], &p["tournament"])
+        check_team_write(st, &ctx, &user)?;
+        let tournament = serde_json::to_value(&req.tournament).map_err(|_| internal())?;
+        assign_tournament(st, &user, &[game_id], &tournament)
     })
     .await
 }
@@ -188,37 +167,31 @@ pub async fn assign_team_series_tournament(
 pub async fn delete_team_history(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(game_id): UrlPath<String>,
 ) -> ApiResult<Response> {
+    let game_id = parse_positive_i64(&game_id, "game_id")?;
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
+        check_team_write(st, &ctx, &user)?;
         let origin = save_origin(&ctx);
-        let p = model::params(&GAME_ID_PATH, &path("game_id", game_id), "path")?;
-        st.db.delete_team_game(user.id, int(&p["game_id"]), Some(&origin)).map_err(|e| team_err(e, true, false))?;
+        st.db.delete_team_game(user.id, game_id, Some(&origin)).map_err(|e| team_err(e, true, false))?;
         Ok(no_content())
     })
     .await
 }
 
-/// `DELETE /billing/team/history/tournament` reaches the `{game_id}` route in FastAPI.
-pub async fn delete_team_history_static(st: State<Arc<AppState>>, ctx: Ctx) -> ApiResult<Response> {
-    delete_team_history(st, ctx, UrlPath("tournament".into())).await
-}
-
 pub async fn rename_team_history_item(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(game_id): UrlPath<String>,
-    body: Bytes,
+    ValidatedJson(req): ValidatedJson<TeamHistoryRename>,
 ) -> ApiResult<Response> {
+    let game_id = parse_positive_i64(&game_id, "game_id")?;
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let (path, p) = model::path_and_body(&GAME_ID_PATH, &path("game_id", game_id), &TEAM_HISTORY_RENAME, raw)?;
+        check_team_write(st, &ctx, &user)?;
         st.db
-            .rename_team_history_item(user.id, int(&path["game_id"]), text(&p["target"]), p["name"].as_str())
+            .rename_team_history_item(user.id, game_id, &req.target, req.name.as_deref())
             .map_err(|e| team_err(e, true, false))?;
         Ok(no_content())
     })
@@ -228,24 +201,27 @@ pub async fn rename_team_history_item(
 pub async fn edit_team_history_series(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(game_id): UrlPath<String>,
-    body: Bytes,
+    ValidatedJson(req): ValidatedJson<HistorySeriesEdit>,
 ) -> ApiResult<Response> {
+    let game_id = parse_positive_i64(&game_id, "game_id")?;
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let input = raw.as_ref().and_then(Value::as_object).cloned().unwrap_or_default();
-        let (path, p) = model::path_and_body(&GAME_ID_PATH, &path("game_id", game_id), &HISTORY_SERIES_EDIT, raw)?;
-        // model_dump(exclude_unset=True): only the fields the request sent.
-        let edit: Obj = p
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter(|(k, _)| input.contains_key(*k))
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-        st.db.edit_team_history_series(user.id, int(&path["game_id"]), &edit).map_err(|e| team_err(e, true, false))?;
+        check_team_write(st, &ctx, &user)?;
+        let mut edit = Obj::new();
+        if let Some(v) = req.seriesTitle.as_option() {
+            edit.insert("seriesTitle".into(), serde_json::to_value(v).map_err(|_| internal())?);
+        }
+        if let Some(v) = req.gameName.as_option() {
+            edit.insert("gameName".into(), serde_json::to_value(v).map_err(|_| internal())?);
+        }
+        if let Some(v) = req.teams.as_option() {
+            edit.insert("teams".into(), serde_json::to_value(v).map_err(|_| internal())?);
+        }
+        if let Some(v) = req.tournament.as_option() {
+            edit.insert("tournament".into(), serde_json::to_value(v).map_err(|_| internal())?);
+        }
+        st.db.edit_team_history_series(user.id, game_id, &edit).map_err(|e| team_err(e, true, false))?;
         Ok(no_content())
     })
     .await
@@ -254,23 +230,21 @@ pub async fn edit_team_history_series(
 pub async fn edit_team_history_notes(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(game_id): UrlPath<String>,
-    body: Bytes,
+    ValidatedJson(req): ValidatedJson<HistoryGameNotesEdit>,
 ) -> ApiResult<Response> {
+    let game_id = parse_positive_i64(&game_id, "game_id")?;
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let input = raw.as_ref().and_then(Value::as_object).cloned().unwrap_or_default();
-        let (path, p) = model::path_and_body(&GAME_ID_PATH, &path("game_id", game_id), &HISTORY_GAME_NOTES_EDIT, raw)?;
-        let edit: Obj = p
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter(|(k, _)| input.contains_key(*k))
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-        st.db.edit_team_history_notes(user.id, int(&path["game_id"]), &edit).map_err(|e| team_err(e, true, false))?;
+        check_team_write(st, &ctx, &user)?;
+        let mut edit = Obj::new();
+        if let Some(v) = req.notes.as_option() {
+            edit.insert("notes".into(), serde_json::to_value(v).map_err(|_| internal())?);
+        }
+        if let Some(v) = req.tags.as_option() {
+            edit.insert("tags".into(), serde_json::to_value(v).map_err(|_| internal())?);
+        }
+        st.db.edit_team_history_notes(user.id, game_id, &edit).map_err(|e| team_err(e, true, false))?;
         Ok(no_content())
     })
     .await
@@ -279,16 +253,18 @@ pub async fn edit_team_history_notes(
 pub async fn update_team(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath((action, account_id)): UrlPath<(String, String)>,
 ) -> ApiResult<Response> {
+    if !TEAM_ACTIONS.contains(&action.as_str()) {
+        let mut errs = ValidationErrors::new();
+        errs.push("literal_error", &["path", "action"], "Invalid team action");
+        return Err(errs.into_api_error());
+    }
+    let id = parse_positive_i64(&account_id, "account_id")?;
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let mut raw = path("action", action);
-        raw.insert("account_id".into(), Value::String(account_id));
-        let p = model::params(&TEAM_ACTION_PATH, &raw, "path")?;
-        let id = int(&p["account_id"]);
-        let result = match text(&p["action"]) {
+        check_team_write(st, &ctx, &user)?;
+        let result = match action.as_str() {
             a @ ("accept" | "decline") => st.db.respond_to_team_invite(user.id, id, a == "accept"),
             "leave" => st.db.leave_team(user.id, id),
             a => st.db.manage_team_member(user.id, id, a == "revoke"),
@@ -299,49 +275,40 @@ pub async fn update_team(
     .await
 }
 
-/// `POST /billing/team/history/{x}` reaches `/billing/team/{action}/{account_id}` in FastAPI, which rejects the
-/// `history` action.
-pub async fn update_team_history_path(
-    st: State<Arc<AppState>>,
+pub async fn list_hero_pools(
+    State(st): State<Arc<AppState>>,
     ctx: Ctx,
-    UrlPath(account_id): UrlPath<String>,
-) -> ApiResult<Response> {
-    update_team(st, ctx, UrlPath(("history".into(), account_id))).await
-}
-
-pub async fn update_team_history_static(st: State<Arc<AppState>>, ctx: Ctx) -> ApiResult<Response> {
-    update_team(st, ctx, UrlPath(("history".into(), "tournament".into()))).await
-}
-
-pub async fn list_hero_pools(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+    AuthUserExt(user): AuthUserExt,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = team_user(st, &ctx, false)?;
-        model::respond(&HERO_POOL_OVERVIEW, &Value::Object(st.db.list_hero_pools(user.id)?))
+        verify_expected_user(Some(&user), &ctx)?;
+        Ok(PyJson::ok(typed_obj::<HeroPoolOverview>(st.db.list_hero_pools(user.id)?)?))
     })
     .await
 }
 
-pub async fn upsert_hero_pool(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+pub async fn upsert_hero_pool(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
+    ValidatedJson(req): ValidatedJson<HeroPoolUpsertRequest>,
+) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        let raw = read_body(&ctx.headers, &body)?;
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let p = model::body(&HERO_POOL_UPSERT_REQ, raw)?;
-        let lanes = p["lanes"].as_object().cloned().unwrap_or_default();
+        check_team_write(st, &ctx, &user)?;
+        let lanes: Obj = req.lanes.into_iter().map(|(k, v)| (k, json!(v))).collect();
         let pool = st
             .db
             .upsert_hero_pool(
                 user.id,
-                text(&p["scope"]),
-                text(&p["team_name"]),
+                &req.scope,
+                &req.team_name,
                 &lanes,
-                p["create_only"] == true,
-                p["pool_id"].as_i64(),
-                p["base_updated_at"].as_i64(),
+                req.create_only,
+                req.pool_id,
+                req.base_updated_at,
             )
             .map_err(|e| team_err(e, true, true))?;
-        model::respond(&HERO_POOL_ITEM, &Value::Object(pool))
+        Ok(PyJson::ok(typed_obj::<HeroPoolItem>(pool)?))
     })
     .await
 }
@@ -349,13 +316,13 @@ pub async fn upsert_hero_pool(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
 pub async fn delete_hero_pool(
     State(st): State<Arc<AppState>>,
     ctx: Ctx,
+    AuthUserExt(user): AuthUserExt,
     UrlPath(pool_id): UrlPath<String>,
 ) -> ApiResult<Response> {
+    let pool_id = parse_positive_i64(&pool_id, "pool_id")?;
     blocking(&st, move |st| {
-        require_billing(st)?;
-        let user = team_user(st, &ctx, true)?;
-        let p = model::params(&POOL_ID_PATH, &path("pool_id", pool_id), "path")?;
-        st.db.delete_hero_pool(user.id, int(&p["pool_id"])).map_err(|e| team_err(e, true, false))?;
+        check_team_write(st, &ctx, &user)?;
+        st.db.delete_hero_pool(user.id, pool_id).map_err(|e| team_err(e, true, false))?;
         Ok(no_content())
     })
     .await

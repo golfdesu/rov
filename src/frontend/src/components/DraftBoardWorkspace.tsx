@@ -22,11 +22,11 @@ import { heroesByStep, type DraftSlot, type DraftSlotEditor, type GameUnlockStat
 import { displayName } from "../utils/heroNames";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
+import { BroadcastBoardGrid } from "./BroadcastBoardGrid";
 import type { PromoClaimState } from "./DraftBoardModals";
 import { HeroGrid } from "./HeroGrid";
 import { HeroPortrait } from "./HeroPortrait";
 import { InlineTeamName } from "./InlineTeamName";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { TeamColumn } from "./TeamColumn";
 import { TeamPoolButton } from "./TeamPoolButton";
 import { Button } from "./ui/Button";
@@ -353,8 +353,8 @@ export function DraftBoardWorkspace({
                   onClick={() => openHeroReplace(globalBanConflict.slot)}
                   variant="secondary" size="toolbar" bold className="min-w-12"
                 >
-                  <StableButtonLabel message="แก้" className="sm:hidden" />
-                  <StableButtonLabel message="แก้เทิร์นนี้" className="hidden sm:inline-grid" />
+                  <span className="sm:hidden">{t("แก้")}</span>
+                  <span className="hidden sm:inline">{t("แก้เทิร์นนี้")}</span>
                 </Button>
               </div>
             </Alert>
@@ -370,7 +370,7 @@ export function DraftBoardWorkspace({
                   onClick={retryPredict}
                   variant="danger" size="toolbar" bold
                 >
-                  <StableButtonLabel message="ลองใหม่" />
+                  {t("ลองใหม่")}
                 </Button>
               </div>
             </Alert>
@@ -497,91 +497,65 @@ export function DraftBoardWorkspace({
           </nav>
         </div>
 
-        {/* Compact Top Matchup HUD — Pinned on Mobile (except in full teams view) & iPad (< lg) */}
-        <div
-          className={`shrink-0 grid-cols-2 gap-1.5 sm:gap-2 lg:hidden ${
+        <BroadcastBoardGrid
+          swapKey={swapCount}
+          compactClassName={`shrink-0 grid-cols-2 gap-1.5 sm:gap-2 lg:hidden ${
             mobileView === "teams" ? "hidden md:grid" : "grid"
           }`}
-        >
-          <div
-            key={`compact-blue-${swapCount}`}
-            className={`min-w-0 transition-opacity ${
-              editingSlot
-                ? editingSlot.side === "blue"
-                  ? "relative z-40 pointer-events-none"
-                  : "opacity-45 pointer-events-none"
-                : ""
-            } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
-          >
-            <TeamColumn variant="compact" {...blueTeamColumnProps} />
-          </div>
-          <div
-            key={`compact-red-${swapCount}`}
-            className={`min-w-0 transition-opacity ${
-              editingSlot
-                ? editingSlot.side === "red"
-                  ? "relative z-40 pointer-events-none"
-                  : "opacity-45 pointer-events-none"
-                : ""
-            } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
-          >
-            <TeamColumn variant="compact" {...redTeamColumnProps} />
-          </div>
-        </div>
-
-        {/* Mobile Full Teams & Global Ban View (< md when mobileView === "teams") */}
-        {mobileView === "teams" && (
-          <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto pb-24 md:hidden">
-            <div
-              key={`mobile-blue-${swapCount}`}
-              className={`flex min-h-0 min-w-0 flex-col ${swapCount > 0 ? "animate-side-swap-flash" : ""}`}
-            >
-              <TeamColumn variant="full" {...blueTeamColumnProps} />
-            </div>
-            <div
-              key={`mobile-red-${swapCount}`}
-              className={`flex min-h-0 min-w-0 flex-col ${swapCount > 0 ? "animate-side-swap-flash" : ""}`}
-            >
-              <TeamColumn variant="full" {...redTeamColumnProps} />
-            </div>
-          </div>
-        )}
-
-        {/* Main Single-Screen Workspace (Mobile Draft/AI, iPad Split-View, Laptop 3-Column) */}
-        <div
-          className={`min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-12 md:gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-3 xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-3.5 2xl:grid-cols-[340px_minmax(0,1fr)_340px] ${
+          compactBlueClassName={`min-w-0 transition-opacity ${
+            editingSlot
+              ? editingSlot.side === "blue"
+                ? "relative z-40 pointer-events-none"
+                : "opacity-45 pointer-events-none"
+              : ""
+          } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
+          compactRedClassName={`min-w-0 transition-opacity ${
+            editingSlot
+              ? editingSlot.side === "red"
+                ? "relative z-40 pointer-events-none"
+                : "opacity-45 pointer-events-none"
+              : ""
+          } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
+          compactBlue={<TeamColumn variant="compact" {...blueTeamColumnProps} />}
+          compactRed={<TeamColumn variant="compact" {...redTeamColumnProps} />}
+          mobileOverlay={
+            mobileView === "teams" ? (
+              <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto pb-24 md:hidden">
+                <div
+                  key={`mobile-blue-${swapCount}`}
+                  className={`flex min-h-0 min-w-0 flex-col ${swapCount > 0 ? "animate-side-swap-flash" : ""}`}
+                >
+                  <TeamColumn variant="full" {...blueTeamColumnProps} />
+                </div>
+                <div
+                  key={`mobile-red-${swapCount}`}
+                  className={`flex min-h-0 min-w-0 flex-col ${swapCount > 0 ? "animate-side-swap-flash" : ""}`}
+                >
+                  <TeamColumn variant="full" {...redTeamColumnProps} />
+                </div>
+              </div>
+            ) : null
+          }
+          gridClassName={`min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-12 md:gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-3 xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-3.5 2xl:grid-cols-[340px_minmax(0,1fr)_340px] ${
             mobileView === "teams" ? "hidden md:grid" : "flex"
           }`}
-        >
-          {/* Laptop / Desktop Left Column: Blue Team Full Board */}
-          <div
-            key={`desktop-blue-${swapCount}`}
-            className={`hidden min-h-0 flex-col transition-opacity lg:order-1 lg:flex ${
-              editingSlot
-                ? editingSlot.side === "blue"
-                  ? "relative z-40 pointer-events-none"
-                  : "opacity-45 pointer-events-none"
-                : ""
-            } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
-          >
-            <TeamColumn variant="full" {...blueTeamColumnProps} />
-          </div>
-
-          {/* Laptop / Desktop Right Column: Red Team Full Board */}
-          <div
-            key={`desktop-red-${swapCount}`}
-            className={`hidden min-h-0 flex-col transition-opacity lg:order-3 lg:flex ${
-              editingSlot
-                ? editingSlot.side === "red"
-                  ? "relative z-40 pointer-events-none"
-                  : "opacity-45 pointer-events-none"
-                : ""
-            } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
-          >
-            <TeamColumn variant="full" {...redTeamColumnProps} />
-          </div>
-
-          {/* Center / Split-View Workspace: AI Suggestions + Hero Grid */}
+          desktopBlueClassName={`hidden min-h-0 flex-col transition-opacity lg:order-1 lg:flex ${
+            editingSlot
+              ? editingSlot.side === "blue"
+                ? "relative z-40 pointer-events-none"
+                : "opacity-45 pointer-events-none"
+              : ""
+          } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
+          desktopRedClassName={`hidden min-h-0 flex-col transition-opacity lg:order-3 lg:flex ${
+            editingSlot
+              ? editingSlot.side === "red"
+                ? "relative z-40 pointer-events-none"
+                : "opacity-45 pointer-events-none"
+              : ""
+          } ${!editingSlot && swapCount > 0 ? "animate-side-swap-flash" : ""}`}
+          desktopBlue={<TeamColumn variant="full" {...blueTeamColumnProps} />}
+          desktopRed={<TeamColumn variant="full" {...redTeamColumnProps} />}
+          center={
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
             {/* Full AI Panel: Shown on iPad left pane (5 cols) and Laptop top deck; mobile embeds AI inside HeroGrid */}
             {assistantEnabled && (
@@ -627,8 +601,8 @@ export function DraftBoardWorkspace({
                 <div className="mb-1 flex min-w-0 shrink-0 flex-wrap items-center gap-1">
                   <SegmentedControl
                     options={[
-                      { value: false, label: <StableButtonLabel message="ฮีโร่" />, icon: <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" /> },
-                      { value: true, label: <StableButtonLabel message="แผนการเล่น" />, icon: <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" /> },
+                      { value: false, label: t("ฮีโร่"), icon: <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" /> },
+                      { value: true, label: t("แผนการเล่น"), icon: <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" /> },
                     ]}
                     value={showGamePlan}
                     onChange={setIsGamePlanOpen}
@@ -642,7 +616,7 @@ export function DraftBoardWorkspace({
                       onClick={openFinishOrUpgradeModal}
                       className="ml-auto shrink-0 whitespace-nowrap"
                     >
-                      <StableButtonLabel message={["บันทึกเกม {0}", globalBans.gameNumber]} />
+                      {translateMessage(t, ["บันทึกเกม {0}", globalBans.gameNumber])}
                     </Button>
                   )}
                 </div>
@@ -735,7 +709,7 @@ export function DraftBoardWorkspace({
                             onClick={() => setSlotEditor({ slot: editingSlot, view: "lane" })}
                             size="toolbar" bold
                           >
-                            <StableButtonLabel message="เปลี่ยนเลน" />
+                            {t("เปลี่ยนเลน")}
                           </Button>
                         )}
                         <Button
@@ -744,7 +718,7 @@ export function DraftBoardWorkspace({
                           variant="secondary" size="toolbar" bold
                         >
                           <X className="size-3.5 shrink-0" aria-hidden="true" />
-                          <StableButtonLabel message="ยกเลิก" />
+                          {t("ยกเลิก")}
                         </Button>
                       </div>
                     </div>
@@ -754,7 +728,8 @@ export function DraftBoardWorkspace({
               />}
             </div>
           </div>
-        </div>
+          }
+        />
       </main>
     </>
   );

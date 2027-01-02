@@ -1,5 +1,11 @@
 import { IconButton } from "./ui/IconButton";
-import { CheckCircle2, PlusCircle, StickyNote, Trophy, X } from "lucide-react";
+import {
+  CircleCheck as CheckCircle2,
+  CirclePlus as PlusCircle,
+  StickyNote,
+  Trophy,
+  X,
+} from "@keyline-icons/react/sharp";
 import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { GameNotesEdit, TeamId } from "../types/draft";

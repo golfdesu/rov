@@ -9,26 +9,10 @@ use axum::response::{IntoResponse, Response};
 use rov_core::draft_steps::DRAFT_STEPS;
 use rov_core::pyfloat::py_round;
 use serde_json::{Map, Value, json};
-use sha2::{Digest, Sha256};
 
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
-use crate::state::AppState;
-
-/// JSON the browser keeps but checks on every use, so new tiers show at once after a deploy.
-pub fn revalidated_json(ctx: &Ctx, body: Vec<u8>, etag: Option<String>) -> Response {
-    // Weak: the proxy compresses the body.
-    let etag = etag.unwrap_or_else(|| format!("W/\"{}\"", &hex::encode(Sha256::digest(&body))[..20]));
-    let matched = ctx.header("if-none-match").is_some_and(|h| h.split(',').any(|t| t.trim() == etag));
-    let mut r = if matched { StatusCode::NOT_MODIFIED.into_response() } else { body.into_response() };
-    let h = r.headers_mut();
-    if !matched {
-        h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    }
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, no-cache"));
-    h.insert(header::ETAG, HeaderValue::from_str(&etag).unwrap());
-    r
-}
+use crate::state::{AppState, blocking};
 
 /// Serve pre-serialized static JSON with a precomputed weak ETag (zero-copy `Bytes` clone, no per-request hash).
 pub fn revalidated_bytes(ctx: &Ctx, body: &Bytes, etag: &str) -> Response {
@@ -92,13 +76,15 @@ fn text(body: String, content_type: &'static str) -> Response {
 }
 
 pub async fn privacy(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
-    public_text(&st, "privacy.html")
+    blocking(&st, |st| public_text(st, "privacy.html"))
+        .await
         .map(|t| text(t, "text/html; charset=utf-8"))
         .ok_or_else(|| ApiError::new(404, "Privacy policy page not found"))
 }
 
 pub async fn robots(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
-    public_text(&st, "robots.txt")
+    blocking(&st, |st| public_text(st, "robots.txt"))
+        .await
         .map(|t| text(t, "text/plain; charset=utf-8"))
         .ok_or_else(|| ApiError::new(404, "robots.txt not found"))
 }

@@ -1,5 +1,5 @@
 import type { Message } from "../i18n/language";
-import { useCallback,useEffect,useMemo,useReducer,useRef,useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { ApiError, isAbortError, postJson } from "../api/client";
 import {
   CANONICAL_DRAFT_STEPS,
@@ -111,10 +111,11 @@ export function useDraft(options: UseDraftOptions = {}) {
   const [seriesGames, setSeriesGames] = useState<RecordedDraftGame[]>(
     () => initialSession?.seriesGames ?? [],
   );
-  const [isLoading, setIsLoading] = useState(false);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [predictError, setPredictError] = useState<Message | null>(null);
   const [predictQuota, setPredictQuota] = useState<PredictQuota | null>(null);
   const [predictQuotaBlocked, setPredictQuotaBlocked] = useState(false);
+  const [quotaBlockedPayloadKey, setQuotaBlockedPayloadKey] = useState<string | null>(null);
   const rejectedBoardsRef = useRef(new Map<string, { quota: PredictQuota; retryAt: number }>());
   const quotaRetryRef = useRef<{ resetAt: number; delay: number } | null>(null);
   const [syncError, setSyncError] = useState<Message | null>(null);
@@ -283,13 +284,18 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const predictPayloadKey = useMemo(() => JSON.stringify([predictPath, predictPayload]), [predictPath, predictPayload]);
 
+  const isPredictQuotaBlockedForBoard =
+    predictQuotaBlocked && !predictUnlimited && quotaBlockedPayloadKey === predictPayloadKey;
+
+  const isLoading = canPredict && !pausePredict && !conflictingHero && loadingKey === predictPayloadKey;
+
   const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef, initialPredictionReady } =
     useDraftSessionSync({
       persistSession, storageKey, initialSession, personalHistoryLimit,
       state, activePickLanes, globalBans, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
       removedGamesRef, dispatch, setGlobalBans, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
-      canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey,
-      lastPredictedKeyRef, predictCacheRef,
+      canPredict, pausePredict, isLoading, predictError, predictQuotaBlocked: isPredictQuotaBlockedForBoard,
+      conflictingHero, predictPayloadKey, lastPredictedKeyRef, predictCacheRef,
     });
 
   // Fetch AI recommendations whenever the draft changes.
@@ -297,20 +303,18 @@ export function useDraft(options: UseDraftOptions = {}) {
   const hasPrediction = state.prediction !== EMPTY_PREDICTION;
   // A finished board loaded again starts with an empty win-rate history, so it still needs its final point.
   const hasStepWinRate = !currentStep && state.winHistory[stepIndex] !== undefined;
+  const readPredictRequest = useEffectEvent(() => ({ path: predictPath, payload: predictPayload }));
   useEffect(() => {
     if (pausePredict || !canPredict || conflictingHero || !initialPredictionReady || !poolContextReady) {
-      // Predictions just stopped (hints off, a dialog open, a banned hero on the board): a request aborted by
-      // the cleanup of the previous run leaves the spinner on.
-      const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
-      return () => window.clearTimeout(idleTimer);
+      return;
     }
     const step = getCurrentDraftStep(stepIndex);
     const payloadKey = predictPayloadKey;
-    // Equivalent payloads can be recreated by hydration or pool loading. Depend on their serialized contents.
-    const [path, payload] = JSON.parse(payloadKey) as [string, ReturnType<typeof buildPredictPayload>];
+    const { path, payload } = readPredictRequest();
 
     function applyPrediction(data: DraftPredictionResponse) {
       setPredictQuotaBlocked(false);
+      setQuotaBlockedPayloadKey(null);
       lastPredictedKeyRef.current = payloadKey;
       const autoLanes = { ...data.blue_pick_lanes, ...data.red_pick_lanes };
       const autoFlexLanes = { ...data.blue_pick_flex_lanes, ...data.red_pick_flex_lanes };
@@ -360,35 +364,31 @@ export function useDraft(options: UseDraftOptions = {}) {
 
     const rejected = rejectedBoardsRef.current.get(payloadKey);
     if (rejected && !predictUnlimited && rejected.retryAt > Date.now()) {
-      const timer = window.setTimeout(() => {
+      queueMicrotask(() => {
+        if (ctrl.signal.aborted) return;
         setPredictQuotaBlocked(true);
+        setQuotaBlockedPayloadKey(payloadKey);
         setPredictQuota((latest) => latest ?? rejected.quota);
-        setIsLoading(false);
+        setLoadingKey(null);
         setPredictError(null);
         lastPredictedKeyRef.current = null;
         dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: DEFAULT_WIN_RATE });
-      }, 0);
-      return () => window.clearTimeout(timer);
+      });
+      return () => ctrl.abort();
     }
     if (!isRetry) {
       if (lastPredictedKeyRef.current === payloadKey && (hasPrediction || (!step && hasStepWinRate))) {
-        // Back on a board already predicted: a request for the board in between may have been aborted
-        // in flight, and an aborted request leaves the spinner on.
-        const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
-        return () => window.clearTimeout(idleTimer);
+        return;
       }
       const cached = predictCacheRef.current.get(payloadKey);
       if (cached) {
-        const microTimer = window.setTimeout(() => {
+        queueMicrotask(() => {
           if (ctrl.signal.aborted) return;
           setPredictError(null);
-          setIsLoading(false);
+          setLoadingKey(null);
           applyPrediction(cached);
-        }, 0);
-        return () => {
-          window.clearTimeout(microTimer);
-          ctrl.abort();
-        };
+        });
+        return () => ctrl.abort();
       }
     }
 
@@ -397,7 +397,7 @@ export function useDraft(options: UseDraftOptions = {}) {
 
     const timer = window.setTimeout(async () => {
       if (ctrl.signal.aborted) return;
-      setIsLoading(true);
+      setLoadingKey(payloadKey);
       setPredictError(null);
       try {
         const data = await postJson<DraftPredictionResponse>(path, payload, ctrl.signal);
@@ -418,6 +418,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           const quota = { used, limit, reset_at, scope };
           setPredictQuota(quota);
           setPredictQuotaBlocked(true);
+          setQuotaBlockedPayloadKey(payloadKey);
           lastPredictedKeyRef.current = null;
           dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: DEFAULT_WIN_RATE });
           if (rejectedBoardsRef.current.size >= 64) {
@@ -431,6 +432,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           return;
         }
         setPredictQuotaBlocked(false);
+        setQuotaBlockedPayloadKey(null);
         console.error("Predict error:", err);
         lastPredictedKeyRef.current = null;
         const msg =
@@ -444,7 +446,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: null });
         }
       } finally {
-        if (!ctrl.signal.aborted) setIsLoading(false);
+        if (!ctrl.signal.aborted) setLoadingKey((current) => (current === payloadKey ? null : current));
       }
     }, delayMs);
 
@@ -717,7 +719,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     hasPrediction: state.prediction !== EMPTY_PREDICTION,
     blueWinRate: state.blueWinRate,
     winHistory: state.winHistory,
-    isLoading: canPredict && !conflictingHero && isLoading,
+    isLoading,
     isHeroesLoading: catalog.isLoading,
     error: conflictError ?? (canPredict ? predictError : null) ?? catalog.error,
     syncError,

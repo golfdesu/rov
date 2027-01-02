@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use crate::{DbResult, LEGACY_BUSINESS_TIER};
 
@@ -398,21 +398,29 @@ fn columns(conn: &Connection, table: &str) -> DbResult<HashSet<String>> {
     Ok(names)
 }
 
-/// `ensure_schema` body: WAL, the CREATE script, then the migrations in one IMMEDIATE transaction.
-pub(crate) fn create_and_migrate(conn: &Connection) -> DbResult<()> {
+const SCHEMA_VERSION: i64 = 1;
+
+fn schema_version_tag(sqlite_schema_version: i64) -> i64 {
+    (SCHEMA_VERSION << 20) | (sqlite_schema_version & 0xF_FFFF)
+}
+
+/// `ensure_schema` body: WAL, the CREATE script, then the migrations in one RAII IMMEDIATE transaction,
+/// guarded by `PRAGMA user_version` (bound to SQLite's `schema_version` header) so already-migrated databases
+/// skip migration probing on startup while still detecting out-of-band DDL changes.
+pub(crate) fn create_and_migrate(conn: &mut Connection) -> DbResult<()> {
     conn.query_row("PRAGMA journal_mode=WAL", [], |_| Ok(()))?;
-    conn.execute_batch(CREATE_SCRIPT)?;
-    conn.execute_batch("BEGIN IMMEDIATE")?;
-    match migrate(conn) {
-        Ok(()) => {
-            conn.execute_batch("COMMIT")?;
-            Ok(())
-        }
-        Err(e) => {
-            let _ = conn.execute_batch("ROLLBACK");
-            Err(e)
-        }
+    let user_ver: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    let schema_ver: i64 = conn.pragma_query_value(None, "schema_version", |r| r.get(0))?;
+    if user_ver == schema_version_tag(schema_ver) {
+        return Ok(());
     }
+    conn.execute_batch(CREATE_SCRIPT)?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    migrate(&tx)?;
+    let new_schema_ver: i64 = tx.pragma_query_value(None, "schema_version", |r| r.get(0))?;
+    tx.pragma_update(None, "user_version", schema_version_tag(new_schema_ver))?;
+    tx.commit()?;
+    Ok(())
 }
 
 fn migrate(conn: &Connection) -> DbResult<()> {

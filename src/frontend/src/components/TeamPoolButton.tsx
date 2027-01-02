@@ -1,4 +1,4 @@
-import { Check, Plus, Users } from "lucide-react";
+import { Check, Plus, Users } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 
 export function TeamPoolButton({ name, side, hasPool, onOpen }: {

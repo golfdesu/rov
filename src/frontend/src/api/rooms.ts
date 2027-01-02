@@ -8,6 +8,7 @@ import type {
   StoredRoomTokens,
 } from "../types/rooms";
 import type { Message } from "../i18n/language";
+import { createRandomId } from "../utils/id";
 import { browserStorage } from "../utils/storage";
 import { globalBanActive } from "../utils/liveRoomPermissions";
 import { ApiError, deleteJson, getJson, postJson } from "./client";
@@ -27,8 +28,7 @@ export function getOrCreateRoomClientId(): string {
   } catch {
     // Keep the same identity through reconnects when storage is unavailable.
   }
-  const id = fallbackClientId ??= globalThis.crypto?.randomUUID?.() ??
-    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const id = (fallbackClientId ??= createRandomId());
   try {
     browserStorage.setItem(ROOM_CLIENT_ID_KEY, id);
   } catch {

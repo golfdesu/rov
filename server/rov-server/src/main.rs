@@ -16,10 +16,9 @@ async fn main() {
     }
     let base = std::env::var("ROV_BASE_DIR").map(PathBuf::from).unwrap_or_else(|_| std::env::current_dir().unwrap());
     // Tests start the server with ROV_DOTENV_DISABLED so the developer's .env secrets never apply.
-    if std::env::var_os("ROV_DOTENV_DISABLED").is_none() {
-        rov_server::config::load_dotenv(&base);
-    }
-    let config = Config::from_env(&base);
+    let config = Config::from_env_and_dotenv(&base);
+    let host = config.host.clone();
+    let port = config.port;
     let db = rov_db::UserDatabase::new(&config.app_db_path);
     let state = match AppState::load(config, db) {
         Ok(s) => Arc::new(s),
@@ -28,8 +27,6 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    let host = std::env::var("ROV_HOST").unwrap_or_else(|_| "0.0.0.0".into());
-    let port = std::env::var("ROV_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(8000u16);
     let addr: SocketAddr = format!("{host}:{port}").parse().expect("ROV_HOST/ROV_PORT");
     let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
     // The bound address, so ROV_PORT=0 (a free port from the OS, used by the parallel tests) can be read back.

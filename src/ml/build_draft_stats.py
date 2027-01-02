@@ -11,6 +11,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 if str(BASE_DIR) not in sys.path:  # allow `python src/ml/build_draft_stats.py`
     sys.path.insert(0, str(BASE_DIR))
 
+from src.ml.censor_imputation import compute_censor_imputation_matrices, compute_counter_alignment_matrix
 from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
 
 DATA_DIR = BASE_DIR / "data"
@@ -47,16 +48,21 @@ def main():
     if train_path.is_file():
         train_games = json.loads(train_path.read_text(encoding="utf-8"))
         train_keys = {(str(g["series_id"]), int(g["game_number"])) for g in train_games}
-        matches_df = all_matches_df[
-            all_matches_df.apply(lambda r: (str(r["series_id"]), int(r["game_number"])) in train_keys, axis=1)
-        ].reset_index(drop=True)
+        keep_mask = [
+            (str(sid), int(gnum)) in train_keys
+            for sid, gnum in zip(all_matches_df["series_id"], all_matches_df["game_number"], strict=True)
+        ]
+        matches_df = all_matches_df.loc[keep_mask].reset_index(drop=True)
 
     half_life_days = _load_half_life_days(45.0)
-    row_ords = [game_ordinal(row) for _, row in matches_df.iterrows()]
+    match_records = matches_df.to_dict("records")
+    row_ords = [game_ordinal(row) for row in match_records]
     max_ord = max(row_ords) if row_ords else 0
 
-    hero_names = sorted(heroes_df["name"].tolist())
-    total_games = len(matches_df)
+    heroes_sorted_df = heroes_df.sort_values("name").reset_index(drop=True)
+    hero_names = heroes_sorted_df["name"].tolist()
+    hero_to_idx = {name: i for i, name in enumerate(hero_names)}
+    total_games = len(match_records)
     print(
         f"Computing {half_life_days:g}d half-life draft statistics across {total_games} training-window games for {len(hero_names)} heroes..."
     )
@@ -67,7 +73,7 @@ def main():
     red_ban_cols = [f"red_ban_{i}" for i in range(1, 5)]
     phase1_ban_cols = ["blue_ban_1", "red_ban_1", "blue_ban_2", "red_ban_2"]
     phase2_ban_cols = ["red_ban_3", "blue_ban_3", "red_ban_4", "blue_ban_4"]
-    hero_meta = {row["name"]: row.to_dict() for _, row in heroes_df.iterrows()}
+    hero_meta = {row["name"]: row for row in heroes_sorted_df.to_dict("records")}
 
     lane_keys = ["ds_lane_picks", "jungle_picks", "mid_picks", "dragon_lane_picks", "roam_picks"]
     stats = {
@@ -109,7 +115,7 @@ def main():
     effective_ords = {**release_ords, **rework_ords}
     eligible_games = dict.fromkeys(effective_ords, 0.0)
 
-    for row_idx, (_, row) in enumerate(matches_df.iterrows()):
+    for row_idx, row in enumerate(match_records):
         blue_win = int(row["blue_win"])
         if blue_win not in (0, 1):
             continue
@@ -248,41 +254,16 @@ def main():
     # Compute Bayesian base win probabilities, log-odds (Bradley-Terry baseline), and normalized 5-lane vectors
     hero_base_prob = {}
     hero_logit = {}
-    hero_lane_vec = {}
+    lane_unit_rows = []
     for h in hero_names:
         s = stats[h]
         p_prob = min(max((s["weighted_wins"] + 5.0) / (s["weighted_picks"] + 10.0), 0.05), 0.95)
         hero_base_prob[h] = p_prob
         hero_logit[h] = math.log(p_prob / (1.0 - p_prob))
         l_arr = np.array([s[k] for k in lane_keys], dtype=np.float64) + 0.1
-        hero_lane_vec[h] = l_arr / np.linalg.norm(l_arr)
-
-    def get_counter_alignment(c_name: str, t_name: str) -> float:
-        cm = hero_meta.get(c_name, {})
-        tm = hero_meta.get(t_name, {})
-        lane_cos = float(np.dot(hero_lane_vec[c_name], hero_lane_vec[t_name]))
-        kit_bonus = 0.0
-        if (cm.get("has_suppress") or c_name in ("Mina", "Roxie", "Baldum")) and (
-            tm.get("has_mobility")
-            or tm.get("has_immunity")
-            or tm.get("primary_role") in ("Fighter", "Warrior", "Assassin")
-        ):
-            kit_bonus += 0.45
-        if (
-            cm.get("has_true_damage")
-            and (
-                tm.get("has_shield")
-                or tm.get("has_heal_sustain")
-                or tm.get("primary_role") in ("Tank", "Fighter", "Warrior")
-            )
-            and (lane_cos >= 0.25 or c_name == "Mina")
-        ):
-            kit_bonus += 0.35
-        if cm.get("primary_role") == "Assassin" and tm.get("primary_role") in ("Carry", "Marksman", "Mage"):
-            kit_bonus += 0.35
-        if lane_cos < 0.30 and kit_bonus < 0.35:
-            return 0.0
-        return min(1.15, 0.35 + 0.85 * lane_cos + kit_bonus)
+        lane_unit_rows.append(l_arr / np.linalg.norm(l_arr))
+    lane_unit = np.stack(lane_unit_rows, axis=0)
+    align_w_mat = compute_counter_alignment_matrix(heroes_sorted_df, hero_names, lane_unit)
 
     # Fallback archive lane counts + role mapping for heroes with 0 picks in the training window
     role_default_lane = {
@@ -296,10 +277,9 @@ def main():
         "Warrior": "DS_Lane",
     }
     archive_lane_counts: dict[str, list[int]] = {h: [0, 0, 0, 0, 0] for h in hero_names}
-    for _, row in all_matches_df.iterrows():
-        for cols in (blue_pick_cols, red_pick_cols):
-            for idx, col in enumerate(cols):
-                hname = row[col]
+    for cols in (blue_pick_cols, red_pick_cols):
+        for idx, col in enumerate(cols):
+            for hname in all_matches_df[col]:
                 if hname in archive_lane_counts and idx < 5:
                     archive_lane_counts[hname][idx] += 1
 
@@ -390,34 +370,41 @@ def main():
     synergy_df.to_csv(synergy_path, index=False, encoding="utf-8-sig")
 
     total_team_games = max(1.0, 2.0 * total_effective_games)
-
-    def get_censor_imputation(c_hero: str, t_hero: str, exp_wr_ct: float) -> tuple[float, float, float]:
-        obs_b = co_ban_same_team[(t_hero, c_hero)] + 1.5 * co_p2ban_same_team[(t_hero, c_hero)]
-        exp_b = stats[t_hero]["weighted_picks"] * (
-            (stats[c_hero]["weighted_bans"] + 1.5 * stats[c_hero]["weighted_bans_p2"]) / total_team_games
-        )
-        excess_b = max(0.0, obs_b - exp_b)
-        b_lift = (obs_b + 5.0) / (exp_b + 5.0)
-        b_z = (obs_b - exp_b) / math.sqrt(exp_b + 2.0)
-        align_w = get_counter_alignment(c_hero, t_hero)
-        if b_lift > 1.15 and excess_b > 1.5 and align_w > 0.0:
-            g_cen = min(18.0, 0.45 * excess_b * align_w)
-            p_thr = min(0.82, exp_wr_ct + 0.14 + 0.04 * min(b_z, 4.0))
-            return g_cen, g_cen * p_thr, b_lift
-        return 0.0, 0.0, b_lift
+    n_heroes = len(hero_names)
+    co_ban_mat = np.zeros((n_heroes, n_heroes), dtype=np.float64)
+    co_p2ban_mat = np.zeros((n_heroes, n_heroes), dtype=np.float64)
+    for (hp, hb), val in co_ban_same_team.items():
+        co_ban_mat[hero_to_idx[hp], hero_to_idx[hb]] = val
+    for (hp, hb), val in co_p2ban_same_team.items():
+        co_p2ban_mat[hero_to_idx[hp], hero_to_idx[hb]] = val
+    raw_pick_arr = np.array([stats[h]["weighted_picks"] for h in hero_names], dtype=np.float64)
+    ban_all_arr = np.array([stats[h]["weighted_bans"] for h in hero_names], dtype=np.float64)
+    ban_p2_arr = np.array([stats[h]["weighted_bans_p2"] for h in hero_names], dtype=np.float64)
+    logit_arr = np.array([hero_logit[h] for h in hero_names], dtype=np.float64)
+    exp_wr_mat = 1.0 / (1.0 + np.exp(-(logit_arr[:, None] - logit_arr[None, :])))
+    g_cen_mat, w_cen_mat, ban_lift_mat = compute_censor_imputation_matrices(
+        co_ban_same=co_ban_mat,
+        co_p2ban_same=co_p2ban_mat,
+        raw_pick_counts=raw_pick_arr,
+        ban_all_counts=ban_all_arr,
+        ban_p2_counts=ban_p2_arr,
+        total_team_w=total_team_games,
+        align_w=align_w_mat,
+        exp_wr_mat=exp_wr_mat,
+    )
 
     counter_rows = []
-    for ha in hero_names:
-        for hb in hero_names:
-            if ha == hb:
+    for i, ha in enumerate(hero_names):
+        for j, hb in enumerate(hero_names):
+            if i == j:
                 continue
             g = matchup_games[(ha, hb)]
             w = matchup_wins[(ha, hb)]
-            exp_wr = 1.0 / (1.0 + math.exp(-(hero_logit[ha] - hero_logit[hb])))
+            exp_wr = float(exp_wr_mat[i, j])
 
             # Forward censoring (hb team bans ha) + Reverse censoring (ha team bans hb) for skew-symmetry
-            g_cen_fwd, w_cen_fwd, ban_lift = get_censor_imputation(ha, hb, exp_wr)
-            g_cen_rev, w_cen_rev, _ = get_censor_imputation(hb, ha, 1.0 - exp_wr)
+            g_cen_fwd, w_cen_fwd, ban_lift = float(g_cen_mat[i, j]), float(w_cen_mat[i, j]), float(ban_lift_mat[i, j])
+            g_cen_rev, w_cen_rev = float(g_cen_mat[j, i]), float(w_cen_mat[j, i])
             g_censor = g_cen_fwd + g_cen_rev
             w_censor = w_cen_fwd + (g_cen_rev - w_cen_rev)
 

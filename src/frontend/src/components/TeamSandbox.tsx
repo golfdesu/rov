@@ -6,7 +6,6 @@ import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { Alert } from "./Alert";
 import { BusinessSetupGuide } from "./BusinessSetupGuide";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { buttonClassName } from "./ui/Button";
 
 const primaryControl = `${buttonClassName({ variant: "primary" })} shrink-0`;
@@ -143,10 +142,10 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
                   <p className="font-semibold break-words text-ink">{t("@{0} เชิญเข้า {1}", invite.owner_username, groupName[invite.tier])}</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={primaryControl} disabled={busy || Boolean(team)} onClick={() => void update(`accept/${invite.owner_id}`, {}, "เข้าร่วมทีมแล้ว")}>
-                      <StableButtonLabel message="รับคำเชิญ" />
+                      {t("รับคำเชิญ")}
                     </button>
                     <button type="button" className={secondaryControl} disabled={busy} onClick={() => void update(`decline/${invite.owner_id}`, {})}>
-                      <StableButtonLabel message="ปฏิเสธ" />
+                      {t("ปฏิเสธ")}
                     </button>
                   </div>
                   {Boolean(team) && (
@@ -184,7 +183,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
             </label>
             <button type="submit" className={`${primaryControl} w-full sm:w-auto`} disabled={busy || !inviteUsername.trim().replace(/^@/, "")}>
               <UserPlus className="size-4 shrink-0" aria-hidden="true" />
-              <StableButtonLabel message="เชิญสมาชิก" />
+              {t("เชิญสมาชิก")}
             </button>
           </form>
         ) : (
@@ -215,7 +214,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
                       path: `remove/${member.id}`,
                       message: ["เอา @{0} ออกจากทีมใช่ไหม", member.username],
                     })}>
-                      <StableButtonLabel message="เอาออก" />
+                      {t("เอาออก")}
                     </button>
                   )}
                 </li>
@@ -225,7 +224,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
               <button type="button" className={removalControl} disabled={busy} onClick={() => setConfirmation({
                 path: `leave/${team.owner_id}`, message: "ออกจากทีมใช่ไหม? คุณจะเข้าดูประวัติและ Hero Pool ของทีมไม่ได้",
               })}>
-                <StableButtonLabel message="ออกจากทีม" />
+                {t("ออกจากทีม")}
               </button>
             )}
           </div>
@@ -238,7 +237,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
                 <li key={invite.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-1.5 text-sm text-gold">
                   <span className="min-w-0 break-all">{t("รอ @{0} ตอบรับ", invite.username)}</span>
                   <button type="button" className={secondaryControl} disabled={busy} onClick={() => void update(`revoke/${invite.id}`, {})}>
-                    <StableButtonLabel message="ยกเลิกคำเชิญ" />
+                    {t("ยกเลิกคำเชิญ")}
                   </button>
                 </li>
               ))}

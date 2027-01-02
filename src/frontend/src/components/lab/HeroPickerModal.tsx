@@ -1,9 +1,8 @@
 import { ToggleChip } from "../ui/ToggleChip";
 import { SearchField } from "../ui/SearchField";
 import { IconButton } from "../ui/IconButton";
-import { StableButtonLabel } from "../StableButtonLabel";
-import { useLanguage } from "../../i18n/language";
-import { X } from "lucide-react";
+import { useLanguage, translateMessage } from "../../i18n/language";
+import { X } from "@keyline-icons/react/sharp";
 import { useId, useMemo, useRef, useState } from "react";
 import type { Hero, RoleType } from "../../types/draft";
 import { ROLE_LABELS, ROLES } from "../../utils/draft";
@@ -81,7 +80,7 @@ export function HeroPickerModal({
 
         <div className="flex flex-wrap items-center gap-1.5">
           <ToggleChip active={role === null} inactiveTone="line" onClick={() => setRole(null)}>
-            <StableButtonLabel message="ทั้งหมด" />
+            {t("ทั้งหมด")}
           </ToggleChip>
           {ROLES.map((r) => (
             <ToggleChip
@@ -90,7 +89,7 @@ export function HeroPickerModal({
               inactiveTone="line"
               onClick={() => setRole(role === r ? null : r)}
             >
-              <StableButtonLabel message={ROLE_LABELS[r]} />
+              {translateMessage(t, ROLE_LABELS[r])}
             </ToggleChip>
           ))}
         </div>
@@ -109,7 +108,7 @@ export function HeroPickerModal({
               }}
               className="mt-2 min-h-6 text-xs text-gold underline underline-offset-2"
             >
-              <StableButtonLabel message="ล้างคำค้นหา" />
+              {t("ล้างคำค้นหา")}
             </button>
           </div>
         ) : (

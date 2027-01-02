@@ -8,7 +8,7 @@ use rusqlite::{params, params_from_iter};
 use serde_json::Value;
 
 use crate::conn::Begin;
-use crate::owner::{admin_names, exclude_owner_activity};
+use crate::owner::{admin_names, load_owner_filter};
 use crate::util::{Obj, all_obj, get_i64, one_obj, py_str, truthy};
 use crate::{DbResult, PAGE_VISIT_RETENTION_DAYS, UserDatabase, thailand_tz};
 
@@ -48,8 +48,8 @@ impl UserDatabase {
         let now_dt = tz.timestamp_opt(now, 0).unwrap();
         let today_start =
             tz.from_local_datetime(&now_dt.date_naive().and_hms_opt(0, 0, 0).unwrap()).unwrap().timestamp();
-        let (agg, rows) = self.tx(Begin::Lazy, |conn| {
-            exclude_owner_activity(conn, admin_usernames.iter().copied())?;
+        let (agg, rows) = self.read(|conn| {
+            let owner = load_owner_filter(conn, admin_usernames.iter().copied())?;
             let agg = one_obj(
                 conn,
                 "
@@ -60,11 +60,12 @@ impl UserDatabase {
                     COALESCE(SUM(not_owner AND is_guest = 1), 0) AS guest_total
                 FROM (
                     SELECT created_at, is_guest,
-                           NOT is_owner(user_id) AND NOT is_owner_client(client_id) AS not_owner
+                           (user_id IS NULL OR user_id NOT IN (SELECT value FROM json_each(?)))
+                           AND (client_id IS NULL OR client_id NOT IN (SELECT value FROM json_each(?))) AS not_owner
                     FROM user_feedback
                 )
                 ",
-                [today_start],
+                params![today_start, owner.user_ids_json.as_str(), owner.client_ids_json.as_str()],
             )?
             .unwrap_or_default();
             let rows = all_obj(

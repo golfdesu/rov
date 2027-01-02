@@ -49,11 +49,15 @@ fn account_name(text: &str) -> String {
     py_strip(text).trim_start_matches('@').to_lowercase()
 }
 
-/// The saved games inside an encoded draft session, or None if it has another layout.
+#[derive(serde::Deserialize)]
+struct SessionGamesRaw<'a> {
+    #[serde(borrow, rename = "seriesGames")]
+    series_games: Option<&'a serde_json::value::RawValue>,
+}
+
+/// The raw JSON slice of `seriesGames` inside an encoded draft session, independent of key order.
 fn games_text(encoded: &str) -> Option<&str> {
-    let start = encoded.find("\"seriesGames\": [")?;
-    let end = encoded.rfind("], \"updatedAt\": ")?;
-    (start < end).then(|| &encoded[start..end])
+    serde_json::from_str::<SessionGamesRaw<'_>>(encoded).ok()?.series_games.map(|raw| raw.get())
 }
 
 /// Python `repr()` of a str.
@@ -477,13 +481,13 @@ impl UserDatabase {
             let Some(team) = Self::active_business(conn, user_id, now)? else {
                 return permission_err("membership_required");
             };
-            owner_id = get_i64(&team, "owner_id");
+            owner_id = team.owner_id;
             filters = "AND tier = ? AND (author_id = ? OR ?)";
-            p = vec![team["tier"].clone(), user_id.into(), team["is_owner"].clone()];
+            p = vec![team.tier.clone().into(), user_id.into(), i64::from(team.is_owner).into()];
             for r in all_obj(
                 conn,
                 "SELECT author_id, source_id FROM team_history WHERE owner_id = ? AND tier = ?",
-                params![owner_id, get_str(&team, "tier")],
+                params![owner_id, &team.tier],
             )? {
                 present.insert((r["author_id"].as_i64(), r["source_id"].as_str().map(String::from)));
             }

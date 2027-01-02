@@ -1,5 +1,5 @@
 import { IconButton } from "./ui/IconButton";
-import { Mail, MessageSquare, X } from "lucide-react";
+import { Mail, MessageSquare, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type InboxCategory, type InboxMessage } from "../types/inbox";

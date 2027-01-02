@@ -43,9 +43,9 @@ export function LiveRoomSeats({ config, state, seats, you, participants, onClaim
               <h3 className="min-w-0 break-words font-brand text-lg font-bold text-ink">{name}</h3>
               {holder ? (
                 <div className={`min-w-0 space-y-1.5 clip-chamfer-sm border bg-panel-2 px-3 py-2.5 ${ownSeat ? "border-gold/45" : "border-line-strong"}`}>
-                  <div className="flex min-w-0 items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <div className="flex min-w-0 items-center gap-1.5 text-sm text-ink">
-                      {holder.is_owner && <Crown className="size-4 shrink-0 text-gold" aria-label={t("เจ้าของห้อง")} />}
+                      {holder.is_owner && <Crown className="size-4 shrink-0 text-gold" role="img" aria-hidden={false} aria-label={t("เจ้าของห้อง")} />}
                       <span className="min-w-0 break-all font-display font-semibold">{holder.display_name}</span>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
@@ -94,7 +94,7 @@ export function LiveRoomSeats({ config, state, seats, you, participants, onClaim
         <span className="inline-flex items-center gap-1.5 font-semibold"><Users className="size-4" aria-hidden="true" />{t("ผู้ชม")} ({spectators.length})</span>
         {spectators.map((participant) => (
           <span key={participant.id} className="inline-flex min-w-0 items-center gap-1.5 clip-chamfer-sm border border-line bg-panel px-2.5 py-1 text-xs font-medium break-all text-ink">
-            {participant.is_owner && <Crown className="size-3.5 shrink-0 text-gold" aria-label={t("เจ้าของห้อง")} />}
+            {participant.is_owner && <Crown className="size-3.5 shrink-0 text-gold" role="img" aria-hidden={false} aria-label={t("เจ้าของห้อง")} />}
             {participant.display_name}
           </span>
         ))}

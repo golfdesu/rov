@@ -7,11 +7,6 @@ use std::collections::HashMap;
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 
-unsafe extern "C" {
-    /// The C library `erfc`, the same function CPython's `math.erfc` calls.
-    safe fn erfc(x: f64) -> f64;
-}
-
 pub use crate::pyfloat::py_max;
 
 /// Python `min(a, b)`: keeps `a` unless `b` is strictly smaller.
@@ -51,11 +46,11 @@ pub fn wilson_ci_95(wins: i64, n: i64) -> Value {
 }
 
 pub fn normal_cdf(z: f64) -> f64 {
-    0.5 * erfc(-z / 2f64.sqrt())
+    0.5 * libm::erfc(-z / 2f64.sqrt())
 }
 
 pub fn two_sided_p(z: f64) -> f64 {
-    py_min(1.0, py_max(0.0, erfc(z.abs() / 2f64.sqrt())))
+    py_min(1.0, py_max(0.0, libm::erfc(z.abs() / 2f64.sqrt())))
 }
 
 pub fn two_prop_z_test(w1: i64, n1: i64, w2: i64, n2: i64) -> Value {

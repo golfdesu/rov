@@ -144,10 +144,13 @@ export function useDraftBoardTurn({
     (cat: GlobalBanCategoryKey | null) => {
       if (cat !== null) trackTelemetryEvent("feat_global_ban");
       setGlobalBanModalCatState(cat);
-      setPausePredict?.(cat !== null);
     },
-    [setPausePredict],
+    [],
   );
+  useEffect(() => {
+    setPausePredict?.(globalBanModalCat !== null);
+    return () => setPausePredict?.(false);
+  }, [globalBanModalCat, setPausePredict]);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [newSeriesContext, setNewSeriesContext] = useState<NewSeriesContext | null>(null);
   const isNewSeriesModalOpen = newSeriesContext !== null;

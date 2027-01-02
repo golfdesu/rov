@@ -446,7 +446,7 @@ export const TeamColumn = memo(function TeamColumn({
 
       {/* Ban slots */}
       <div className={`flex shrink-0 items-center gap-1 sm:gap-1.5 ${isBlue ? "" : "flex-row-reverse"}`}>
-          <Ban className="hidden h-4 w-4 shrink-0 text-dim sm:block" aria-label="Bans" />
+          <Ban className="hidden h-4 w-4 shrink-0 text-dim sm:block" role="img" aria-hidden={false} aria-label="Bans" />
           {Array.from({ length: 4 }).map((_, i) => {
             const name = bans[i];
             const animateBan = Boolean(name && animBansRef.current.has(`${i}:${name}`));

@@ -2,41 +2,35 @@
 
 use std::sync::Arc;
 
-use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, State, WebSocketUpgrade};
 use axum::response::Response;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::RngExt;
-use rov_core::draft_room::{AiMode, RoomConfig, RoomState, TeamId, TimeoutMode};
+use rov_core::draft_room::RoomState;
 use rov_db::{
     DbResult, LiveRoomRecord, NewLiveRoom, UserDatabase, hash_room_token, is_room_code_conflict,
     valid_predict_client_id,
 };
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::auth::{optional_user, paid_access, session_cookie};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson};
-use crate::model;
+use crate::extract::ValidatedJson;
 use crate::rooms::hub::{
     ActiveRoom, FREE_MAX_ROOMS, FREE_ROOM_TTL_SECS, MAX_WS_FRAME_BYTES, PAID_MAX_ROOMS, PAID_ROOM_TTL_SECS,
     WsConnGuard, ct_eq, current_time_secs, normalize_room_code,
 };
 use crate::rooms::ws::handle_socket;
-use crate::schemas::rooms::{CREATE_ROOM_REQ, CREATE_ROOM_RESP, ROOM_PUBLIC_INFO};
+use crate::schemas::rooms::CreateLiveRoomRequest;
 use crate::security::{client_ip, extract_origin, header_str, is_same_or_allowed_origin, peer};
 use crate::state::{AppState, blocking};
-use crate::validate::read_body;
 
 const CODE_ALPHABET: &[u8] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-/// Fresh codes drawn per generated room before giving up on the blocklist (a hit is rare).
 const MAX_CLEAN_CODE_ATTEMPTS: usize = 20;
-/// Inserts tried with a new code after a random `room_code` collision.
 pub const MAX_ROOM_CODE_INSERTS: usize = 5;
 
-/// Curated English and romanized-Thai words that must not appear in a room code.
-/// Codes are uppercase; digits are also read as look-alike letters (see [`unleet`]).
 const BLOCKED_WORDS: &[&str] = &[
     // English
     "FUCK", "FUK", "FCK", "CUNT", "SHIT", "COCK", "DICK", "PUSSY", "PENIS", "TWAT", "WANK", "SLUT", "WHORE", "RAPE",
@@ -59,7 +53,6 @@ fn unleet(code: &str) -> String {
         .collect()
 }
 
-/// True when the room code (or its digit-as-letter reading) contains a blocked word.
 pub fn has_blocked_word(code: &str) -> bool {
     let upper = code.to_ascii_uppercase();
     let folded = unleet(&upper);
@@ -72,7 +65,6 @@ fn gen_room_code() -> String {
     bytes.iter().map(|b| CODE_ALPHABET[(*b as usize) % CODE_ALPHABET.len()] as char).collect()
 }
 
-/// A random room code without blocked words (the last draw is kept if every attempt is blocked).
 fn gen_clean_room_code() -> String {
     let mut code = gen_room_code();
     for _ in 1..MAX_CLEAN_CODE_ATTEMPTS {
@@ -88,11 +80,9 @@ fn gen_clean_room_code() -> String {
 pub enum CreateRoomOutcome {
     Created(Box<LiveRoomRecord>),
     LimitReached,
-    /// Every generated code collided with an existing room.
     CodesExhausted,
 }
 
-/// Insert `room` under a code from `next_code`, retrying on a `room_code` collision.
 pub fn insert_room_with_retry(
     db: &UserDatabase,
     room: &NewLiveRoom,
@@ -126,46 +116,20 @@ fn gen_token() -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-fn parse_config(body: &Value) -> ApiResult<RoomConfig> {
-    let ai_mode = match body["ai_mode"].as_str().unwrap_or("off") {
-        "private" => AiMode::Private,
-        _ => AiMode::Off,
-    };
-    let timeout_mode = match body["timeout_mode"].as_str().unwrap_or("hover_or_pause") {
-        "tournament" => TimeoutMode::Tournament,
-        _ => TimeoutMode::HoverOrPause,
-    };
-    let blue_side_team = match body["blue_side_team"].as_str().unwrap_or("A") {
-        "B" => TeamId::B,
-        _ => TeamId::A,
-    };
-    let raw = RoomConfig {
-        best_of: body["best_of"].as_u64().unwrap_or(3) as u8,
-        global_ban: body["global_ban"].as_bool().unwrap_or(true),
-        timer_seconds: body["timer_seconds"].as_u64().map(|v| v as u16),
-        ai_mode,
-        timeout_mode,
-        team_a_name: body["team_a_name"].as_str().unwrap_or("Team A").to_string(),
-        team_b_name: body["team_b_name"].as_str().unwrap_or("Team B").to_string(),
-        blue_side_team,
-        league: body["league"].as_str().unwrap_or("GLOBAL").to_string(),
-        reveal_hover: body["reveal_hover"].as_bool().unwrap_or(false),
-    };
-    raw.validate().map_err(|e| ApiError::new(422, e.message()))
-}
-
 fn guest_client_id(ctx: &Ctx) -> Option<String> {
     valid_predict_client_id(ctx.header("x-client-id")?.trim()).map(String::from)
 }
 
-pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
-    let ip = client_ip(&st.config, &ctx.headers, &ctx.peer);
+pub async fn create_room(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    ValidatedJson(req): ValidatedJson<CreateLiveRoomRequest>,
+) -> ApiResult<PyJson> {
+    let ip = ctx.client_ip.clone();
     if !st.limiters.rooms.check_and_record(&format!("rooms:{ip}")) {
         return Err(ApiError::new(429, "Too many room creation requests"));
     }
-    let parsed_raw = read_body(&ctx.headers, &body)?;
-    let validated = model::body(&CREATE_ROOM_REQ, parsed_raw)?;
-    let config = parse_config(&validated)?;
+    let config = req.into_room_config()?;
     let client_id = guest_client_id(&ctx);
 
     st.rooms.sweep_memory().await;
@@ -236,17 +200,18 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         let _ = blocking(&st, move |st| st.db.record_site_events(&[("room_created".into(), 1)])).await;
     }
 
-    let resp = json!({
-        "room_code": room_code,
-        "expires_at": expires_at,
-        "host_token": host_token,
-        "blue_token": blue_token,
-        "red_token": red_token,
-        "spectator_token": spectator_token,
-        "config": config,
-    });
-    let dumped = model::dump(&CREATE_ROOM_RESP, &resp).ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
-    Ok(PyJson(axum::http::StatusCode::CREATED, dumped))
+    Ok(PyJson(
+        axum::http::StatusCode::CREATED,
+        json!({
+            "room_code": room_code,
+            "expires_at": expires_at,
+            "host_token": host_token,
+            "blue_token": blue_token,
+            "red_token": red_token,
+            "spectator_token": spectator_token,
+            "config": config,
+        }),
+    ))
 }
 
 fn map_room_load(res: Result<Option<Arc<ActiveRoom>>, crate::rooms::hub::RoomLoadError>) -> ApiResult<Arc<ActiveRoom>> {
@@ -260,14 +225,13 @@ fn map_room_load(res: Result<Option<Arc<ActiveRoom>>, crate::rooms::hub::RoomLoa
 }
 
 pub async fn get_room(State(st): State<Arc<AppState>>, ctx: Ctx, UrlPath(code): UrlPath<String>) -> ApiResult<PyJson> {
-    check_lookup_limit(&st, &client_ip(&st.config, &ctx.headers, &ctx.peer))?;
+    check_lookup_limit(&st, &ctx.client_ip)?;
     let room = map_room_load(st.rooms.try_get_or_load(&st, &code).await)?;
     let state = room.state.read().await;
     let config = room.config.read().await;
-    let status = state.status.as_str();
-    let resp = json!({
+    Ok(PyJson::ok(json!({
         "room_code": room.code,
-        "status": status,
+        "status": state.status.as_str(),
         "team_a_name": config.team_a_name,
         "team_b_name": config.team_b_name,
         "best_of": config.best_of,
@@ -275,9 +239,7 @@ pub async fn get_room(State(st): State<Arc<AppState>>, ctx: Ctx, UrlPath(code): 
         "ai_mode": config.ai_mode,
         "expires_at": room.expires_at,
         "active_connections": room.connection_count(),
-    });
-    let dumped = model::dump(&ROOM_PUBLIC_INFO, &resp).ok_or_else(|| ApiError::new(500, "Internal Server Error"))?;
-    Ok(PyJson::ok(dumped))
+    })))
 }
 
 pub async fn delete_room(
@@ -344,7 +306,6 @@ pub async fn room_ws(
         st.rooms.release_ip(&ip);
         return Err(ApiError::new(429, "Room is full"));
     }
-    // Construct guard immediately so cancelled upgrades or DB errors release both counters.
     let guard = WsConnGuard { hub: st.rooms.clone(), room: room.clone(), ip };
 
     let session_token = session_cookie(headers).filter(|t| !t.is_empty()).map(str::to_string);

@@ -33,18 +33,18 @@ fn due(t: f64, at: Option<f64>) -> bool {
 }
 
 fn tick_side_timers(me: &mut Side, opp: &mut Side, t: f64) {
-    if let Some(until) = me.o("revive_pending_until") {
+    if let Some(until) = me.s.revive_pending_until {
         if t + 1e-9 >= until {
-            me.set_o("revive_pending_until", None);
+            me.s.revive_pending_until = None;
             me.hp = me.max_hp.min(2000.0 + me.level as f64 * 100.0);
         }
         return;
     }
     let mut accel = 0.0;
-    if me.n("devils_until") > t {
+    if me.s.devils_until > t {
         accel += 0.20;
     }
-    if me.n("lauriel_zone_until") > t {
+    if me.s.lauriel_zone_until > t {
         accel += 1.0;
     }
     if accel > 0.0 {
@@ -62,34 +62,23 @@ fn tick_side_timers(me: &mut Side, opp: &mut Side, t: f64) {
             sk.recharge_at = (charges < sk.max_charges).then(|| py_round(t + sk.recharge_cd, 4));
         }
     }
-    if due(t, me.o("arctic_shield_at")) {
-        me.set_o("arctic_shield_at", None);
+    if due(t, me.s.arctic_shield_at) {
+        me.s.arctic_shield_at = None;
         let amt = 500.0 + me.level as f64 * 40.0 + 0.5 * me.rs("ability_power");
         add_shield(me, amt, t + 1.0, "all");
     }
-    if me.n("desperate_until") <= t {
-        me.set("desperate_stacks", 0.0);
-        me.set_f("desperate_active", false);
+    if me.s.desperate_until <= t {
+        me.s.desperate_stacks = 0.0;
+        me.s.desperate_active = false;
     }
-    for (until, stacks) in [
-        ("longinus_until", "longinus_stacks"),
-        ("soaring_until", "soaring_stacks"),
-        ("ifrit_until", "ifrit_stacks"),
-        ("sudden_strike_until", "sudden_strike_stacks"),
-        ("shadow_blade_until", "shadow_blade_stacks"),
-        ("slow_until", "slow_pct"),
-    ] {
-        if me.n(until) <= t {
-            me.set(stacks, 0.0);
-        }
+    me.s.expire_stacks(t);
+    if me.s.yan_empowered_until <= t {
+        me.s.yan_recast_unlocked = false;
     }
-    if me.n("yan_empowered_until") <= t {
-        me.set_f("yan_recast_unlocked", false);
-    }
-    if me.n("skud_s2_empowered_until") > 0.0 && t >= me.n("skud_s2_empowered_until") - 1e-9 {
-        me.set("skud_s2_empowered_until", -1.0);
-        me.set("skud_s2_bonus_raw", 0.0);
-        me.add("skud_s2_expirations", 1.0);
+    if me.s.skud_s2_empowered_until > 0.0 && t >= me.s.skud_s2_empowered_until - 1e-9 {
+        me.s.skud_s2_empowered_until = -1.0;
+        me.s.skud_s2_bonus_raw = 0.0;
+        me.s.skud_s2_expirations += 1.0;
     }
 
     if me.hp < me.max_hp && me.rs("hp_regen_5s") > 0.0 {
@@ -106,21 +95,21 @@ fn tick_side_timers(me: &mut Side, opp: &mut Side, t: f64) {
     }
     me.hots = active;
 
-    if due(t, me.o("vital_aid_ready")) {
-        me.set_o("vital_aid_ready", Some(py_round(t + 15.0, 4)));
+    if due(t, me.s.vital_aid_ready) {
+        me.s.vital_aid_ready = Some(py_round(t + 15.0, 4));
         let amt = 210.0 + me.level as f64 * 15.0;
         apply_heal(me, amt, t);
     }
-    if let Some(next) = me.o("berith_next")
-        && me.n("berith_until") + 1e-9 >= next
+    if let Some(next) = me.s.berith_next
+        && me.s.berith_until + 1e-9 >= next
         && t + 1e-9 >= next
     {
-        me.set_o("berith_next", Some(py_round(next + 1.0, 4)));
+        me.s.berith_next = Some(py_round(next + 1.0, 4));
         let raw = 80.0 + 0.02 * opp.max_hp;
         emit_damage(me, opp, "Berith's Agony (Torture)", raw, "magic", t, Hit::PROC);
     }
-    if due(t, me.o("aura_next")) {
-        me.set_o("aura_next", Some(py_round(t + 1.0, 4)));
+    if due(t, me.s.aura_next) {
+        me.s.aura_next = Some(py_round(t + 1.0, 4));
         if me.has_item("Mantle of Ra") || me.has_item("Leviathan") {
             let raw = 0.02 * me.max_hp;
             emit_damage(me, opp, "Incantation Burn", raw, "magic", t, Hit::PROC);
@@ -129,37 +118,37 @@ fn tick_side_timers(me: &mut Side, opp: &mut Side, t: f64) {
             emit_damage(me, opp, "Incantation Burn", raw, "magic", t, Hit::PROC);
         }
     }
-    if due(t, me.o("fairy_next")) {
-        if t <= me.n("fairy_until") + 1e-9 {
-            me.set_o("fairy_next", Some(py_round(t + 1.0, 4)));
+    if due(t, me.s.fairy_next) {
+        if t <= me.s.fairy_until + 1e-9 {
+            me.s.fairy_next = Some(py_round(t + 1.0, 4));
             let raw = 0.02 * opp.max_hp;
             emit_damage(me, opp, "Holy Summoner (Fairy)", raw, "true", t, Hit::PROC);
         } else {
-            me.set_o("fairy_next", None);
+            me.s.fairy_next = None;
         }
     }
-    if due(t, me.o("nature_rage_next")) {
-        if t <= me.n("nature_rage_burn_until") + 1e-9 {
-            me.set_o("nature_rage_next", Some(py_round(t + 0.5, 4)));
-            opp.set("nature_rage_debuff_until", opp.n("nature_rage_debuff_until").max(t + 0.6));
+    if due(t, me.s.nature_rage_next) {
+        if t <= me.s.nature_rage_burn_until + 1e-9 {
+            me.s.nature_rage_next = Some(py_round(t + 0.5, 4));
+            opp.s.nature_rage_debuff_until = opp.s.nature_rage_debuff_until.max(t + 0.6);
             let raw = 0.02 * opp.max_hp;
             emit_damage(me, opp, "Nature's Rage Burn", raw, "magic", t, Hit::PROC);
         } else {
-            me.set_o("nature_rage_next", None);
+            me.s.nature_rage_next = None;
         }
     }
-    if due(t, me.o("curse_detonate_at")) {
-        me.set_o("curse_detonate_at", None);
+    if due(t, me.s.curse_detonate_at) {
+        me.s.curse_detonate_at = None;
         let lost_hp = 0.0f64.max(opp.max_hp - opp.hp);
         let pct = 6.0 + me.rs("bonus_attack_damage") / 100.0 + me.rs("ability_power") / 200.0;
         emit_damage(me, opp, "Curse of Death (Detonation)", pct / 100.0 * lost_hp, "magic", t, Hit::PROC);
     }
-    if due(t, me.o("magic_eye_next_tick")) {
+    if due(t, me.s.magic_eye_next_tick) {
         let raw = 0.08 * 0.0f64.max(opp.hp);
         emit_damage(me, opp, "Magic Eye (Active)", raw, "magic", t, Hit::PROC);
-        me.add("magic_eye_ticks_left", -1.0);
-        let next = (me.n("magic_eye_ticks_left") > 0.0).then(|| py_round(t + 1.0, 4));
-        me.set_o("magic_eye_next_tick", next);
+        me.s.magic_eye_ticks_left += -1.0;
+        let next = (me.s.magic_eye_ticks_left > 0.0).then(|| py_round(t + 1.0, 4));
+        me.s.magic_eye_next_tick = next;
     }
 
     let hero_hots = std::mem::take(&mut me.hero_hots);
@@ -176,26 +165,26 @@ fn tick_side_timers(me: &mut Side, opp: &mut Side, t: f64) {
     }
     me.hero_hots = active;
 
-    if let Some(next) = me.o("max_shock_next") {
-        if t <= me.n("max_shock_until") + 1e-9 && t + 1e-9 >= next {
-            me.set_o("max_shock_next", Some(py_round(t + 1.0, 4)));
+    if let Some(next) = me.s.max_shock_next {
+        if t <= me.s.max_shock_until + 1e-9 && t + 1e-9 >= next {
+            me.s.max_shock_next = Some(py_round(t + 1.0, 4));
             let raw = 70.0 + 7.0 * (me.level - 1) as f64 + 0.35 * me.rs("bonus_attack_damage");
             emit_damage(me, opp, "Static Shock (Passive)", raw, "true", t, Hit::PROC);
-        } else if t > me.n("max_shock_until") + 1e-9 {
-            me.set_o("max_shock_next", None);
+        } else if t > me.s.max_shock_until + 1e-9 {
+            me.s.max_shock_next = None;
         }
     }
-    if me.hero == "Marja" && me.n("marja_spirits") > 0.0 && due(t, me.o("marja_spirit_next")) {
-        me.set_o("marja_spirit_next", Some(py_round(t + 1.0, 4)));
-        let spirits = me.n("marja_spirits");
+    if me.hero == "Marja" && me.s.marja_spirits > 0.0 && due(t, me.s.marja_spirit_next) {
+        me.s.marja_spirit_next = Some(py_round(t + 1.0, 4));
+        let spirits = me.s.marja_spirits;
         let ap = me.rs("ability_power");
         let spirit_raw = 50.0 + 0.07 * ap;
         let spirit_heal = (20.0 + 0.04 * ap) * if spirits >= 3.0 { 1.10 } else { 1.0 };
         emit_damage(me, opp, "Soul Devourer (Passive)", spirits * spirit_raw, "magic", t, Hit::PROC);
         apply_heal(me, spirits * spirit_heal, t);
-        if t > me.n("marja_spirit_decay") {
-            me.set("marja_spirits", 1.0f64.max(spirits - 1.0));
-            me.set("marja_spirit_decay", t + 4.0);
+        if t > me.s.marja_spirit_decay {
+            me.s.marja_spirits = 1.0f64.max(spirits - 1.0);
+            me.s.marja_spirit_decay = t + 4.0;
         }
     }
 }
@@ -246,9 +235,9 @@ pub fn simulate_duel(
     ];
     for me in sides.iter_mut() {
         if me.enable_actives && me.items.iter().any(|it| it.contains("Magic Eye")) {
-            me.set("magic_eye_ready", 45.0);
-            me.set_o("magic_eye_next_tick", Some(0.0));
-            me.set("magic_eye_ticks_left", 2.0);
+            me.s.magic_eye_ready = 45.0;
+            me.s.magic_eye_next_tick = Some(0.0);
+            me.s.magic_eye_ticks_left = 2.0;
         }
     }
 
@@ -263,7 +252,7 @@ pub fn simulate_duel(
         }
         for i in 0..2 {
             let (me, opp) = pair(&mut sides, i);
-            if me.reviving() || me.n("silence_until") > t {
+            if me.reviving() || me.s.silence_until > t {
                 continue;
             }
             let mut in_attack_range = true;
@@ -271,7 +260,7 @@ pub fn simulate_duel(
                 let mut cur_dist = distance(positions[i], positions[1 - i]);
                 let mut blocking = has_wall_between(positions[i], positions[1 - i], &sc.walls).is_some();
                 let need_close = cur_dist > atk_ranges[i] + 1e-6 || (blocking && !me.is_ranged);
-                if need_close && me.n("stasis_until") <= t {
+                if need_close && me.s.stasis_until <= t {
                     let speed = live_move_speed(me, t) * MOVE_SPEED_TO_UNITS_PER_SEC;
                     let (new_pos, detour) = step_toward_target_with_detour(
                         positions[i],
@@ -333,7 +322,7 @@ pub fn simulate_duel(
                 }
             }
 
-            if t + 1e-9 >= me.n("next_cast") && me.n("stasis_until") <= t {
+            if t + 1e-9 >= me.s.next_cast && me.s.stasis_until <= t {
                 for idx in 0..me.skills.len() {
                     let sk = &me.skills[idx];
                     if sk.charges.unwrap_or(1) <= 0 || t + 1e-9 < sk.ready {
@@ -364,22 +353,22 @@ pub fn simulate_duel(
                         }
                     }
                     let hero = me.hero.clone();
-                    if hero == "Yue" && me.f("yue_empowered") && matches!(slot.as_str(), "Skill 1" | "Skill 2") {
+                    if hero == "Yue" && me.s.yue_empowered && matches!(slot.as_str(), "Skill 1" | "Skill 2") {
                         raw_dmg *= 1.35;
-                    } else if hero == "Ilumia" && me.f("ilumia_empowered") && slot == "Skill 1" {
+                    } else if hero == "Ilumia" && me.s.ilumia_empowered && slot == "Skill 1" {
                         raw_dmg *= 1.25;
                     } else if hero == "Yan"
-                        && me.n("yan_empowered_until") > t
-                        && me.n("yan_empowered_rank") >= 3.0
+                        && me.s.yan_empowered_until > t
+                        && me.s.yan_empowered_rank >= 3.0
                         && slot == "Skill 1"
                     {
                         raw_dmg *= 2.0;
-                    } else if hero == "Maloch" && me.n("maloch_plunder_until") > t && slot == "Skill 1" {
+                    } else if hero == "Maloch" && me.s.maloch_plunder_until > t && slot == "Skill 1" {
                         sk_dtype = "true".into();
                         let amt = 0.06 * 0.0f64.max(me.max_hp - me.hp);
                         apply_heal(me, amt, t);
                     }
-                    if sk_dtype == "physical" && me.n("rock_shield_ad_until") > t {
+                    if sk_dtype == "physical" && me.s.rock_shield_ad_until > t {
                         raw_dmg *= 0.30;
                     }
                     let opp_ratio = if opp.max_hp > 0.0 { 0.0f64.max(opp.hp) / opp.max_hp } else { 1.0 };
@@ -419,9 +408,9 @@ pub fn simulate_duel(
 
                     skill_cast = Some(UsedSkill::of(&me.skills[idx]));
                     if hero == "Skud" && slot == "Skill 2" {
-                        me.set("skud_s2_bonus_raw", 0.0f64.max(raw_dmg));
-                        me.set("skud_s2_empowered_until", t + 5.0);
-                        me.set("skud_s2_skill_level", sk_level as f64);
+                        me.s.skud_s2_bonus_raw = 0.0f64.max(raw_dmg);
+                        me.s.skud_s2_empowered_until = t + 5.0;
+                        me.s.skud_s2_skill_level = sk_level as f64;
                         me.skud_s2_skill_ref = Some(idx);
                     } else if skill_can_hit && raw_dmg > 0.0 {
                         if emit_damage(me, opp, &sk_name, 0.0f64.max(raw_dmg), &sk_dtype, t, Hit::SKILL) {
@@ -438,9 +427,9 @@ pub fn simulate_duel(
                         skill_used = Some(UsedSkill::of(&me.skills[idx]));
                     }
                     apply_hero_skill_effect(eng, me, opp, idx, t, did_skill);
-                    me.set_f("spellblade_armed", true);
+                    me.s.spellblade_armed = true;
                     if hero == "Elsu" && slot == "Skill 2" {
-                        me.set("next_attack", me.n("next_attack").max(t + 1.2));
+                        me.s.next_attack = me.s.next_attack.max(t + 1.2);
                     }
                     let dual = me.dual_form;
                     let sk = &mut me.skills[idx];
@@ -465,18 +454,18 @@ pub fn simulate_duel(
                             }
                         }
                     }
-                    me.set("next_cast", t + SKILL_CAST_GAP);
+                    me.s.next_cast = t + SKILL_CAST_GAP;
                     break;
                 }
             }
 
-            if t + 1e-9 >= me.n("next_attack") && me.n("stasis_until") <= t && in_attack_range {
-                let skud_emp = me.hero == "Skud" && me.n("skud_s2_empowered_until") > t;
+            if t + 1e-9 >= me.s.next_attack && me.s.stasis_until <= t && in_attack_range {
+                let skud_emp = me.hero == "Skud" && me.s.skud_s2_empowered_until > t;
                 let mut raw_atk = current_ba_raw(me, t, !skud_emp);
                 let atk_dtype = if me.hero == "Bolt Baron" {
                     raw_atk += 0.25 * me.rs("ability_power");
                     "magic"
-                } else if me.hero == "Maloch" && me.n("maloch_plunder_until") > t {
+                } else if me.hero == "Maloch" && me.s.maloch_plunder_until > t {
                     "true"
                 } else {
                     "physical"
@@ -488,9 +477,9 @@ pub fn simulate_duel(
                         resolve_skud_s2_basic_attack(me, opp, t, true);
                     }
                     if me.hero == "Bolt Baron" {
-                        me.add("bolt_baron_hits", 1.0);
-                        if me.n("bolt_baron_hits") >= 2.0 {
-                            me.set("bolt_baron_hits", 0.0);
+                        me.s.bolt_baron_hits += 1.0;
+                        if me.s.bolt_baron_hits >= 2.0 {
+                            me.s.bolt_baron_hits = 0.0;
                             let raw = 60.0 + 10.0 * me.level as f64 + 0.35 * me.rs("ability_power");
                             emit_damage(me, opp, "Thunder Conductor (Passive)", raw, "magic", t, Hit::PROC);
                         }
@@ -499,7 +488,7 @@ pub fn simulate_duel(
                     resolve_skud_s2_basic_attack(me, opp, t, false);
                 }
                 let interval = attack_interval_for(me, t);
-                me.set("next_attack", t + interval);
+                me.s.next_attack = t + interval;
             }
 
             if did_skill || did_attack || skill_cast.is_some() {
@@ -579,9 +568,9 @@ fn side_out(s: &Side) -> Value {
         out.insert(
             "skud_s2_stats".into(),
             json!({
-                "hits": int_json(s.n("skud_s2_hits")),
-                "expirations": int_json(s.n("skud_s2_expirations")),
-                "misses": int_json(s.n("skud_s2_misses")),
+                "hits": int_json(s.s.skud_s2_hits),
+                "expirations": int_json(s.s.skud_s2_expirations),
+                "misses": int_json(s.s.skud_s2_misses),
                 "refunds": s.skud_s2_refunds,
             }),
         );

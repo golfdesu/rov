@@ -31,9 +31,8 @@ export async function fetchHeroCatalogOnce(): Promise<{ heroes: Hero[]; isFallba
       tier: "A" as const,
       image_url,
     }));
-    const res = { heroes, isFallback: true };
-    cachedHeroesCatalog = res;
-    return res;
+    // Never cache the fallback catalog permanently so a transient /heroes outage recovers on the next load.
+    return { heroes, isFallback: true };
   })().finally(() => {
     inflightHeroesPromise = null;
   });

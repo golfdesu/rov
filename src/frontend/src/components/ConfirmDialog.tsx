@@ -1,10 +1,8 @@
 import { IconButton } from "./ui/IconButton";
-import { type Message, useLanguage } from "../i18n/language";
-import { AlertTriangle, X } from "lucide-react";
+import { type Message, useLanguage, translateMessage } from "../i18n/language";
+import { TriangleAlert as AlertTriangle, X } from "@keyline-icons/react/sharp";
 import { useId } from "react";
-import { createPortal } from "react-dom";
 import { Modal } from "./Modal";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 
 interface ConfirmDialogProps {
@@ -33,7 +31,7 @@ export function ConfirmDialog({
   const titleId = useId();
   const isDanger = tone === "danger";
 
-  return createPortal(
+  return (
     <Modal
       labelledBy={titleId}
       onClose={onCancel}
@@ -79,7 +77,7 @@ export function ConfirmDialog({
             onClick={discardAction.onClick}
             variant="danger" size="sm" className="sm:mr-auto max-sm:order-last max-sm:col-span-2 max-sm:w-full"
           >
-            <StableButtonLabel message={discardAction.label} />
+            {translateMessage(t, discardAction.label)}
           </Button>
         )}
         <Button
@@ -87,19 +85,18 @@ export function ConfirmDialog({
           onClick={() => requestClose()}
           size="sm" className={discardAction ? "max-sm:w-full" : ""}
         >
-          <StableButtonLabel message={cancelLabel} />
+          {translateMessage(t, cancelLabel)}
         </Button>
         <Button
           type="button"
           onClick={onConfirm}
           variant={isDanger ? "danger" : "primary"} size="sm" bold className={discardAction ? "max-sm:w-full" : ""}
         >
-          <StableButtonLabel message={confirmLabel} />
+          {translateMessage(t, confirmLabel)}
         </Button>
       </div>
         </>
       )}
-    </Modal>,
-    document.body,
+    </Modal>
   );
 }

@@ -53,144 +53,38 @@ const NETWORK_ONLY_PREFIXES = [
   "/items-media",
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
-});
-
-// Tabs still running a pre-update bundle. Current pages report themselves ("minidraft-build"),
-// so a window open at activation that never reports is stale: reload it once, never mid-use —
-// when it is hidden, or when it refreshes its session on return to the tab (GET /auth/me).
-const LEGACY_CLIENTS_KEY = "/__minidraft-legacy-clients__";
-const reportedClients = new Set();
-let legacyClients = null;
-let legacyClientsLoad = null;
-let legacySweep = null;
-let legacySweepRemaining = 0;
-
-async function fetchCurrentEntry() {
+async function refreshBuildMarker() {
   try {
     const signal =
       typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
         ? AbortSignal.timeout(3000)
         : undefined;
     const response = await fetch("/", { cache: "no-store", headers: { Accept: "text/html" }, signal });
-    if (!response.ok) return null;
+    if (!response.ok) return;
     const html = await response.text();
-    const match = html.match(ENTRY_PATTERN);
-    if (!match) return null;
     const cache = await caches.open(STATIC_CACHE);
-    // Prune stale hashed bundles and update BUILD_MARKER together so deploys never skip cleanup.
     await pruneStaleAssets(cache, html);
-    return match[0];
   } catch {
-    return null;
+    // Offline activation keeps the existing cached assets
   }
 }
 
-async function loadLegacyClients() {
-  if (legacyClients) return legacyClients;
-  legacyClientsLoad ??= (async () => {
-    try {
-      const cache = await caches.open(STATIC_CACHE);
-      const stored = await cache.match(LEGACY_CLIENTS_KEY);
-      const ids = stored ? await stored.json().catch(() => []) : [];
-      legacyClients ??= new Set(ids);
-      return legacyClients;
-    } finally {
-      legacyClientsLoad = null;
-    }
-  })();
-  return legacyClientsLoad;
-}
-
-async function saveLegacyClients() {
-  const cache = await caches.open(STATIC_CACHE);
-  await cache.put(LEGACY_CLIENTS_KEY, new Response(JSON.stringify([...(legacyClients || [])])));
-}
-
-async function reloadLegacyClient(client, force) {
-  if (!client || client.type !== "window" || reportedClients.has(client.id)) return;
-  const legacy = await loadLegacyClients();
-  if (!legacy.has(client.id) || (!force && client.visibilityState !== "hidden")) return;
-  legacy.delete(client.id); // at most one reload per stale tab
-  await saveLegacyClients();
-  await client.navigate(client.url).catch(() => {});
-}
-
-async function pruneLegacyClients(windows) {
-  const legacy = await loadLegacyClients();
-  const activeIds = new Set(windows.map((client) => client.id));
-  for (const id of Array.from(reportedClients)) {
-    if (!activeIds.has(id)) reportedClients.delete(id);
+// Wait for an explicit SKIP_WAITING message when updating an active worker so
+// open tabs reload on the user's terms instead of mid-draft. First installs
+// activate immediately without waiting.
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    event.waitUntil(self.skipWaiting());
   }
-  if (legacy.size === 0) return legacy;
-  let changed = false;
-  for (const id of Array.from(legacy)) {
-    if (!activeIds.has(id) || reportedClients.has(id)) {
-      legacy.delete(id);
-      changed = true;
-    }
-  }
-  if (changed) await saveLegacyClients();
-  return legacy;
-}
-
-async function sweepHiddenLegacyClients() {
-  const windows = await self.clients.matchAll({ type: "window" });
-  const legacy = await pruneLegacyClients(windows);
-  if (legacy.size === 0) return;
-  await Promise.all(windows.map((client) => reloadLegacyClient(client, false)));
-}
-
-function extendLegacySweep(legacy) {
-  legacySweepRemaining = 8;
-  legacySweep ??= (async () => {
-    try {
-      while (legacySweepRemaining > 0 && legacy.size > 0) {
-        await new Promise((resolve) => setTimeout(resolve, 15000));
-        await sweepHiddenLegacyClients();
-        legacySweepRemaining -= 1;
-      }
-    } finally {
-      legacySweep = null;
-    }
-  })();
-  return legacySweep;
-}
+});
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => !ACTIVE_CACHES.has(k)).map((k) => caches.delete(k))))
-      // Record the deployed entry bundle before claiming clients so controllerchange compares against it.
-      .then(() => fetchCurrentEntry())
-      .then(async (currentEntry) => {
-        await self.clients.claim();
-        if (!currentEntry) return;
-        const windows = await self.clients.matchAll({ type: "window" });
-        legacyClients = new Set(windows.map((client) => client.id).filter((id) => !reportedClients.has(id)));
-        return saveLegacyClients();
-      }),
-  );
-});
-
-self.addEventListener("message", (event) => {
-  if (event.data?.type !== "minidraft-build" || !event.source) return;
-  const entry = typeof event.data.entry === "string" ? event.data.entry : "";
-  // A current page is alive: ignore legacy tabs without a matching entry id so they stay eligible for reload.
-  event.waitUntil(
-    (async () => {
-      if (!entry) return;
-      const cache = await caches.open(STATIC_CACHE);
-      const marker = await cache.match(BUILD_MARKER);
-      const current = marker ? await marker.text() : null;
-      if (current && entry !== current) return;
-      reportedClients.add(event.source.id);
-      const legacy = await loadLegacyClients();
-      if (legacy.delete(event.source.id)) await saveLegacyClients();
-      if (legacy.size > 0) await extendLegacySweep(legacy);
-    })(),
+      .then(() => refreshBuildMarker())
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -283,15 +177,6 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (event.clientId && !reportedClients.has(event.clientId) && (!legacyClients || legacyClients.has(event.clientId))) {
-    const onReturn = url.origin === self.location.origin && url.pathname === "/auth/me";
-    event.waitUntil(
-      self.clients
-        .get(event.clientId)
-        .then((client) => reloadLegacyClient(client, onReturn))
-        .catch(() => {}),
-    );
-  }
   if (url.origin !== self.location.origin) return;
 
   const { pathname } = url;

@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { LoaderCircle as Loader2 } from "@keyline-icons/react/sharp";
 
 export type SpinnerSize = "xs" | "sm" | "md";
 

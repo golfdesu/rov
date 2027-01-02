@@ -1,107 +1,166 @@
-//! Live Draft Room request and response schemas for OpenAPI and validation.
+//! Live Draft Room request and response schemas.
 
-use serde_json::{Value, json};
+use rov_core::draft_room::{AiMode, BAN_TIMER_SECONDS, ROOM_LEAGUES, RoomConfig, TeamId, TimeoutMode};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 use super::common::*;
-use crate::model::*;
+use crate::error::{ApiError, ApiResult};
+use crate::extract::{Validate, ValidationErrors};
 
-fn d_best_of() -> Value {
-    json!(3)
+fn default_best_of() -> BestOfCount {
+    BestOfCount(3)
 }
-fn d_false() -> Value {
-    json!(false)
+fn default_timer() -> Option<u16> {
+    Some(BAN_TIMER_SECONDS)
 }
-fn d_true() -> Value {
-    json!(true)
+fn default_ai_mode() -> String {
+    "off".into()
 }
-fn d_timer() -> Value {
-    json!(rov_core::draft_room::BAN_TIMER_SECONDS)
+fn default_timeout_mode() -> String {
+    "hover_or_pause".into()
 }
-fn d_ai_off() -> Value {
-    json!("off")
+fn default_team_a() -> String {
+    "Team A".into()
 }
-fn d_timeout_hover_pause() -> Value {
-    json!("hover_or_pause")
+fn default_team_b() -> String {
+    "Team B".into()
 }
-fn d_team_a() -> Value {
-    json!("Team A")
+fn default_side_a() -> String {
+    "A".into()
 }
-fn d_team_b() -> Value {
-    json!("Team B")
-}
-fn d_side_a() -> Value {
-    json!("A")
-}
-fn d_global() -> Value {
-    json!("GLOBAL")
+fn default_global_league() -> String {
+    "GLOBAL".into()
 }
 
-static TIMER_SEC: Ty = Ty::Int(int_c(false, Some(15), Some(120)));
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct LiveRoomConfig {
+    #[schema(inline)]
+    pub best_of: BestOfCount,
+    pub global_ban: bool,
+    #[schema(required = true)]
+    pub timer_seconds: Option<u16>,
+    #[schema(inline)]
+    pub ai_mode: RoomAiMode,
+    #[schema(inline)]
+    pub timeout_mode: RoomTimeoutMode,
+    pub team_a_name: String,
+    pub team_b_name: String,
+    #[schema(inline)]
+    pub blue_side_team: SideTeam,
+    #[schema(inline)]
+    pub league: RoomLeague,
+    pub reveal_hover: bool,
+}
 
-pub static ROOM_CONFIG_MODEL: Model = Model {
-    name: "LiveRoomConfig",
-    fields: &[
-        field("best_of", Ty::IntLit(&[1, 3, 5, 7])),
-        field("global_ban", Ty::Bool),
-        field("timer_seconds", Ty::Opt(&TIMER_SEC)),
-        field("ai_mode", Ty::StrLit(&["off", "private"])),
-        field("timeout_mode", Ty::StrLit(&["hover_or_pause", "tournament"])),
-        field("team_a_name", Ty::Str(StrC { min: Some(1), max: Some(32), pattern: None, strip: true })),
-        field("team_b_name", Ty::Str(StrC { min: Some(1), max: Some(32), pattern: None, strip: true })),
-        field("blue_side_team", Ty::StrLit(&["A", "B"])),
-        field("league", Ty::StrLit(&rov_core::draft_room::ROOM_LEAGUES)),
-        field("reveal_hover", Ty::Bool),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct CreateLiveRoomRequest {
+    #[serde(default = "default_best_of")]
+    #[schema(inline)]
+    pub best_of: BestOfCount,
+    #[serde(default = "default_true")]
+    pub global_ban: bool,
+    #[serde(default = "default_timer")]
+    pub timer_seconds: Option<u16>,
+    #[serde(default = "default_ai_mode")]
+    #[schema(value_type = RoomAiMode, inline)]
+    pub ai_mode: String,
+    #[serde(default = "default_timeout_mode")]
+    #[schema(value_type = RoomTimeoutMode, inline)]
+    pub timeout_mode: String,
+    #[serde(default = "default_team_a")]
+    #[schema(min_length = 1, max_length = 32)]
+    pub team_a_name: String,
+    #[serde(default = "default_team_b")]
+    #[schema(min_length = 1, max_length = 32)]
+    pub team_b_name: String,
+    #[serde(default = "default_side_a")]
+    #[schema(value_type = SideTeam, inline)]
+    pub blue_side_team: String,
+    #[serde(default = "default_global_league")]
+    #[schema(value_type = RoomLeague, inline)]
+    pub league: String,
+    #[serde(default)]
+    pub reveal_hover: bool,
+}
 
-pub static CREATE_ROOM_REQ: Model = Model {
-    name: "CreateLiveRoomRequest",
-    fields: &[
-        opt("best_of", Ty::IntLit(&[1, 3, 5, 7]), d_best_of),
-        opt("global_ban", Ty::Bool, d_true),
-        opt("timer_seconds", Ty::Opt(&TIMER_SEC), d_timer),
-        opt("ai_mode", Ty::StrLit(&["off", "private"]), d_ai_off),
-        opt("timeout_mode", Ty::StrLit(&["hover_or_pause", "tournament"]), d_timeout_hover_pause),
-        opt("team_a_name", Ty::Str(StrC { min: Some(1), max: Some(32), pattern: None, strip: true }), d_team_a),
-        opt("team_b_name", Ty::Str(StrC { min: Some(1), max: Some(32), pattern: None, strip: true }), d_team_b),
-        opt("blue_side_team", Ty::StrLit(&["A", "B"]), d_side_a),
-        opt("league", Ty::StrLit(&rov_core::draft_room::ROOM_LEAGUES), d_global),
-        opt("reveal_hover", Ty::Bool, d_false),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+impl Validate for CreateLiveRoomRequest {
+    fn validate(&mut self) -> Result<(), ValidationErrors> {
+        let mut errs = ValidationErrors::new();
+        if let Some(secs) = self.timer_seconds
+            && !(15..=120).contains(&secs)
+        {
+            errs.push("value_error", &["body", "timer_seconds"], "timer_seconds must be between 15 and 120");
+        }
+        if !ROOM_AI_MODES.contains(&self.ai_mode.as_str()) {
+            errs.push("literal_error", &["body", "ai_mode"], "ai_mode must be 'off' or 'private'");
+        }
+        if !ROOM_TIMEOUT_MODES.contains(&self.timeout_mode.as_str()) {
+            errs.push(
+                "literal_error",
+                &["body", "timeout_mode"],
+                "timeout_mode must be 'hover_or_pause' or 'tournament'",
+            );
+        }
+        self.team_a_name = self.team_a_name.trim().to_string();
+        self.team_b_name = self.team_b_name.trim().to_string();
+        errs.check_str("team_a_name", &self.team_a_name, Some(1), Some(32), None);
+        errs.check_str("team_b_name", &self.team_b_name, Some(1), Some(32), None);
+        if !SIDE_TEAMS.contains(&self.blue_side_team.as_str()) {
+            errs.push("literal_error", &["body", "blue_side_team"], "blue_side_team must be 'A' or 'B'");
+        }
+        if !ROOM_LEAGUES.contains(&self.league.as_str()) {
+            errs.push("literal_error", &["body", "league"], "Invalid league");
+        }
+        if errs.is_empty() { Ok(()) } else { Err(errs) }
+    }
+}
 
-pub static CREATE_ROOM_RESP: Model = Model {
-    name: "CreateLiveRoomResponse",
-    fields: &[
-        field("room_code", Ty::Str(str_c(Some(8), Some(8)))),
-        field("expires_at", Ty::Int(int_c(false, Some(0), Some(SQLITE_MAX_INT)))),
-        field("host_token", Ty::Str(str_c(Some(1), Some(128)))),
-        field("blue_token", Ty::Str(str_c(Some(1), Some(128)))),
-        field("red_token", Ty::Str(str_c(Some(1), Some(128)))),
-        field("spectator_token", Ty::Str(str_c(Some(1), Some(128)))),
-        field("config", Ty::Model(&ROOM_CONFIG_MODEL)),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+impl CreateLiveRoomRequest {
+    pub fn into_room_config(self) -> ApiResult<RoomConfig> {
+        let raw = RoomConfig {
+            best_of: self.best_of.0,
+            global_ban: self.global_ban,
+            timer_seconds: self.timer_seconds,
+            ai_mode: if self.ai_mode == "private" { AiMode::Private } else { AiMode::Off },
+            timeout_mode: if self.timeout_mode == "tournament" {
+                TimeoutMode::Tournament
+            } else {
+                TimeoutMode::HoverOrPause
+            },
+            team_a_name: self.team_a_name,
+            team_b_name: self.team_b_name,
+            blue_side_team: if self.blue_side_team == "B" { TeamId::B } else { TeamId::A },
+            league: self.league,
+            reveal_hover: self.reveal_hover,
+        };
+        raw.validate().map_err(|e| ApiError::new(422, e.message()))
+    }
+}
 
-pub static ROOM_PUBLIC_INFO: Model = Model {
-    name: "LiveRoomPublicInfo",
-    fields: &[
-        field("room_code", Ty::Str(str_c(Some(8), Some(8)))),
-        field("status", Ty::StrLit(&["lobby", "drafting", "paused", "game_complete", "series_complete"])),
-        field("team_a_name", Ty::Str(str_c(Some(1), Some(32)))),
-        field("team_b_name", Ty::Str(str_c(Some(1), Some(32)))),
-        field("best_of", Ty::IntLit(&[1, 3, 5, 7])),
-        field("global_ban", Ty::Bool),
-        field("ai_mode", Ty::StrLit(&["off", "private"])),
-        field("expires_at", Ty::Int(int_c(false, Some(0), Some(SQLITE_MAX_INT)))),
-        field("active_connections", Ty::Int(int_c(false, Some(0), Some(1000)))),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CreateLiveRoomResponse {
+    pub room_code: String,
+    pub expires_at: i64,
+    pub host_token: String,
+    pub blue_token: String,
+    pub red_token: String,
+    pub spectator_token: String,
+    pub config: LiveRoomConfig,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LiveRoomPublicInfo {
+    pub room_code: String,
+    #[schema(inline)]
+    pub status: RoomStatusEnum,
+    pub team_a_name: String,
+    pub team_b_name: String,
+    #[schema(inline)]
+    pub best_of: BestOfCount,
+    pub global_ban: bool,
+    #[schema(inline)]
+    pub ai_mode: RoomAiMode,
+    pub expires_at: i64,
+    pub active_connections: i64,
+}

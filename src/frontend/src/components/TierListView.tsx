@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTierListViewState } from "../hooks/useTierListViewState";
-import { useLanguage } from "../i18n/language";
+import { useLanguage, translateMessage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import type { Hero } from "../types/draft";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
@@ -11,7 +11,6 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
 import { HeroCounterPage } from "./HeroCounterPage";
 import { MetaExplorerView } from "./MetaExplorerView";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { TierListBuilder } from "./TierListBuilder";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Spinner } from "./ui/Spinner";
@@ -91,7 +90,7 @@ export function TierListView({
     <SegmentedControl
       options={TIER_MODE_TABS.map(({ value, label }) => ({
         value,
-        label: <StableButtonLabel message={label} />,
+        label: translateMessage(t, label),
       }))}
       value={showProMeta ? "pro" : "custom"}
       onChange={(next) => {

@@ -75,7 +75,7 @@ impl RequestLog {
 pub struct UserSlot(pub Arc<Mutex<Option<i64>>>);
 
 pub async fn log_requests(State(st): State<Arc<AppState>>, mut req: Request, next: Next) -> Response {
-    let Some(log) = st.request_log.as_ref() else { return next.run(req).await };
+    let Some(log) = st.request_log.as_ref().map(Arc::clone) else { return next.run(req).await };
     // The ASGI `path`: percent-decoded, invalid UTF-8 replaced (so an encoded newline is caught below).
     let path = percent_encoding::percent_decode_str(req.uri().path()).decode_utf8_lossy().into_owned();
     let method = req.method().clone();
@@ -95,11 +95,12 @@ pub async fn log_requests(State(st): State<Arc<AppState>>, mut req: Request, nex
         path.chars().map(|c| if c.is_control() || c.is_whitespace() { '?' } else { c }).take(200).collect();
     let user = slot.0.lock().unwrap().map_or_else(|| "-".to_string(), |id| id.to_string());
     let now = Utc::now().with_timezone(&rov_db::thailand_tz()).format("%Y-%m-%dT%H:%M:%S%:z");
-    log.write(&format!(
+    let line = format!(
         "{now} {method} {safe_path} {} {}ms user={user} build={}",
         resp.status().as_u16(),
         started.elapsed().as_millis(),
         if safe_build { build.as_str() } else { "-" },
-    ));
+    );
+    let _ = tokio::task::spawn_blocking(move || log.write(&line)).await;
     resp
 }

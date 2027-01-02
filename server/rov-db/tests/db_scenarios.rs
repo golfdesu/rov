@@ -162,7 +162,7 @@ fn db_scenarios_match_python() {
                     }
                     v
                 }
-                Err(e) => dispatch::error_json(&e),
+                Err(e) => dispatch::dispatch_error_json(&e),
             };
             results.push(out);
         }

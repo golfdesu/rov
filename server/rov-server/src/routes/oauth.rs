@@ -2,7 +2,6 @@
 //! exchange and Google ID token verification as `google.oauth2.id_token.verify_oauth2_token` does it.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use axum::extract::{RawQuery, State};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -13,18 +12,16 @@ use hmac::{Hmac, KeyInit, Mac};
 use rov_db::DbError;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
+use subtle::ConstantTimeEq;
 
-use crate::auth::{cookie, session_set_cookie};
+use crate::auth::session_set_cookie;
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult};
-use crate::security::is_same_or_allowed_origin;
+use crate::extract::parse_query_map;
 use crate::state::{AppState, blocking};
-use crate::stripe::quote_plus;
-use crate::validate::Fields;
 
 const STATE_COOKIE: &str = "rov_oauth_state";
 const STATE_TTL_SECONDS: i64 = 600;
-const TIMEOUT: Duration = Duration::from_secs(10);
 const CLOCK_SKEW_SECONDS: i64 = 60;
 const GOOGLE_ISSUERS: [&str; 2] = ["accounts.google.com", "https://accounts.google.com"];
 
@@ -69,8 +66,7 @@ fn hmac_hex(secret: &str, msg: &[u8]) -> String {
 
 /// `hmac.compare_digest` on the UTF-8 bytes.
 fn matches_secret(expected: &str, received: &str) -> bool {
-    let (a, b) = (expected.as_bytes(), received.as_bytes());
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+    bool::from(expected.as_bytes().ct_eq(received.as_bytes()))
 }
 
 /// `json.dumps(payload, separators=(",", ":"), sort_keys=True)`, base64 (with padding) and an HMAC.
@@ -108,7 +104,7 @@ fn redirect_uri(st: &AppState, ctx: &Ctx, p: &Provider) -> String {
     if !host.is_empty() {
         let scheme = if ctx.is_https(cfg) { "https" } else { "http" };
         let candidate = format!("{scheme}://{host}");
-        if is_same_or_allowed_origin(cfg, &ctx.headers, &ctx.peer, &candidate) || !cfg.is_production() {
+        if ctx.is_same_or_allowed_origin(cfg, &candidate) || !cfg.is_production() {
             return format!("{candidate}/auth/{}/callback", p.name);
         }
     }
@@ -189,27 +185,28 @@ fn start_login(st: &AppState, ctx: &Ctx, p: &Provider) -> ApiResult<Response> {
 
 /// `urlencode(pairs)`.
 fn form(pairs: &[(&str, &str)]) -> String {
-    pairs.iter().map(|(k, v)| format!("{}={}", quote_plus(k), quote_plus(v))).collect::<Vec<_>>().join("&")
+    form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs.iter().copied()).finish()
 }
 
-/// One HTTP call to a provider: the status and parsed JSON body. Any failure is the provider failing.
-fn call(method: &str, url: &str, form_body: Option<String>, bearer: Option<&str>) -> Result<(u16, Value), ()> {
-    static OAUTH_HTTP: std::sync::LazyLock<reqwest::Client> =
-        std::sync::LazyLock::new(|| reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client"));
-    let rt = tokio::runtime::Handle::current();
-    rt.block_on(async {
-        let mut rb = if method == "POST" { OAUTH_HTTP.post(url) } else { OAUTH_HTTP.get(url) };
-        if let Some(b) = form_body {
-            rb = rb.header("Content-Type", "application/x-www-form-urlencoded").body(b);
-        }
-        if let Some(t) = bearer {
-            rb = rb.header("Authorization", format!("Bearer {t}"));
-        }
-        let resp = rb.send().await.map_err(|_| ())?;
-        let status = resp.status().as_u16();
-        let text = resp.text().await.map_err(|_| ())?;
-        Ok((status, serde_json::from_str(&text).map_err(|_| ())?))
-    })
+/// One async HTTP call to a provider using the shared `AppState::http` client.
+async fn call(
+    http: &reqwest::Client,
+    method: &str,
+    url: &str,
+    form_body: Option<String>,
+    bearer: Option<&str>,
+) -> Result<(u16, Value), ()> {
+    let mut rb = if method == "POST" { http.post(url) } else { http.get(url) };
+    if let Some(b) = form_body {
+        rb = rb.header("Content-Type", "application/x-www-form-urlencoded").body(b);
+    }
+    if let Some(t) = bearer {
+        rb = rb.header("Authorization", format!("Bearer {t}"));
+    }
+    let resp = rb.send().await.map_err(|_| ())?;
+    let status = resp.status().as_u16();
+    let text = resp.text().await.map_err(|_| ())?;
+    Ok((status, serde_json::from_str(&text).map_err(|_| ())?))
 }
 
 /// Python `str(value or "")` for a JSON value.
@@ -225,56 +222,38 @@ fn py_str(v: Option<&Value>) -> String {
     }
 }
 
-fn segment(s: &str) -> Option<Value> {
-    let padded = format!("{s}{}", "=".repeat((4 - s.len() % 4) % 4));
-    serde_json::from_slice(&URL_SAFE.decode(padded.as_bytes()).ok()?).ok()
-}
-
 /// `id_token.verify_oauth2_token(token, request, client_id, clock_skew_in_seconds=60)`: the claims, or None.
-fn verify_google_id_token(st: &AppState, token: &str) -> Option<Map<String, Value>> {
-    let (status, certs) = call("GET", &st.config.google_certs_url, None, None).ok()?;
+async fn verify_google_id_token(st: &AppState, token: &str) -> Option<Map<String, Value>> {
+    let (status, certs) = call(&st.http, "GET", &st.config.google_certs_url, None, None).await.ok()?;
     if status != 200 {
         return None;
     }
-    let parts: Vec<&str> = token.split('.').collect();
-    let [h, p, sig] = parts.as_slice() else { return None };
-    let header = segment(h)?.as_object()?.clone();
-    let payload = segment(p)?.as_object()?.clone();
-    if header.get("alg").and_then(Value::as_str) != Some("RS256") {
+    let header = jsonwebtoken::decode_header(token).ok()?;
+    if header.alg != jsonwebtoken::Algorithm::RS256 {
         return None;
     }
-    let keys: Vec<&Value> = certs.get("keys")?.as_array()?.iter().collect();
-    let kid = header.get("kid").filter(|k| !py_str(Some(k)).is_empty());
-    let candidates: Vec<&Value> = match kid {
-        Some(k) => vec![*keys.iter().find(|key| key.get("kid") == Some(k))?],
-        None => keys,
+    let keys = certs.get("keys")?.as_array()?;
+    let candidates: Vec<&Value> = match header.kid.as_deref().filter(|k| !k.is_empty()) {
+        Some(kid) => vec![keys.iter().find(|key| key.get("kid").and_then(Value::as_str) == Some(kid))?],
+        None => keys.iter().collect(),
     };
-    let message = format!("{h}.{p}");
-    let verified = candidates.iter().any(|key| {
-        let (Some(n), Some(e)) = (key.get("n").and_then(Value::as_str), key.get("e").and_then(Value::as_str)) else {
-            return false;
-        };
-        jsonwebtoken::DecodingKey::from_rsa_components(n, e)
-            .ok()
-            .and_then(|k| {
-                jsonwebtoken::crypto::verify(sig, message.as_bytes(), &k, jsonwebtoken::Algorithm::RS256).ok()
-            })
-            .unwrap_or(false)
-    });
-    if !verified {
-        return None;
-    }
+    let mut validation = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::RS256);
+    validation.validate_exp = false;
+    validation.required_spec_claims.clear();
+    validation.set_audience(&[st.config.google_client_id.as_str()]);
+    validation.set_issuer(&GOOGLE_ISSUERS);
+    let payload = candidates.iter().find_map(|key| {
+        let (n, e) = (key.get("n")?.as_str()?, key.get("e")?.as_str()?);
+        let decoding_key = jsonwebtoken::DecodingKey::from_rsa_components(n, e).ok()?;
+        jsonwebtoken::decode::<Map<String, Value>>(token, &decoding_key, &validation).ok().map(|d| d.claims)
+    })?;
     let now = st.db.now() as f64;
     let iat = payload.get("iat")?.as_f64()?;
     let exp = payload.get("exp")?.as_f64()?;
     if now < iat - CLOCK_SKEW_SECONDS as f64 || exp + (CLOCK_SKEW_SECONDS as f64) < now {
         return None;
     }
-    if payload.get("aud").and_then(Value::as_str) != Some(st.config.google_client_id.as_str()) {
-        return None;
-    }
-    let iss = payload.get("iss")?.as_str()?;
-    GOOGLE_ISSUERS.contains(&iss).then_some(payload)
+    Some(payload)
 }
 
 enum Failure {
@@ -295,7 +274,7 @@ impl From<DbError> for Failure {
     }
 }
 
-fn google_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Result<String, Failure> {
+async fn google_session(st: &Arc<AppState>, code: &str, verifier: &str, uri: &str) -> Result<String, Failure> {
     let cfg = &st.config;
     let body = form(&[
         ("code", code),
@@ -305,25 +284,30 @@ fn google_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Resul
         ("grant_type", "authorization_code"),
         ("code_verifier", verifier),
     ]);
-    let (status, data) = call("POST", &cfg.google_token_url, Some(body), None).map_err(|_| Failure::Failed)?;
+    let (status, data) =
+        call(&st.http, "POST", &cfg.google_token_url, Some(body), None).await.map_err(|_| Failure::Failed)?;
     let raw = py_str(data.as_object().ok_or(Failure::Failed)?.get("id_token"));
     if status >= 400 || raw.is_empty() {
         return Err(Failure::Failed);
     }
-    let info = verify_google_id_token(st, &raw).ok_or(Failure::Failed)?;
+    let info = verify_google_id_token(st, &raw).await.ok_or(Failure::Failed)?;
     if info.get("email_verified") != Some(&Value::Bool(true)) {
         return Err(Failure::Unverified);
     }
+    let sub = py_str(info.get("sub"));
+    let email = py_str(info.get("email"));
     let name = py_str(info.get("name"));
-    let (user, is_new) =
-        st.db.upsert_google_user_with_status(&py_str(info.get("sub")), &py_str(info.get("email")), Some(&name))?;
-    if is_new {
-        crate::admin_notify::notify_signup(st, &user, "google");
-    }
-    Ok(st.db.create_session(user.id, None)?)
+    blocking(st, move |st| {
+        let (user, is_new) = st.db.upsert_google_user_with_status(&sub, &email, Some(&name))?;
+        if is_new {
+            crate::admin_notify::notify_signup(st, &user, "google");
+        }
+        Ok(st.db.create_session(user.id, None)?)
+    })
+    .await
 }
 
-fn discord_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Result<String, Failure> {
+async fn discord_session(st: &Arc<AppState>, code: &str, verifier: &str, uri: &str) -> Result<String, Failure> {
     let cfg = &st.config;
     let base = cfg.discord_api_base.trim_end_matches('/');
     let body = form(&[
@@ -335,13 +319,13 @@ fn discord_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Resu
         ("code_verifier", verifier),
     ]);
     let (status, data) =
-        call("POST", &format!("{base}/oauth2/token"), Some(body), None).map_err(|_| Failure::Failed)?;
+        call(&st.http, "POST", &format!("{base}/oauth2/token"), Some(body), None).await.map_err(|_| Failure::Failed)?;
     let access = py_str(data.as_object().ok_or(Failure::Failed)?.get("access_token"));
     if status >= 400 || access.is_empty() {
         return Err(Failure::Failed);
     }
     let (status, profile) =
-        call("GET", &format!("{base}/users/@me"), None, Some(&access)).map_err(|_| Failure::Failed)?;
+        call(&st.http, "GET", &format!("{base}/users/@me"), None, Some(&access)).await.map_err(|_| Failure::Failed)?;
     let profile = profile.as_object().filter(|_| status < 400).ok_or(Failure::Failed)?;
     let id = py_str(profile.get("id"));
     if id.is_empty() {
@@ -359,51 +343,60 @@ fn discord_session(st: &AppState, code: &str, verifier: &str, uri: &str) -> Resu
         Value::Array(a) => !a.is_empty(),
         Value::Object(o) => !o.is_empty(),
     });
-    let email = (!email.is_empty()).then_some(email.as_str());
-    let (user, is_new) =
-        st.db.upsert_oauth_user_with_status("discord", &id, email, Some(&username), Some(&display), verified)?;
-    if is_new {
-        crate::admin_notify::notify_signup(st, &user, "discord");
-    }
-    Ok(st.db.create_session(user.id, None)?)
+    blocking(st, move |st| {
+        let email_opt = (!email.is_empty()).then_some(email.as_str());
+        let (user, is_new) = st.db.upsert_oauth_user_with_status(
+            "discord",
+            &id,
+            email_opt,
+            Some(&username),
+            Some(&display),
+            verified,
+        )?;
+        if is_new {
+            crate::admin_notify::notify_signup(st, &user, "discord");
+        }
+        Ok(st.db.create_session(user.id, None)?)
+    })
+    .await
 }
 
-fn callback(st: &AppState, ctx: &Ctx, p: &Provider, query: Option<&str>) -> Response {
-    let q = Fields::query(query).map;
-    let get = |k: &str| q.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+async fn callback(st: Arc<AppState>, ctx: Ctx, p: &'static Provider, query: Option<String>) -> Response {
+    let q = parse_query_map(query.as_deref());
+    let get = |k: &str| q.get(k).map(String::as_str).unwrap_or("").to_string();
     let (code, state, error) = (get("code"), get("state"), get("error"));
-    if !enabled(st, p) {
-        return error_redirect(st, ctx, p, &format!("{}_unavailable", p.name));
+    if !enabled(&st, p) {
+        return error_redirect(&st, &ctx, p, &format!("{}_unavailable", p.name));
     }
     if !error.is_empty() {
         let reason = if error == "access_denied" { "cancelled" } else { "failed" };
-        return error_redirect(st, ctx, p, &format!("{}_{reason}", p.name));
+        return error_redirect(&st, &ctx, p, &format!("{}_{reason}", p.name));
     }
     let key = format!("{}:{}", if p.name == "discord" { "dcb" } else { "gcb" }, ctx.client_ip(&st.config));
     if !st.limiters.auth.check_and_record(&key) {
-        return error_redirect(st, ctx, p, "rate_limited");
+        return error_redirect(&st, &ctx, p, "rate_limited");
     }
-    let stored = verify_state(st, p, cookie(&ctx.headers, STATE_COOKIE));
+    let stored = verify_state(&st, p, ctx.oauth_state_cookie.as_deref());
     let invalid = if p.name == "discord" { "discord_invalid_state" } else { "invalid_state" };
-    let Some(stored) = stored else { return error_redirect(st, ctx, p, invalid) };
+    let Some(stored) = stored else { return error_redirect(&st, &ctx, p, invalid) };
     if code.is_empty() || state.is_empty() || !matches_secret(&py_str(stored.get("state")), &state) {
-        return error_redirect(st, ctx, p, invalid);
+        return error_redirect(&st, &ctx, p, invalid);
     }
     let verifier = py_str(stored.get("verifier"));
-    let uri = redirect_uri(st, ctx, p);
+    let uri = redirect_uri(&st, &ctx, p);
     let result = if p.name == "discord" {
-        discord_session(st, &code, &verifier, &uri)
+        discord_session(&st, &code, &verifier, &uri).await
     } else {
-        google_session(st, &code, &verifier, &uri)
+        google_session(&st, &code, &verifier, &uri).await
     };
     match result {
         Ok(token) => {
             let secure = ctx.is_https(&st.config);
             redirect("/", vec![session_set_cookie(Some(&token), secure), state_cookie(p, None, secure)])
         }
-        Err(Failure::Full) => error_redirect(st, ctx, p, "registration_full"),
-        Err(Failure::Unverified) => error_redirect(st, ctx, p, "email_unverified"),
-        Err(Failure::Failed) => error_redirect(st, ctx, p, &format!("{}_failed", p.name)),
+        Err(Failure::Full) => error_redirect(&st, &ctx, p, "registration_full"),
+        Err(Failure::Unverified) => error_redirect(&st, &ctx, p, "email_unverified"),
+        Err(Failure::Failed) => error_redirect(&st, &ctx, p, &format!("{}_failed", p.name)),
     }
 }
 
@@ -416,11 +409,11 @@ pub async fn discord_login(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResu
 }
 
 pub async fn google_callback(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> Response {
-    blocking(&st, move |st| callback(st, &ctx, &GOOGLE, q.as_deref())).await
+    callback(st, ctx, &GOOGLE, q).await
 }
 
 pub async fn discord_callback(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(q): RawQuery) -> Response {
-    blocking(&st, move |st| callback(st, &ctx, &DISCORD, q.as_deref())).await
+    callback(st, ctx, &DISCORD, q).await
 }
 
 #[cfg(test)]

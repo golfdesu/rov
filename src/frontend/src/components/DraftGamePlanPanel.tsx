@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Lock } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useRef, useState } from "react";
 import { postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
@@ -215,8 +215,8 @@ export function DraftGamePlanPanel({
   const request = JSON.stringify({
     blue_picks: bluePicks,
     red_picks: redPicks,
-    blue_bans: blueBans,
-    red_bans: redBans,
+    blue_bans: blueBans.filter((hero) => hero.trim().length > 0),
+    red_bans: redBans.filter((hero) => hero.trim().length > 0),
     pick_lanes: Object.fromEntries(lanes),
     perspective: side,
     lang: language,

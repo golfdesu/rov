@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::pyfloat::{py_round, py_sum};
@@ -50,42 +51,95 @@ fn role_fallback(role: &str) -> &'static str {
     }
 }
 
-type Rows = HashMap<String, HashMap<String, String>>;
+/// pandas `notna` cell: None for an empty/NA cell.
+fn clean_cell(raw: &str) -> Option<&str> {
+    let trimmed = raw.trim();
+    (!trimmed.is_empty() && !matches!(trimmed, "NA" | "N/A" | "NaN" | "nan" | "null" | "NULL" | "None"))
+        .then_some(trimmed)
+}
 
-/// CSV rows by `name`, first row winning (pandas `set_index` + `.loc[...].iloc[0]`).
-fn read_rows(path: &Path) -> Result<Option<Rows>> {
+fn parse_opt_f64(raw: &str, col: &str) -> Result<Option<f64>> {
+    clean_cell(raw).map(|v| v.parse::<f64>().with_context(|| format!("{col}={v}"))).transpose()
+}
+
+#[derive(Deserialize)]
+struct SummaryCsvRow {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    primary_role: String,
+    #[serde(default)]
+    pro_win_rate_2026: String,
+    #[serde(default)]
+    pro_pick_rate_2026: String,
+    #[serde(default)]
+    pro_ban_rate_2026: String,
+}
+
+#[derive(Deserialize)]
+struct DraftStatsCsvRow {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    picks: String,
+    #[serde(default)]
+    bans_phase1: String,
+    #[serde(default)]
+    bans_phase2: String,
+    #[serde(default)]
+    eligible_presence_pct: String,
+    #[serde(default)]
+    main_pro_lane: String,
+    #[serde(default)]
+    ds_lane_picks: String,
+    #[serde(default)]
+    jungle_picks: String,
+    #[serde(default)]
+    mid_picks: String,
+    #[serde(default)]
+    dragon_lane_picks: String,
+    #[serde(default)]
+    roam_picks: String,
+}
+
+impl DraftStatsCsvRow {
+    fn lane_col(&self, col: &str) -> &str {
+        match col {
+            "ds_lane_picks" => &self.ds_lane_picks,
+            "jungle_picks" => &self.jungle_picks,
+            "mid_picks" => &self.mid_picks,
+            "dragon_lane_picks" => &self.dragon_lane_picks,
+            "roam_picks" => &self.roam_picks,
+            _ => "",
+        }
+    }
+}
+
+/// Typed CSV rows indexed by `name`, first row winning (pandas `set_index` + `.loc[...].iloc[0]`).
+fn read_typed_rows<T>(path: &Path, key_of: impl Fn(&T) -> &str) -> Result<Option<HashMap<String, T>>>
+where
+    T: for<'de> Deserialize<'de>,
+{
     if !path.exists() {
         return Ok(None);
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let mut rdr = crate::csv_reader_without_bom(&text);
-    let headers = rdr.headers()?.clone();
-    let mut rows = Rows::new();
-    for rec in rdr.records() {
-        let rec = rec?;
-        let row: HashMap<String, String> = headers.iter().zip(rec.iter()).map(|(h, v)| (h.into(), v.into())).collect();
-        if let Some(name) = row.get("name").cloned() {
-            rows.entry(name).or_insert(row);
+    let mut rows = HashMap::new();
+    for rec in rdr.deserialize::<T>() {
+        let row = rec?;
+        let key = key_of(&row).to_string();
+        if !key.is_empty() {
+            rows.entry(key).or_insert(row);
         }
     }
     Ok(Some(rows))
 }
 
-/// pandas `notna` cell: None for a missing column or an empty/NA cell.
-fn cell<'a>(row: &'a HashMap<String, String>, col: &str) -> Option<&'a str> {
-    row.get(col)
-        .map(String::as_str)
-        .filter(|v| !v.is_empty() && !matches!(*v, "NA" | "N/A" | "NaN" | "nan" | "null" | "NULL" | "None"))
-}
-
-fn cell_f64(row: &HashMap<String, String>, col: &str) -> Result<Option<f64>> {
-    cell(row, col).map(|v| v.trim().parse::<f64>().with_context(|| format!("{col}={v}"))).transpose()
-}
-
 fn build(repo: &Path, hero_names: &[String]) -> Result<Vec<Value>> {
     let data = repo.join("data");
-    let summary = read_rows(&data.join("heroes_130_summary.csv"))?;
-    let draft = read_rows(&data.join("hero_draft_stats.csv"))?;
+    let summary = read_typed_rows::<SummaryCsvRow>(&data.join("heroes_130_summary.csv"), |r| &r.name)?;
+    let draft = read_typed_rows::<DraftStatsCsvRow>(&data.join("hero_draft_stats.csv"), |r| &r.name)?;
     let images_path = repo.join("src/frontend/public/hero_images.json");
     let images: Map<String, Value> =
         if images_path.exists() { serde_json::from_str(&std::fs::read_to_string(&images_path)?)? } else { Map::new() };
@@ -103,7 +157,7 @@ fn build(repo: &Path, hero_names: &[String]) -> Result<Vec<Value>> {
         let (mut total_picks, mut total_bans) = (0i64, 0i64);
 
         if let Some(row) = summary.as_ref().and_then(|s| s.get(lookup)) {
-            role = match cell(row, "primary_role") {
+            role = match clean_cell(&row.primary_role) {
                 Some("Warrior") => "Fighter".into(),
                 Some("Marksman") => "Carry".into(),
                 Some(r) => r.into(),
@@ -111,31 +165,31 @@ fn build(repo: &Path, hero_names: &[String]) -> Result<Vec<Value>> {
             };
             lane = role_fallback(&role).into();
             main_pro_lane = lane.clone();
-            if let Some(v) = cell_f64(row, "pro_win_rate_2026")? {
+            if let Some(v) = parse_opt_f64(&row.pro_win_rate_2026, "pro_win_rate_2026")? {
                 win_rate = py_round(v, 1);
             }
-            if let Some(v) = cell_f64(row, "pro_pick_rate_2026")? {
+            if let Some(v) = parse_opt_f64(&row.pro_pick_rate_2026, "pro_pick_rate_2026")? {
                 pick_rate = py_round(v, 1);
             }
-            if let Some(v) = cell_f64(row, "pro_ban_rate_2026")? {
+            if let Some(v) = parse_opt_f64(&row.pro_ban_rate_2026, "pro_ban_rate_2026")? {
                 ban_rate = py_round(v, 1);
             }
             presence_rate = py_round(pick_rate + ban_rate, 1);
 
             if let Some(d) = draft.as_ref().and_then(|s| s.get(lookup)) {
-                if let Some(v) = cell_f64(d, "picks")? {
+                if let Some(v) = parse_opt_f64(&d.picks, "picks")? {
                     total_picks = v.trunc() as i64;
                 }
-                let b1 = cell_f64(d, "bans_phase1")?.map_or(0, |v| v.trunc() as i64);
-                let b2 = cell_f64(d, "bans_phase2")?.map_or(0, |v| v.trunc() as i64);
+                let b1 = parse_opt_f64(&d.bans_phase1, "bans_phase1")?.map_or(0, |v| v.trunc() as i64);
+                let b2 = parse_opt_f64(&d.bans_phase2, "bans_phase2")?.map_or(0, |v| v.trunc() as i64);
                 total_bans = b1 + b2;
-                presence = cell_f64(d, "eligible_presence_pct")?.unwrap_or(f64::NAN);
+                presence = parse_opt_f64(&d.eligible_presence_pct, "eligible_presence_pct")?.unwrap_or(f64::NAN);
                 tier = tier_for(presence);
-                if let Some(main) = cell(d, "main_pro_lane").filter(|m| *m != "Unpicked") {
+                if let Some(main) = clean_cell(&d.main_pro_lane).filter(|m| *m != "Unpicked") {
                     main_pro_lane = main.to_string();
                     let totals: Vec<f64> = DRAFT_LANE_COLS
                         .iter()
-                        .map(|(_, col)| cell_f64(d, col).map(|v| v.unwrap_or(0.0)))
+                        .map(|(_, col)| parse_opt_f64(d.lane_col(col), col).map(|v| v.unwrap_or(0.0)))
                         .collect::<Result<_>>()?;
                     let sum = py_sum(totals.iter().copied());
                     let mut active = vec![main_pro_lane.clone()];

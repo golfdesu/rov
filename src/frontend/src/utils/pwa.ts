@@ -58,30 +58,46 @@ function currentEntryScript(): string | null {
   return script ? new URL(script.src).pathname : null;
 }
 
+let swRegistration: ServiceWorkerRegistration | null = null;
+let swUpdateAvailable = false;
+const updateSubscribers = new Set<() => void>();
+
+function markSwUpdateAvailable(): void {
+  if (swUpdateAvailable) return;
+  swUpdateAvailable = true;
+  for (const listener of updateSubscribers) listener();
+}
+
 export function registerServiceWorker(): void {
   if (typeof window === "undefined" || !import.meta.env.PROD || !("serviceWorker" in navigator)) {
     return;
   }
-  const entry = currentEntryScript();
-  // Tell the service worker which bundle this tab runs, so stale tabs are never marked current.
-  const reportBuild = () => {
-    if (entry) navigator.serviceWorker.controller?.postMessage({ type: "minidraft-build", entry });
+  const watchRegistration = (registration: ServiceWorkerRegistration) => {
+    swRegistration = registration;
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      markSwUpdateAvailable();
+    }
+    registration.addEventListener("updatefound", () => {
+      const installing = registration.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", () => {
+        if (installing.state === "installed" && navigator.serviceWorker.controller) {
+          markSwUpdateAvailable();
+        }
+      });
+    });
   };
-  navigator.serviceWorker.addEventListener("controllerchange", reportBuild);
   const register = () => {
     navigator.serviceWorker
       .register("/sw.js")
       .then((registration) => {
-        reportBuild();
+        watchRegistration(registration);
         // Pick up a new deploy's service worker when the user comes back to the tab or restores from bfcache.
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") registration.update().catch(() => {});
         });
         window.addEventListener("pageshow", (event) => {
-          if (event.persisted) {
-            reportBuild();
-            registration.update().catch(() => {});
-          }
+          if (event.persisted) registration.update().catch(() => {});
         });
       })
       .catch(() => {
@@ -93,6 +109,23 @@ export function registerServiceWorker(): void {
   } else {
     window.addEventListener("load", register, { once: true });
   }
+}
+
+export function applyAppUpdate(): void {
+  const waiting = swRegistration?.waiting;
+  if (!waiting || !("serviceWorker" in navigator)) {
+    window.location.reload();
+    return;
+  }
+  let reloaded = false;
+  const reloadOnce = () => {
+    if (reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", reloadOnce, { once: true });
+  waiting.postMessage({ type: "SKIP_WAITING" });
+  window.setTimeout(reloadOnce, 1500);
 }
 
 export function usePwaInstall() {
@@ -144,13 +177,27 @@ export function usePwaInstall() {
 
 const UPDATE_CHECK_INTERVAL_MS = 60_000;
 
-/** True once the server's index.html points at a newer entry bundle than the one this tab runs. */
+/** True once a waiting service worker or newer server entry bundle is ready to load. */
 export function useAppUpdateAvailable(): boolean {
-  const [available, setAvailable] = useState(false);
+  const [available, setAvailable] = useState(swUpdateAvailable);
   useEffect(() => {
-    if (!import.meta.env.PROD || available) return;
+    if (swUpdateAvailable) {
+      setAvailable(true);
+      return;
+    }
+    const onSwUpdate = () => setAvailable(true);
+    updateSubscribers.add(onSwUpdate);
+    if (!import.meta.env.PROD || available) {
+      return () => {
+        updateSubscribers.delete(onSwUpdate);
+      };
+    }
     const current = currentEntryScript();
-    if (!current) return;
+    if (!current) {
+      return () => {
+        updateSubscribers.delete(onSwUpdate);
+      };
+    }
     let lastCheck = Date.now();
     let controller: AbortController | null = null;
     const check = () => {
@@ -172,6 +219,7 @@ export function useAppUpdateAvailable(): boolean {
     document.addEventListener("visibilitychange", check);
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      updateSubscribers.delete(onSwUpdate);
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("pageshow", onPageShow);
       controller?.abort();

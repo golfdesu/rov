@@ -683,3 +683,23 @@ fn test_idempotent_team_invite_accept_deletes_invite_row() {
         .unwrap();
     assert_eq!(remaining, 0);
 }
+
+#[test]
+fn test_admin_users_predict_weekly_used_includes_practice_predict_count() {
+    let app = TestApp::new();
+    let uid = create_user(&app, "practice_only_user");
+    // Record 3 practice predictions and 1 draft prediction this week.
+    for _ in 0..3 {
+        app.call(
+            "record_predict_telemetry",
+            json!({"user_id": uid, "client_id": "c-prac", "elapsed_ms": 10, "practice": true}),
+        );
+    }
+    app.call(
+        "record_predict_telemetry",
+        json!({"user_id": uid, "client_id": "c-prac", "elapsed_ms": 10, "practice": false}),
+    );
+    let report = app.call("get_admin_users_report", json!({"limit": 50}));
+    let row = report["users"].as_array().unwrap().iter().find(|u| u["username"] == "practice_only_user").unwrap();
+    assert_eq!(row["predict_weekly_used"], json!(4), "{row}");
+}

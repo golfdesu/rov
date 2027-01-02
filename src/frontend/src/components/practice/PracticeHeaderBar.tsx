@@ -15,7 +15,6 @@ import {
   type PracticeBotPersona,
   type PracticeBotStyle,
 } from "../../utils/practicePersona";
-import { StableButtonLabel } from "../StableButtonLabel";
 import type { Side } from "../practiceShared";
 import { Button } from "../ui/Button";
 import { Select } from "../ui/Select";
@@ -336,7 +335,7 @@ export function PracticeHeaderBar({
                 }}
               >
                 <Sparkles className={`size-3.5 shrink-0 ${showHints ? "text-gold" : "text-dim"}`} aria-hidden="true" />
-                <span><StableButtonLabel message="ตัวช่วย" /></span>
+                <span>{t("ตัวช่วย")}</span>
               </ToggleChip>
             )}
 
@@ -354,8 +353,8 @@ export function PracticeHeaderBar({
               size="toolbar"
             >
               <CirclePlus className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-              <span className="sm:hidden"><StableButtonLabel message="รอบใหม่" /></span>
-              <span className="hidden sm:inline"><StableButtonLabel message="เริ่มรอบใหม่" /></span>
+              <span className="sm:hidden">{t("รอบใหม่")}</span>
+              <span className="hidden sm:inline">{t("เริ่มรอบใหม่")}</span>
             </Button>
           </div>
 
@@ -378,13 +377,13 @@ export function PracticeHeaderBar({
                 options={[
                   {
                     value: "blue",
-                    label: <><span className="sm:hidden">{t("น้ำเงิน")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งน้ำเงิน" /></span></>,
+                    label: <><span className="sm:hidden">{t("น้ำเงิน")}</span><span className="hidden sm:inline">{t("ฝั่งน้ำเงิน")}</span></>,
                     ariaLabel: t("ฝั่งน้ำเงิน"),
                     title: t("ฝั่งน้ำเงิน"),
                   },
                   {
                     value: "red",
-                    label: <><span className="sm:hidden">{t("แดง")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งแดง" /></span></>,
+                    label: <><span className="sm:hidden">{t("แดง")}</span><span className="hidden sm:inline">{t("ฝั่งแดง")}</span></>,
                     ariaLabel: t("ฝั่งแดง"),
                     title: t("ฝั่งแดง"),
                   },
@@ -403,7 +402,7 @@ export function PracticeHeaderBar({
                 className="inline-flex h-7 items-center gap-1 clip-chamfer-sm border-l border-line px-1.5 font-display text-[11px] font-semibold text-muted transition-colors hover:text-gold sm:px-2"
               >
                 <Shuffle className="size-3 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline"><StableButtonLabel message="สุ่มฝั่ง" /></span>
+                <span className="hidden md:inline">{t("สุ่มฝั่ง")}</span>
               </button>
             </div>
           </div>

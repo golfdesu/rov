@@ -12,7 +12,7 @@ interface UsePopoverOptions {
 export function usePopover({ open, ref, onClose, returnFocusRef }: UsePopoverOptions): void {
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: MouseEvent | TouchEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (target && ref.current && !ref.current.contains(target)) {
         onClose();
@@ -24,12 +24,10 @@ export function usePopover({ open, ref, onClose, returnFocusRef }: UsePopoverOpt
       onClose();
       returnFocusRef?.current?.focus();
     };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open, ref, onClose, returnFocusRef]);

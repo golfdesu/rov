@@ -1121,3 +1121,77 @@ fn solo_room_blocks_private_ai_until_both_coaches_are_online() {
         assert!(gp["plan"].get("locked").is_none());
     });
 }
+
+#[test]
+fn mid_draft_lock_and_assign_lane_persist_and_skipped_ban_keeps_private_ai_working() {
+    let app = billing_app();
+    let response = app.client().header("x-client-id", "persist-ai-guest").with_fresh_ip().send_json(
+        "POST",
+        "/rooms",
+        &json!({"best_of": 3, "ai_mode": "private", "timer_seconds": null, "timeout_mode": "tournament"}),
+        &[ORIGIN],
+    );
+    assert_eq!(response.status, 201, "{}", response.text());
+    let room = response.json();
+    let code = room["room_code"].as_str().unwrap();
+
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut blue, _) = auth_client(&server, &room, "blue", Some("persist-blue")).await;
+        let (mut red, _) = auth_client(&server, &room, "red", Some("persist-red")).await;
+        receive(&mut blue, "snapshot").await;
+        let (mut host, _) = auth_client(&server, &room, "host", Some("persist-host")).await;
+        receive(&mut blue, "snapshot").await;
+        receive(&mut red, "snapshot").await;
+
+        let started = action(&mut host, json!({"type": "force_start"})).await;
+        receive(&mut blue, "snapshot").await;
+        receive(&mut red, "snapshot").await;
+        wait_for_countdown(&started).await;
+
+        // Complete 4 bans + 2 picks (steps 0..5) and assign a lane mid-draft.
+        let heroes: Vec<String> = app.st.rooms.valid_heroes.iter().take(6).cloned().collect();
+        let mut snap = started;
+        for (i, hero) in heroes.iter().enumerate() {
+            if i == 4 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            let actor = if matches!(i, 0 | 2 | 4) { &mut blue } else { &mut red };
+            send(actor, json!({"type": "lock", "hero": hero, "rev": snap["state"]["rev"]})).await;
+            snap = receive(&mut host, "snapshot").await;
+            receive(&mut blue, "snapshot").await;
+            receive(&mut red, "snapshot").await;
+        }
+        send(&mut blue, json!({"type": "assign_lane", "hero": heroes[4], "lane": "Mid"})).await;
+        let after_lane = receive(&mut host, "snapshot").await;
+        receive(&mut blue, "snapshot").await;
+        receive(&mut red, "snapshot").await;
+        assert_eq!(after_lane["state"]["step_index"], 6);
+        assert_eq!(after_lane["state"]["pick_lanes"][&heroes[4]], "Mid");
+
+        // Fresh hub reload from SQLite must recover all mid-draft locks and lane assignments.
+        let fresh_hub = RoomHub::new(app.st.rooms.valid_heroes.as_ref().clone());
+        let reloaded = fresh_hub.get_or_load(app.db(), code).await.unwrap();
+        let reloaded_snap = reloaded.snapshot_message(None).await;
+        assert_eq!(reloaded_snap["state"]["step_index"], 6);
+        assert_eq!(reloaded_snap["state"]["blue_picks"], json!([heroes[4]]));
+        assert_eq!(reloaded_snap["state"]["pick_lanes"][&heroes[4]], "Mid");
+
+        // Inject a Tournament-mode skipped ban ("") into live state and verify Private AI still succeeds.
+        {
+            let active = app.st.rooms.try_get_or_load(&app.st, code).await.unwrap().unwrap();
+            let mut st = active.state.write().await;
+            st.blue_bans[0] = String::new();
+        }
+        send(&mut red, json!({"type": "ai_request"})).await;
+        let ai = receive(&mut red, "ai").await;
+        assert_eq!(ai["step_index"], 6);
+        assert!(!ai["prediction"]["recommendations"].as_array().unwrap().is_empty());
+
+        // Closing the room synchronizes with room state and rejects new WS connections.
+        let active = app.st.rooms.remove_room(code).await.unwrap();
+        active.close().await;
+        let closed_msg = receive(&mut blue, "room_closed").await;
+        assert_eq!(closed_msg["room_code"], code);
+    });
+}

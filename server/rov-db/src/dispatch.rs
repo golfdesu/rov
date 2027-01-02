@@ -3,10 +3,33 @@
 
 use std::collections::HashMap;
 
-use crate::{AuthUser, DbError, DbResult, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UsageDelta, UserDatabase};
+use crate::{AuthUser, DbError, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UsageDelta, UserDatabase};
 use serde_json::{Map, Value, json};
 
-pub type Out = DbResult<(Value, Option<AuthUser>)>;
+pub type Out = Result<(Value, Option<AuthUser>), DispatchError>;
+
+#[derive(Debug)]
+pub enum DispatchError {
+    Db(DbError),
+    UnknownMethod(String),
+    BadArgs(String),
+}
+
+impl From<DbError> for DispatchError {
+    fn from(e: DbError) -> Self {
+        Self::Db(e)
+    }
+}
+
+pub fn dispatch_error_json(e: &DispatchError) -> Value {
+    match e {
+        DispatchError::Db(err) => error_json(err),
+        DispatchError::UnknownMethod(method) => {
+            json!({"error": "NotImplemented", "msg": format!("rov-cli db has no method {method}")})
+        }
+        DispatchError::BadArgs(msg) => json!({"error": "BadRequest", "msg": msg}),
+    }
+}
 
 pub fn user_json(u: &AuthUser) -> Value {
     json!({
@@ -459,6 +482,6 @@ pub fn call(
             plain(db.get_admin_statistical_analytics(&refs)?)
         }
         "get_admin_users_report" => plain(db.get_admin_users_report()?),
-        other => panic!("no dispatch for {other}"),
+        other => Err(DispatchError::UnknownMethod(other.to_string())),
     }
 }

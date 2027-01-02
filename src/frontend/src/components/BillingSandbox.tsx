@@ -404,7 +404,7 @@ export function BillingSandbox({
                 variant="primary"
                 onClick={() => void checkout(pending)}
               >
-                <StableButtonLabel message="จ่ายต่อ" />
+                {t("จ่ายต่อ")}
               </Button>
             )}
             <Button
@@ -412,7 +412,7 @@ export function BillingSandbox({
               disabled={busy}
               onClick={() => void cancel(pending)}
             >
-              <StableButtonLabel message="ปิดรายการ" />
+              {t("ปิดรายการ")}
             </Button>
           </div>
         </div>

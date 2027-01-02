@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { getJson } from "../api/client";
 import type { AnnouncementsResponse, SiteAnnouncement } from "../types/announcements";
 import { browserStorage } from "../utils/storage";
+import { usePolledFeed } from "./usePolledFeed";
 
 const DISMISSED_KEY_PREFIX = "minidraft_dismissed_announcements_v1:";
-const MIN_REFRESH_INTERVAL = 60_000;
 const BACKGROUND_REFRESH_INTERVAL = 5 * 60_000;
+const REFRESH_EVENTS = ["activepasschange"] as const;
 
 function readDismissedIds(storageScope: string | null): number[] {
   if (!storageScope) return [];
@@ -26,57 +27,13 @@ function writeDismissedIds(storageScope: string, ids: number[]): void {
 }
 
 export function useAnnouncements(fetchScope: string | null, storageScope: string | null) {
-  const [feed, setFeed] = useState<{ scope: string; items: SiteAnnouncement[] | null } | null>(null);
   const [dismissedByScope, setDismissedByScope] = useState<Record<string, number[]>>({});
-  const retryRef = useRef<(() => void) | null>(null);
-  const current = fetchScope !== null && feed?.scope === fetchScope ? feed : null;
-
-  useEffect(() => {
-    if (fetchScope === null) return;
-    const controller = new AbortController();
-    let lastRefresh = -Infinity;
-    let pending = false;
-
-    const refresh = (manual = false) => {
-      const now = performance.now();
-      if (pending || (!manual && now - lastRefresh < MIN_REFRESH_INTERVAL)) return;
-      lastRefresh = now;
-      pending = true;
-      void getJson<AnnouncementsResponse>("/announcements", controller.signal)
-        .then((res) => {
-          if (controller.signal.aborted) return;
-          setFeed({ scope: fetchScope, items: res.announcements ?? [] });
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setFeed((prev) => (prev?.scope === fetchScope && prev.items ? prev : { scope: fetchScope, items: null }));
-          }
-        })
-        .finally(() => {
-          pending = false;
-        });
-    };
-
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    const refreshOnPassChange = () => refresh(true);
-
-    retryRef.current = () => refresh(true);
-    refresh(true);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    window.addEventListener("activepasschange", refreshOnPassChange);
-    const interval = window.setInterval(refreshWhenVisible, BACKGROUND_REFRESH_INTERVAL);
-    return () => {
-      controller.abort();
-      retryRef.current = null;
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-      window.removeEventListener("activepasschange", refreshOnPassChange);
-      window.clearInterval(interval);
-    };
-  }, [fetchScope]);
-
-  const retry = useCallback(() => retryRef.current?.(), []);
+  const { data, loading, failed, retry } = usePolledFeed<string, SiteAnnouncement[]>({
+    scope: fetchScope,
+    backgroundIntervalMs: BACKGROUND_REFRESH_INTERVAL,
+    refreshEvents: REFRESH_EVENTS,
+    fetcher: async (_scope, signal) => (await getJson<AnnouncementsResponse>("/announcements", signal)).announcements ?? [],
+  });
 
   const dismissedSet = useMemo(() => {
     if (!storageScope) return new Set<number>();
@@ -97,7 +54,7 @@ export function useAnnouncements(fetchScope: string | null, storageScope: string
     [storageScope],
   );
 
-  const announcements = useMemo(() => current?.items ?? [], [current?.items]);
+  const announcements = useMemo(() => data ?? [], [data]);
   const unseenAnnouncements = useMemo(
     () => announcements.filter((item) => !dismissedSet.has(item.id)),
     [announcements, dismissedSet],
@@ -107,8 +64,8 @@ export function useAnnouncements(fetchScope: string | null, storageScope: string
     announcements,
     unseenAnnouncements,
     unreadCount: unseenAnnouncements.length,
-    loading: fetchScope !== null && current === null,
-    failed: current !== null && current.items === null,
+    loading,
+    failed,
     retry,
     dismissIds,
   };

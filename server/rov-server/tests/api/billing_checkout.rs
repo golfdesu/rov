@@ -585,7 +585,7 @@ pub fn rewrite_table_sql(path: &std::path::Path, old: &str, new: &str) {
     let conn = rusqlite::Connection::open(path).unwrap();
     conn.execute_batch("PRAGMA writable_schema = ON").unwrap();
     conn.execute("UPDATE sqlite_master SET sql = replace(sql, ?, ?) WHERE type = 'table'", (old, new)).unwrap();
-    conn.execute_batch("PRAGMA writable_schema = OFF").unwrap();
+    conn.execute_batch("PRAGMA writable_schema = OFF; PRAGMA user_version = 0;").unwrap();
 }
 
 #[test]

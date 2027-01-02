@@ -1,7 +1,6 @@
-import { Lock } from "lucide-react";
+import { Lock } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 import { proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
-import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 
 interface PracticeQuotaBannerProps {
@@ -52,7 +51,7 @@ export function PracticeQuotaBanner({
             onClick={onOpenPlans}
             variant="primary" size="sm" className="shrink-0"
           >
-            <StableButtonLabel message="ซื้อแพ็ก Pro" />
+            {t("ซื้อแพ็ก Pro")}
           </Button>
         )
       ) : (
@@ -62,7 +61,7 @@ export function PracticeQuotaBanner({
             onClick={onOpenAuthModal}
             variant="primary" size="sm" className="shrink-0"
           >
-            <StableButtonLabel message="เข้าสู่ระบบฟรี" />
+            {t("เข้าสู่ระบบฟรี")}
           </Button>
         )
       )}

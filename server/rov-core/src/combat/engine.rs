@@ -3,8 +3,8 @@
 
 use super::build::{Build, BuildStats, StatSources};
 use super::data::{
-    ARCANA_SLOTS_PER_COLOR, ATTACK_SPEED_CAP, BASE_ATTACKS_PER_SEC, BASE_CRIT_DAMAGE, CDR_CAP, MAX_LEVEL, TABLES,
-    is_enchantment_modeled, lerp, lerp_by_level, parse_item_pierce, vf,
+    ARCANA_SLOTS_PER_COLOR, ATTACK_SPEED_CAP, BASE_ATTACKS_PER_SEC, BASE_CRIT_DAMAGE, CDR_CAP, MAX_LEVEL, PierceRule,
+    TABLES, compile_item_pierce_rules, is_enchantment_modeled, lerp, lerp_by_level, vf,
 };
 use super::skill_mechanics::{Effect, extract_all};
 use crate::pyfloat::{py_repr, py_round};
@@ -44,10 +44,33 @@ impl HeroMeta {
     }
 }
 
+/// Pre-parsed passive entry of an item (compiled once at `CombatEngine::load()`).
+#[derive(Clone, Debug)]
+pub struct ParsedPassive {
+    pub text: String,
+    pub group: Option<String>,
+    pub is_unique_or_passive: bool,
+    pub pierce_rules: Vec<PierceRule>,
+}
+
+/// Pre-parsed immutable item metadata used by `build_stats()` without per-call regexes.
+#[derive(Clone, Debug)]
+pub struct ParsedItem {
+    pub is_boots: bool,
+    pub is_support: bool,
+    pub tier: i64,
+    pub stats: Vec<(String, f64)>,
+    pub boots_ms: f64,
+    pub passives: Vec<ParsedPassive>,
+    pub has_genesis: bool,
+    pub has_magical_shadow: bool,
+}
+
 pub struct CombatEngine {
     pub level_stats: Map<String, Value>,
     pub skills: Map<String, Value>,
     pub items: IndexMap<String, Value>,
+    pub parsed_items: IndexMap<String, ParsedItem>,
     pub item_aliases: IndexMap<String, String>,
     pub arcana: IndexMap<String, Value>,
     pub factions: Vec<String>,
@@ -117,9 +140,40 @@ impl CombatEngine {
         let skills = read_json(&data.join("hero_skills_full.json"))?["heroes"].as_object().cloned().unwrap_or_default();
         let items_list = read_json(&data.join("items.json"))?["items"].as_array().cloned().unwrap_or_default();
         let mut items = IndexMap::new();
+        let mut parsed_items = IndexMap::new();
         let mut item_aliases = TABLES.default_item_aliases.clone();
         for i in &items_list {
-            items.insert(s(i, "name").unwrap_or_default().to_string(), i.clone());
+            let name = s(i, "name").unwrap_or_default().to_string();
+            let category = s(i, "category");
+            let is_boots = category == Some("movement");
+            let is_support = category == Some("support");
+            let tier = i.get("tier").and_then(Value::as_i64).unwrap_or(0);
+            let mut stats = Vec::new();
+            let mut boots_ms = 0.0;
+            for (k, v) in i.get("stats").and_then(Value::as_object).into_iter().flatten() {
+                let val = vf(v);
+                if is_boots && k == "movement_speed" {
+                    boots_ms = val;
+                }
+                stats.push((k.clone(), val));
+            }
+            let raw_passives = str_list(i.get("passives"));
+            let has_genesis = raw_passives.iter().any(|p| p.contains("Genesis:"));
+            let has_magical_shadow = raw_passives.iter().any(|p| p.contains("Magical Shadow"));
+            let passives = raw_passives
+                .into_iter()
+                .map(|text| {
+                    let group = passive_group_name(&text);
+                    let is_unique_or_passive = text.starts_with("Unique") || text.starts_with("Passive");
+                    let pierce_rules = compile_item_pierce_rules(&text);
+                    ParsedPassive { text, group, is_unique_or_passive, pierce_rules }
+                })
+                .collect();
+            parsed_items.insert(
+                name.clone(),
+                ParsedItem { is_boots, is_support, tier, stats, boots_ms, passives, has_genesis, has_magical_shadow },
+            );
+            items.insert(name, i.clone());
         }
         for i in &items_list {
             let name = s(i, "name").unwrap_or_default();
@@ -219,6 +273,7 @@ impl CombatEngine {
             level_stats,
             skills,
             items,
+            parsed_items,
             item_aliases,
             arcana,
             factions,
@@ -266,15 +321,20 @@ impl CombatEngine {
             .collect();
         let items: Vec<Value> = self
             .items
-            .values()
-            .map(|i| {
+            .iter()
+            .map(|(name, i)| {
                 let mut m = Map::new();
                 for k in ["name", "category", "tier", "price", "stats", "passives", "icon_url", "alias", "desc_th"] {
                     m.insert(k.into(), i.get(k).cloned().unwrap_or(Value::Null));
                 }
-                let mut pierce: IndexMap<String, f64> = IndexMap::new();
-                for (k, v) in parse_item_pierce(&str_list(i.get("passives")), MAX_LEVEL, false, 0.0) {
-                    pierce.insert(k, v);
+                let mut pierce: IndexMap<&'static str, f64> = IndexMap::new();
+                if let Some(parsed) = self.parsed_items.get(name) {
+                    for passive in &parsed.passives {
+                        for rule in &passive.pierce_rules {
+                            let (k, v) = rule.eval(MAX_LEVEL, false, 0.0);
+                            pierce.insert(k, v);
+                        }
+                    }
                 }
                 m.insert("pierce".into(), json!(pierce));
                 Value::Object(m)
@@ -491,10 +551,10 @@ impl CombatEngine {
         let mut item_stats: IndexMap<String, f64> = IndexMap::new();
         let mut warnings: Vec<String> = Vec::new();
         let mut seen_items: HashSet<String> = HashSet::new();
-        let mut seen_unique: HashSet<String> = HashSet::new();
+        let mut seen_unique: HashSet<&str> = HashSet::new();
         let mut groups: HashSet<String> = HashSet::new();
-        let mut pierce_by_group: IndexMap<String, Vec<String>> = IndexMap::new();
-        let mut pierce_ungrouped: Vec<String> = Vec::new();
+        let mut pierce_by_group: IndexMap<&str, Vec<&[PierceRule]>> = IndexMap::new();
+        let mut pierce_ungrouped: Vec<&[PierceRule]> = Vec::new();
         let (mut boots_ms, mut boots_count) = (0.0f64, 0);
         let meta = self.hero_meta.get(&build.hero);
         let dmg_type = meta.map_or("Physical", |m| m.damage_type);
@@ -502,16 +562,14 @@ impl CombatEngine {
         let level = build.level;
 
         for name in &build.items {
-            let item = &self.items[name];
+            let parsed = &self.parsed_items[name];
             let is_dup = !seen_items.insert(name.clone());
-            let is_boots = s(item, "category") == Some("movement");
-            let stats = item.get("stats").and_then(Value::as_object).cloned().unwrap_or_default();
-            if is_boots {
+            if parsed.is_boots {
                 boots_count += 1;
-                boots_ms = boots_ms.max(stats.get("movement_speed").map_or(0.0, vf));
+                boots_ms = boots_ms.max(parsed.boots_ms);
             }
-            for (k, v) in &stats {
-                if is_boots && (k == "movement_speed" || is_dup) {
+            for (k, v) in &parsed.stats {
+                if parsed.is_boots && (k == "movement_speed" || is_dup) {
                     continue;
                 }
                 if is_dup && name == "Claves Sancti" && (k == "critical_chance" || k == "critical_damage") {
@@ -520,28 +578,27 @@ impl CombatEngine {
                 if is_dup && name == "Magic Ring" && k == "cooldown_reduction" {
                     continue;
                 }
-                add(&mut item_stats, k, vf(v));
+                add(&mut item_stats, k, *v);
             }
-            let passives = str_list(item.get("passives"));
-            for text in &passives {
-                match passive_group_name(text) {
+            for passive in &parsed.passives {
+                match passive.group.as_deref() {
                     Some(group) => {
                         if group == "Stab" {
-                            pierce_by_group.entry(group.clone()).or_default().push(text.clone());
+                            pierce_by_group.entry(group).or_default().push(&passive.pierce_rules);
                         }
-                        if !groups.insert(group.clone()) {
+                        if !groups.insert(group.to_string()) {
                             continue;
                         }
                         if group != "Stab" {
-                            pierce_ungrouped.push(text.clone());
+                            pierce_ungrouped.push(&passive.pierce_rules);
                         }
                     }
                     None => {
-                        if (text.starts_with("Unique") || text.starts_with("Passive")) && seen_unique.contains(text) {
+                        if passive.is_unique_or_passive && seen_unique.contains(passive.text.as_str()) {
                             continue;
                         }
-                        seen_unique.insert(text.clone());
-                        pierce_ungrouped.push(text.clone());
+                        seen_unique.insert(passive.text.as_str());
+                        pierce_ungrouped.push(&passive.pierce_rules);
                     }
                 }
             }
@@ -558,9 +615,8 @@ impl CombatEngine {
             if name == "Blade of Eternity" && once("WarRage_applied") {
                 add(&mut item_stats, "damage_dealt_pct", 10.0);
             }
-            let tier = item.get("tier").and_then(Value::as_i64).unwrap_or(0);
-            if s(item, "category") == Some("support") && tier >= 2 && once("Reward_applied") {
-                let (prim_val, hp_val) = if tier == 3 {
+            if parsed.is_support && parsed.tier >= 2 && once("Reward_applied") {
+                let (prim_val, hp_val) = if parsed.tier == 3 {
                     (lerp(32.0, 60.0, level), lerp(400.0, 820.0, level))
                 } else {
                     (lerp(16.0, 30.0, level), lerp(200.0, 410.0, level))
@@ -572,12 +628,12 @@ impl CombatEngine {
                     add(&mut item_stats, "attack_damage", prim_val);
                 }
             }
-            if passives.iter().any(|p| p.contains("Genesis:")) && once("Genesis_applied") {
+            if parsed.has_genesis && once("Genesis_applied") {
                 let d = lerp(32.0, 60.0, level);
                 add(&mut item_stats, "armor", d);
                 add(&mut item_stats, "magic_defense", d);
             }
-            if passives.iter().any(|p| p.contains("Magical Shadow")) && once("MagicalShadow_applied") {
+            if parsed.has_magical_shadow && once("MagicalShadow_applied") {
                 add(&mut item_stats, "cooldown_reduction", 5.0);
                 add(&mut item_stats, "attack_speed", 5.0);
             }
@@ -641,19 +697,25 @@ impl CombatEngine {
             add(&mut item_stats, "max_hp", gain);
         }
         let bonus_hp = get(&stats, "max_hp") - basef("max_hp");
-        for (k, v) in parse_item_pierce(&pierce_ungrouped, level, is_ranged, bonus_hp) {
-            add(&mut item_stats, &k, v);
-            add(&mut stats, &k, v);
+        for rules in &pierce_ungrouped {
+            for rule in *rules {
+                let (k, v) = rule.eval(level, is_ranged, bonus_hp);
+                add(&mut item_stats, k, v);
+                add(&mut stats, k, v);
+            }
         }
-        for texts in pierce_by_group.values() {
-            let mut best: IndexMap<String, f64> = IndexMap::new();
-            for (k, v) in parse_item_pierce(texts, level, is_ranged, bonus_hp) {
-                let cur = best.get(&k).copied().unwrap_or(0.0);
-                best.insert(k, cur.max(v));
+        for rule_lists in pierce_by_group.values() {
+            let mut best: IndexMap<&'static str, f64> = IndexMap::new();
+            for rules in rule_lists {
+                for rule in *rules {
+                    let (k, v) = rule.eval(level, is_ranged, bonus_hp);
+                    let cur = best.get(k).copied().unwrap_or(0.0);
+                    best.insert(k, cur.max(v));
+                }
             }
             for (k, v) in best {
-                add(&mut item_stats, &k, v);
-                add(&mut stats, &k, v);
+                add(&mut item_stats, k, v);
+                add(&mut stats, k, v);
             }
         }
         if seen_items.contains("Mage Robe") {

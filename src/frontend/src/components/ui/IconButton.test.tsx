@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createTranslator, LanguageContext, loadEnglishMessages } from "../../i18n/language";
-import { acquireBodyScrollLock } from "../../utils/scrollLock";
+import { hasAnyOpenDialog, hasCompetingDialog } from "../../utils/dialogRegistry";
 import { Modal } from "../Modal";
 import { IconButton } from "./IconButton";
 import { ModalHeader } from "./ModalHeader";
@@ -78,21 +78,21 @@ it("supports custom close labels, disabling close, and omitting the close action
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-it("keeps the body locked when the drawer releases its lock before the modal", () => {
-  const originalOverflow = document.body.style.overflow;
-  document.body.style.overflow = "auto";
-  const releaseDrawer = acquireBodyScrollLock();
-  const { unmount } = render(<Modal labelledBy="title" onClose={() => {}}><h2 id="title">Report</h2></Modal>);
+it("keeps an open dialog registered when one stacked modal closes before another", () => {
+  const first = render(<Modal labelledBy="drawer-title" dialogKind="drawer" onClose={() => {}}><h2 id="drawer-title">Menu</h2></Modal>);
+  const second = render(<Modal labelledBy="report-title" onClose={() => {}}><h2 id="report-title">Report</h2></Modal>);
   try {
-    expect(document.body.style.overflow).toBe("hidden");
-    releaseDrawer();
-    releaseDrawer();
-    expect(document.body.style.overflow).toBe("hidden");
-    unmount();
-    expect(document.body.style.overflow).toBe("auto");
+    expect(document.querySelectorAll("dialog[open]").length).toBe(2);
+    expect(hasAnyOpenDialog()).toBe(true);
+    expect(hasCompetingDialog("announcement")).toBe(true);
+    first.unmount();
+    expect(document.querySelectorAll("dialog[open]").length).toBe(1);
+    expect(hasAnyOpenDialog()).toBe(true);
+    second.unmount();
+    expect(document.querySelectorAll("dialog[open]").length).toBe(0);
+    expect(hasAnyOpenDialog()).toBe(false);
   } finally {
-    releaseDrawer();
-    unmount();
-    document.body.style.overflow = originalOverflow;
+    first.unmount();
+    second.unmount();
   }
 });

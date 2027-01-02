@@ -116,7 +116,7 @@ export function DraftBoardHeader({
             aria-label={t("เริ่มแมตช์ใหม่")}
             title={t("เริ่มแมตช์ใหม่")}
           >
-            <StableButtonLabel message="แมตช์ใหม่" />
+            {t("แมตช์ใหม่")}
           </Button>
 
           {/* Direct 1-Tap Swap (or 2-Mode Menu when 10 picks complete), History & Record Result Actions */}
@@ -144,8 +144,8 @@ export function DraftBoardHeader({
                     swapCount % 2 === 1 ? "rotate-180" : "rotate-0"
                   }`}
                 />
-                <span className="md:hidden"><StableButtonLabel message="สลับ" /></span>
-                <span className="hidden md:inline"><StableButtonLabel message="สลับฝั่ง" /></span>
+                <span className="md:hidden">{t("สลับ")}</span>
+                <span className="hidden md:inline">{t("สลับฝั่ง")}</span>
                 <ChevronDown
                   aria-hidden="true"
                   className={`h-3 w-3 shrink-0 transition-transform ${
@@ -210,7 +210,7 @@ export function DraftBoardHeader({
               aria-label={t("ประวัติแมตช์")}
               title={t("ประวัติการดราฟต์ (สูงสุด {0} เกม)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
             >
-              <span className="hidden pr-0.5 sm:inline"><StableButtonLabel message="ประวัติ" /></span>
+              <span className="hidden pr-0.5 sm:inline">{t("ประวัติ")}</span>
               <span
                 className={`min-w-[3ch] clip-chamfer-sm text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:px-2 sm:py-0.5 ${
                   savedGameCount > 0 ? "text-ink sm:bg-white/[0.10]" : "text-muted sm:bg-bg/70"
@@ -229,8 +229,8 @@ export function DraftBoardHeader({
               aria-label={t("แชร์รูปการ์ดดราฟต์")}
               title={t("แชร์รูปการ์ดดราฟต์")}
             >
-              <span className="hidden sm:inline lg:hidden"><StableButtonLabel message="แชร์" /></span>
-              <span className="hidden lg:inline"><StableButtonLabel message="แชร์รูป" /></span>
+              <span className="hidden sm:inline lg:hidden">{t("แชร์")}</span>
+              <span className="hidden lg:inline">{t("แชร์รูป")}</span>
             </Button>
 
             {isCurrentGameLocked && currentSavedGameId ? (

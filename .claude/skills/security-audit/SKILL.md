@@ -57,7 +57,7 @@ Deploy targeted inspection across the project's critical vulnerability categorie
 ### Phase 3: Candidate Validation (False Positive Filtering)
 - For every potential lead identified during hunting:
   - Formulate the threat hypothesis: *What attacker capability is enabled?*
-  - Identify existing mitigations: *Does request validation (`validate.rs`, `model.rs`), axum, or path containment already block this?*
+  - Identify existing mitigations: *Does request validation (`extract.rs`, `schemas/`), axum, or path containment already block this?*
   - Discard purely theoretical issues that violate no real trust boundary.
 
 ### Phase 4: Independent Record Verification (Proof-of-Concept)

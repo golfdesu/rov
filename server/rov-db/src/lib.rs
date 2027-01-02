@@ -20,6 +20,7 @@ mod announcements;
 mod billing;
 mod clock;
 mod conn;
+#[cfg(any(test, feature = "dispatch"))]
 pub mod dispatch;
 mod gifts;
 mod grants;

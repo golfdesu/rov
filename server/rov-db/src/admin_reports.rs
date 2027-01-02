@@ -9,8 +9,7 @@ use rusqlite::{params, params_from_iter};
 use serde_json::{Value, json};
 
 use crate::billing::quota_week;
-use crate::conn::Begin;
-use crate::owner::exclude_owner_activity;
+use crate::owner::load_owner_filter;
 use crate::util::{Obj, all_obj, days_left, get_i64, opt_str, py_str, th, truthy};
 use crate::{
     ADMIN_GROWTH_PROMO_LIST_LIMIT, DbResult, USER_DAILY_PRACTICE_COMPLETE_CAP, USER_DAILY_RANK_GAME_CAP, UserDatabase,
@@ -64,8 +63,9 @@ impl UserDatabase {
         let start_naive = NaiveDate::parse_from_str(&start_date, "%Y-%m-%d").unwrap().and_hms_opt(0, 0, 0).unwrap();
         let start_ts = tz.from_local_datetime(&start_naive).unwrap().timestamp();
         let week_start = if dates.len() >= 7 { dates[dates.len() - 7].clone() } else { start_date.clone() };
-        self.tx(Begin::Lazy, |conn| {
-            let (admin_ids, admin_clients) = exclude_owner_activity(conn, admin_usernames.iter().copied())?;
+        self.read(|conn| {
+            let owner = load_owner_filter(conn, admin_usernames.iter().copied())?;
+            let (admin_ids, admin_clients) = (owner.user_ids, owner.client_ids);
             let not_admin = |v: &Value| v.as_i64().is_none_or(|id| !admin_ids.contains(&id));
 
             let mut visits: IndexMap<&str, (i64, i64)> = dates.iter().map(|d| (d.as_str(), (0, 0))).collect();
@@ -534,7 +534,7 @@ const USERS_REPORT_SQL: &str = concat!(
                         COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN draft_save_count ELSE 0 END), 0) AS draft_save_calls,
                         COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN practice_complete_count ELSE 0 END), 0) AS practice_completed,
                         COALESCE(SUM(CASE WHEN usage_date >= ?4 THEN practice_quota_count ELSE 0 END), 0) AS practice_weekly_used,
-                        COALESCE(SUM(CASE WHEN usage_date >= ?4 THEN predict_count ELSE 0 END), 0) AS predict_weekly_used,
+                        COALESCE(SUM(CASE WHEN usage_date >= ?4 THEN predict_count + practice_predict_count ELSE 0 END), 0) AS predict_weekly_used,
                         COALESCE(SUM(CASE WHEN (?1 IS NULL OR usage_date >= ?1) AND (?2 IS NULL OR usage_date <= ?2) THEN rank_game_count ELSE 0 END), 0) AS rank_games
                     FROM user_usage_daily
                     GROUP BY user_id

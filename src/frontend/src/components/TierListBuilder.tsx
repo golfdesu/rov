@@ -3,10 +3,10 @@ import { SearchField } from "./ui/SearchField";
 import {
   ArrowDown,
   ArrowUp,
-  Settings2,
-  Trash2,
+  Bin2 as Trash2,
+  SlidersHorizontal as Settings2,
   X,
-} from "lucide-react";
+} from "@keyline-icons/react/sharp";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTierListCardMotion } from "../hooks/useTierListCardMotion";

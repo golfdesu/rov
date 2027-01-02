@@ -71,7 +71,7 @@ impl Support {
         let args = args.as_object().cloned().unwrap_or_default();
         rov_db::dispatch::call(&self.db, method, &args, &HashMap::new(), &HashMap::new())
             .map(|(v, _)| v)
-            .unwrap_or_else(|e| panic!("{method}: {}", rov_db::dispatch::error_json(&e)))
+            .unwrap_or_else(|e| panic!("{method}: {}", rov_db::dispatch::dispatch_error_json(&e)))
     }
 
     fn user(&self, name: &str) -> i64 {

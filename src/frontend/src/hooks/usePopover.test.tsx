@@ -34,7 +34,7 @@ describe("usePopover", () => {
   it("closes on outside click", () => {
     const onClose = vi.fn();
     render(<Demo onClose={onClose} />);
-    fireEvent.mouseDown(screen.getByText("Outside"));
+    fireEvent.pointerDown(screen.getByText("Outside"));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
   });
