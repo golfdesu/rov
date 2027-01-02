@@ -38,4 +38,4 @@ utoipa = { version = "5", features = ["axum_extras", "indexmap", "preserve_order
 [dev-dependencies]
 futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
 rov-db = { version = "0.1.0", path = "../rov-db", features = ["dispatch"] }
-tokio-tungstenite = "0.29.0"
+tokio-tungstenite = "0.30.0"
