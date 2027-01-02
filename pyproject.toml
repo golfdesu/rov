@@ -31,7 +31,7 @@ dev = [
 ]
 train = [
     "optuna>=3.5.0",
-    "mlflow>=3.0.0",
+    "mlflow>=3.19.0",
 ]
 e2e = [
     "playwright>=1.50.0",
