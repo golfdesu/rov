@@ -2,26 +2,39 @@ const STATIC_CACHE = "minidraft-static-v3";
 const AVATAR_CACHE = "minidraft-avatars-v1";
 const ACTIVE_CACHES = new Set([STATIC_CACHE, AVATAR_CACHE]);
 const BUILD_MARKER = "/__minidraft-build-entry__";
+const PREV_ASSETS_KEY = "/__minidraft-prev-assets__";
 const ENTRY_PATTERN = /\/assets\/index-[\w-]+\.js/;
 const ASSET_PATTERN = /\/assets\/[\w.-]+/g;
 
-// Hashed bundles pile up across deploys; when the entry bundle changes, drop cached
-// assets the new index.html no longer references (lazy chunks refetch on demand).
+// Hashed bundles pile up across deploys; when the entry bundle changes, keep the
+// current and immediately previous deploy's cached assets (including lazy chunks) so
+// still-open tabs and offline fallback stay intact across transitions, while pruning
+// anything from two deploys ago.
 async function pruneStaleAssets(cache, html) {
   const entry = html.match(ENTRY_PATTERN);
   if (!entry) return;
   const marker = await cache.match(BUILD_MARKER);
   if (marker && (await marker.text()) === entry[0]) return;
-  const keep = new Set(html.match(ASSET_PATTERN) || []);
+  const currentAssets = new Set(html.match(ASSET_PATTERN) || []);
+  const prevStored = await cache.match(PREV_ASSETS_KEY);
+  const prevList = prevStored ? await prevStored.json().catch(() => []) : [];
+  const prevSet = new Set(Array.isArray(prevList) ? prevList : []);
   const keys = await cache.keys();
-  await Promise.all(
-    keys
-      .filter((req) => {
-        const path = new URL(req.url).pathname;
-        return path.startsWith("/assets/") && !keep.has(path);
-      })
-      .map((req) => cache.delete(req)),
-  );
+  const deleted = new Set();
+  const toDelete = [];
+  const cachedAssets = [];
+  for (const req of keys) {
+    const path = new URL(req.url).pathname;
+    if (!path.startsWith("/assets/")) continue;
+    cachedAssets.push(path);
+    if (prevSet.has(path) && !currentAssets.has(path)) {
+      deleted.add(path);
+      toDelete.push(cache.delete(req));
+    }
+  }
+  await Promise.all(toDelete);
+  const nextPrev = [...new Set(cachedAssets.filter((path) => !deleted.has(path) && !currentAssets.has(path)))];
+  await cache.put(PREV_ASSETS_KEY, new Response(JSON.stringify(nextPrev)));
   await cache.put(BUILD_MARKER, new Response(entry[0]));
 }
 
@@ -60,12 +73,25 @@ async function refreshBuildMarker() {
         ? AbortSignal.timeout(3000)
         : undefined;
     const response = await fetch("/", { cache: "no-store", headers: { Accept: "text/html" }, signal });
-    if (!response.ok) return;
+    if (!response.ok || response.redirected) return;
+    const contentType = response.headers.get("content-type") || "";
+    const cacheControl = (response.headers.get("cache-control") || "").toLowerCase();
+    if (!contentType.includes("text/html") || cacheControl.includes("no-store")) return;
     const html = await response.text();
+    if (!ENTRY_PATTERN.test(html)) return;
     const cache = await caches.open(STATIC_CACHE);
+    // Cache the matching root shell before pruning older assets so offline fallback never points at deleted scripts.
+    await cache.put(
+      "/",
+      new Response(html, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      }),
+    );
     await pruneStaleAssets(cache, html);
   } catch {
-    // Offline activation keeps the existing cached assets
+    // Offline activation keeps the existing cached shell and assets intact
   }
 }
 
@@ -142,11 +168,12 @@ async function networkFirstNavigation(request, bgTasks) {
       contentType.includes("text/html") &&
       !PRERENDERED_PATH.test(new URL(request.url).pathname)
     ) {
-      bgTasks.push(cache.put("/", response.clone()).catch(() => {}));
+      const shellCopy = response.clone();
+      const htmlCopy = response.clone();
       bgTasks.push(
-        response
-          .clone()
-          .text()
+        cache
+          .put("/", shellCopy)
+          .then(() => htmlCopy.text())
           .then((html) => pruneStaleAssets(cache, html))
           .catch(() => {}),
       );

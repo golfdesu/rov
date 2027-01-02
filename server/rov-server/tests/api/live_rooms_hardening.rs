@@ -260,6 +260,16 @@ fn spectator_receives_qualified_game_plan_with_request_id_and_expired_rooms_clos
         assert_eq!(early_err["code"], "invalid_state");
         assert_eq!(early_err["request_id"], "req-early");
 
+        // Malformed typed game_plan_request still echoes request_id on error so client promises settle immediately.
+        send(
+            &mut spec,
+            json!({"type": "game_plan_request", "request_id": "req-bad-field", "game_number": "not-a-number"}),
+        )
+        .await;
+        let bad_err = recv_kind(&mut spec, "error").await;
+        assert_eq!(bad_err["code"], "invalid_state");
+        assert_eq!(bad_err["request_id"], "req-bad-field");
+
         // Start and complete the draft with both distinct guest coaches online.
         send(&mut blue, json!({"type": "ready", "ready": true})).await;
         for socket in [&mut blue, &mut red, &mut spec] {
@@ -399,6 +409,27 @@ fn sweep_memory_evicts_expired_rooms_from_hub_without_blocking() {
     });
     // sweep_memory() evicts from RAM only without synchronously touching SQLite.
     assert!(app.db().get_live_room("EXPMEM01").unwrap().is_some());
+}
+
+#[test]
+fn resubscribe_with_snapshot_drops_pre_snapshot_broadcasts() {
+    let app = billing_app();
+    let rec = app.db().create_live_room(&fixture_room("LAGREC01", now() + 3600)).unwrap();
+    RT.block_on(async {
+        let room = Arc::new(ActiveRoom::from_record(&rec).unwrap());
+        let mut stale_rx = room.tx.subscribe();
+        // Publish a pre-recovery broadcast into the channel.
+        room.broadcast_json(&json!({"type": "presence", "stale": true})).await;
+        // Lag recovery captures a fresh snapshot and switches to a new receiver under the same lock.
+        let (mut fresh_rx, snap) = room.resubscribe_with_snapshot(None).await;
+        assert!(snap.contains("\"type\":\"snapshot\""));
+        // The old receiver still holds the pre-recovery message, while the new receiver must be empty.
+        assert!(stale_rx.try_recv().is_ok());
+        assert!(fresh_rx.try_recv().is_err());
+        // Broadcasts sent after recovery arrive normally on the new receiver.
+        room.broadcast_json(&json!({"type": "presence", "fresh": true})).await;
+        assert!(fresh_rx.try_recv().is_ok());
+    });
 }
 
 #[test]

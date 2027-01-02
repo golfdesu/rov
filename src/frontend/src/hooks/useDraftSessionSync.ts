@@ -26,6 +26,7 @@ import {
   saveLocalSession,
 } from "../utils/draftSession";
 import { type DraftSyncState, fingerprintGames, isLessComplete, mergeSeriesGames } from "../utils/draftSync";
+import { registerAutoUpdateGuard } from "../utils/pwa";
 
 const RETRY_BASE_MS = 2000;
 const INITIAL_PREDICT_WAIT_MS = 1000;
@@ -108,6 +109,13 @@ export function useDraftSessionSync({
   const clearingSessionRef = useRef<boolean>(false);
   const [syncTick, setSyncTick] = useState(0);
   const [initialPredictionReady, setInitialPredictionReady] = useState(!persistSession);
+
+  useEffect(() => {
+    if (!persistSession) return;
+    return registerAutoUpdateGuard(
+      () => !hasDirtyLocalChangesRef.current && inflightSessionSaveRef.current === null && !clearingSessionRef.current,
+    );
+  }, [persistSession]);
 
   // Sessions stored before sync state existed are assumed to match the version they were stamped with.
   const syncRef = useRef<DraftSyncState | null>(null);

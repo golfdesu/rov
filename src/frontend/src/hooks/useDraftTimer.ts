@@ -1,4 +1,5 @@
 import { browserStorage } from "../utils/storage";
+import { registerAutoUpdateGuard } from "../utils/pwa";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { CANONICAL_DRAFT_STEPS, type DraftStep } from "../types/draft";
 
@@ -390,6 +391,10 @@ export function useDraftTimer({
   const setPreset = useCallback((preset: TimerPresetId) => {
     setPrefs((prev) => ({ ...prev, preset }));
   }, []);
+
+  const timerActiveRef = useRef(false);
+  timerActiveRef.current = enabled && !paused && currentStep !== null;
+  useEffect(() => registerAutoUpdateGuard(() => !timerActiveRef.current), []);
 
   const toggleSound = useCallback(() => {
     setPrefs((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));

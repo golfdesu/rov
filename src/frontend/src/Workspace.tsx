@@ -14,7 +14,8 @@ import type { AppTheme } from "./utils/theme";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
 import { computeTransitionDir, type TransitionDir } from "./utils/navigation";
-import { applyAppUpdate, useAppUpdateAvailable } from "./utils/pwa";
+import { applyAppUpdate, registerAutoUpdateGuard, useAppUpdateAvailable } from "./utils/pwa";
+import { hasAnyOpenDialog } from "./utils/dialogRegistry";
 import { Button } from "./components/ui/Button";
 import { TenacityCelebrationBanner } from "./components/TenacityCelebration";
 
@@ -287,6 +288,10 @@ export function Workspace({
     personalHistoryLimit: authUser?.draft_history_limit ?? (billingEnabled && !authUser ? planLimits.guest_history : undefined),
   });
 
+  const autoUpdateSafeRef = useRef(false);
+  autoUpdateSafeRef.current = tab !== "room" && !authLoading && !hasAnyOpenDialog();
+  useEffect(() => registerAutoUpdateGuard(() => autoUpdateSafeRef.current), []);
+
   const navTabs = visibleTabs(billingEnabled);
   const paneRefs = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
   const otherPaneRef = useRef<HTMLDivElement | null>(null);
@@ -495,7 +500,7 @@ export function Workspace({
             <span className="min-w-0">{t("มีเวอร์ชันใหม่")}</span>
             <Button
               type="button"
-              onClick={applyAppUpdate}
+              onClick={() => applyAppUpdate()}
               variant="primary" size="sm" className="shrink-0"
             >
               {t("รีโหลด")}

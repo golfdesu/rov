@@ -422,4 +422,32 @@ describe("useLiveRoom", () => {
     act(() => vi.advanceTimersByTime(0));
     expect(result.current.countdownMs).toBe(1_500);
   });
+
+  it("ignores decreasing-rev snapshots on the same socket while accepting equal-rev and fresh-socket snapshots", () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot({ rev: 5, step_index: 4 })));
+    expect(result.current.state?.rev).toBe(5);
+    expect(result.current.state?.step_index).toBe(4);
+
+    // Out-of-order older snapshot on the same socket is ignored.
+    act(() => socket.message(snapshot({ rev: 3, step_index: 2 })));
+    expect(result.current.state?.rev).toBe(5);
+    expect(result.current.state?.step_index).toBe(4);
+
+    // Equal-rev snapshot (e.g. pause/ready/metadata update) is still accepted.
+    act(() => socket.message(snapshot({ rev: 5, step_index: 4, status: "paused" })));
+    expect(result.current.state?.status).toBe("paused");
+
+    // A fresh socket after reconnect adopts the server's authoritative snapshot.
+    act(() => socket.close());
+    act(() => vi.advanceTimersByTime(1000));
+    const socket2 = MockWebSocket.instances[1];
+    act(() => {
+      socket2.open();
+      socket2.message(snapshot({ rev: 2, step_index: 1, status: "drafting" }));
+    });
+    expect(result.current.state?.rev).toBe(2);
+    expect(result.current.state?.step_index).toBe(1);
+    expect(result.current.state?.status).toBe("drafting");
+  });
 });

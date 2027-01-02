@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { isRetryableApiError as isRetryable } from "../api/client";
+import { registerAutoUpdateGuard } from "../utils/pwa";
 
 export type VersionedSyncStatus = "local" | "loading" | "syncing" | "synced" | "error";
 
@@ -75,6 +76,7 @@ export function useVersionedSync<TLocal, TRemote>({
   const [retryTick, setRetryTick] = useState(0);
 
   const dirtyRef = useRef(false);
+  const inFlightSavesRef = useRef(0);
   const editSeqRef = useRef(0);
   const sessionEpochRef = useRef(0);
   const failuresRef = useRef(0);
@@ -115,9 +117,15 @@ export function useVersionedSync<TLocal, TRemote>({
     }
   }, [enabled, onMarkEdited]);
 
+  useEffect(() => {
+    if (!enabled) return;
+    return registerAutoUpdateGuard(() => !dirtyRef.current && inFlightSavesRef.current === 0);
+  }, [enabled]);
+
   // Hydrate once per enabled session/scope
   useEffect(() => {
     sessionEpochRef.current += 1;
+    inFlightSavesRef.current = 0;
     window.clearTimeout(retryTimerRef.current);
     if (!enabled) {
       dirtyRef.current = false;
@@ -182,16 +190,25 @@ export function useVersionedSync<TLocal, TRemote>({
     let controller: AbortController | null = null;
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
-      if (dirtyRef.current) {
-        setRetryTick((tick) => tick + 1);
+      if (dirtyRef.current || inFlightSavesRef.current > 0) {
+        if (dirtyRef.current) setRetryTick((tick) => tick + 1);
         return;
       }
+      const startSeq = editSeqRef.current;
       controller?.abort();
       const current = new AbortController();
       controller = current;
       void doLoad(current.signal)
         .then((remote) => {
-          if (current.signal.aborted || sessionEpochRef.current !== epoch || dirtyRef.current) return;
+          if (
+            current.signal.aborted ||
+            sessionEpochRef.current !== epoch ||
+            dirtyRef.current ||
+            inFlightSavesRef.current > 0 ||
+            editSeqRef.current !== startSeq
+          ) {
+            return;
+          }
           const adoptedVersion = handleRefocus(remote, remoteVersionRef.current);
           if (adoptedVersion !== null) {
             emitVersionChange(adoptedVersion, false);
@@ -222,6 +239,7 @@ export function useVersionedSync<TLocal, TRemote>({
       window.clearTimeout(retryTimerRef.current);
       const seq = editSeqRef.current;
       const snapshot = getLocal();
+      inFlightSavesRef.current += 1;
       setSyncStatus("syncing");
       saveQueueRef.current = saveQueueRef.current
         .then(() => {
@@ -262,6 +280,11 @@ export function useVersionedSync<TLocal, TRemote>({
           failuresRef.current += 1;
           window.clearTimeout(retryTimerRef.current);
           retryTimerRef.current = window.setTimeout(() => setRetryTick((tick) => tick + 1), delay);
+        })
+        .finally(() => {
+          if (sessionEpochRef.current === saveEpoch) {
+            inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
+          }
         });
     }, saveDebounceMs);
     return () => window.clearTimeout(timer);

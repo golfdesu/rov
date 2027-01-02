@@ -1,5 +1,4 @@
-const CHUNK_RELOAD_KEY = "minidraft_chunk_reload_at";
-const CHUNK_RELOAD_COOLDOWN_MS = 60_000;
+import { tryRecoverUpdate } from "./pwa";
 
 const STALE_CHUNK_PATTERNS = [
   "failed to fetch dynamically imported module",
@@ -24,22 +23,7 @@ export function isStaleChunkError(error: unknown): boolean {
 }
 
 export function tryRecoverFromStaleChunk(): boolean {
-  if (typeof window === "undefined") return false;
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
-  try {
-    const lastRaw = window.sessionStorage.getItem(CHUNK_RELOAD_KEY);
-    const lastTs = lastRaw ? Number(lastRaw) : 0;
-    const now = Date.now();
-    if (Number.isFinite(lastTs) && lastTs > 0 && now - lastTs < CHUNK_RELOAD_COOLDOWN_MS) {
-      return false;
-    }
-    window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
-  } catch {
-    // If sessionStorage is unavailable, avoid risking an infinite reload loop.
-    return false;
-  }
-  window.location.reload();
-  return true;
+  return tryRecoverUpdate();
 }
 
 export function initChunkErrorRecovery(): void {

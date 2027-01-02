@@ -347,6 +347,19 @@ impl ActiveRoom {
         self.snapshot_text_locked(&state, &config, participant_id).await
     }
 
+    /// Subscribe to future broadcasts and capture a fresh snapshot under the same room lock so
+    /// lag recovery does not replay older queued broadcasts after sending the recovery snapshot.
+    pub async fn resubscribe_with_snapshot(
+        &self,
+        participant_id: Option<u64>,
+    ) -> (broadcast::Receiver<RoomBroadcast>, String) {
+        let state = self.state.read().await;
+        let config = self.config.read().await;
+        let rx = self.tx.subscribe();
+        let snap = self.snapshot_text_locked(&state, &config, participant_id).await;
+        (rx, snap)
+    }
+
     pub async fn snapshot_message(&self, participant_id: Option<u64>) -> Value {
         serde_json::from_str(&self.snapshot_text(participant_id).await).expect("SnapshotFrame JSON is valid")
     }

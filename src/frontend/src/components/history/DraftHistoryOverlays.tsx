@@ -1,6 +1,5 @@
 import { CircleCheck as CheckCircle2, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense } from "react";
-import { createPortal } from "react-dom";
 import { useLanguage } from "../../i18n/language";
 import type { Hero, RecordedDraftGame, TournamentRef } from "../../types/draft";
 import type { DraftShareCardData } from "../../utils/draftShareCard";
@@ -97,29 +96,27 @@ export function DraftHistoryOverlays({
       {nameEdit && (
         <RenameHistoryItemDialog {...nameEdit} onClose={onCloseNameEdit} />
       )}
-      {toast &&
-        createPortal(
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed right-4 bottom-4 left-4 z-[60] flex items-start gap-3 border border-good/60 bg-panel px-4 py-3 surface-overlay sm:left-auto sm:w-96"
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 bottom-4 left-4 z-[60] flex items-start gap-3 border border-good/60 bg-panel px-4 py-3 surface-overlay sm:left-auto sm:w-96"
+        >
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xs font-bold text-good sm:text-sm">{toast.title}</p>
+            <p className="mt-0.5 break-words text-xs text-ink">{toast.detail}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onDismissToast}
+            aria-label={t("ปิด")}
+            className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded text-dim hover:bg-panel-2 hover:text-ink"
           >
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-xs font-bold text-good sm:text-sm">{toast.title}</p>
-              <p className="mt-0.5 break-words text-xs text-ink">{toast.detail}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onDismissToast}
-              aria-label={t("ปิด")}
-              className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded text-dim hover:bg-panel-2 hover:text-ink"
-            >
-              <X className="size-4" />
-            </button>
-          </div>,
-          document.body,
-        )}
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
       {shareCardData && (
         <Suspense fallback={null}>
           <DraftShareModal

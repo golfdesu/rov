@@ -16,6 +16,7 @@ import type {
   TeamSeat,
 } from "../types/rooms";
 import { controlsSide, sideOfSeat } from "../utils/liveRoomPermissions";
+import { registerAutoUpdateGuard } from "../utils/pwa";
 
 const HOVER_DEBOUNCE_MS = 120;
 const BASE_RECONNECT_MS = 1000;
@@ -258,6 +259,11 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   }, []);
 
   useEffect(() => {
+    if (!roomCode) return;
+    return registerAutoUpdateGuard(() => false);
+  }, [roomCode]);
+
+  useEffect(() => {
     bothCoachesRef.current = false;
     stateRef.current = null;
     dispatch({ type: "reset", status: roomCode ? "connecting" : "idle" });
@@ -284,6 +290,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
       dispatch({ type: "status", status: attempt === 0 ? "connecting" : "reconnecting" });
       const ws = new WebSocket(buildRoomWsUrl(roomCode));
       wsRef.current = ws;
+      let socketHasSnapshot = false;
 
       ws.addEventListener("open", () => {
         if (disposed) {
@@ -307,6 +314,11 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           return;
         }
         if (msg.type === "snapshot") {
+          // Reject out-of-order stale snapshots (e.g. lag recovery overlap) while keeping equal-rev updates.
+          if (socketHasSnapshot && stateRef.current && msg.state.rev < stateRef.current.rev) {
+            return;
+          }
+          socketHasSnapshot = true;
           if (stateRef.current?.rev !== msg.state.rev && hoverTimerRef.current !== null) {
             window.clearTimeout(hoverTimerRef.current);
             hoverTimerRef.current = null;

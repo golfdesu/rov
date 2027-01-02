@@ -26,28 +26,32 @@ it("uses standard waiting lifecycle and only calls skipWaiting on SKIP_WAITING m
   await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
 });
 
-it("deletes obsolete caches, prunes stale hashed assets, and claims clients on activate", async () => {
+it("caches the new root shell before pruning, retains the previous build for one generation, and prunes two-deploy-old assets", async () => {
   const listeners = new Map<string, (event: unknown) => void>();
   const claim = vi.fn(async () => {});
   const deletedCaches: string[] = [];
-  const deletedAssets: string[] = [];
-  const stored = new Map<string, string>();
+  const operations: string[] = [];
+  const stored = new Map<string, string>([["/__minidraft-build-entry__", "/assets/index-v1.js"]]);
+  const cachedUrls = new Set<string>([
+    "https://minidraft.app/assets/index-v1.js",
+    "https://minidraft.app/assets/lazy-v1.js",
+    "https://minidraft.app/assets/index-v2.js",
+    "https://minidraft.app/favicon.svg",
+  ]);
   const staticCache = {
-    match: async (key: string) =>
-      key === "/__minidraft-build-entry__" ? new Response("/assets/index-old.js") : undefined,
-    keys: async () => [
-      { url: "https://minidraft.app/assets/index-old.js" },
-      { url: "https://minidraft.app/assets/index-new.js" },
-      { url: "https://minidraft.app/favicon.svg" },
-    ],
+    match: async (key: string) => (stored.has(key) ? new Response(stored.get(key)) : undefined),
+    keys: async () => [...cachedUrls].map((url) => ({ url })),
     delete: vi.fn(async (req: { url: string }) => {
-      deletedAssets.push(req.url);
-      return true;
+      operations.push(`delete:${new URL(req.url).pathname}`);
+      return cachedUrls.delete(req.url);
     }),
     put: vi.fn(async (key: string, res: Response) => {
+      operations.push(`put:${key}`);
       stored.set(key, await res.text());
     }),
   };
+
+  let htmlToServe = '<html><script type="module" src="/assets/index-v2.js"></script></html>';
 
   runInNewContext(SW_SOURCE, {
     self: {
@@ -64,7 +68,7 @@ it("deletes obsolete caches, prunes stale hashed assets, and claims clients on a
       open: async () => staticCache,
     },
     fetch: async () =>
-      new Response('<html><script type="module" src="/assets/index-new.js"></script></html>', {
+      new Response(htmlToServe, {
         status: 200,
         headers: { "content-type": "text/html" },
       }),
@@ -72,13 +76,45 @@ it("deletes obsolete caches, prunes stale hashed assets, and claims clients on a
     URL,
   });
 
+  // Deploy 2: writes "/" shell first, retains v1 assets for one generation, deletes obsolete cache bucket.
   const waitUntil = vi.fn();
   listeners.get("activate")!({ waitUntil });
   await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
   expect(deletedCaches).toEqual(["minidraft-static-v2"]);
-  expect(deletedAssets).toEqual(["https://minidraft.app/assets/index-old.js"]);
-  expect(stored.get("/__minidraft-build-entry__")).toBe("/assets/index-new.js");
+  expect(stored.get("/")).toBe(htmlToServe);
+  expect(stored.get("/__minidraft-build-entry__")).toBe("/assets/index-v2.js");
+  expect(JSON.parse(stored.get("/__minidraft-prev-assets__") ?? "[]")).toEqual([
+    "/assets/index-v1.js",
+    "/assets/lazy-v1.js",
+  ]);
+  expect(cachedUrls.has("https://minidraft.app/assets/index-v1.js")).toBe(true);
+  expect(cachedUrls.has("https://minidraft.app/assets/lazy-v1.js")).toBe(true);
   expect(claim).toHaveBeenCalledTimes(1);
+
+  // Deploy 3: writes new "/" before deleting v1 assets; keeps v2 (including lazy chunk) and v3.
+  operations.length = 0;
+  cachedUrls.add("https://minidraft.app/assets/lazy-v2.js");
+  cachedUrls.add("https://minidraft.app/assets/index-v3.js");
+  htmlToServe = '<html><script type="module" src="/assets/index-v3.js"></script></html>';
+  waitUntil.mockClear();
+  listeners.get("activate")!({ waitUntil });
+  await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
+
+  expect(operations[0]).toBe("put:/");
+  expect(operations).toContain("delete:/assets/index-v1.js");
+  expect(operations).toContain("delete:/assets/lazy-v1.js");
+  expect(operations.indexOf("put:/")).toBeLessThan(operations.indexOf("delete:/assets/index-v1.js"));
+  expect(cachedUrls.has("https://minidraft.app/assets/index-v1.js")).toBe(false);
+  expect(cachedUrls.has("https://minidraft.app/assets/lazy-v1.js")).toBe(false);
+  expect(cachedUrls.has("https://minidraft.app/assets/index-v2.js")).toBe(true);
+  expect(cachedUrls.has("https://minidraft.app/assets/lazy-v2.js")).toBe(true);
+  expect(cachedUrls.has("https://minidraft.app/assets/index-v3.js")).toBe(true);
+  expect(cachedUrls.has("https://minidraft.app/favicon.svg")).toBe(true);
+  expect(stored.get("/__minidraft-build-entry__")).toBe("/assets/index-v3.js");
+  expect(JSON.parse(stored.get("/__minidraft-prev-assets__") ?? "[]")).toEqual([
+    "/assets/index-v2.js",
+    "/assets/lazy-v2.js",
+  ]);
 });
 
 it("does not overwrite the cached root shell when navigating to /pro-pools", async () => {

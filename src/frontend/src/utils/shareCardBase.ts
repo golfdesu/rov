@@ -379,14 +379,24 @@ export function splitGraphemes(text: string): string[] {
   return Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
 }
 
-function timeoutSignal(ms: number): AbortSignal | undefined {
-  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-    ? AbortSignal.timeout(ms)
-    : undefined;
+async function fetchWithTimeout(input: string, init: RequestInit, ms: number): Promise<Response> {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return fetch(input, { ...init, signal: AbortSignal.timeout(ms) });
+  }
+  if (typeof AbortController === "undefined") {
+    return fetch(input, init);
+  }
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export async function fetchImageCatalog(path: string): Promise<Record<string, string>> {
-  const response = await fetch(path, { cache: "no-cache", signal: timeoutSignal(ASSET_TIMEOUT_MS) });
+  const response = await fetchWithTimeout(path, { cache: "no-cache" }, ASSET_TIMEOUT_MS);
   if (!response.ok) throw new Error("Hero image catalog unavailable");
   const paths: unknown = await response.json();
   if (!paths || typeof paths !== "object" || Array.isArray(paths)) {
@@ -413,7 +423,7 @@ export function loadCardImage(path?: string): Promise<HTMLImageElement | null> {
     let url: string | undefined;
     try {
       // The same portrait URL can have a new crop while its HTTP cache entry is fresh.
-      const response = await fetch(path, { cache: "no-cache", signal: timeoutSignal(ASSET_TIMEOUT_MS) });
+      const response = await fetchWithTimeout(path, { cache: "no-cache" }, ASSET_TIMEOUT_MS);
       if (!response.ok) return null;
       url = URL.createObjectURL(await response.blob());
       const image = await loadImage(url);

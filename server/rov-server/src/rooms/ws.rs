@@ -390,16 +390,21 @@ impl<'a> WsSession<'a> {
                 return send_error(self.socket, "invalid_json", "Invalid JSON").await;
             }
             Err(_) => {
-                let is_update_config = serde_json::from_str::<Value>(text)
-                    .ok()
+                let raw = serde_json::from_str::<Value>(text).ok();
+                let is_update_config = raw
+                    .as_ref()
                     .and_then(|v| v.get("type").and_then(Value::as_str).map(|t| t == "update_config"))
                     .unwrap_or(false);
+                let req_id = raw
+                    .as_ref()
+                    .and_then(|v| v.get("request_id").and_then(Value::as_str))
+                    .and_then(|s| sanitize_request_id(Some(s)));
                 let (code, message) = if is_update_config {
                     ("invalid_config", "invalid room rule value")
                 } else {
                     ("invalid_state", "invalid room message")
                 };
-                return send_error(self.socket, code, message).await;
+                return send_error_for(self.socket, code, message, req_id.as_deref()).await;
             }
         };
         self.dispatch(msg).await
@@ -828,7 +833,8 @@ pub async fn handle_socket(
                         }
                     }
                     Err(RecvError::Lagged(_)) => {
-                        let snap = room.snapshot_text(Some(conn_id)).await;
+                        let (next_rx, snap) = room.resubscribe_with_snapshot(Some(conn_id)).await;
+                        rx = next_rx;
                         if session.socket.send(Message::Text(snap.into())).await.is_err() {
                             break;
                         }

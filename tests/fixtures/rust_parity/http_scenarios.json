@@ -968,8 +968,8 @@
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
-     "body_sha256": "56161f4a676cec8e30e2267a2802ff2b6199f8b64f8a0fb9228c3467faecfbea",
-     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"invalid length 1, expected struct AuthRegisterRequest with 3 elements at line 1 column 5\"}]}"
+     "body_sha256": "27ba253c57b6dcc076117421e57f80e3f200d0d694b49e72ce1fa463e4c5aa69",
+     "body": "{\"detail\":[{\"type\":\"model_attributes_type\",\"loc\":[\"body\"],\"msg\":\"Input should be a valid JSON object\"}]}"
     },
     {
      "status": 422,

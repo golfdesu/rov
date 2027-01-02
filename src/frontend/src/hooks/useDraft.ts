@@ -38,6 +38,7 @@ import {
   unavailableSet,
 } from "../utils/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { registerAutoUpdateGuard } from "../utils/pwa";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { displayName } from "../utils/heroNames";
 import {
@@ -663,6 +664,10 @@ export function useDraft(options: UseDraftOptions = {}) {
   const conflictError: Message | null = conflictingHero
     ? ["{0} ติด Global Ban แล้ว กดย้อนกลับไปก่อนเลือกหรือแบนฮีโร่ตัวนี้ แล้วดราฟต์ต่อ", displayName(conflictingHero)]
     : null;
+
+  const draftAutoUpdateSafeRef = useRef(true);
+  draftAutoUpdateSafeRef.current = !(stepIndex > 0 && stepIndex < 18) && !isLoading;
+  useEffect(() => registerAutoUpdateGuard(() => draftAutoUpdateSafeRef.current), []);
 
   return {
     heroes: catalog.heroes,

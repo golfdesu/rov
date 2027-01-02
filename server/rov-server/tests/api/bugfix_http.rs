@@ -772,3 +772,27 @@ fn test_spa_index_cache_preserves_http_semantics_and_invalidates() {
 
     let _ = std::fs::remove_dir_all(&dist_dir);
 }
+
+#[test]
+fn test_non_object_json_bodies_are_rejected_with_422_and_do_not_mutate_state() {
+    let app = TestApp::new();
+    let user = app.db().register_user("inbox_arr_user", "secret123", None).unwrap();
+    app.db().create_inbox_message(None, "direct", "Unread title", "Unread body", Some(user.id), None, None).unwrap();
+    let mut client = app.signed_in(user.id);
+
+    // Arrays, scalars, and null must be rejected as model_attributes_type (never coerced as positional struct fields).
+    for bad_body in ["[]", "[[1]]", "null", "123", "\"hello\""] {
+        let resp = raw(&mut client, "POST", "/inbox/read", bad_body);
+        assert_eq!(resp.status, 422, "body {bad_body} unexpectedly returned {}: {}", resp.status, resp.text());
+        assert_eq!(resp.json()["detail"][0]["type"], "model_attributes_type");
+    }
+    // Malformed non-object JSON must still report json_invalid.
+    let malformed = raw(&mut client, "POST", "/inbox/read", "[bad");
+    assert_eq!(malformed.status, 422);
+    assert_eq!(malformed.json()["detail"][0]["type"], "json_invalid");
+
+    // The unread message must remain untouched.
+    let inbox = client.get("/inbox");
+    assert_eq!(inbox.status, 200);
+    assert_eq!(inbox.json()["unread_count"], 1);
+}

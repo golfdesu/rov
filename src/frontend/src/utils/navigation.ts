@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
+import { tryAutoUpdate } from "./pwa";
 
 export const APP_NAVIGATE_EVENT = "minidraft:navigate";
 
@@ -25,7 +26,11 @@ export function computeTransitionDir(fromPath: string, toPath: string): Transiti
 
 export function navigateTo(path: string, replace = false): void {
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  if (`${window.location.pathname}${window.location.search}${window.location.hash}` === normalized) return;
+  const currentBase = `${window.location.pathname}${window.location.search}`;
+  if (`${currentBase}${window.location.hash}` === normalized) return;
+  const hashIdx = normalized.indexOf("#");
+  const withoutHash = hashIdx >= 0 ? normalized.slice(0, hashIdx) : normalized;
+  if (withoutHash !== currentBase && tryAutoUpdate(normalized, replace)) return;
   if (replace) {
     window.history.replaceState(null, "", normalized);
   } else {

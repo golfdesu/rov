@@ -301,6 +301,16 @@ pub fn parse_json_body<T: DeserializeOwned + Validate>(headers: &HeaderMap, byte
         errs.push("json_invalid", &["body"], "Request body must be valid UTF-8 JSON");
         return Err(errs.into_api_error());
     };
+    if !text.trim_start().starts_with('{') {
+        if let Err(e) = serde_json::from_str::<serde::de::IgnoredAny>(text) {
+            let mut errs = ValidationErrors::new();
+            errs.push("json_invalid", &["body"], e.to_string());
+            return Err(errs.into_api_error());
+        }
+        let mut errs = ValidationErrors::new();
+        errs.push("model_attributes_type", &["body"], "Input should be a valid JSON object");
+        return Err(errs.into_api_error());
+    }
     let mut parsed: T = serde_json::from_str(text).map_err(|e| {
         let msg = e.to_string();
         if let Some((total, max)) = parse_too_long_marker(&msg) {

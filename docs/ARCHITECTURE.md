@@ -250,7 +250,8 @@ ROV/
 │   │   │   ├── scrimScoutingReport.ts # Markdown scouting report and comp archetype labels
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
 │   │   │   ├── customTierList.ts    # Custom Tier List builder state, Pro Meta prefill, row mutations & browserStorage persistence
-│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics; heroPools.test.ts and gameLanes.test.ts are in api/, useDraft.test.ts and useTierListSync.test.ts are in hooks/ and run in jsdom with Testing Library)
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics, serviceWorker, pwa; heroPools.test.ts and gameLanes.test.ts are in api/, useDraft.test.ts, useTierListSync.test.ts and useLiveRoom.test.ts are in hooks/ and run in jsdom with Testing Library)
+│   │   │   ├── pwa.ts               # Waiting Service Worker lifecycle, update-availability store, safe client-side auto-update coordinator (route + idle return + stale-chunk recovery) and install prompt
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching (other names mirror `rov-core` `HERO_OTHER_NAMES`)
 │   │   │   ├── matchupReasons.ts    # Bilingual matchup reason code catalog & formatters (mirrors `rov-core` `REASON_CATALOG`)
